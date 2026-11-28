@@ -2,7 +2,7 @@ import {
   CountedPost,
   PostCap,
 } from '@gitroom/nestjs-libraries/database/prisma/posts/post.cap';
-import { Ability, AbilityBuilder, AbilityClass } from '@casl/ability';
+import { AbilityBuilder, createMongoAbility, MongoAbility } from '@casl/ability';
 import { Injectable } from '@nestjs/common';
 import {
   planLimits,
@@ -17,7 +17,7 @@ import { AutopostService } from '@gitroom/nestjs-libraries/database/prisma/autop
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { AuthorizationActions, Sections } from '@gitroom/nestjs-libraries/services/auth/permission.exception.class';
 
-export type AppAbility = Ability<[AuthorizationActions, Sections]>;
+export type AppAbility = MongoAbility<[AuthorizationActions, Sections]>;
 
 @Injectable()
 export class PermissionsService {
@@ -87,9 +87,10 @@ export class PermissionsService {
       posts: [],
     }
   ) {
-    const { can, build } = new AbilityBuilder<
-      Ability<[AuthorizationActions, Sections]>
-    >(Ability as AbilityClass<AppAbility>);
+    // createMongoAbility is the documented factory since CASL 6 and keeps the
+    // behaviour of the old Ability class, which CASL 7 renamed to the bare
+    // PureAbility (no default condition matcher).
+    const { can, build } = new AbilityBuilder<AppAbility>(createMongoAbility);
 
     if (
       requestedPermission.length === 0 ||
