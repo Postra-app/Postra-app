@@ -772,9 +772,6 @@ importers:
       '@testing-library/react':
         specifier: 16.3.3
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@types/cache-manager-redis-store':
-        specifier: ^2.0.4
-        version: 2.0.4
       '@types/chrome':
         specifier: ^0.3.5
         version: 0.3.5
@@ -8030,13 +8027,6 @@ packages:
   '@types/body-parser@1.19.6':
     resolution: {integrity: sha512-HLFeCYgz89uk22N5Qg3dvGvsv46B8GLvKKo1zKG4NybA8U2DiEO3w9lqGg29t/tfLRJpJ6iQxnVw4OnB7MoM9g==}
 
-  '@types/cache-manager-redis-store@2.0.4':
-    resolution: {integrity: sha512-EG4ac1KsUr07uv6N/O0X1OaQBNVKShVUxn+GwJQQpUkTEi4+KJl6yvqfwc4uTPT1+pwfKRgQhCoHQQCd/ObkZQ==}
-
-  '@types/cache-manager@5.0.0':
-    resolution: {integrity: sha512-YaQBBhn2OIShxGMH7l1qzGgXCQJ2TRYTqMhFMXRBkDcXQIlqXv+XFkBGstwXSyv7q+JQm3HbpVhaVF8l5tr+Hg==}
-    deprecated: This is a stub types definition. cache-manager provides its own type definitions, so you do not need this installed.
-
   '@types/cacheable-request@6.0.3':
     resolution: {integrity: sha512-IQ3EbTzGxIigb1I3qPZc1rWJnH0BmSKv5QYTalEwweFvyBDLSAe24zP0le/hyi7ecGfZVlIVAg4BZqb8WBwKqw==}
 
@@ -8321,9 +8311,6 @@ packages:
 
   '@types/react@19.3.0':
     resolution: {integrity: sha512-N0rFCuH9YoxG9/m61l9MfpJKfmLOVU0em7ipIz6TRgSSkvReLB9vL85GB+yr8Bs5leqpvg96JSwF4ZS1s4viQg==}
-
-  '@types/redis@2.8.32':
-    resolution: {integrity: sha512-7jkMKxcGq9p242exlbsVzuJb57KqHRhNl4dHoQu2Y5v9bCAbtIXXH0R3HleSQW4CTOqpHIYUW3t6tpUj4BVQ+w==}
 
   '@types/remove-markdown@0.3.4':
     resolution: {integrity: sha512-i753EH/p02bw7bLlpfS/4CV1rdikbGiLabWyVsAvsFid3cA5RNU1frG7JycgY+NSnFwtoGlElvZVceCytecTDA==}
@@ -18607,6 +18594,7 @@ snapshots:
     dependencies:
       hashery: 1.5.0
       keyv: 5.6.0
+    optional: true
 
   '@casl/ability@6.8.4':
     dependencies:
@@ -24383,15 +24371,6 @@ snapshots:
       '@types/connect': 3.4.38
       '@types/node': 26.6.6
 
-  '@types/cache-manager-redis-store@2.0.4':
-    dependencies:
-      '@types/cache-manager': 5.0.0
-      '@types/redis': 2.8.32
-
-  '@types/cache-manager@5.0.0':
-    dependencies:
-      cache-manager: 7.2.8
-
   '@types/cacheable-request@6.0.3':
     dependencies:
       '@types/http-cache-semantics': 4.2.0
@@ -24717,10 +24696,6 @@ snapshots:
   '@types/react@19.3.0':
     dependencies:
       csstype: 3.2.3
-
-  '@types/redis@2.8.32':
-    dependencies:
-      '@types/node': 26.6.6
 
   '@types/remove-markdown@0.3.4': {}
 
@@ -26288,6 +26263,7 @@ snapshots:
     dependencies:
       '@cacheable/utils': 2.4.0
       keyv: 5.6.0
+    optional: true
 
   cacheable-lookup@5.0.4: {}
 
@@ -28530,6 +28506,7 @@ snapshots:
   hashery@1.5.0:
     dependencies:
       hookified: 1.15.1
+    optional: true
 
   hasown@2.0.4:
     dependencies:
@@ -28702,7 +28679,8 @@ snapshots:
 
   hono@4.13.18: {}
 
-  hookified@1.15.1: {}
+  hookified@1.15.1:
+    optional: true
 
   hot-reload-extension-vite@1.1.2(bufferutil@4.1.0)(utf-8-validate@5.0.10):
     dependencies:
