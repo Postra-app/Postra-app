@@ -191,7 +191,7 @@
     "i18next-browser-languagedetector": "^8.2.1",
     "i18next-resources-to-backend": "^1.2.4",
     "image-to-pdf": "^3.0.2",
-    "ioredis": "^5.11.1",
+    "ioredis": "6.1.0",
     "isomorphic-dompurify": "4.9.0",
     "jsdom": "31.0.1",
     "json-to-graphql-query": "^2.3.0",
