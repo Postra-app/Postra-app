@@ -43,7 +43,9 @@ const OpenInBrowser = () => {
           {copied ? t('link_copied', 'Link copied') : t('copy_link', 'Copy link')}
         </button>
         <span className="w-0 flex-1 truncate text-[12px] text-textColor/55 select-all">
-          {typeof window === 'undefined' ? '' : window.location.host + window.location.pathname}
+          {/* The whole address: an invitation (?invite, ?org), the region and the
+              advert's utm_* must reach the other browser too. */}
+          {typeof window === 'undefined' ? '' : window.location.href}
         </span>
       </div>
     </div>

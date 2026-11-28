@@ -56,6 +56,14 @@ describe('GoogleProvider', () => {
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy();
   });
 
+  it('shows the whole address, query included, for when the clipboard is refused', async () => {
+    as(UA.instagramIos);
+    window.history.pushState({}, '', '/auth/register?invite=abc&region=uk&utm_source=facebook');
+    render(<GoogleProvider />);
+    const note = await screen.findByRole('note');
+    expect(note.textContent).toContain('/auth/register?invite=abc&region=uk&utm_source=facebook');
+  });
+
   it('in Safari shows the Google button', () => {
     as(UA.safariIos);
     render(<GoogleProvider />);
