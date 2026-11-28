@@ -2479,5 +2479,11 @@
   "the_platform": "platformie",
   "rename_chat": "Zmień nazwę czatu",
   "chat_name": "Nazwa czatu",
-  "chat_rename_failed": "Nie udało się zmienić nazwy czatu"
+  "chat_rename_failed": "Nie udało się zmienić nazwy czatu",
+  "drag_to_reorder": "Przeciągnij, by zmienić kolejność",
+  "remove_from_post": "Usuń z posta",
+  "alt_chip": "ALT",
+  "alt_text_title": "Tekst alternatywny",
+  "alt_text_and_thumbnail": "Tekst alternatywny i miniatura",
+  "ai_image_saved": "Obraz zapisany w Media i dodany do posta"
 }

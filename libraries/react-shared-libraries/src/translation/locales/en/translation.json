@@ -2479,5 +2479,11 @@
   "the_platform": "the platform",
   "rename_chat": "Rename chat",
   "chat_name": "Chat name",
-  "chat_rename_failed": "Could not rename the chat"
+  "chat_rename_failed": "Could not rename the chat",
+  "drag_to_reorder": "Drag to reorder",
+  "remove_from_post": "Remove from post",
+  "alt_chip": "ALT",
+  "alt_text_title": "Alt text",
+  "alt_text_and_thumbnail": "Alt text and thumbnail",
+  "ai_image_saved": "Image saved to Media and added to your post"
 }
