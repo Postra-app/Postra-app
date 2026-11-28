@@ -2476,5 +2476,8 @@
   "delete_published_post_postra_only": "Delete this post from your Postra calendar? It stays on {{platform}}: to remove it there, delete it in {{platform}}.",
   "delete_post_postra_only": "Delete this post from your Postra calendar? It will not be published.",
   "delete_post_channels_postra_only": "It is removed from your Postra calendar only: posts already published stay on their platforms.",
-  "the_platform": "the platform"
+  "the_platform": "the platform",
+  "rename_chat": "Rename chat",
+  "chat_name": "Chat name",
+  "chat_rename_failed": "Could not rename the chat"
 }

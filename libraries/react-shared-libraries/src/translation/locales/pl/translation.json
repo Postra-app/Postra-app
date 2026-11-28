@@ -2476,5 +2476,8 @@
   "delete_published_post_postra_only": "Usunąć ten post z kalendarza Postry? Na {{platform}} zostaje: żeby go tam usunąć, usuń go w {{platform}}.",
   "delete_post_postra_only": "Usunąć ten post z kalendarza Postry? Nie zostanie opublikowany.",
   "delete_post_channels_postra_only": "Znika tylko z kalendarza Postry: opublikowane posty zostają na platformach.",
-  "the_platform": "platformie"
+  "the_platform": "platformie",
+  "rename_chat": "Zmień nazwę czatu",
+  "chat_name": "Nazwa czatu",
+  "chat_rename_failed": "Nie udało się zmienić nazwy czatu"
 }

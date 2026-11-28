@@ -8,6 +8,10 @@ import { useParams } from 'next/navigation';
 import clsx from 'clsx';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import {
+  AgentThread,
+  AgentThreadItem,
+} from '@gitroom/frontend/components/agents/agent.thread.item';
 
 /**
  * The agent's conversation history on mobile. On desktop it lives in the side
@@ -26,7 +30,7 @@ export const AgentHistoryMobile: FC = () => {
     return (await fetch('/copilot/list')).json();
   }, []);
   // Fetch the list only once the sheet is open.
-  const { data } = useSWR(open ? 'threads-mobile' : null, loader);
+  const { data, mutate } = useSWR(open ? 'threads-mobile' : null, loader);
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -88,11 +92,13 @@ export const AgentHistoryMobile: FC = () => {
                 + {t('start_a_new_chat', 'New chat')}
               </Link>
               {data?.threads?.length ? (
-                data.threads.map((p: any) => (
-                  <Link
+                data.threads.map((p: AgentThread) => (
+                  <AgentThreadItem
                     key={p.id}
-                    href={`/agents/${p.id}`}
-                    onClick={close}
+                    thread={p}
+                    active={p.id === id}
+                    onOpen={close}
+                    onSaved={() => mutate()}
                     className={clsx(
                       // shrink-0: with many chats the column squeezed each
                       // row below its text and cut the letters in half.
@@ -101,9 +107,7 @@ export const AgentHistoryMobile: FC = () => {
                         ? 'bg-white/[0.06] border-sky-300/15 text-textColor'
                         : 'border-transparent text-textColor/75 hover:text-textColor hover:bg-white/[0.04]'
                     )}
-                  >
-                    {p.title}
-                  </Link>
+                  />
                 ))
               ) : (
                 <div className="text-center text-textColor/50 text-[14px] py-[20px]">
