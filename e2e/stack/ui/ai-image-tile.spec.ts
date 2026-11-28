@@ -19,7 +19,7 @@ test('an AI image says it is saved, shows large on hover, and its buttons say wh
   await expect(tile).toBeVisible();
   expect((await tile.boundingBox())!.width).toBeGreaterThanOrEqual(60);
 
-  const large = tile.locator(':scope > [aria-hidden="true"] img');
+  const large = tile.locator('[data-preview="large"]');
   await expect(large).toBeHidden();
   await tile.hover();
   await expect(large).toBeVisible();

@@ -1154,10 +1154,14 @@ export const MultiMediaComponent: FC<{
                           <VideoFrame url={mediaDirectory.set(media?.path)} />
                         </div>
                       ) : (
-                        <img
-                          alt=""
-                          className="max-w-[260px] max-h-[260px] rounded-[8px] object-contain"
-                          src={mediaDirectory.set(media?.path)}
+                        // A background, not a second <img>: the post still
+                        // holds one picture element per attached file.
+                        <div
+                          data-preview="large"
+                          className="w-[260px] h-[260px] rounded-[8px] bg-center bg-no-repeat bg-contain"
+                          style={{
+                            backgroundImage: `url("${mediaDirectory.set(media?.path)}")`,
+                          }}
                         />
                       )}
                     </div>
