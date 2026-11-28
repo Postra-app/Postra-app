@@ -59,6 +59,10 @@ import { useShortlinkPreference } from '@gitroom/frontend/components/settings/sh
 import dayjs from 'dayjs';
 import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
 import { Button } from '@gitroom/frontend/components/ui/button';
+import {
+  deleteFromAllChannelsNote,
+  deletePostQuestion,
+} from '@gitroom/frontend/components/launches/helpers/delete.texts';
 
 export const ManageModal: FC<AddEditModalProps> = (props) => {
   const t = useT();
@@ -296,7 +300,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   {t(
                     'delete_post_from_all_channels_question',
                     'This post was created for more than one channel. Do you want to delete it from all of them?'
-                  )}
+                  )}{' '}
+                  {deleteFromAllChannelsNote(t)}
                 </div>
                 <div className="flex w-full gap-[10px]">
                   <div className="flex-1 flex">
@@ -335,10 +340,12 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
         }
       } else if (
         !(await deleteDialog(
-          t(
-            'are_you_sure_you_want_to_delete_post',
-            'Are you sure you want to delete this post?'
-          ),
+          deletePostQuestion(t, {
+            state: existingData.posts?.[0]?.state,
+            identifier: integrations.find(
+              (i) => i.id === existingData.integration
+            )?.identifier,
+          }),
           t('yes_delete_it', 'Yes, delete it!')
         ))
       ) {
@@ -1228,7 +1235,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             )}
           </div>
           <div className="pe-[20px] phone:pe-0 flex items-center justify-end phone:justify-center phone:flex-wrap gap-[8px]">
-            {existingData?.integration && (
+            {existingData?.integration && !existingData.unsaved && (
               <button
                 onClick={deletePost}
                 className="cursor-pointer flex text-[#FF3F3F] gap-[8px] items-center text-[15px] font-[600]"

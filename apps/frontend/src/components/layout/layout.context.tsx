@@ -8,6 +8,7 @@ import { areYouSure } from '@gitroom/frontend/components/layout/new-modal';
 import { useReturnUrl } from '@gitroom/frontend/app/(app)/auth/return.url.component';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useToaster } from '@gitroom/react/toaster/toaster';
+import { forgetAgentThreads } from '@gitroom/frontend/components/agents/agent.last-thread';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 // The two requests that delete the signed-in account (from Settings, and from
 // the link in the confirmation email).
@@ -76,6 +77,7 @@ function LayoutContextInner(params: { children: ReactNode }) {
           ? '/auth/login?deleted=1'
           : '/';
       if (logout && !isSecured) {
+        forgetAgentThreads();
         setCookie('auth', '', -10);
         setCookie('showorg', '', -10);
         setCookie('impersonate', '', -10);
@@ -108,6 +110,8 @@ function LayoutContextInner(params: { children: ReactNode }) {
       }
 
       if (response.status === 401 || response?.headers?.get('logout')) {
+        // Signed out: the next sign-in starts the agent on a new chat.
+        forgetAgentThreads();
         if (!isSecured) {
           setCookie('auth', '', -10);
           setCookie('showorg', '', -10);

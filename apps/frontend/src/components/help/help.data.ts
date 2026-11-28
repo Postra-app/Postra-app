@@ -695,7 +695,7 @@ const SETTINGS_SOURCE: SettingsSectionGuide[] = [
     name: 'Sets',
     availability: 'Paid plans',
     description:
-      'Save a group of channels as a set and select all of them with one click when composing.',
+      'Save a post as a set (channels, their settings, text and pictures) and start new posts from it.',
   },
   {
     name: 'Signatures',
@@ -713,7 +713,7 @@ const SETTINGS_SOURCE: SettingsSectionGuide[] = [
     name: 'Approved apps',
     availability: 'All plans',
     description:
-      "Third-party apps you've granted access to your account - review and revoke them here.",
+      "Third-party apps you've granted access to your account - review and revoke them here. Connecting the same assistant again adds a new entry, and the old one keeps working until you revoke it. Keep the newest and revoke the ones you no longer use.",
   },
 ];
 

@@ -11,6 +11,8 @@ import {
   Query,
   Param,
   Body,
+  Put,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   CopilotRuntime,
@@ -29,6 +31,7 @@ import {
 } from '@gitroom/nestjs-libraries/chat/agent-run-slot';
 import { PendingActionService } from '@gitroom/nestjs-libraries/chat/pending-action.service';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
+import { ThreadTitleDto } from '@gitroom/nestjs-libraries/dtos/copilot/thread-title.dto';
 import { Request, Response } from 'express';
 import { RequestContext } from '@mastra/core/di';
 import { recordAgentMessage } from '@gitroom/nestjs-libraries/services/ai-usage.record';
@@ -306,6 +309,30 @@ export class CopilotController {
     } catch (err) {
       return { messages: [] };
     }
+  }
+
+  // Renames a chat. Only a thread of this organisation: another
+  // organisation's id answers 404, as if it did not exist. The thread's
+  // metadata is passed back unchanged so a rename touches the title alone.
+  @Put('/:thread/title')
+  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
+  async renameThread(
+    @GetOrgFromRequest() organization: Organization,
+    @Param('thread') threadId: string,
+    @Body() body: ThreadTitleDto
+  ) {
+    const mastra = await this._mastraService.mastra();
+    const memory = await mastra.getAgent('postra').getMemory();
+    const thread = await memory?.getThreadById({ threadId });
+    if (!memory || !thread || thread.resourceId !== organization.id) {
+      throw new NotFoundException('Chat not found');
+    }
+    const updated = await memory.updateThread({
+      id: threadId,
+      title: body.title,
+      metadata: thread.metadata ?? {},
+    });
+    return { id: updated.id, title: updated.title };
   }
 
   @Get('/list')

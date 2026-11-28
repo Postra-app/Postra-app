@@ -29,6 +29,7 @@ import { CustomVariables } from '@gitroom/frontend/components/launches/add.provi
 import { useRouter } from 'next/navigation';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { deleteChannelQuestion } from '@gitroom/frontend/components/launches/helpers/delete.texts';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import dynamic from 'next/dynamic';
 // Composer pulls ~13 @tiptap packages + Uppy + CopilotPopup — load it only
@@ -222,10 +223,7 @@ export const Menu: FC<{
   const deleteChannel = useCallback(async () => {
     if (
       !(await deleteDialog(
-        t(
-          'are_you_sure_delete_channel',
-          'Deleting this channel removes it and all its posts from Postra, scheduled and past. Posts already published stay on the platform. This cannot be undone.'
-        ),
+        deleteChannelQuestion(t, findIntegration?.identifier),
         t('delete_channel_title', 'Delete Channel')
       ))
     ) {

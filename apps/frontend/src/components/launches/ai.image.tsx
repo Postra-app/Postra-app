@@ -93,6 +93,12 @@ ${style}
         throw new Error('generate-image returned no image');
       }
       onChange(image);
+      // It is in the media library already (the server saves it); say so, or
+      // nobody knows where to find it again.
+      toaster.show(
+        t('ai_image_saved', 'Image saved to Media and added to your post'),
+        'success'
+      );
     } catch (e) {
       // Already reported by the shared fetch (a 403 names the reason): a
       // second "try again" under it contradicted it.

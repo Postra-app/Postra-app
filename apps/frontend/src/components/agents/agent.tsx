@@ -24,6 +24,10 @@ import { Integration } from '@prisma/client';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import {
+  AgentThread,
+  AgentThreadItem,
+} from '@gitroom/frontend/components/agents/agent.thread.item';
 
 export const MediaPortal: FC<{
   media: { path: string; id: string }[];
@@ -235,7 +239,7 @@ const Threads: FC = () => {
       <div tabIndex={0} className="absolute top-0 start-0 w-full h-full phone:static phone:h-auto phone:max-h-[40vh] p-[20px] overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-transparent">
         <div className="mb-[15px] justify-center flex group-[.sidebar]:pb-[15px]">
           <Link
-            href={`/agents`}
+            href={`/agents?new=1`}
             className="whitespace-nowrap flex-1 pt-[12px] pb-[14px] ps-[16px] pe-[20px] group-[.sidebar]:p-0 min-h-[44px] max-h-[44px] rounded-[12px] bg-[linear-gradient(135deg,#38bdf8,#a78bfa)] text-slate-950 shadow-[0_16px_40px_rgba(56,189,248,0.28)] flex justify-center items-center gap-[5px] outline-none font-[700]"
           >
             <svg
@@ -260,26 +264,19 @@ const Threads: FC = () => {
           </Link>
         </div>
         <div className="flex flex-col gap-[1px]">
-          {data?.threads?.map((p: any) => (
-            <Link
+          {data?.threads?.map((p: AgentThread) => (
+            <AgentThreadItem
+              key={p.id}
+              thread={p}
+              active={p.id === id}
+              onSaved={() => mutate()}
               className={clsx(
                 'overflow-ellipsis overflow-hidden whitespace-nowrap px-[12px] py-[10px] rounded-[12px] cursor-pointer border transition-all duration-200',
                 p.id === id
                   ? 'agent-thread-selected bg-white/[0.06] border-sky-300/15 text-textColor shadow-[0_10px_28px_rgba(2,6,23,0.24)]'
                   : 'agent-thread-item border-transparent text-textColor/75 hover:text-textColor hover:bg-white/[0.04] hover:border-white/8'
               )}
-              href={`/agents/${p.id}`}
-              key={p.id}
-            >
-              {/* An untitled chat was a link with no name to a screen reader. */}
-              {p.title ||
-                (p.createdAt
-                  ? new Date(p.createdAt).toLocaleString(undefined, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    })
-                  : p.id.slice(0, 8))}
-            </Link>
+            />
           ))}
         </div>
       </div>

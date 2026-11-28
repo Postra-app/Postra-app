@@ -67,3 +67,30 @@ test('the runtime thread resource methods are not served', async () => {
     expect(res.status(), method).toBe(404);
   }
 });
+
+// A chat can be given a name to find it again in the list; only by its own
+// organisation, and the name stays when the chat goes on.
+test('A names its chat; the name is listed and stays after the next reply', async () => {
+  test.setTimeout(90_000);
+  const title = 'Christmas dog for Instagram';
+  const res = await a.put(`/copilot/${threadId}/title`, { data: { title: `  ${title}  ` } });
+  expect(res.status(), await res.text()).toBe(200);
+  expect((await res.json()).title).toBe(title);
+  const listed = async () =>
+    ((await (await a.get('/copilot/list')).json()).threads as { id: string; title: string }[]).find((t) => t.id === threadId)?.title;
+  expect(await listed()).toBe(title);
+
+  const more = await call(a, { method: 'agent/run', params: { agentId: 'postra' }, body: runBody('One more question') });
+  expect(more.status(), await more.text()).toBe(200);
+  await expect.poll(async () => ((await (await a.get(`/copilot/${threadId}/list`)).json()).messages ?? []).length).toBeGreaterThan(2);
+  expect(await listed()).toBe(title);
+});
+
+test("B cannot name A's chat, and a blank or overlong name is refused", async () => {
+  expect((await b.put(`/copilot/${threadId}/title`, { data: { title: 'Taken over' } })).status()).toBe(404);
+  expect((await a.put(`/copilot/${randomUUID()}/title`, { data: { title: 'No such chat' } })).status()).toBe(404);
+  expect((await a.put(`/copilot/${threadId}/title`, { data: { title: '   ' } })).status()).toBe(400);
+  expect((await a.put(`/copilot/${threadId}/title`, { data: { title: 'x'.repeat(101) } })).status()).toBe(400);
+  const listed = ((await (await a.get('/copilot/list')).json()).threads as { id: string; title: string }[]).find((t) => t.id === threadId)?.title;
+  expect(listed).toBe('Christmas dog for Instagram');
+});

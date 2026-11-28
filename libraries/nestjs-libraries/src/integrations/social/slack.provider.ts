@@ -1,3 +1,4 @@
+import { isVideoMedia } from '@gitroom/helpers/utils/media.type';
 import {
   AuthTokenDetails,
   PostDetails,
@@ -239,13 +240,22 @@ export class SlackProvider extends SocialAbstract implements SocialProvider {
             text: post.message,
           },
         },
-        ...(post.media?.length
-          ? post.media.map((m) => ({
-              type: 'image',
-              image_url: m.path,
-              alt_text: m.alt || 'Image',
-            }))
-          : []),
+        // An image block takes pictures only; a video in one refused the
+        // whole message (invalid_blocks). Uploading the file itself would
+        // need the files:write scope, so a video goes as a link.
+        ...(post.media || [])
+          .filter((m) => isVideoMedia(m))
+          .map((m) => ({
+            type: 'section',
+            text: { type: 'mrkdwn', text: `<${m.path}|Watch the video>` },
+          })),
+        ...(post.media || [])
+          .filter((m) => !isVideoMedia(m))
+          .map((m) => ({
+            type: 'image',
+            image_url: m.path,
+            alt_text: m.alt || 'Image',
+          })),
       ],
     };
   }

@@ -49,7 +49,6 @@ import {
   DeleteCircleIcon,
   CloseCircleIcon,
   DragHandleIcon,
-  MediaSettingsIcon,
   InsertMediaIcon,
   StudioIcon,
   VerticalDividerIcon,
@@ -778,6 +777,17 @@ export const MediaBox: FC<{
     </DropFiles>
   );
 };
+// What a corner button does, shown at once on hover or focus: the browser's
+// own title tooltip came after a pause, and the round icons alone said nothing.
+const TileHint: FC<{ text: string }> = ({ text }) => (
+  <span
+    aria-hidden="true"
+    className="pointer-events-none absolute top-[calc(100%+6px)] start-1/2 -translate-x-1/2 z-[310] hidden group-hover/btn:block group-focus-visible/btn:block whitespace-nowrap rounded-[6px] bg-[#0b1222] border border-white/15 px-[8px] py-[4px] text-[12px] font-[500] text-white shadow-lg"
+  >
+    {text}
+  </span>
+);
+
 export const MultiMediaComponent: FC<{
   label: string;
   description: string;
@@ -834,6 +844,12 @@ export const MultiMediaComponent: FC<{
   const user = useUser();
   const modals = useModals();
   const t = useT();
+  // The only things behind the tile's middle button: alt text, and for a
+  // video its thumbnail too. "Media Settings" named neither.
+  const altLabel = (media: { path?: string } & Record<string, any>) =>
+    isVideoMedia(media)
+      ? t('alt_text_and_thumbnail', 'Alt text and thumbnail')
+      : t('alt_text_title', 'Alt text');
   useEffect(() => {
     if (value) {
       setCurrentMedia(value);
@@ -950,8 +966,14 @@ export const MultiMediaComponent: FC<{
               handle=".dragging"
             >
               {currentMedia.map((media, index) => (
-                  <div key={media.id} className="cursor-pointer rounded-[5px] w-[40px] h-[40px] border-2 border-tableBorder relative flex transition-all">
-                    <DragHandleIcon className="z-[20] dragging absolute pe-[1px] pb-[3px] -start-[4px] -top-[4px] cursor-move" />
+                  <div key={media.id} className="group/tile cursor-pointer rounded-[6px] w-[64px] h-[64px] border-2 border-tableBorder relative flex transition-all">
+                    <span
+                      className="z-[20] dragging absolute -start-[6px] -top-[6px] cursor-move group/btn"
+                      title={t('drag_to_reorder', 'Drag to reorder')}
+                    >
+                      <DragHandleIcon className="pe-[1px] pb-[3px]" />
+                      <TileHint text={t('drag_to_reorder', 'Drag to reorder')} />
+                    </span>
 
                     <div className="w-full h-full relative group">
                       {/* Alt text lives behind this. It was a div that only
@@ -959,10 +981,10 @@ export const MultiMediaComponent: FC<{
                           one setting that is there for accessibility. */}
                       <button
                         type="button"
-                        aria-label={t('media_settings', 'Media Settings')}
+                        aria-label={altLabel(media)}
                         onClick={async () => {
                           modals.openModal({
-                            title: t('media_settings', 'Media Settings'),
+                            title: altLabel(media),
                             children: (close) => (
                               <MediaComponentInner
                                 media={media as any}
@@ -987,9 +1009,11 @@ export const MultiMediaComponent: FC<{
                             ),
                           });
                         }}
-                        className="absolute top-[50%] left-[50%] -translate-x-[50%] -translate-y-[50%] bg-black/80 rounded-[10px] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity z-[9]"
+                        className="absolute top-[50%] left-[50%] -translate-x-[50%] -translate-y-[50%] bg-black/80 rounded-[8px] px-[6px] py-[2px] text-[11px] font-[700] tracking-wide text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity z-[9] group/btn"
                       >
-                        <MediaSettingsIcon className="cursor-pointer relative z-[200]" />
+                        {/* "ALT" says what is behind it; a cog said nothing. */}
+                        {t('alt_chip', 'ALT')}
+                        <TileHint text={altLabel(media)} />
                       </button>
                       {isVideoMedia(media) ? (
                         <VideoFrame url={mediaDirectory.set(media?.path)} />
@@ -1047,10 +1071,11 @@ export const MultiMediaComponent: FC<{
                             ),
                           });
                         }}
-                        className="absolute -end-[4px] -bottom-[4px] z-[20] w-[16px] h-[16px] rounded-full bg-newAccent text-[#06222e] text-[9px] flex items-center justify-center hover:bg-forth"
-                        title={t('design_media_edit_hint', 'Edit design - open in Studio')}
+                        className="absolute -end-[6px] -bottom-[6px] z-[20] w-[20px] h-[20px] rounded-full bg-newAccent text-[#06222e] text-[11px] flex items-center justify-center hover:bg-forth group/btn"
+                        aria-label={t('design_media_edit_hint', 'Edit design - open in Studio')}
                       >
                         ✏
+                        <TileHint text={t('design_media_edit_hint', 'Edit design - open in Studio')} />
                       </button>
                     )}
 
@@ -1100,17 +1125,46 @@ export const MultiMediaComponent: FC<{
                             ),
                           });
                         }}
-                        className="absolute -start-[4px] -bottom-[4px] z-[20] w-[16px] h-[16px] rounded-full bg-newAccent text-[#06222e] text-[9px] flex items-center justify-center hover:bg-forth"
-                        title={t('retouch_media_hint', 'Retouch photo - open in Studio')}
+                        className="absolute -start-[6px] -bottom-[6px] z-[20] w-[20px] h-[20px] rounded-full bg-newAccent text-[#06222e] text-[11px] flex items-center justify-center hover:bg-forth group/btn"
+                        aria-label={t('retouch_media_hint', 'Retouch photo - open in Studio')}
                       >
                         ✦
+                        <TileHint text={t('retouch_media_hint', 'Retouch photo - open in Studio')} />
                       </button>
                     )}
 
-                    <CloseCircleIcon
+                    <button
+                      type="button"
                       onClick={clearMedia(index)}
-                      className="absolute -end-[4px] -top-[4px] z-[20] rounded-full bg-white"
-                    />
+                      aria-label={t('remove_from_post', 'Remove from post')}
+                      className="absolute -end-[6px] -top-[6px] z-[20] rounded-full bg-white group/btn"
+                    >
+                      <CloseCircleIcon />
+                      <TileHint text={t('remove_from_post', 'Remove from post')} />
+                    </button>
+                    {/* At 40 px nobody could tell what the picture was:
+                        hovering or focusing the tile shows it large above.
+                        Last in the tile, after the thumbnail. */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-[calc(100%+10px)] start-0 z-[300] hidden group-hover/tile:block group-focus-within/tile:block rounded-[12px] border border-white/15 bg-[#0b1222] p-[6px] shadow-[0_20px_50px_rgba(2,6,23,0.6)]"
+                    >
+                      {isVideoMedia(media) ? (
+                        <div className="w-[260px] h-[260px] [&_video]:w-full [&_video]:h-full [&_video]:object-contain">
+                          <VideoFrame url={mediaDirectory.set(media?.path)} />
+                        </div>
+                      ) : (
+                        // A background, not a second <img>: the post still
+                        // holds one picture element per attached file.
+                        <div
+                          data-preview="large"
+                          className="w-[260px] h-[260px] rounded-[8px] bg-center bg-no-repeat bg-contain"
+                          style={{
+                            backgroundImage: `url("${mediaDirectory.set(media?.path)}")`,
+                          }}
+                        />
+                      )}
+                    </div>
                   </div>
               ))}
             </ReactSortable>

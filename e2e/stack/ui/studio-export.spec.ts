@@ -99,7 +99,7 @@ test('composer → Studio → Use in post leaves no policy violation', async ({ 
   expect(await violations()).toEqual([]);
 });
 
-// Alt text for a Studio graphic is set in the post, in Media Settings. That
+// Alt text for a Studio graphic is set in the post, behind "ALT". That
 // opened from an icon that appeared on hover only, out of a keyboard's reach.
 test('Studio → Use in post → alt text set from the keyboard', { tag: '@safari' }, async ({ page }) => {
   await openComposer(page, 'bluesky', 'A graphic with alt text');
@@ -109,7 +109,7 @@ test('Studio → Use in post → alt text set from the keyboard', { tag: '@safar
   await page.getByRole('button', { name: 'Use in post' }).click();
   await expect(page.getByRole('button', { name: 'Use in post' })).toHaveCount(0, { timeout: 20_000 });
 
-  const settings = editor.getByRole('button', { name: 'Media Settings' });
+  const settings = editor.getByRole('button', { name: 'Alt text', exact: true });
   await settings.focus();
   await page.keyboard.press('Enter');
   const alt = 'A dark blue square with the Postra logo';

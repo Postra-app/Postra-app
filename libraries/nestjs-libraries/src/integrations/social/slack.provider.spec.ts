@@ -83,6 +83,27 @@ describe('SlackProvider', () => {
     expect((await provider.generateAuthUrl()).url).not.toContain('groups:read');
   });
 
+  // An image block takes pictures only: a video in one failed the whole post
+  // with invalid_blocks (a reel to Slack, 28 Nov 2026).
+  it('sends a video as a link and pictures as image blocks', () => {
+    const body = (new SlackProvider() as any).message(
+      'C123',
+      {
+        id: 'p1',
+        message: 'A reel',
+        settings: {},
+        media: [
+          { path: 'https://cdn.example.com/reel.mp4', type: 'video' },
+          { path: 'https://cdn.example.com/cover.png', alt: 'Cover' },
+        ],
+      },
+      integration
+    );
+    const images = body.blocks.filter((b: any) => b.type === 'image');
+    expect(images).toEqual([{ type: 'image', image_url: 'https://cdn.example.com/cover.png', alt_text: 'Cover' }]);
+    expect(JSON.stringify(body.blocks)).toContain('<https://cdn.example.com/reel.mp4|Watch the video>');
+  });
+
   it('keeps a message within the 3,000 characters Slack takes in one section', () => {
     expect(new SlackProvider().maxLength()).toBe(3000);
   });
