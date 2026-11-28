@@ -2270,7 +2270,7 @@
   "help_set_3_desc": "Manage the RSS feeds used by the Auto Post tab.",
   "help_set_4_name": "Sets",
   "help_set_4_avail": "Paid plans",
-  "help_set_4_desc": "Save a group of channels as a set and select all of them with one click when composing.",
+  "help_set_4_desc": "Save a post as a set (channels, their settings, text and pictures) and start new posts from it.",
   "help_set_5_name": "Signatures",
   "help_set_5_avail": "Paid plans",
   "help_set_5_desc": "Reusable text snippets (e.g. hashtags or a call to action) you can append to posts.",
@@ -2485,5 +2485,7 @@
   "alt_chip": "ALT",
   "alt_text_title": "Alt text",
   "alt_text_and_thumbnail": "Alt text and thumbnail",
-  "ai_image_saved": "Image saved to Media and added to your post"
+  "ai_image_saved": "Image saved to Media and added to your post",
+  "sets_what_it_is": "A set is a saved post to start from: its channels, their settings, the text and pictures. Once you have one, Create Post asks which set to start from. Saving a set publishes nothing.",
+  "how_sets_work": "How sets work"
 }

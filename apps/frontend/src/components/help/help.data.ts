@@ -695,7 +695,7 @@ const SETTINGS_SOURCE: SettingsSectionGuide[] = [
     name: 'Sets',
     availability: 'Paid plans',
     description:
-      'Save a group of channels as a set and select all of them with one click when composing.',
+      'Save a post as a set (channels, their settings, text and pictures) and start new posts from it.',
   },
   {
     name: 'Signatures',

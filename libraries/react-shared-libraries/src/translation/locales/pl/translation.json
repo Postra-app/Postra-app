@@ -2270,7 +2270,7 @@
   "help_set_3_desc": "Zarządzaj kanałami RSS używanymi przez zakładkę Autopost.",
   "help_set_4_name": "Zestawy",
   "help_set_4_avail": "Płatne plany",
-  "help_set_4_desc": "Zapisz grupę kanałów jako zestaw i zaznaczaj je wszystkie jednym kliknięciem przy tworzeniu posta.",
+  "help_set_4_desc": "Zapisz post jako zestaw (kanały, ich ustawienia, tekst i obrazy) i zaczynaj od niego nowe posty.",
   "help_set_5_name": "Podpisy",
   "help_set_5_avail": "Płatne plany",
   "help_set_5_desc": "Fragmenty tekstu do wielokrotnego użytku (np. hashtagi albo wezwanie do działania), które możesz dołączać do postów.",
@@ -2485,5 +2485,7 @@
   "alt_chip": "ALT",
   "alt_text_title": "Tekst alternatywny",
   "alt_text_and_thumbnail": "Tekst alternatywny i miniatura",
-  "ai_image_saved": "Obraz zapisany w Media i dodany do posta"
+  "ai_image_saved": "Obraz zapisany w Media i dodany do posta",
+  "sets_what_it_is": "Zestaw to zapisany post, od którego zaczynasz: jego kanały, ich ustawienia, tekst i obrazy. Gdy masz choć jeden, Utwórz post pyta, od którego zestawu zacząć. Zapisanie zestawu niczego nie publikuje.",
+  "how_sets_work": "Jak działają zestawy"
 }

@@ -85,3 +85,12 @@ test('a set keeps each channel’s own text', async ({ page }) => {
     await api.dispose();
   }
 });
+
+// The tab said only "Manage content sets for easy reuse": nobody could tell
+// what a set was. It now says it in one sentence and links the guide.
+test('the Sets tab says what a set is and links the guide', async ({ page }) => {
+  await openSetsTab(page);
+  await expect(page.getByText('A set is a saved post to start from: its channels, their settings, the text and pictures.', { exact: false })).toBeVisible();
+  const guide = page.getByRole('link', { name: 'How sets work' });
+  await expect(guide).toHaveAttribute('href', 'https://postra.co.uk/docs/guide/sets-and-signatures/');
+});

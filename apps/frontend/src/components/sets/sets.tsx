@@ -13,6 +13,7 @@ import { useToaster } from '@gitroom/react/toaster/toaster';
 import clsx from 'clsx';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { GUIDE_URL } from '@gitroom/frontend/components/help/help.component';
 import dynamic from 'next/dynamic';
 // The composer pulls ~13 @tiptap packages: load it when the modal opens. A
 // static import here put it into this route's bundle, and the menu prefetches
@@ -211,11 +212,20 @@ export const Sets: FC = () => {
       <h3 className="text-[22px] font-[650] tracking-[-0.2px] text-newTextColor">
         {t('sets', 'Sets')} ({data?.length || 0})
       </h3>
-      <div className="text-[12.5px] text-newTextColor/55 mt-[3px]">
+      {/* Said only "manage content sets": nobody knew what a set was. */}
+      <div className="text-[12.5px] text-newTextColor/55 mt-[3px] max-w-[720px]">
         {t(
-          'sets_description',
-          'Manage content sets for easy reuse across your posts.'
-        )}
+          'sets_what_it_is',
+          'A set is a saved post to start from: its channels, their settings, the text and pictures. Once you have one, Create Post asks which set to start from. Saving a set publishes nothing.'
+        )}{' '}
+        <a
+          href={`${GUIDE_URL}sets-and-signatures/`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline hover:text-newTextColor"
+        >
+          {t('how_sets_work', 'How sets work')}
+        </a>
       </div>
       <Card className="my-[16px] items-center p-[24px] flex gap-[24px]">
         <div className="flex flex-col w-full">
