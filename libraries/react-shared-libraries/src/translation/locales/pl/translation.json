@@ -695,6 +695,8 @@
   "invitation_link_sent": "Link do zaproszenia został wysłany",
   "send_invitation_link": "Wyślij link z zaproszeniem",
   "copy_link": "Skopiuj link",
+  "link_copied": "Link skopiowany",
+  "google_in_app_browser": "Logowanie przez Google nie działa w przeglądarce tej aplikacji. Otwórz tę stronę w Safari albo Chrome, żeby kontynuować z Google, albo użyj adresu e-mail poniżej.",
   "are_you_sure_remove_team_member": "Czy na pewno chcesz usunąć tego członka zespołu?",
   "admin": "Administrator",
   "super_admin": "Superadministrator",
