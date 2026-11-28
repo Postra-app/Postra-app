@@ -27,8 +27,11 @@ test('coming back to the agent opens the last chat; New chat and signing out sta
 
     // "New chat" starts another, and that one is now the last.
     await page.getByRole('link', { name: 'New chat' }).first().click();
-    await expect(page).toHaveURL(/\/agents\/[0-9a-f-]{36}$/);
-    await expect.poll(() => chatId(page.url())).not.toBe(first);
+    // Through /agents?new=1 (no id yet) to the new chat's id.
+    await expect.poll(() => {
+      const id = chatId(page.url());
+      return !!id && id !== first;
+    }).toBe(true);
     const second = chatId(page.url())!;
     await page.goto('/launches');
     await page.goto('/agents');
