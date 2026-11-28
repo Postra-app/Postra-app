@@ -43,8 +43,12 @@ test('deleting a post says it leaves the Postra calendar; a published one stays 
     await page.goto(weekOf(day));
     const tile = page.getByText(text).first();
     await expect(tile).toBeVisible();
-    await tile.hover();
-    await page.getByRole('button', { name: 'Delete Post' }).first().click();
+    // This post's own Delete button, shown when its tile is hovered: the
+    // organisation has other posts that week, each with its own.
+    const card = tile.locator('xpath=ancestor::*[.//button[@aria-label="Delete Post"]][1]');
+    const del = card.locator('button[aria-label="Delete Post"]');
+    await card.hover();
+    await del.click();
     await expect(
       page.getByText('Delete this post from your Postra calendar? It will not be published.')
     ).toBeVisible();
@@ -53,8 +57,8 @@ test('deleting a post says it leaves the Postra calendar; a published one stays 
     await prisma.post.updateMany({ where: { group: post.group }, data: { state: 'PUBLISHED' } });
     await page.reload();
     await expect(tile).toBeVisible();
-    await tile.hover();
-    await page.getByRole('button', { name: 'Delete Post' }).first().click();
+    await card.hover();
+    await del.click();
     await expect(
       page.getByText(
         'Delete this post from your Postra calendar? It stays on Bluesky: to remove it there, delete it in Bluesky.'
