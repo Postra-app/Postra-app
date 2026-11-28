@@ -2471,5 +2471,10 @@
   "channels_used_full_trial": "{{used}} of {{limit}} social accounts connected: the free trial includes {{limit}}. End the trial in Billing to connect up to {{planLimit}} on {{plan}}.",
   "billing_trial_box_ai_actions": "{{n}} AI actions a day for writing and editing",
   "plan_change_renewal_trial_month": "From {{date}}: £{{price}} a month if you add a card before then; without one the trial ends with no charge.",
-  "plan_change_renewal_trial_year": "From {{date}}: £{{price}} a year if you add a card before then; without one the trial ends with no charge."
+  "plan_change_renewal_trial_year": "From {{date}}: £{{price}} a year if you add a card before then; without one the trial ends with no charge.",
+  "delete_channel_postra_only": "Delete this channel from Postra? Its posts are removed from your Postra calendar, scheduled and past, and scheduled ones will not go out. Nothing is deleted on {{platform}}: posts already published stay there. This cannot be undone.",
+  "delete_published_post_postra_only": "Delete this post from your Postra calendar? It stays on {{platform}}: to remove it there, delete it in {{platform}}.",
+  "delete_post_postra_only": "Delete this post from your Postra calendar? It will not be published.",
+  "delete_post_channels_postra_only": "It is removed from your Postra calendar only: posts already published stay on their platforms.",
+  "the_platform": "the platform"
 }

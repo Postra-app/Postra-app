@@ -23,6 +23,7 @@ import clsx from 'clsx';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { safeJsonParse } from '@gitroom/helpers/utils/safe.json.parse';
 import { ExistingDataContextProvider } from '@gitroom/frontend/components/launches/helpers/use.existing.data';
+import { deletePostQuestion } from '@gitroom/frontend/components/launches/helpers/delete.texts';
 import { useDrag, useDrop } from 'react-dnd';
 import { Integration, Post, State, Tags } from '@prisma/client';
 import { useAddProvider } from '@gitroom/frontend/components/launches/add.provider.component';
@@ -273,10 +274,10 @@ const usePostActions = (onMutate?: () => void) => {
     (post: any) => async () => {
       if (
         !(await deleteDialog(
-          t(
-            'are_you_sure_you_want_to_delete_post',
-            'Are you sure you want to delete this post?'
-          )
+          deletePostQuestion(t, {
+            state: post.state,
+            identifier: post.integration?.providerIdentifier,
+          })
         ))
       ) {
         return;
