@@ -53,7 +53,7 @@ describe('GoogleProvider', () => {
     render(<GoogleProvider />);
     expect((await screen.findByRole('note')).textContent).toMatch(/Open this page in Safari or Chrome/);
     expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy Link' })).toBeTruthy();
   });
 
   it('shows the whole address, query included, for when the clipboard is refused', async () => {

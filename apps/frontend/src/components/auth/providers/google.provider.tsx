@@ -40,7 +40,7 @@ const OpenInBrowser = () => {
           onClick={copy}
           className="h-[40px] shrink-0 whitespace-nowrap cursor-pointer rounded-[10px] border border-white/15 px-[14px] font-[600] text-white hover:border-[#38bdf8]"
         >
-          {copied ? t('link_copied', 'Link copied') : t('copy_link', 'Copy link')}
+          {copied ? t('link_copied', 'Link copied') : t('copy_link', 'Copy Link')}
         </button>
         <span className="w-0 flex-1 truncate text-[12px] text-textColor/55 select-all">
           {/* The whole address: an invitation (?invite, ?org), the region and the
