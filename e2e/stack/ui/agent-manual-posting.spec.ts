@@ -29,6 +29,12 @@ test('the editor opens with the draft when no channel is ticked', async ({ page,
     const editor = page.getByRole('dialog', { name: 'Post editor' });
     await expect(editor).toBeVisible({ timeout: 30_000 });
     await expect(editor.getByText('Stack post from the assistant').first()).toBeVisible();
+    // Full height, as from the calendar: opened at "80%" the editor's middle
+    // got no height, and only the header and the button bar showed.
+    const viewport = page.viewportSize()!;
+    await expect.poll(async () => (await editor.boundingBox())?.height ?? 0).toBeGreaterThan(viewport.height * 0.8);
+    // The draft is not saved yet: there is nothing to delete.
+    await expect(editor.getByRole('button', { name: 'Delete Post' })).toHaveCount(0);
     expect(problems.filter((p) => /picture|TypeError/.test(p))).toEqual([]);
   } finally {
     await org.remove();

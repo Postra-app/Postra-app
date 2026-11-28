@@ -5,6 +5,9 @@ const ExistingDataContext = createContext({
   group: undefined as undefined | string,
   posts: [] as Post[],
   settings: {} as any,
+  // A draft handed to the editor before it was ever saved (the assistant's
+  // proposal): it has a group to save under, but nothing to delete yet.
+  unsaved: undefined as undefined | boolean,
   // The other channels the post was saved with (group schedules).
   siblings: undefined as
     | undefined

@@ -37,6 +37,8 @@ import {
   SafeChatImage,
 } from '@gitroom/frontend/components/agents/agent.safe-media';
 import { useParams } from 'next/navigation';
+import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import { rememberAgentThread } from '@gitroom/frontend/components/agents/agent.last-thread';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { TextMessage } from '@copilotkit/runtime-client-gql';
 import dynamic from 'next/dynamic';
@@ -82,6 +84,13 @@ export const AgentChat: FC = () => {
   const { properties } = useContext(PropertiesContext);
   const t = useT();
   const fetch = useFetch();
+  const user = useUser();
+  // Coming back to the agent page opens this chat again (agent.start.tsx).
+  useEffect(() => {
+    if (user?.id && user?.orgId && params.id) {
+      rememberAgentThread(user.id, user.orgId, params.id);
+    }
+  }, [user?.id, user?.orgId, params.id]);
   // Same fair use the backend enforces with a 402 (pricing.agent_messages) —
   // checked up-front so the user gets a clear banner instead of a failed send.
   const { data: agentCredits } = useSWR('/copilot/credits?type=ai_agent', async (url: string) =>
@@ -622,7 +631,10 @@ const OpenModal: FC<{
           closeOnEscape: false,
           withCloseButton: false,
           askClose: true,
-          size: '80%',
+          // Full screen like every other place that opens the editor: at
+          // "80%" its middle got no height and only the header and the
+          // button bar showed.
+          fullScreen: true,
           title: ``,
           classNames: {
             modal: 'w-[100%] max-w-[1400px] text-textColor',
@@ -631,6 +643,8 @@ const OpenModal: FC<{
             <ExistingDataContextProvider
               value={{
                 group,
+                // Not saved until the customer saves it: nothing to delete.
+                unsaved: true,
                 integration: integration.integrationId,
                 integrationPicture: channel.picture || '',
                 settings: integration.settings || {},
