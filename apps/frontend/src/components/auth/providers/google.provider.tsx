@@ -1,16 +1,67 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { isFetchHandledError } from '@gitroom/helpers/utils/fetch.errors';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { campaignQuery } from '@gitroom/frontend/components/auth/providers/campaign.query';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { isInAppBrowser } from '@gitroom/frontend/components/auth/providers/in.app.browser';
+
+// Inside the Facebook or Instagram app Google would answer with its own error
+// page (in.app.browser.ts), so the visitor is told where Google works and can
+// take the link there; the email form below stays for them as it is.
+const OpenInBrowser = () => {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const copy = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+    } catch {
+      // Some in-app browsers refuse the clipboard: the address is on screen.
+      setCopied(false);
+    }
+  }, []);
+  return (
+    <div
+      role="note"
+      className="flex min-w-0 flex-1 flex-col gap-[10px] rounded-[14px] border border-white/10 bg-white/[0.04] p-[14px] text-[14px] text-textColor/80"
+    >
+      <p>
+        {t(
+          'google_in_app_browser',
+          'Google sign-in does not work inside this app. Open this page in Safari or Chrome to continue with Google, or use your email below.'
+        )}
+      </p>
+      <div className="flex items-center gap-[10px]">
+        <button
+          type="button"
+          onClick={copy}
+          className="h-[40px] shrink-0 whitespace-nowrap cursor-pointer rounded-[10px] border border-white/15 px-[14px] font-[600] text-white hover:border-[#38bdf8]"
+        >
+          {copied ? t('link_copied', 'Link copied') : t('copy_link', 'Copy link')}
+        </button>
+        <span className="w-0 flex-1 truncate text-[12px] text-textColor/55 select-all">
+          {typeof window === 'undefined' ? '' : window.location.host + window.location.pathname}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+const noSubscribe = () => (): void => undefined;
+const readInApp = () => isInAppBrowser(navigator.userAgent);
+
 export const GoogleProvider = () => {
   const fetch = useFetch();
   const t = useT();
   const toaster = useToaster();
   const [busy, setBusy] = useState(false);
+  // The server cannot know the browser: it renders the button, and the
+  // browser switches after hydration (React: useSyncExternalStore with a
+  // server snapshot, the documented way to read a browser-only value).
+  const inApp = useSyncExternalStore(noSubscribe, readInApp, () => false);
   // A real button (it was a div: Tab skipped it, a screen reader did not call
   // it a button), held while the link is fetched, and a failed answer says so
   // instead of sending the browser to an error page's text.
@@ -35,6 +86,7 @@ export const GoogleProvider = () => {
       }
     }
   }, [busy, fetch, t, toaster]);
+  if (inApp) return <OpenInBrowser />;
   return (
     <button
       type="button"
