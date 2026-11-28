@@ -239,7 +239,7 @@ const Threads: FC = () => {
       <div tabIndex={0} className="absolute top-0 start-0 w-full h-full phone:static phone:h-auto phone:max-h-[40vh] p-[20px] overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-transparent">
         <div className="mb-[15px] justify-center flex group-[.sidebar]:pb-[15px]">
           <Link
-            href={`/agents`}
+            href={`/agents?new=1`}
             className="whitespace-nowrap flex-1 pt-[12px] pb-[14px] ps-[16px] pe-[20px] group-[.sidebar]:p-0 min-h-[44px] max-h-[44px] rounded-[12px] bg-[linear-gradient(135deg,#38bdf8,#a78bfa)] text-slate-950 shadow-[0_16px_40px_rgba(56,189,248,0.28)] flex justify-center items-center gap-[5px] outline-none font-[700]"
           >
             <svg

@@ -85,7 +85,7 @@ export const AgentHistoryMobile: FC = () => {
             </div>
             <div className="p-[16px] flex flex-col gap-[8px] overflow-y-auto">
               <Link
-                href="/agents"
+                href="/agents?new=1"
                 onClick={close}
                 className="shrink-0 flex items-center justify-center gap-[6px] min-h-[44px] rounded-[12px] bg-[linear-gradient(135deg,#38bdf8,#a78bfa)] text-slate-950 font-[700] text-[15px]"
               >

@@ -46,9 +46,10 @@ test('a chat opened again shows its messages, and they stay', async ({ page, bro
   await input.press('Enter');
   await expect(chat.getByText(ANSWER).first()).toBeVisible({ timeout: 30_000 });
 
-  await page.goto('/agents');
-  // /agents moves on to a new chat by itself; going back before that move is
-  // done races it (Firefox aborts the second navigation).
+  // Another chat ("New chat"; plain /agents now reopens this one), then back.
+  await page.goto('/agents?new=1');
+  // /agents moves on to the new chat by itself; going back before that move
+  // is done races it (Firefox aborts the second navigation).
   await expect(page).toHaveURL(/\/agents\/[0-9a-f-]{36}$/);
   await expect(page).not.toHaveURL(chatUrl);
   const reopened = connected();
