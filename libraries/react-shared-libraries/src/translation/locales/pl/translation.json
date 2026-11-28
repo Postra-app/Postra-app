@@ -2279,7 +2279,7 @@
   "help_set_6_desc": "Twój klucz API (z przyciskiem Zmień), konfiguracja MCP dla asystentów AI, SDK dla Node.js i Twoje aplikacje OAuth - wszystko do łączenia Postry z własnymi narzędziami. Zobacz niżej \"Jak korzystać z API Postry?\" i kolejne pytania.",
   "help_set_7_name": "Zatwierdzone aplikacje",
   "help_set_7_avail": "Wszystkie plany",
-  "help_set_7_desc": "Aplikacje zewnętrzne, które mają dostęp do Twojego konta - tu je przejrzysz i odbierzesz im dostęp.",
+  "help_set_7_desc": "Aplikacje zewnętrzne, które mają dostęp do Twojego konta - tu je przejrzysz i odbierzesz im dostęp. Ponowne podłączenie tego samego asystenta dodaje nowy wpis, a stary działa, dopóki go nie cofniesz. Zostaw najnowszy i cofnij te, których już nie używasz.",
   "help_faq_0_q": "Ile miejsca mam na media?",
   "help_faq_0_a": "Twoja biblioteka mediów mieści {{starterGb}} GB w Starter, {{proGb}} GB w Pro i {{businessGb}} GB w Business oraz {{trialGb}} GB w okresie próbnym. To miejsce na tysiące zdjęć albo dziesiątki długich filmów. Media pokazują, ile zajmujesz. Gdy biblioteka jest pełna, nowe wgrywanie zatrzymuje się z komunikatem: usuń niepotrzebne pliki (miejsce od razu jest wolne) albo przejdź na wyższy plan. Posty, które już używają pliku, nie ucierpią po jego usunięciu.",
   "help_faq_1_q": "Dlaczego nie mogę dodać więcej kanałów?",
@@ -2487,5 +2487,6 @@
   "alt_text_and_thumbnail": "Tekst alternatywny i miniatura",
   "ai_image_saved": "Obraz zapisany w Media i dodany do posta",
   "sets_what_it_is": "Zestaw to zapisany post, od którego zaczynasz: jego kanały, ich ustawienia, tekst i obrazy. Gdy masz choć jeden, Utwórz post pyta, od którego zestawu zacząć. Zapisanie zestawu niczego nie publikuje.",
-  "how_sets_work": "Jak działają zestawy"
+  "how_sets_work": "Jak działają zestawy",
+  "approved_apps_reconnect_note": "Ponowne podłączenie tego samego asystenta dodaje nowy wpis, a stary działa, dopóki go nie cofniesz. Zostaw najnowszy i cofnij te, których już nie używasz."
 }

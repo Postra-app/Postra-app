@@ -2279,7 +2279,7 @@
   "help_set_6_desc": "Your API key (with Rotate), the MCP setup for AI assistants, the Node.js SDK and your OAuth apps - everything for connecting Postra to your own tools. See \"How do I use the Postra API?\" and the questions after it below.",
   "help_set_7_name": "Approved apps",
   "help_set_7_avail": "All plans",
-  "help_set_7_desc": "Third-party apps you've granted access to your account - review and revoke them here.",
+  "help_set_7_desc": "Third-party apps you've granted access to your account - review and revoke them here. Connecting the same assistant again adds a new entry, and the old one keeps working until you revoke it. Keep the newest and revoke the ones you no longer use.",
   "help_faq_0_q": "How much storage do I get for my media?",
   "help_faq_0_a": "Your media library can hold {{starterGb}} GB on Starter, {{proGb}} GB on Pro and {{businessGb}} GB on Business, and {{trialGb}} GB during the free trial. That is room for thousands of photos or dozens of long videos. Media shows how much you use. When the library is full, new uploads stop with a message: delete files you no longer need (the space is free again at once) or upgrade your plan. Posts that already use a file are not affected when you delete it.",
   "help_faq_1_q": "Why can't I add more channels?",
@@ -2487,5 +2487,6 @@
   "alt_text_and_thumbnail": "Alt text and thumbnail",
   "ai_image_saved": "Image saved to Media and added to your post",
   "sets_what_it_is": "A set is a saved post to start from: its channels, their settings, the text and pictures. Once you have one, Create Post asks which set to start from. Saving a set publishes nothing.",
-  "how_sets_work": "How sets work"
+  "how_sets_work": "How sets work",
+  "approved_apps_reconnect_note": "Connecting the same assistant again adds a new entry, and the old one keeps working until you revoke it. Keep the newest and revoke the ones you no longer use."
 }

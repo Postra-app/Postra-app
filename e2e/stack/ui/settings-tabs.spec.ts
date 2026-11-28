@@ -123,3 +123,13 @@ test('a webhook test says what the receiver answered', async ({ page }) => {
   await form.getByRole('button', { name: 'Send Test' }).click();
   await expect(page.getByText('Test sent. Your server answered 200.')).toBeVisible();
 });
+
+// Reconnecting an assistant adds a second "Claude" row and the first keeps
+// working; the tab said nothing about it, so nobody knew which to revoke.
+test('Approved apps says that reconnecting adds an entry and the old one stays until revoked', async ({ page }) => {
+  await page.goto('/settings');
+  await page.getByRole('tab', { name: 'Approved apps' }).click({ timeout: 20_000 });
+  await expect(
+    page.getByText('Connecting the same assistant again adds a new entry, and the old one keeps working until you revoke it.', { exact: false })
+  ).toBeVisible();
+});

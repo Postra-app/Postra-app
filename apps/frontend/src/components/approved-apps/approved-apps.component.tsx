@@ -74,6 +74,12 @@ export const ApprovedAppsComponent: FC = () => {
           {t(
             'apps_you_have_authorized',
             'Apps you have authorized to access your Postra account.'
+          )}{' '}
+          {/* Five "Claude" rows and no word why: each reconnect is a new
+              grant and the old ones stay valid. */}
+          {t(
+            'approved_apps_reconnect_note',
+            'Connecting the same assistant again adds a new entry, and the old one keeps working until you revoke it. Keep the newest and revoke the ones you no longer use.'
           )}
         </div>
       </div>
