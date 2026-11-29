@@ -7,7 +7,8 @@ import en from '@gitroom/react/translation/locales/en/translation.json';
 // Help told customers things the app does not do: a failed post's error
 // shows on the red "!" of its calendar tile, not inside the opened post.
 // And it left out what the app does: every platform whose provider defines a
-// plug is named in the Plugs tab and section, and LinkedIn Pages has analytics.
+// plug is named in the Plugs tab and section, and the platforms with analytics
+// are named in the Analytics tab.
 describe('Help text matches the app', () => {
   const tab = (id: string) => APP_TABS.find((t) => t.id === id)!;
   const social = path.join(
@@ -35,7 +36,9 @@ describe('Help text matches the app', () => {
     }
   });
 
-  it('names LinkedIn Pages among the analytics platforms', () => {
+  it('names Google Business Profile and LinkedIn Pages among the analytics platforms', () => {
+    // Both have channel analytics (platform.analytics.tsx, up to 90 days).
+    expect(tab('analytics').description).toContain('Google Business Profile');
     expect(tab('analytics').description).toContain('LinkedIn Pages');
   });
 

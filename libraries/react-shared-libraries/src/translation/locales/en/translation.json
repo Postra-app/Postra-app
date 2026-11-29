@@ -2190,7 +2190,7 @@
   "help_tab_agent_name": "Agent",
   "help_tab_agent_desc": "An AI assistant that knows your channels - chat with it to brainstorm, draft and schedule posts.",
   "help_tab_analytics_name": "Analytics",
-  "help_tab_analytics_desc": "Follower growth and post performance for Facebook, Instagram, Threads, X, YouTube, Pinterest, TikTok and LinkedIn Pages; post statistics (likes, reposts, replies) for Bluesky and Mastodon, and reactions for Discord. Telegram, Slack, WordPress and personal LinkedIn profiles have no analytics in Postra.",
+  "help_tab_analytics_desc": "Follower growth and post performance for Facebook, Instagram, Threads, X, YouTube, Pinterest, TikTok, Google Business Profile and LinkedIn Pages; post statistics (likes, reposts, replies) for Bluesky and Mastodon, and reactions for Discord. Telegram, Slack, WordPress and personal LinkedIn profiles have no analytics in Postra.",
   "help_tab_studio_name": "Studio",
   "help_tab_studio_desc": "Design graphics and short videos for your posts - templates, free stock photos, your Brand Kit, AI image generation, video tools including automatic captions, and Photos: an automatic retouch for your own photos. Desktop only.",
   "help_tab_autopost_name": "Auto Post",

@@ -422,7 +422,7 @@ const TAB_SOURCE: AppTabGuide[] = [
   {
     id: 'analytics',
     name: 'Analytics',
-    description: 'Follower growth and post performance for Facebook, Instagram, Threads, X, YouTube, Pinterest, TikTok and LinkedIn Pages; post statistics (likes, reposts, replies) for Bluesky and Mastodon, and reactions for Discord. Telegram, Slack, WordPress and personal LinkedIn profiles have no analytics in Postra.',
+    description: 'Follower growth and post performance for Facebook, Instagram, Threads, X, YouTube, Pinterest, TikTok, Google Business Profile and LinkedIn Pages; post statistics (likes, reposts, replies) for Bluesky and Mastodon, and reactions for Discord. Telegram, Slack, WordPress and personal LinkedIn profiles have no analytics in Postra.',
   },
   {
     id: 'studio',

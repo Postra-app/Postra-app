@@ -2190,7 +2190,7 @@
   "help_tab_agent_name": "Agent",
   "help_tab_agent_desc": "Asystent AI, który zna Twoje kanały - rozmawiaj z nim, żeby wymyślać pomysły, pisać i planować posty.",
   "help_tab_analytics_name": "Analityka",
-  "help_tab_analytics_desc": "Wzrost liczby obserwujących i wyniki postów dla Facebooka, Instagrama, Threads, X, YouTube, Pinteresta, TikToka i LinkedIn Page; statystyki postów (polubienia, udostępnienia, odpowiedzi) dla Bluesky i Mastodona oraz reakcje dla Discorda. Telegram, Slack, WordPress i osobiste profile LinkedIn nie mają analityki w Postrze.",
+  "help_tab_analytics_desc": "Wzrost liczby obserwujących i wyniki postów dla Facebooka, Instagrama, Threads, X, YouTube, Pinteresta, TikToka, Google Business Profile i LinkedIn Page; statystyki postów (polubienia, udostępnienia, odpowiedzi) dla Bluesky i Mastodona oraz reakcje dla Discorda. Telegram, Slack, WordPress i osobiste profile LinkedIn nie mają analityki w Postrze.",
   "help_tab_studio_name": "Studio",
   "help_tab_studio_desc": "Projektuj grafiki i krótkie filmy do postów - szablony, darmowe zdjęcia stockowe, Twój Brand Kit, generowanie obrazów AI, narzędzia wideo z automatycznymi napisami i Zdjęcia: automatyczny retusz Twoich zdjęć. Tylko na komputerze.",
   "help_tab_autopost_name": "Autopost",
