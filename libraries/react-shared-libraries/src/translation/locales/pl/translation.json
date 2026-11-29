@@ -2469,6 +2469,8 @@
   "trial_bar_channels": "Kanały {{used}} / {{limit}}",
   "trial_bar_posts": "Posty {{used}} / {{limit}}",
   "trial_bar_images": "Obrazy AI {{used}} / {{limit}}",
+  "trial_bar_videos": "Wideo AI {{used}} / {{limit}}",
+  "trial_bar_questions": "Pytania do agenta {{used}} / {{limit}}",
   "trial_bar_card_added": "Karta dodana: plan zacznie się po okresie próbnym.",
   "trial_bar_add_card": "Dodaj kartę, żeby zachować plan",
   "trial_date_after_end": "Ta data jest po końcu okresu próbnego. Dodaj kartę, żeby zachować plan, inaczej post nie wyjdzie.",

@@ -4,12 +4,20 @@ jest.mock('nostr-tools', () => ({ getPublicKey: jest.fn(), Relay: class {}, fina
 import { BillingController, cancelledMailText } from './billing.controller';
 
 // During the trial the customer sees how much of it is left, in
-// numbers ("Channels 1 / 2 · Posts 4 / 15 · AI images 3 / 10 · 3 days left").
+// numbers ("Channels 1 / 2 · Posts 4 / 15 · AI images 3 / 10 · AI videos 0 / 1
+// · Agent questions 12 / 50 · 3 days left"). The video and the questions were
+// left out, so a customer could not see the one clip the trial includes.
 describe('GET /billing/trial', () => {
   const build = (status: unknown = { endsAt: 5_000, hasCard: false, cancelled: false }) => {
     const subscriptionService = {
       postCap: jest.fn().mockResolvedValue({ anchor: new Date(0), limit: 15 }),
-      checkCredits: jest.fn().mockResolvedValue({ credits: 7 }),
+      checkCredits: jest.fn(async (_org: unknown, type: string) =>
+        type === 'ai_videos'
+          ? { credits: 1, limit: 1 }
+          : type === 'ai_agent'
+          ? { credits: 38, limit: 50 }
+          : { credits: 7, limit: 10 }
+      ),
     };
     const stripeService = {
       trialStatus: jest.fn().mockResolvedValue(status),
@@ -41,6 +49,8 @@ describe('GET /billing/trial', () => {
       channels: { used: 1, limit: 2 },
       posts: { used: 4, limit: 15 },
       images: { used: 3, limit: 10 },
+      videos: { used: 0, limit: 1 },
+      questions: { used: 12, limit: 50 },
     });
   });
 

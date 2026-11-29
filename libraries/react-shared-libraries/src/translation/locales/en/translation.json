@@ -2469,6 +2469,8 @@
   "trial_bar_channels": "Channels {{used}} / {{limit}}",
   "trial_bar_posts": "Posts {{used}} / {{limit}}",
   "trial_bar_images": "AI images {{used}} / {{limit}}",
+  "trial_bar_videos": "AI videos {{used}} / {{limit}}",
+  "trial_bar_questions": "Agent questions {{used}} / {{limit}}",
   "trial_bar_card_added": "Card added: your plan starts when the trial ends.",
   "trial_bar_add_card": "Add a card to keep your plan",
   "trial_date_after_end": "This date is after your free trial ends. Add a card to keep your plan, or the post will not be sent.",

@@ -17,6 +17,8 @@ export type TrialStatus = {
   channels: Counter;
   posts: Counter;
   images: Counter;
+  videos?: Counter;
+  questions?: Counter;
 };
 
 const DAY = 86_400_000;
@@ -51,6 +53,20 @@ export const TrialBarView: FC<{
       <span>
         {t('trial_bar_images', 'AI images {{used}} / {{limit}}', status.images)}
       </span>
+      {status.videos && (
+        <span>
+          {t('trial_bar_videos', 'AI videos {{used}} / {{limit}}', status.videos)}
+        </span>
+      )}
+      {status.questions && (
+        <span>
+          {t(
+            'trial_bar_questions',
+            'Agent questions {{used}} / {{limit}}',
+            status.questions
+          )}
+        </span>
+      )}
       <span className="flex-1" />
       {status.cancelled ? (
         <>

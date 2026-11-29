@@ -143,7 +143,7 @@ test('a card added during the trial keeps the plan: charged at the end, full lim
 // The trial bar counts what the trial has used, from the same rules the
 // limits use: channels that take a slot, posts counted this billing month,
 // AI images from the credits ledger.
-test('the trial bar counts the channels, posts and AI images used', async ({ browser }) => {
+test('the trial bar counts the channels, posts, AI images, videos and agent questions used', async ({ browser }) => {
   const account = await newAccount(2);
   await start(account);
   await prisma.post.createMany({
@@ -178,6 +178,8 @@ test('the trial bar counts the channels, posts and AI images used', async ({ bro
     await expect(shown).toContainText('Channels 2 / 2');
     await expect(shown).toContainText('Posts 4 / 15');
     await expect(shown).toContainText('AI images 3 / 10');
+    await expect(shown).toContainText('AI videos 0 / 1');
+    await expect(shown).toContainText('Agent questions 0 / 50');
 
     // A new image counts without a reload: the bar asks again every minute
     // (and when the tab comes back into view).
