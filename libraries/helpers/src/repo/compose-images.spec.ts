@@ -8,7 +8,12 @@ import { join } from 'path';
 // ran Redis 7 while self-host and production ran 8.10.3).
 const root = join(__dirname, '..', '..', '..', '..');
 const source = 'docker-compose.yaml';
-const followers = ['docker-compose.dev.yaml', 'e2e/stack/docker-compose.yml'];
+const followers = [
+  'docker-compose.dev.yaml',
+  'e2e/stack/docker-compose.yml',
+  // The CI service containers run the stack tests too.
+  '.github/workflows/ci.yml',
+];
 
 const images = (file: string) =>
   [...readFileSync(join(root, file), 'utf8').matchAll(/^\s*image:\s*(\S+)\s*$/gm)].map(
@@ -35,5 +40,14 @@ describe('compose images', () => {
       return allowed !== undefined && !allowed.has(ref);
     });
     expect(drift).toEqual([]);
+  });
+
+  // "postgres:17" moved to each new 17.x on its own, untested: every
+  // database image names its exact version, and Dependabot proposes the next.
+  it.each([source, ...followers])('%s names an exact version of every database image', (file) => {
+    const floating = images(file).filter(
+      (ref) => ['postgres', 'redis'].includes(repository(ref)) && !/:\d+\.\d+(\.\d+)?(-[a-z0-9.]+)?$/.test(ref)
+    );
+    expect(floating).toEqual([]);
   });
 });

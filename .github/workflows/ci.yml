@@ -174,7 +174,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17.12-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
