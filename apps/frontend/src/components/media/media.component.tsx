@@ -393,7 +393,10 @@ export const MediaBox: FC<{
         title: '',
         top: 10,
         children: (
-          <div className="w-full h-full p-[50px]">
+          // As tall as the screen allows, and the file drawn whole inside it:
+          // a portrait (9:16) video took the window's full width and ran far
+          // below the screen, and a portrait picture was cropped to fill.
+          <div className="w-full h-[calc(100dvh-200px)] min-h-[240px] px-[50px] pb-[20px] flex items-center justify-center">
             {isVideoMedia(media) ? (
               <VideoFrame
                 autoplay={true}
@@ -404,7 +407,7 @@ export const MediaBox: FC<{
               <img
                 width="100%"
                 height="100%"
-                className="w-full h-full max-h-[100%] max-w-[100%] object-cover"
+                className="w-full h-full object-contain"
                 src={mediaDirectory.set(media.path)}
                 alt="media"
               />
