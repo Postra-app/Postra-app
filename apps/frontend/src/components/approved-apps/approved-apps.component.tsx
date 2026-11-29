@@ -36,7 +36,10 @@ export const ApprovedAppsComponent: FC = () => {
             'are_you_sure_revoke_access',
             'Are you sure you want to revoke access for {{name}}?',
             { name: app.oauthApp?.name, interpolation: { escapeValue: false } }
-          )
+          ),
+          // Revoking is not deleting: "Yes, delete it!" left people unsure
+          // whether something in the assistant was deleted.
+          t('revoke_access_confirm', 'Revoke access')
         )
       ) {
         try {

@@ -7,6 +7,7 @@ import { textSlicer } from '@gitroom/helpers/utils/count.length';
 import { FC } from 'react';
 import { VideoOrImage } from '@gitroom/react/helpers/video.or.image';
 import { SliderComponent } from '@gitroom/frontend/components/third-parties/slider.component';
+import { NoMediaPreview } from '@gitroom/frontend/components/new-launch/providers/no-media.preview';
 import { sanitizePostContent } from '@gitroom/helpers/utils/sanitize.post.content';
 
 export const InstagramPreview: FC<{
@@ -73,10 +74,7 @@ export const InstagramPreview: FC<{
           ))}
         />
       ) : (
-        <div
-          style={{ background: 'url(/no-video-youtube.png)' }}
-          className="!bg-cover w-full aspect-[calc(16/9)] rounded-[8px] overflow-hidden"
-        />
+        <NoMediaPreview className="rounded-[8px]" />
       )}
       <div dir="auto"
         className="text-[14px] font-[400] whitespace-pre-line"

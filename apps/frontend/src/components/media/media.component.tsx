@@ -11,6 +11,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '@gitroom/frontend/components/ui/button';
 import useSWR from 'swr';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -779,6 +780,81 @@ export const MediaBox: FC<{
 };
 // What a corner button does, shown at once on hover or focus: the browser's
 // own title tooltip came after a pause, and the round icons alone said nothing.
+// The large picture shown while a tile is hovered or focused. It opened
+// above the tile inside the editor's scroll area, so with the editor scrolled
+// its top was cut off. It is drawn over the page now, at the
+// tile's place on screen: above the tile, or below it when there is no room
+// above. Rendered inside the tile; it listens to that tile.
+const PREVIEW_SIZE = 274; // 260 px picture + 6 px padding + 1 px border, each side
+const TilePreview: FC<{ children: React.ReactNode }> = ({ children }) => {
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    const tile = anchor.current?.parentElement;
+    if (!tile) return;
+    const show = () => {
+      const r = tile.getBoundingClientRect();
+      const gap = 10;
+      const above = r.top - gap - PREVIEW_SIZE;
+      const top =
+        above >= 8 ? above : Math.min(r.bottom + gap, window.innerHeight - PREVIEW_SIZE - 8);
+      const rtl = getComputedStyle(tile).direction === 'rtl';
+      const start = rtl ? r.right - PREVIEW_SIZE : r.left;
+      const left = Math.max(8, Math.min(start, window.innerWidth - PREVIEW_SIZE - 8));
+      setPlace({ top, left });
+    };
+    const hide = (e: Event) => {
+      // focus moving between the tile's own buttons keeps it open
+      const next = (e as FocusEvent).relatedTarget as Node | null;
+      if (e.type === 'focusout' && next && tile.contains(next)) return;
+      if (e.type === 'focusout' && tile.matches(':hover')) return;
+      if (e.type === 'mouseleave' && tile.contains(document.activeElement)) return;
+      setPlace(null);
+    };
+    // a scroll moves the tile: the picture follows it while open
+    let open = false;
+    const follow = () => open && show();
+    const showOpen = () => {
+      open = true;
+      show();
+    };
+    const hideOpen = (e: Event) => {
+      hide(e);
+      open = !!tile.matches(':hover') || tile.contains(document.activeElement);
+    };
+    tile.addEventListener('mouseenter', showOpen);
+    tile.addEventListener('focusin', showOpen);
+    tile.addEventListener('mouseleave', hideOpen);
+    tile.addEventListener('focusout', hideOpen);
+    window.addEventListener('scroll', follow, true);
+    return () => {
+      tile.removeEventListener('mouseenter', showOpen);
+      tile.removeEventListener('focusin', showOpen);
+      tile.removeEventListener('mouseleave', hideOpen);
+      tile.removeEventListener('focusout', hideOpen);
+      window.removeEventListener('scroll', follow, true);
+    };
+  }, []);
+
+  return (
+    <>
+      <span ref={anchor} hidden />
+      {place &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            style={{ top: place.top, left: place.left }}
+            className="pointer-events-none fixed z-[1000] rounded-[12px] border border-white/15 bg-[#0b1222] p-[6px] shadow-[0_20px_50px_rgba(2,6,23,0.6)]"
+          >
+            {children}
+          </div>,
+          document.body
+        )}
+    </>
+  );
+};
+
 const TileHint: FC<{ text: string }> = ({ text }) => (
   <span
     aria-hidden="true"
@@ -1143,12 +1219,9 @@ export const MultiMediaComponent: FC<{
                       <TileHint text={t('remove_from_post', 'Remove from post')} />
                     </button>
                     {/* At 40 px nobody could tell what the picture was:
-                        hovering or focusing the tile shows it large above.
+                        hovering or focusing the tile shows it large.
                         Last in the tile, after the thumbnail. */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-[calc(100%+10px)] start-0 z-[300] hidden group-hover/tile:block group-focus-within/tile:block rounded-[12px] border border-white/15 bg-[#0b1222] p-[6px] shadow-[0_20px_50px_rgba(2,6,23,0.6)]"
-                    >
+                    <TilePreview>
                       {isVideoMedia(media) ? (
                         <div className="w-[260px] h-[260px] [&_video]:w-full [&_video]:h-full [&_video]:object-contain">
                           <VideoFrame url={mediaDirectory.set(media?.path)} />
@@ -1164,7 +1237,7 @@ export const MultiMediaComponent: FC<{
                           }}
                         />
                       )}
-                    </div>
+                    </TilePreview>
                   </div>
               ))}
             </ReactSortable>
