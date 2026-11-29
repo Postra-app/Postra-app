@@ -5,7 +5,7 @@ name: postra-e2e-stack
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:17.12-alpine
     environment:
       POSTGRES_USER: postra
       POSTGRES_PASSWORD: postra

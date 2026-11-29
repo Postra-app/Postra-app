@@ -3,6 +3,7 @@ import { RunnableLambda } from '@langchain/core/runnables';
 
 // The real graph, with the model, the database and storage stood in for.
 const asked: string[] = [];
+const prompts: string[] = [];
 jest.mock('@langchain/openai', () => ({
   ChatOpenAI: class {
     bindTools() {
@@ -13,8 +14,9 @@ jest.mock('@langchain/openai', () => ({
     }
     withStructuredOutput(schema: any) {
       const keys = Object.keys(schema.shape);
-      return RunnableLambda.from(async () => {
+      return RunnableLambda.from(async (input: any) => {
         asked.push(keys[0]);
+        prompts.push(String(input?.toString?.() ?? input));
         if (keys[0] === 'hook') return { hook: 'A hook' };
         if (keys[0] === 'category') return { category: 'c' };
         if (keys[0] === 'topic') return { topic: 't' };
@@ -42,6 +44,7 @@ import { AgentGraphService } from '@gitroom/nestjs-libraries/agent/agent.graph.s
 
 const PNG = `data:image/png;base64,${'A'.repeat(50_000)}`;
 
+let credits = 0;
 const service = (over: { categories?: { category: string }[]; credit?: () => Promise<string> } = {}) =>
   new AgentGraphService(
     {
@@ -52,7 +55,12 @@ const service = (over: { categories?: { category: string }[]; credit?: () => Pro
     } as any,
     { saveFile: async () => ({ id: 'm1', path: 'https://cdn.test/p.png' }) } as any,
     { generateImage: async () => PNG } as any,
-    { useCreditByOrgId: (_o: string, _t: string, fn: () => Promise<string>) => (over.credit ? over.credit() : fn()) } as any,
+    {
+      useCreditByOrgId: (_o: string, _t: string, fn: () => Promise<string>) => {
+        credits += 1;
+        return over.credit ? over.credit() : fn();
+      },
+    } as any,
     { getNormalized: async (): Promise<null> => null } as any
   );
 
@@ -63,7 +71,33 @@ const run = async (svc: AgentGraphService, body: any) => {
 };
 
 describe('the post Creator run', () => {
-  beforeEach(() => (asked.length = 0));
+  beforeEach(() => {
+    asked.length = 0;
+    prompts.length = 0;
+    credits = 0;
+  });
+
+  // A thread made a picture for every part: a two-part thread cost two image
+  // credits, and on Instagram the second part is a comment, which goes out
+  // without its picture. Only the first part gets one now.
+  it('a thread with pictures makes one picture, for its first part', async () => {
+    const lines = await run(service(), { research: 'Christmas in Bristol', isPicture: true, format: 'thread_short', tone: 'personal' });
+    const { content } = lines.at(-1).data.output;
+    expect(content).toHaveLength(2);
+    expect(content[0].image).toEqual({ id: 'm1', path: 'https://cdn.test/p.png' });
+    expect(content[1].image).toBeUndefined();
+    expect(credits).toBe(1);
+  });
+
+  // "christmas in bristol" came back with a picture of New York: nothing told
+  // the model to keep the place of the request in the picture prompt. And the
+  // two parts of a thread said the same thing twice.
+  it('asks to keep the place and subject of the request, and a thread to go on', async () => {
+    await run(service(), { research: 'Christmas in Bristol', isPicture: true, format: 'thread_short', tone: 'personal' });
+    const content = prompts.find((p) => p.includes('generate only the content'))!;
+    expect(content).toMatch(/place/i);
+    expect(content).toMatch(/continues the part before/i);
+  });
 
   // With no search tool and no categories to choose from, two of the four
   // model calls asked for nothing: an answer that was thrown away and a

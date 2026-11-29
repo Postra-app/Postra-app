@@ -199,11 +199,19 @@ export class BillingController {
       return { trial: false };
     }
     const cap = await this._subscriptionService.postCap(org.id, org.createdAt);
-    const [posts, channels, images] = await Promise.all([
+    const [posts, channels, images, videos, questions] = await Promise.all([
       cap ? this._postsService.countedPostsNow(org.id, cap.anchor) : 0,
       this._integrationService.getIntegrationsList(org.id),
       this._subscriptionService.checkCredits(org, 'ai_images'),
+      this._subscriptionService.checkCredits(org, 'ai_videos'),
+      this._subscriptionService.checkCredits(org, 'ai_agent'),
     ]);
+    // What is used of the trial's own pool (trialAiAllowance), as the
+    // limits count it.
+    const usedOf = (left?: { credits?: number; limit?: number }) => ({
+      used: Math.max(0, (left?.limit ?? 0) - (left?.credits ?? 0)),
+      limit: left?.limit ?? 0,
+    });
     const tier =
       // @ts-ignore the request's organisation is loaded with its subscription
       org.subscription?.subscriptionTier || 'STANDARD';
@@ -233,6 +241,8 @@ export class BillingController {
           'image_generation_count'
         ),
       },
+      videos: usedOf(videos),
+      questions: usedOf(questions),
     };
   }
 

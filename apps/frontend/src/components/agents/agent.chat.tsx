@@ -25,7 +25,6 @@ import {
   CopilotKit,
   useCopilotAction,
   useCopilotChatInternal,
-  useCopilotMessagesContext,
 } from '@copilotkit/react-core';
 import {
   MediaPortal,
@@ -40,7 +39,6 @@ import { useParams } from 'next/navigation';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { rememberAgentThread } from '@gitroom/frontend/components/agents/agent.last-thread';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
-import { TextMessage } from '@copilotkit/runtime-client-gql';
 import dynamic from 'next/dynamic';
 // The composer pulls ~13 @tiptap packages: load it when the modal opens. A
 // static import here put it into this route's bundle, and the menu prefetches
@@ -135,7 +133,7 @@ export const AgentChat: FC = () => {
     >
       <Hooks />
       <RefusalToast />
-      <LoadMessages id={params.id} />
+      <NewChat id={params.id} />
       <div
         style={
           {
@@ -240,34 +238,17 @@ const RefusalToast: FC = () => {
   return null;
 };
 
-const LoadMessages: FC<{ id: string }> = ({ id }) => {
-  const { setMessages } = useCopilotMessagesContext();
-  const fetch = useFetch();
-
-  const loadMessages = useCallback(async (idToSet: string) => {
-    const data = await (await fetch(`/copilot/${idToSet}/list`)).json();
-    setMessages(
-      data.messages.map((p: any) => {
-        return new TextMessage({
-          content:
-            p.content.content ||
-            (p.content.parts || [])
-              .map((part: any) => (part.type === 'text' ? part.text : ''))
-              .join(''),
-          role: p.role,
-        });
-      })
-    );
-  }, []);
-
+// The chat's history is the runtime's answer to opening the thread
+// (agent/connect, PostraMastraAgent on the server), as CopilotKit restores a
+// thread. Loading it here as well raced that answer: whichever came last
+// decided what the chat showed. A new chat starts empty.
+const NewChat: FC<{ id: string }> = ({ id }) => {
+  const { setMessages } = useCopilotChatInternal();
   useEffect(() => {
     if (id === 'new') {
       setMessages([]);
-      return;
     }
-    loadMessages(id);
   }, [id]);
-
   return null;
 };
 

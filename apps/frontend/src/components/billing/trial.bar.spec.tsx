@@ -20,6 +20,8 @@ const status = {
   channels: { used: 1, limit: 2 },
   posts: { used: 4, limit: 15 },
   images: { used: 3, limit: 10 },
+  videos: { used: 0, limit: 1 },
+  questions: { used: 12, limit: 50 },
 };
 const now = Date.UTC(2026, 10, 28, 9, 0);
 
@@ -31,6 +33,8 @@ describe('the trial bar', () => {
     expect(bar.textContent).toContain('Channels 1 / 2');
     expect(bar.textContent).toContain('Posts 4 / 15');
     expect(bar.textContent).toContain('AI images 3 / 10');
+    expect(bar.textContent).toContain('AI videos 0 / 1');
+    expect(bar.textContent).toContain('Agent questions 12 / 50');
   });
 
   it('without a card: a card keeps the plan', () => {

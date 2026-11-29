@@ -129,7 +129,7 @@ services:
         condition: service_healthy
 
   postra-postgres:
-    image: postgres:17-alpine
+    image: postgres:17.12-alpine
     container_name: postra-postgres
     restart: always
     environment:
@@ -198,7 +198,7 @@ services:
 
   temporal-postgresql:
     container_name: temporal-postgresql
-    image: postgres:16
+    image: postgres:16.16
     environment:
       POSTGRES_PASSWORD: temporal
       POSTGRES_USER: temporal

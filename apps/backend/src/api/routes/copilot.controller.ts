@@ -23,6 +23,7 @@ import { Organization } from '@prisma/client';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { BrandKitService } from '@gitroom/nestjs-libraries/database/prisma/brand-kit/brand-kit.service';
 import { MastraAgent } from '@ag-ui/mastra';
+import { PostraAgentRunner } from '@gitroom/nestjs-libraries/chat/postra.agent.runner';
 import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
 import {
   agentRouteRequest,
@@ -205,8 +206,26 @@ export class CopilotController {
       mastra,
       requestContext: requestContext as any,
     });
+    // Opening a chat gets its history from Mastra's memory, not only from
+    // runs this process remembers (postra.agent.runner.ts).
+    const memory = await mastra.getAgent('postra').getMemory();
+    const runner = new PostraAgentRunner(async (threadId) => {
+      // A new chat has no thread until its first answer: no history.
+      const thread = await memory?.getThreadById({ threadId });
+      if (!memory || !thread || thread.resourceId !== organization.id) {
+        return [];
+      }
+      return (
+        await memory.recall({
+          threadId,
+          resourceId: organization.id,
+          perPage: false,
+        })
+      ).messages;
+    });
     const runtime = new CopilotRuntime({
       agents,
+      runner,
     });
 
     // The agents answer every run; no service adapter, so no unmetered
@@ -302,11 +321,15 @@ export class CopilotController {
     const mastra = await this._mastraService.mastra();
     const memory = await mastra.getAgent('postra').getMemory();
     try {
+      // Every message of the chat: recall pages by 10 by default, and the
+      // chat showed only its first ten.
       return await memory.recall({
         resourceId: organization.id,
         threadId,
+        perPage: false,
       });
     } catch (err) {
+      Logger.warn(`Could not recall messages for thread ${threadId}: ${err}`);
       return { messages: [] };
     }
   }

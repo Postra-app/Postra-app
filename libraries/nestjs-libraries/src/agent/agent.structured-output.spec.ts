@@ -61,3 +61,14 @@ describe('post Creator structured output', () => {
     }
   }
 });
+
+// The picture prompt kept no place: "christmas in bristol" became New York.
+describe('the picture prompt the model writes', () => {
+  it('keeps the place, subject and occasion of the request', () => {
+    const schema: any = contentZod(true, 'one_short');
+    const description = schema.shape.content.shape.prompt.description;
+    expect(description).toMatch(/place/i);
+    expect(description).toMatch(/occasion|season/i);
+  });
+});
+

@@ -308,6 +308,12 @@ export class AgentGraphService {
             ? 'Post should have only 1 item'
             : 'Post should have minimum 2 items'
         }
+        - Keep the place, the subject and the occasion of the user's request (the city or venue it names, the season or event) in the post and in any picture prompt; never swap them for another
+        - ${
+          state.format === 'thread_short' || state.format === 'thread_long'
+            ? 'Each item continues the part before it, with something new; do not repeat the same point'
+            : 'Write one complete post'
+        }
         - Use the hook as inspiration
         - Make sure it's engaging
         - Don't be cringy
@@ -366,8 +372,14 @@ export class AgentGraphService {
     // modal says why. It used to throw here, which cut the stream and lost
     // the text as well.
     let imagesSkipped: 'credits' | 'failed' | undefined;
+    // One picture, for the first part. A picture for every part of a thread
+    // cost a credit each, and where the later parts are comments (Instagram,
+    // Facebook) they go out without a picture anyway.
     const newContent = await Promise.all(
-      (state.content || []).map(async (p) => {
+      (state.content || []).map(async (p, index) => {
+        if (index > 0) {
+          return p;
+        }
         const prompt = state.brandVisual
           ? `${p.prompt!}\n\n${state.brandVisual}`
           : p.prompt!;
