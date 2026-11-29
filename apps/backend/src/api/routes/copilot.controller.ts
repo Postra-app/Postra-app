@@ -23,6 +23,7 @@ import { Organization } from '@prisma/client';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { BrandKitService } from '@gitroom/nestjs-libraries/database/prisma/brand-kit/brand-kit.service';
 import { MastraAgent } from '@ag-ui/mastra';
+import { PostraAgentRunner } from '@gitroom/nestjs-libraries/chat/postra.agent.runner';
 import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
 import {
   agentRouteRequest,
@@ -205,8 +206,26 @@ export class CopilotController {
       mastra,
       requestContext: requestContext as any,
     });
+    // Opening a chat gets its history from Mastra's memory, not only from
+    // runs this process remembers (postra.agent.runner.ts).
+    const memory = await mastra.getAgent('postra').getMemory();
+    const runner = new PostraAgentRunner(async (threadId) => {
+      // A new chat has no thread until its first answer: no history.
+      const thread = await memory?.getThreadById({ threadId });
+      if (!memory || !thread || thread.resourceId !== organization.id) {
+        return [];
+      }
+      return (
+        await memory.recall({
+          threadId,
+          resourceId: organization.id,
+          perPage: false,
+        })
+      ).messages;
+    });
     const runtime = new CopilotRuntime({
       agents,
+      runner,
     });
 
     // The agents answer every run; no service adapter, so no unmetered

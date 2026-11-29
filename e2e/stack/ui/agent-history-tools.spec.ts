@@ -84,3 +84,39 @@ test('a chat with an opened post shows its messages when opened again', async ({
     await prisma.$disconnect();
   }
 });
+
+// The history can arrive after the person has already asked something new in
+// the chat. It goes in front of that question instead of replacing it.
+test('a question asked before the history arrives stays, after the history', async ({ page }) => {
+  test.setTimeout(90_000);
+  const prisma = database();
+  const org = await prisma.organization.findFirstOrThrow({ where: { name: USERS.a.org } });
+  const thread = randomUUID();
+  const at = new Date(Date.now() - 10 * 60_000);
+  const old = { format: 2, parts: [{ type: 'text', text: 'An older question' }], content: 'An older question' };
+  await prisma.$executeRaw`INSERT INTO mastra_threads (id, "resourceId", title, metadata, "createdAt", "updatedAt") VALUES (${thread}, ${org.id}, 'Late history', '{}', ${at}, ${at})`;
+  await prisma.$executeRaw`INSERT INTO mastra_messages (id, thread_id, content, role, type, "createdAt", "resourceId") VALUES (${randomUUID()}, ${thread}, ${JSON.stringify(old)}, 'user', 'v2', ${at}, ${org.id})`;
+  await page.route(`**/api/copilot/${thread}/list`, async (route) => {
+    await new Promise((r) => setTimeout(r, 4_000));
+    await route.continue();
+  });
+  try {
+    await page.goto(`/agents/${thread}`);
+    const chat = page.locator('.copilotKitMessages');
+    const question = `New question ${Date.now()}`;
+    const input = page.getByPlaceholder(/Write your (post|message)/);
+    await input.fill(question);
+    await input.press('Enter');
+    await expect(chat.getByText(question)).toBeVisible({ timeout: 15_000 });
+    await expect(chat.getByText('An older question')).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(2_000);
+    await expect(chat.getByText(question)).toBeVisible();
+    // Older first.
+    const text = await chat.innerText();
+    expect(text.indexOf('An older question')).toBeLessThan(text.indexOf(question));
+  } finally {
+    await prisma.$executeRaw`DELETE FROM mastra_messages WHERE thread_id = ${thread}`;
+    await prisma.$executeRaw`DELETE FROM mastra_threads WHERE id = ${thread}`;
+    await prisma.$disconnect();
+  }
+});
