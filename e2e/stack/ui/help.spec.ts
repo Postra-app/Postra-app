@@ -71,3 +71,26 @@ test('Help links to the user guide, at the top and from each section', async ({ 
     ).toHaveAttribute('href', `https://postra.co.uk/docs/guide/${slug}/`);
   }
 });
+
+// A customer typed "plugs" in the Help filter and got "Nothing matches": it
+// only matched section titles and platform names. The filter now searches
+// every card and links straight to it.
+test('the Help filter finds a card by a word inside it and jumps there', async ({ page }) => {
+  await page.goto('/help');
+  const filter = page.getByPlaceholder('Filter topics…');
+  await filter.fill('plugs');
+  const results = page.getByTestId('help-results');
+  await expect(results.getByRole('link', { name: 'Plugs', exact: true })).toBeVisible();
+  await expect(results.getByRole('link', { name: /Set up a plug/ })).toBeVisible();
+  await results.getByRole('link', { name: /Set up a plug/ }).click();
+  await expect(page.locator('#plugs-setup')).toBeInViewport();
+  await expect(page.locator('#plugs-setup')).toContainText('6, 12 and 18 hours');
+
+  for (const word of ['sets', 'webhooks', 'signatures']) {
+    await filter.fill(word);
+    await expect(results.getByRole('link').first(), word).toBeVisible();
+    await expect(results, word).not.toContainText('Nothing matches');
+  }
+  await filter.fill('zzzz plugs');
+  await expect(results).toContainText('Nothing matches');
+});

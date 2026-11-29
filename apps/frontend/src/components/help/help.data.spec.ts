@@ -254,6 +254,7 @@ describe('Help in every loaded language', () => {
     help.settingsSections,
     help.faqItems,
     help.studioPhotoGuide,
+    help.plugsGuide,
   ]) {
     section(record);
   }

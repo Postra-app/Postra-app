@@ -11,11 +11,17 @@ import {
   faqItems,
   HelpTranslate,
   mobileApp,
+  plugsGuide,
   settingsSections,
   studioGraphicsTools,
   studioVideoTools,
   studioPhotoGuide,
 } from '@gitroom/frontend/components/help/help.data';
+import {
+  helpEntries,
+  helpToc,
+  searchHelp,
+} from '@gitroom/frontend/components/help/help.search';
 
 const CONNECT_LABELS: Record<ChannelConnectType, [string, string]> = {
   oauth: ['help_connect_oauth', 'One-click connect'],
@@ -74,6 +80,7 @@ export const HelpComponent = () => {
   const settings = settingsSections(ht);
   const faq = faqItems(ht);
   const allChannelGuides = localChannelGuides(ht);
+  const plugs = plugsGuide(ht);
   const [filter, setFilter] = useState('');
 
   // The sections render on the client, after the browser has already tried
@@ -85,24 +92,12 @@ export const HelpComponent = () => {
     if (id) document.getElementById(id)?.scrollIntoView();
   }, []);
 
-  const toc = [
-    { id: 'getting-started', label: t('help_getting_started', 'Getting started') },
-    { id: 'channels', label: t('help_connecting_channels', 'Connecting channels') },
-    { id: 'tabs', label: t('help_app_tabs', 'App tabs') },
-    { id: 'studio', label: t('help_studio_graphics', 'Studio - Graphics') },
-    { id: 'studio-video', label: t('help_studio_video', 'Studio - Video') },
-    { id: 'studio-photos', label: t('help_studio_photos', 'Studio - Photos') },
-    { id: 'mobile-app', label: t('help_mobile_app', 'Mobile app') },
-    { id: 'settings', label: t('help_settings_explained', 'Settings explained') },
-    { id: 'faq', label: t('help_faq', 'FAQ') },
-    { id: 'contact', label: t('help_contact', 'Contact') },
-  ];
+  const toc = helpToc(t);
 
-  // Filtering the contents list, not the page body: the sections are static
-  // JSX and the browser's own find already searches those. What the list could
-  // not do is answer "is there anything here about captions / Pinterest" for
-  // someone who does not know which section owns the topic.
-  const query = filter.trim().toLowerCase();
+  // The search goes through every card of the page (help.search.ts): a
+  // customer who does not know which section owns "plugs" or "webhooks" types
+  // the word and gets the card itself. Empty, the sidebar is the contents list.
+  const query = filter.trim();
   // The same platforms the Add Channel window shows: a "Soon" platform has no
   // tile for a customer, so no guide either; a super admin sees both.
   const user = useUser();
@@ -115,24 +110,8 @@ export const HelpComponent = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [user?.isSuperAdmin, t]
   );
-  const matchingChannels = useMemo(
-    () =>
-      query
-        ? channelGuides.filter((c) => c.name.toLowerCase().includes(query))
-        : channelGuides,
-    [query, channelGuides]
-  );
-  const visibleToc = useMemo(
-    () =>
-      query
-        ? toc.filter(
-            (item) =>
-              item.label.toLowerCase().includes(query) ||
-              (item.id === 'channels' && matchingChannels.length > 0)
-          )
-        : toc,
-    [query, toc, matchingChannels]
-  );
+  const entries = helpEntries(ht, toc, channelGuides);
+  const results = query ? searchHelp(entries, query) : [];
 
   return (
     <>
@@ -152,41 +131,60 @@ export const HelpComponent = () => {
           placeholder={t('help_filter_ph', 'Filter topics…')}
           className="h-[36px] px-[10px] rounded-[8px] bg-white/[0.03] border border-newColColor text-[13px] outline-none focus:border-[#38bdf8]"
         />
-        <div className="flex flex-col gap-[4px]">
-          {visibleToc.length === 0 && (
-            <div className="text-[13px] text-newTextColor/50 px-[8px] py-[6px]">
-              {t('help_filter_none', 'Nothing matches - scroll the page or ask us.')}
-            </div>
-          )}
-          {visibleToc.map((item) => (
-            <div key={item.id} className="flex flex-col">
+        {query ? (
+          <div className="flex flex-col gap-[4px]" data-testid="help-results">
+            {results.length === 0 && (
+              <div className="text-[13px] text-newTextColor/50 px-[8px] py-[6px]">
+                {t('help_filter_none', 'Nothing matches - scroll the page or ask us.')}
+              </div>
+            )}
+            {results.map((hit) => (
               <a
-                href={`#${item.id}`}
-                className="py-[6px] px-[8px] rounded-[8px] text-[14px] hover:bg-white/[0.05] transition-colors"
+                key={hit.anchor}
+                href={`#${hit.anchor}`}
+                className="flex flex-col py-[6px] px-[8px] rounded-[8px] hover:bg-white/[0.05] transition-colors"
               >
-                {item.label}
+                <span className="text-[14px]">{hit.title}</span>
+                {!!hit.section && hit.section !== hit.title && (
+                  <span className="text-[12px] text-newTextColor/50">
+                    {hit.section}
+                  </span>
+                )}
               </a>
-              {item.id === 'channels' && (
-                <div className="flex flex-col ps-[16px]">
-                  {matchingChannels.map((channel) => (
-                    <a
-                      key={channel.identifier}
-                      href={`#channel-${channel.identifier}`}
-                      className="flex items-center gap-[8px] py-[4px] px-[8px] rounded-[8px] text-[13px] text-newTextColor/70 hover:bg-white/[0.05] hover:text-newTextColor transition-colors"
-                    >
-                      <img
-                        src={`/icons/platforms/${channel.identifier}.png`}
-                        alt={channel.name}
-                        className="w-[16px] h-[16px] rounded-[4px]"
-                      />
-                      {channel.name}
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-[4px]">
+            {toc.map((item) => (
+              <div key={item.id} className="flex flex-col">
+                <a
+                  href={`#${item.id}`}
+                  className="py-[6px] px-[8px] rounded-[8px] text-[14px] hover:bg-white/[0.05] transition-colors"
+                >
+                  {item.label}
+                </a>
+                {item.id === 'channels' && (
+                  <div className="flex flex-col ps-[16px]">
+                    {channelGuides.map((channel) => (
+                      <a
+                        key={channel.identifier}
+                        href={`#channel-${channel.identifier}`}
+                        className="flex items-center gap-[8px] py-[4px] px-[8px] rounded-[8px] text-[13px] text-newTextColor/70 hover:bg-white/[0.05] hover:text-newTextColor transition-colors"
+                      >
+                        <img
+                          src={`/icons/platforms/${channel.identifier}.png`}
+                          alt={channel.name}
+                          className="w-[16px] h-[16px] rounded-[4px]"
+                        />
+                        {channel.name}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       <div className="bg-white/[0.03] flex-1 flex flex-col p-[20px] gap-[40px]">
         <Section
@@ -280,6 +278,44 @@ export const HelpComponent = () => {
           </div>
         </Section>
 
+        <Section id="plugs" guide="plugs" title={t('help_plugs', 'Plugs')}>
+          <div className="text-[14px] text-newTextColor/70">{plugs.intro}</div>
+          <div className="grid grid-cols-2 phone:grid-cols-1 gap-[12px]">
+            {plugs.plugs.map((plug, i) => (
+              <div
+                key={plug.name}
+                id={`plug-${i}`}
+                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
+              >
+                <div className="flex items-center gap-[12px] phone:flex-wrap">
+                  <div className="flex-1 text-[16px] font-[600]">{plug.name}</div>
+                  <div className="text-[11px] px-[10px] py-[3px] rounded-full border border-sky-300/25 text-sky-300 whitespace-nowrap">
+                    {plug.channels}
+                  </div>
+                </div>
+                <div className="text-[14px] text-newTextColor/70">
+                  {plug.description}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div id="plugs-setup" className="flex flex-col gap-[8px]">
+            <div className="text-[16px] font-[600]">
+              {t('help_plugs_setup', 'Set up a plug')}
+            </div>
+            <ol className="flex flex-col gap-[6px] list-decimal ps-[20px] text-[14px] text-newTextColor/80">
+              {plugs.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            <ul className="flex flex-col gap-[6px] list-disc ps-[20px] text-[13px] text-newTextColor/70">
+              {plugs.notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </div>
+        </Section>
+
         <Section
           id="studio"
           guide="media-and-ai"
@@ -292,9 +328,10 @@ export const HelpComponent = () => {
             )}
           </div>
           <div className="flex flex-col gap-[12px]">
-            {graphicsTools.map((tool) => (
+            {graphicsTools.map((tool, i) => (
               <div
                 key={tool.name}
+                id={`studio-tool-${i}`}
                 className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
               >
                 <div className="text-[16px] font-[600]">{tool.name}</div>
@@ -318,9 +355,10 @@ export const HelpComponent = () => {
             )}
           </div>
           <div className="flex flex-col gap-[12px]">
-            {videoTools.map((tool) => (
+            {videoTools.map((tool, i) => (
               <div
                 key={tool.name}
+                id={`video-tool-${i}`}
                 className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
               >
                 <div className="text-[16px] font-[600]">{tool.name}</div>
@@ -401,9 +439,10 @@ export const HelpComponent = () => {
             {t('help_settings_intro', 'Which sections you see depends on your plan.')}
           </div>
           <div className="flex flex-col gap-[12px]">
-            {settings.map((section) => (
+            {settings.map((section, i) => (
               <div
                 key={section.name}
+                id={`setting-${i}`}
                 className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
               >
                 <div className="flex items-center gap-[12px] phone:flex-wrap">
@@ -428,9 +467,10 @@ export const HelpComponent = () => {
 
         <Section id="faq" title={t('help_faq', 'FAQ')} guide="troubleshooting">
           <div className="flex flex-col gap-[12px]">
-            {faq.map((item) => (
+            {faq.map((item, i) => (
               <div
                 key={item.question}
+                id={`faq-${i}`}
                 className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
               >
                 <div className="text-[16px] font-[600]">{item.question}</div>

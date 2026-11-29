@@ -667,6 +667,39 @@ const VIDEO_SOURCE: StudioToolGuide[] = [
   },
 ];
 
+// Plugs (the Plugs tab): which plug each channel offers and how to set one
+// up. Facts come from the providers' @Plug definitions (x, bluesky, threads:
+// runEveryMilliseconds 6 h, totalRuns 3) and plugs/plug.tsx (button labels);
+// the full page is the guide's "plugs".
+const PLUGS_SOURCE = {
+  intro:
+    'A plug is a small automation for one channel. When a post Postra publishes there reaches the number of likes you choose, the plug reposts it or adds your reply under it. You set it up once per channel, and it then works on every post Postra publishes there.',
+  plugs: [
+    {
+      name: 'Auto Repost Posts',
+      channels: 'X and Bluesky',
+      description:
+        'When the post reaches your number of likes, the channel reposts its own post.',
+    },
+    {
+      name: 'Auto plug post',
+      channels: 'X, Bluesky and Threads',
+      description:
+        'When the post reaches your number of likes, Postra adds your text as a reply under it, from the same account. Use it for an offer under a post that is doing well.',
+    },
+  ],
+  steps: [
+    'Click Plugs in the menu on the left and pick an X, Bluesky or Threads channel.',
+    'On the card of a plug, click Set Plug.',
+    'Type the number of likes, for example 20. For Auto plug post, also write your reply in Reply text.',
+    'Click Activate. The card then has a switch to turn the plug off and Edit Plug to change it.',
+  ],
+  notes: [
+    'Postra checks the likes 6, 12 and 18 hours after the post is published, then stops. Each plug acts once per post.',
+    'Plugs work only on posts Postra publishes after you set them up, not on older posts or posts made directly on the platform.',
+  ],
+};
+
 const SETTINGS_SOURCE: SettingsSectionGuide[] = [
   {
     name: 'Global Settings',
@@ -894,6 +927,18 @@ export const faqItems = (t: HelpTranslate): FaqItem[] =>
     answer: t(`help_faq_${i}_a`, f.answer, HELP_VALUES),
   }));
 
+export const plugsGuide = (t: HelpTranslate) => ({
+  intro: t('help_plugs_intro', PLUGS_SOURCE.intro),
+  plugs: PLUGS_SOURCE.plugs.map((plug, i) => ({
+    // The plug's name is the one on its card in the Plugs tab.
+    name: plug.name,
+    channels: t(`help_plugs_${i}_channels`, plug.channels),
+    description: t(`help_plugs_${i}_desc`, plug.description),
+  })),
+  steps: PLUGS_SOURCE.steps.map((s, i) => t(`help_plugs_step_${i}`, s)),
+  notes: PLUGS_SOURCE.notes.map((s, i) => t(`help_plugs_note_${i}`, s)),
+});
+
 // The English content, for the guards and anything that needs plain text.
 export const CHANNEL_GUIDES = channelGuides(english);
 export const APP_TABS = appTabs(english);
@@ -902,3 +947,4 @@ export const STUDIO_GRAPHICS_TOOLS = studioGraphicsTools(english);
 export const STUDIO_VIDEO_TOOLS = studioVideoTools(english);
 export const SETTINGS_SECTIONS = settingsSections(english);
 export const FAQ_ITEMS = faqItems(english);
+export const PLUGS_GUIDE = plugsGuide(english);
