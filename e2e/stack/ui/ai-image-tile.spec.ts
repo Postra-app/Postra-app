@@ -84,3 +84,35 @@ test('the large preview of a tile is never cut off by the scrolled editor', asyn
   expect(clip, JSON.stringify(clip)).toMatchObject({ cut: false });
   await page.screenshot({ path: 'e2e/stack/.results/tile-preview-scrolled.png' });
 });
+
+// Focus that leaves the tile closes the large picture for good: a later
+// scroll of the editor must not bring it back.
+test('the large preview stays closed after focus leaves the tile and the editor scrolls', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await openComposer(page, 'bluesky', 'A post with an AI picture');
+  for (let i = 0; i < 25; i++) await page.keyboard.press('Enter');
+  const editor = page.getByRole('dialog', { name: 'Post editor' });
+
+  await editor.getByRole('button', { name: 'AI Image', exact: true }).click();
+  await page.getByPlaceholder('Describe the image you want to generate').fill('A paper boat');
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+  await expect(page.getByRole('status').getByText('Image saved to Media and added to your post')).toBeVisible({ timeout: 30_000 });
+
+  await page.mouse.move(1, 1);
+  const tile = editor.locator('.sortable-container > div').first();
+  const large = page.locator('[data-preview="large"]');
+  await tile.getByRole('button', { name: 'Remove from post', exact: true }).focus();
+  await expect(large).toBeVisible();
+  await editor.locator('[contenteditable="true"]').first().focus();
+  await expect(large).toBeHidden();
+
+  await tile.evaluate((el) => {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowY;
+      if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) p.scrollTop += 30;
+    }
+  });
+  await page.waitForTimeout(300);
+  await expect(large).toBeHidden();
+});

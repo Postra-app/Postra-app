@@ -793,6 +793,9 @@ const TilePreview: FC<{ children: React.ReactNode }> = ({ children }) => {
   useEffect(() => {
     const tile = anchor.current?.parentElement;
     if (!tile) return;
+    // Open = shown; a scroll moves the tile and the picture follows it
+    // while open.
+    let open = false;
     const show = () => {
       const r = tile.getBoundingClientRect();
       const gap = 10;
@@ -802,37 +805,33 @@ const TilePreview: FC<{ children: React.ReactNode }> = ({ children }) => {
       const rtl = getComputedStyle(tile).direction === 'rtl';
       const start = rtl ? r.right - PREVIEW_SIZE : r.left;
       const left = Math.max(8, Math.min(start, window.innerWidth - PREVIEW_SIZE - 8));
+      open = true;
       setPlace({ top, left });
     };
     const hide = (e: Event) => {
-      // focus moving between the tile's own buttons keeps it open
-      const next = (e as FocusEvent).relatedTarget as Node | null;
-      if (e.type === 'focusout' && next && tile.contains(next)) return;
-      if (e.type === 'focusout' && tile.matches(':hover')) return;
-      if (e.type === 'mouseleave' && tile.contains(document.activeElement)) return;
+      if (e.type === 'focusout') {
+        // focus moving between the tile's own buttons, or the pointer still
+        // over the tile, keeps it open
+        const next = (e as FocusEvent).relatedTarget as Node | null;
+        if ((next && tile.contains(next)) || tile.matches(':hover')) return;
+      } else if (tile.contains(document.activeElement)) {
+        // the pointer left, but a button of the tile has the focus
+        return;
+      }
+      open = false;
       setPlace(null);
     };
-    // a scroll moves the tile: the picture follows it while open
-    let open = false;
     const follow = () => open && show();
-    const showOpen = () => {
-      open = true;
-      show();
-    };
-    const hideOpen = (e: Event) => {
-      hide(e);
-      open = !!tile.matches(':hover') || tile.contains(document.activeElement);
-    };
-    tile.addEventListener('mouseenter', showOpen);
-    tile.addEventListener('focusin', showOpen);
-    tile.addEventListener('mouseleave', hideOpen);
-    tile.addEventListener('focusout', hideOpen);
+    tile.addEventListener('mouseenter', show);
+    tile.addEventListener('focusin', show);
+    tile.addEventListener('mouseleave', hide);
+    tile.addEventListener('focusout', hide);
     window.addEventListener('scroll', follow, true);
     return () => {
-      tile.removeEventListener('mouseenter', showOpen);
-      tile.removeEventListener('focusin', showOpen);
-      tile.removeEventListener('mouseleave', hideOpen);
-      tile.removeEventListener('focusout', hideOpen);
+      tile.removeEventListener('mouseenter', show);
+      tile.removeEventListener('focusin', show);
+      tile.removeEventListener('mouseleave', hide);
+      tile.removeEventListener('focusout', hide);
       window.removeEventListener('scroll', follow, true);
     };
   }, []);
