@@ -695,8 +695,6 @@
   "invitation_link_sent": "Invitation link sent",
   "send_invitation_link": "Send Invitation Link",
   "copy_link": "Copy Link",
-  "link_copied": "Link copied",
-  "google_in_app_browser": "Google sign-in does not work inside this app. Open this page in Safari or Chrome to continue with Google, or use your email below.",
   "are_you_sure_remove_team_member": "Are you sure you want to remove this team member?",
   "admin": "Admin",
   "super_admin": "Super Admin",
