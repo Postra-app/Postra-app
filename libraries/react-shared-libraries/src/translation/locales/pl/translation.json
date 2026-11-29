@@ -1569,6 +1569,7 @@
   "copy_client_id": "Skopiuj ID",
   "write_your_message_placeholder": "Napisz wiadomość...",
   "ai_video": "Wideo AI",
+  "ai_video_making": "Tworzę wideo, to potrwa ok. 2-3 minuty",
   "ai_image": "Obraz AI",
   "ai_videos_left": "zostało {n} kredytów na wideo",
   "video_generation_saved": "Wideo utworzone i zapisane w bibliotece mediów.",

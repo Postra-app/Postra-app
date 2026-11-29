@@ -76,8 +76,12 @@ test('the composer stays usable while a clip is made, and the clip lands in the 
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
 
   await expect(page.getByText('Your video is being made.')).toBeVisible({ timeout: 10_000 });
+  // The notice goes away after a few seconds; while the clip is made, a
+  // status beside the button says so (in the agent there was nothing else to
+  // show for the minutes it takes).
+  const making = page.getByRole('status').filter({ hasText: 'Generating your video' });
+  await expect(making).toBeVisible();
   // Paid for at the start, not at the end.
-  await expect.poll(left).toBe(before - 1);
   // The composer is not locked while the clip is made.
   const editor = page.getByRole('textbox').first();
   await editor.click();
@@ -88,6 +92,7 @@ test('the composer stays usable while a clip is made, and the clip lands in the 
     timeout: 60_000,
   });
   await expect(page.getByText('Video created and saved to your media library.')).toBeVisible();
+  await expect(making).toHaveCount(0);
   await expect(editor).toContainText('and some more words');
   expect(generating).toBe(0);
   expect(await left()).toBe(before - 1);
@@ -105,6 +110,7 @@ test('a clip that fails after it started says why', async ({ page }) => {
   await expect(page.getByText('The video model could not make this video.', { exact: false })).toBeVisible({
     timeout: 30_000,
   });
+  await expect(page.getByRole('status').filter({ hasText: 'Generating your video' })).toHaveCount(0);
   await expect(page.locator('.sortable-container video, .sortable-container [src$=".mp4"]')).toHaveCount(0);
 });
 

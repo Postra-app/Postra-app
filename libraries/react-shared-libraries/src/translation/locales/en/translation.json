@@ -1569,6 +1569,7 @@
   "copy_client_id": "Copy ID",
   "write_your_message_placeholder": "Write your message...",
   "ai_video": "AI Video",
+  "ai_video_making": "Generating your video, about 2-3 minutes",
   "ai_image": "AI Image",
   "ai_videos_left": "{n} video credits left",
   "video_generation_saved": "Video created and saved to your media library.",

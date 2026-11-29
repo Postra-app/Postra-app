@@ -27,8 +27,10 @@ export const Modal: FC<{
   type: any;
   setLoading: (loading: boolean) => void;
   onChange: (params: { id: string; path: string }) => void;
+  // A clip is being made on the server (true) or is done or failed (false).
+  onMaking?: (making: boolean) => void;
 }> = (props) => {
-  const { type, onChange, close, setLoading } = props;
+  const { type, onChange, close, setLoading, onMaking } = props;
   const fetch = useFetch();
   const setLocked = useLaunchStore((state) => state.setLocked);
   const form = useForm();
@@ -67,6 +69,7 @@ export const Modal: FC<{
       customParams,
     });
     const saved = (media: { id: string; path: string }) => {
+      onMaking?.(false);
       onChange({ id: media.id, path: media.path });
       mutate();
       toaster.show(
@@ -82,6 +85,7 @@ export const Modal: FC<{
     // composer stays usable. Ask where it stands - a read that never makes a
     // clip or spends a credit - and attach it when it is there.
     const follow = () => {
+      onMaking?.(true);
       void (async () => {
         const until = Date.now() + VIDEO_WAIT_MS;
         while (Date.now() < until) {
@@ -108,6 +112,7 @@ export const Modal: FC<{
           }
           // Failed (the reason from the server; the credit was handed back)
           // or gone. Stopping quietly left the wait on screen for good.
+          onMaking?.(false);
           mutate();
           toaster.show(
             answer?.message ||
@@ -119,6 +124,9 @@ export const Modal: FC<{
           );
           return;
         }
+        // Past the wait the clip may still come: it is in the media library
+        // when it does.
+        onMaking?.(false);
       })();
     };
     setLoading(true);
@@ -184,7 +192,7 @@ export const Modal: FC<{
       setLocked(false);
       setLoading(false);
     }
-  }, [type, position, showAiError, t, mutate]);
+  }, [type, position, showAiError, t, mutate, onMaking]);
 
   return (
     // Start with an empty prompt — we no longer copy the post's text field.
@@ -247,8 +255,9 @@ const AiVideoModal: FC<{
   close: () => void;
   setLoading: (loading: boolean) => void;
   onChange: (params: { id: string; path: string }) => void;
+  onMaking: (making: boolean) => void;
 }> = (props) => {
-  const { list, close, setLoading, onChange } = props;
+  const { list, close, setLoading, onChange, onMaking } = props;
   const t = useT();
   const [type, setType] = useState<any | null>(
     list.length === 1 ? list[0] : null
@@ -275,6 +284,7 @@ const AiVideoModal: FC<{
       close={close}
       setLoading={setLoading}
       onChange={onChange}
+      onMaking={onMaking}
     />
   );
 };
@@ -286,6 +296,9 @@ export const AiVideo: FC<{
   const t = useT();
   const { onChange } = props;
   const [loading, setLoading] = useState(false);
+  // A clip takes minutes; the notice that it started goes after a few
+  // seconds, so a status stays beside the button until it is attached.
+  const [making, setMaking] = useState(false);
   const fetch = useFetch();
   const modals = useModals();
   // A clip arrives minutes after it was asked for. The composer's onChange
@@ -343,6 +356,7 @@ export const AiVideo: FC<{
           list={data}
           onChange={attach}
           setLoading={setLoading}
+          onMaking={setMaking}
           close={close}
         />
       ),
@@ -354,7 +368,7 @@ export const AiVideo: FC<{
   }
 
   return (
-    <div className="relative">
+    <div className="relative flex items-center gap-[8px]">
       {/* A button with its words always shown: below 1560 px the label used
           to hide, leaving a bare icon on a div — no name, no keyboard. */}
       <button
@@ -406,6 +420,18 @@ export const AiVideo: FC<{
           </div>
         </div>
       </button>
+      {making && (
+        <div
+          role="status"
+          className="flex items-center gap-[6px] text-[11px] text-newTextColor/70 whitespace-nowrap"
+        >
+          <Loading height={14} width={14} type="spin" color="#38bdf8" />
+          {t(
+            'ai_video_making',
+            'Generating your video, about 2-3 minutes'
+          )}
+        </div>
+      )}
     </div>
   );
 };
