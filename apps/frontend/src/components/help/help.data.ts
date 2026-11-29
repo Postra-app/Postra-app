@@ -422,7 +422,7 @@ const TAB_SOURCE: AppTabGuide[] = [
   {
     id: 'analytics',
     name: 'Analytics',
-    description: 'Follower growth and post performance for Facebook, Instagram, Threads, X, YouTube, Pinterest and TikTok; post statistics (likes, reposts, replies) for Bluesky and Mastodon, and reactions for Discord. Telegram, Slack, WordPress and personal LinkedIn profiles have no analytics in Postra.',
+    description: 'Follower growth and post performance for Facebook, Instagram, Threads, X, YouTube, Pinterest, TikTok and LinkedIn Pages; post statistics (likes, reposts, replies) for Bluesky and Mastodon, and reactions for Discord. Telegram, Slack, WordPress and personal LinkedIn profiles have no analytics in Postra.',
   },
   {
     id: 'studio',
@@ -446,7 +446,7 @@ const TAB_SOURCE: AppTabGuide[] = [
     id: 'plugs',
     name: 'Plugs',
     description:
-      'Small per-channel automations that run in the background to boost reach - available for X, Threads and Bluesky.',
+      'Small per-channel automations that run in the background to boost reach - available for X, Threads, Bluesky and LinkedIn Pages.',
   },
   {
     id: 'billing',
@@ -669,7 +669,7 @@ const VIDEO_SOURCE: StudioToolGuide[] = [
 
 // Plugs (the Plugs tab): which plug each channel offers and how to set one
 // up. Facts come from the providers' @Plug definitions (x, bluesky, threads:
-// runEveryMilliseconds 6 h, totalRuns 3) and plugs/plug.tsx (button labels);
+// runEveryMilliseconds 6 h, totalRuns 3; linkedin.page too) and plugs/plug.tsx (button labels);
 // the full page is the guide's "plugs".
 const PLUGS_SOURCE = {
   intro:
@@ -677,19 +677,19 @@ const PLUGS_SOURCE = {
   plugs: [
     {
       name: 'Auto Repost Posts',
-      channels: 'X and Bluesky',
+      channels: 'X, Bluesky and LinkedIn Pages',
       description:
         'When the post reaches your number of likes, the channel reposts its own post.',
     },
     {
       name: 'Auto plug post',
-      channels: 'X, Bluesky and Threads',
+      channels: 'X, Bluesky, Threads and LinkedIn Pages',
       description:
         'When the post reaches your number of likes, Postra adds your text as a reply under it, from the same account. Use it for an offer under a post that is doing well.',
     },
   ],
   steps: [
-    'Click Plugs in the menu on the left and pick an X, Bluesky or Threads channel.',
+    'Click Plugs in the menu on the left and pick an X, Bluesky, Threads or LinkedIn Page channel.',
     'On the card of a plug, click Set Plug.',
     'Type the number of likes, for example 20. For Auto plug post, also write your reply in Reply text.',
     'Click Activate. The card then has a switch to turn the plug off and Edit Plug to change it.',

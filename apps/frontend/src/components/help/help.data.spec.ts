@@ -4,17 +4,39 @@ import * as help from './help.data';
 import { APP_TABS, FAQ_ITEMS, MOBILE_APP } from './help.data';
 import en from '@gitroom/react/translation/locales/en/translation.json';
 
-// Help told customers things the app does not do:
-// LinkedIn Pages is "Coming soon" for new connections (integration.manager.ts
-// enabledProviders), so it has no analytics page and no plugs to offer; and a
-// failed post's error shows on the red "!" of its calendar tile, not inside
-// the opened post.
+// Help told customers things the app does not do: a failed post's error
+// shows on the red "!" of its calendar tile, not inside the opened post.
+// And it left out what the app does: every platform whose provider defines a
+// plug is named in the Plugs tab and section, and LinkedIn Pages has analytics.
 describe('Help text matches the app', () => {
   const tab = (id: string) => APP_TABS.find((t) => t.id === id)!;
+  const social = path.join(
+    __dirname,
+    '../../../../../libraries/nestjs-libraries/src/integrations/social'
+  );
+  const NAMES: Record<string, string> = {
+    x: 'X',
+    bluesky: 'Bluesky',
+    threads: 'Threads',
+    'linkedin.page': 'LinkedIn Page',
+  };
 
-  it('does not offer LinkedIn Pages analytics or plugs', () => {
-    expect(tab('analytics').description).not.toContain('LinkedIn Pages');
-    expect(tab('plugs').description).not.toContain('LinkedIn Pages');
+  it('names every platform that has plugs', () => {
+    const withPlugs = fs
+      .readdirSync(social)
+      .filter((f) => f.endsWith('.provider.ts'))
+      .filter((f) => fs.readFileSync(path.join(social, f), 'utf8').includes('@Plug('))
+      .map((f) => f.replace('.provider.ts', ''));
+    expect(withPlugs.sort()).toEqual(Object.keys(NAMES).sort());
+    const plugsText = JSON.stringify(help.PLUGS_GUIDE);
+    for (const name of Object.values(NAMES)) {
+      expect(tab('plugs').description).toContain(name);
+      expect(plugsText).toContain(name);
+    }
+  });
+
+  it('names LinkedIn Pages among the analytics platforms', () => {
+    expect(tab('analytics').description).toContain('LinkedIn Pages');
   });
 
   // Link shortening is not in Settings.

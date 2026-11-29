@@ -1,13 +1,9 @@
 /**
  * @jest-environment jsdom
  */
-// The sign-up page from an advert opens inside the Facebook or Instagram app.
-// There the Google button had given way to a note saying Google sign-in "does
-// not work inside this app", on the strength of Google's policy on embedded
-// webviews alone. Measured on an iPhone on 29 Nov 2026: in Instagram's own
-// browser Google answers our sign-in link with its normal "Sign in to continue
-// to postra.co.uk" page, not 403 disallowed_useragent. Every browser shows the
-// Google button again; nothing tells a visitor that sign-in is broken.
+// The sign-up page from an advert opens inside the browser of the Facebook,
+// Instagram or TikTok app. Every browser, those included, shows the Google
+// button, and nothing on the page says that signing in does not work.
 jest.mock('@gitroom/react/translation/get.transation.service.client', () => ({
   useT: () => (_key: string, text: string) => text,
 }));
