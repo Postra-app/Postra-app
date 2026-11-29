@@ -39,13 +39,12 @@ export class EmailActivity {
     sendTo: 'top' | 'bottom',
     replyTo?: string
   ) {
-    return await this._emailService.sendEmail(
-      to,
-      subject,
-      html,
-      sendTo,
-      replyTo
-    );
+    // Only queues the mail (signalWithStart). Its result is the workflow
+    // handle, a client object Temporal cannot store as the activity's result:
+    // returning it failed the activity after the mail was queued, and every
+    // retry queued the digest again.
+    await this._emailService.sendEmail(to, subject, html, sendTo, replyTo);
+    return true;
   }
 
   @ActivityMethod()
