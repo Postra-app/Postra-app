@@ -2506,5 +2506,8 @@
   "ai_image_saved": "Obraz zapisany w Media i dodany do posta",
   "sets_what_it_is": "Zestaw to zapisany post, od którego zaczynasz: jego kanały, ich ustawienia, tekst i obrazy. Gdy masz choć jeden, Utwórz post pyta, od którego zestawu zacząć. Zapisanie zestawu niczego nie publikuje.",
   "how_sets_work": "Jak działają zestawy",
-  "approved_apps_reconnect_note": "Ponowne podłączenie tego samego asystenta dodaje nowy wpis, a stary działa, dopóki go nie cofniesz. Zostaw najnowszy i cofnij te, których już nie używasz."
+  "approved_apps_reconnect_note": "Ponowne podłączenie tego samego asystenta dodaje nowy wpis, a stary działa, dopóki go nie cofniesz. Zostaw najnowszy i cofnij te, których już nie używasz.",
+  "preview_add_a_photo_or_video": "Dodaj zdjęcie lub wideo",
+  "preview_add_a_video": "Dodaj wideo",
+  "revoke_access_confirm": "Cofnij dostęp"
 }

@@ -7,6 +7,7 @@ import { previewHtml } from '@gitroom/frontend/components/launches/helpers/previ
 import { textSlicer } from '@gitroom/helpers/utils/count.length';
 import { VideoOrImage } from '@gitroom/react/helpers/video.or.image';
 import { sanitizePostContent } from '@gitroom/helpers/utils/sanitize.post.content';
+import { NoMediaPreview } from '@gitroom/frontend/components/new-launch/providers/no-media.preview';
 
 export const YoutubePreview: FC<{
   maximumCharacters?: number;
@@ -43,11 +44,10 @@ export const YoutubePreview: FC<{
 
   return (
     <div className="absolute left-0 top-0 gap-[12px] w-full h-full flex flex-col p-[16px] bg-bgYoutube">
-      <div
-        style={{ background: 'url(/no-video-youtube.png)' }}
-        className="!bg-cover w-full aspect-[calc(16/9)] rounded-[4px] overflow-hidden"
-      >
-        {!!renderContent?.[0]?.images?.[0]?.path && (
+      {!renderContent?.[0]?.images?.[0]?.path ? (
+        <NoMediaPreview video className="rounded-[4px]" />
+      ) : (
+        <div className="w-full aspect-[calc(16/9)] rounded-[4px] overflow-hidden">
           <VideoOrImage
             imageClassName="w-full aspect-[calc(16/9)]"
             videoClassName="w-full aspect-[calc(16/9)] bg-black"
@@ -55,8 +55,8 @@ export const YoutubePreview: FC<{
             controls={true}
             src={mediaDir.set(renderContent?.[0]?.images?.[0]?.path || '')}
           />
-        )}
-      </div>
+        </div>
+      )}
       <div className="flex items-center">
         <div className="flex flex-1 gap-[17px] items-center">
           <div>

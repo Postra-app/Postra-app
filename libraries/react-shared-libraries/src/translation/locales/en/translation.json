@@ -2506,5 +2506,8 @@
   "ai_image_saved": "Image saved to Media and added to your post",
   "sets_what_it_is": "A set is a saved post to start from: its channels, their settings, the text and pictures. Once you have one, Create Post asks which set to start from. Saving a set publishes nothing.",
   "how_sets_work": "How sets work",
-  "approved_apps_reconnect_note": "Connecting the same assistant again adds a new entry, and the old one keeps working until you revoke it. Keep the newest and revoke the ones you no longer use."
+  "approved_apps_reconnect_note": "Connecting the same assistant again adds a new entry, and the old one keeps working until you revoke it. Keep the newest and revoke the ones you no longer use.",
+  "preview_add_a_photo_or_video": "Add a photo or video",
+  "preview_add_a_video": "Add a video",
+  "revoke_access_confirm": "Revoke access"
 }

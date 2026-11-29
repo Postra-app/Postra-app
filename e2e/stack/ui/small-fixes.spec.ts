@@ -46,7 +46,10 @@ test.describe('organisation A', () => {
     await page.goto('/settings');
     await page.getByRole('tab', { name: /Approved apps/i }).click();
     await page.getByRole('button', { name: /Revoke/ }).first().click();
-    await page.getByRole('button', { name: /Yes/ }).click();
+    // Revoking is not deleting: the confirm button says what it does.
+    const confirm = page.getByRole('dialog').filter({ hasText: 'Are you sure you want to revoke access for Stack App?' });
+    await expect(confirm.getByRole('button', { name: 'Yes, delete it!' })).toHaveCount(0);
+    await confirm.getByRole('button', { name: 'Revoke access', exact: true }).click();
     await expect(page.getByText('Failed to revoke access')).toBeVisible();
     await expect(page.getByText('Access revoked')).toHaveCount(0);
   });

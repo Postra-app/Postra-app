@@ -6,6 +6,7 @@ import { textSlicer } from '@gitroom/helpers/utils/count.length';
 import { VideoOrImage } from '@gitroom/react/helpers/video.or.image';
 import { useMediaDirectory } from '@gitroom/react/helpers/use.media.directory';
 import { sanitizePostContent } from '@gitroom/helpers/utils/sanitize.post.content';
+import { NoMediaPreview } from '@gitroom/frontend/components/new-launch/providers/no-media.preview';
 
 export const PinterestPreview: FC<{
   maximumCharacters?: number;
@@ -133,19 +134,18 @@ export const PinterestPreview: FC<{
           Save
         </div>
       </div>
-      <div
-        style={{ background: 'url(/no-video-youtube.png)' }}
-        className="!bg-cover w-full aspect-[calc(16/9)] rounded-[20px] overflow-hidden"
-      >
-        {!!renderContent?.[0]?.images?.[0]?.path && (
+      {!renderContent?.[0]?.images?.[0]?.path ? (
+        <NoMediaPreview className="rounded-[20px]" />
+      ) : (
+        <div className="w-full aspect-[calc(16/9)] rounded-[20px] overflow-hidden">
           <VideoOrImage
             imageClassName="w-full aspect-[calc(16/9)]"
             videoClassName="w-full aspect-[calc(16/9)] bg-black"
             autoplay={true}
             src={mediaDir.set(renderContent?.[0]?.images?.[0]?.path || '')}
           />
-        )}
-      </div>
+        </div>
+      )}
       <div dir="auto"
         className="mt-[13px] whitespace-pre-line"
         dangerouslySetInnerHTML={{ __html: sanitizePostContent(renderContent?.[0]?.text) }}
