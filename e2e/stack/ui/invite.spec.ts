@@ -108,3 +108,48 @@ test('"Done - continue" on a Facebook invite works before the page has hydrated'
   await page.getByRole('link', { name: 'Done - continue' }).click();
   await expect.poll(() => reachedMeta, { timeout: 15_000 }).toContain('facebook.com');
 });
+
+// The agency's side: the link button next to Add Channel, a platform, a link
+// on the clipboard that opens the client's page. Only the client's half had a
+// test. The "copied" notice was English for every reader (no t()), so a
+// Polish workspace read it in English.
+for (const [lang, notice] of [
+  ['en', 'Invite link copied to clipboard. It will be valid for 1 hour.'],
+  ['pl', 'Link zaproszenia skopiowany do schowka. Jest ważny przez 1 godzinę.'],
+] as const) {
+  test(`the agency copies an invite link from the calendar (${lang})`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const a = await signedIn('a');
+    const context = await browser.newContext({
+      permissions: ['clipboard-read', 'clipboard-write'],
+    });
+    await context.addCookies((await a.storageState()).cookies);
+    await context.addCookies([{ name: 'i18next', value: lang, url: baseURL! }]);
+    const page = await context.newPage();
+    await page.goto('/launches');
+    const button = page.getByRole('button', {
+      name:
+        lang === 'pl'
+          ? 'Wyślij klientowi link zaproszenia do dodania kanału'
+          : 'Send your client an invite link to add a channel',
+    });
+    await button.click();
+    await page.getByRole('dialog').getByText('Mastodon', { exact: true }).click();
+    await expect(page.getByText(notice)).toBeVisible();
+
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(link).toMatch(/\/connect\/mastodon\/[0-9a-f]{64}$/);
+    // The client, with no session, sees who is inviting.
+    const client = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const clientPage = await client.newPage();
+    await clientPage.goto(new URL(link).pathname);
+    await expect(
+      clientPage.getByRole('heading', { name: new RegExp(`${USERS.a.org} .*Mastodon`) })
+    ).toBeVisible();
+    await client.close();
+    await context.close();
+    await a.dispose();
+  });
+}
