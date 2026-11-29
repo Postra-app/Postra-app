@@ -25,7 +25,6 @@ import {
   CopilotKit,
   useCopilotAction,
   useCopilotChatInternal,
-  useCopilotMessagesContext,
 } from '@copilotkit/react-core';
 import {
   MediaPortal,
@@ -40,7 +39,6 @@ import { useParams } from 'next/navigation';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { rememberAgentThread } from '@gitroom/frontend/components/agents/agent.last-thread';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
-import { TextMessage } from '@copilotkit/runtime-client-gql';
 import dynamic from 'next/dynamic';
 // The composer pulls ~13 @tiptap packages: load it when the modal opens. A
 // static import here put it into this route's bundle, and the menu prefetches
@@ -240,33 +238,77 @@ const RefusalToast: FC = () => {
   return null;
 };
 
+// A chat message as the chat shows it (AG-UI): text only.
+type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string };
+
+// Mastra keeps each message as parts. The chat shows the text; an answer that
+// was only a tool call (opening a post in Create Post, say) has none and is
+// left out rather than drawn as an empty bubble.
+export const historyMessages = (stored: any[]): ChatMessage[] =>
+  (stored || [])
+    .filter((p) => p?.role === 'user' || p?.role === 'assistant')
+    .map((p) => ({
+      id: String(p.id),
+      role: p.role,
+      content:
+        p.content?.content ||
+        (p.content?.parts || [])
+          .map((part: any) => (part.type === 'text' ? part.text : ''))
+          .join(''),
+    }))
+    .filter((m) => m.content.trim() !== '');
+
 const LoadMessages: FC<{ id: string }> = ({ id }) => {
-  const { setMessages } = useCopilotMessagesContext();
+  // The messages of the chat itself (the agent's), the ones CopilotChat shows.
+  // The older messages context only fed the agent while it was still
+  // connecting to the thread: when the thread connected first, a history
+  // loaded after it never reached the screen.
+  const { messages, setMessages } = useCopilotChatInternal();
   const fetch = useFetch();
+  const currentId = useRef<string | null>(null);
+  const loaded = useRef<{ id: string; messages: ChatMessage[] } | null>(null);
 
   const loadMessages = useCallback(async (idToSet: string) => {
     const data = await (await fetch(`/copilot/${idToSet}/list`)).json();
-    setMessages(
-      data.messages.map((p: any) => {
-        return new TextMessage({
-          content:
-            p.content.content ||
-            (p.content.parts || [])
-              .map((part: any) => (part.type === 'text' ? part.text : ''))
-              .join(''),
-          role: p.role,
-        });
-      })
-    );
+    const list = historyMessages(data.messages);
+
+    // Another chat was opened while this one loaded.
+    if (currentId.current !== idToSet) {
+      return;
+    }
+
+    loaded.current = { id: idToSet, messages: list };
+    setMessages(list);
   }, []);
 
   useEffect(() => {
+    currentId.current = id;
     if (id === 'new') {
+      loaded.current = { id, messages: [] };
       setMessages([]);
       return;
     }
+    loaded.current = null;
     loadMessages(id);
   }, [id]);
+
+  // Opening the chat also connects CopilotKit to the thread (agent/connect).
+  // The Mastra agent answers that with nothing, and when that answer comes
+  // after the history it empties the chat. Put the history back; once the
+  // chat has messages of its own, those are the ones to keep.
+  useEffect(() => {
+    if (loaded.current?.id !== id) {
+      return;
+    }
+
+    if (messages.length) {
+      return;
+    }
+
+    if (loaded.current.messages.length) {
+      setMessages(loaded.current.messages);
+    }
+  }, [messages, id]);
 
   return null;
 };

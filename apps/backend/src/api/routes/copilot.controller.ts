@@ -302,11 +302,15 @@ export class CopilotController {
     const mastra = await this._mastraService.mastra();
     const memory = await mastra.getAgent('postra').getMemory();
     try {
+      // Every message of the chat: recall pages by 10 by default, and the
+      // chat showed only its first ten.
       return await memory.recall({
         resourceId: organization.id,
         threadId,
+        perPage: false,
       });
     } catch (err) {
+      Logger.warn(`Could not recall messages for thread ${threadId}: ${err}`);
       return { messages: [] };
     }
   }
