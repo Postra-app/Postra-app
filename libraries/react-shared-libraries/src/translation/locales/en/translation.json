@@ -1235,6 +1235,7 @@
   "chat_history": "Chat history",
   "no_previous_chats": "No previous chats",
   "invite_link": "Send your client an invite link to add a channel",
+  "invite_link_copied": "Invite link copied to clipboard. It will be valid for 1 hour.",
   "extension_not_available": "The Postra browser extension is not installed. Install it before connecting this channel.",
   "chrome_extension_warning_intro": "This channel connects through a browser extension. Keep the following in mind:",
   "chrome_extension_warning_tos": "Using a browser extension to connect to the platform may violate its terms of service and could result in your account being suspended or banned.",

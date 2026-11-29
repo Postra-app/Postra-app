@@ -1235,6 +1235,7 @@
   "chat_history": "Historia rozmów",
   "no_previous_chats": "Brak wcześniejszych rozmów",
   "invite_link": "Wyślij klientowi link zaproszenia do dodania kanału",
+  "invite_link_copied": "Link zaproszenia skopiowany do schowka. Jest ważny przez 1 godzinę.",
   "extension_not_available": "Rozszerzenie przeglądarkowe Postra nie jest zainstalowane. Zainstaluj je, zanim połączysz ten kanał.",
   "chrome_extension_warning_intro": "Ten kanał łączy się przez rozszerzenie przeglądarki. Pamiętaj o poniższych kwestiach:",
   "chrome_extension_warning_tos": "Korzystanie z rozszerzenia przeglądarki do łączenia się z platformą może naruszać jej regulamin i może skutkować zawieszeniem albo zablokowaniem konta.",

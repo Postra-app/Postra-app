@@ -600,7 +600,10 @@ export const AddProviderComponent: FC<{
 
           if (invite) {
             toaster.show(
-              'Invite link copied to clipboard. It will be valid for 1 hour.',
+              t(
+                'invite_link_copied',
+                'Invite link copied to clipboard. It will be valid for 1 hour.'
+              ),
               'success'
             );
             modal.closeAll();
