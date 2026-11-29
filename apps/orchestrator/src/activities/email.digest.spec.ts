@@ -5,13 +5,12 @@ import { EmailActivity } from './email.activity';
 // the handle of the send-email workflow from signalWithStart, a client object
 // Temporal cannot store as the activity's result. The mail was queued, then
 // the activity failed and was retried, queueing the same digest again, and
-// the digest workflow failed ("Unable to convert [object Object] to payload",
-// production 2026-11-28 and 2026-11-29).
+// the digest workflow failed ("Unable to convert [object Object] to payload").
 describe('the digest mail activity', () => {
   it('returns a result Temporal can store, whatever the queueing call returns', async () => {
     const handle: Record<string, unknown> = { workflowId: 'send_email' };
     handle.client = { connection: { handle } };
-    handle.signal = () => undefined;
+    handle.signal = (): undefined => undefined;
     const sendEmail = jest.fn().mockResolvedValue(handle);
     const activity = new EmailActivity({ sendEmail } as never, {} as never);
 
