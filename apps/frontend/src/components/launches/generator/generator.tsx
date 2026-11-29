@@ -36,6 +36,9 @@ import {
   readGeneratorStream,
 } from '@gitroom/frontend/components/launches/generator/generator.stream';
 
+// Platforms whose posts can carry a thread of their own.
+export const THREAD_PLATFORMS = ['x', 'threads', 'bluesky', 'mastodon'];
+
 const FirstStep: FC = (props) => {
   const { integrations, reloadCalendarView } = useCalendar();
   const modal = useModals();
@@ -57,7 +60,17 @@ const FirstStep: FC = (props) => {
       tone: 'personal',
     },
   });
-  const [research, isPicture] = form.watch(['research', 'isPicture']);
+  const [research, isPicture, format] = form.watch([
+    'research',
+    'isPicture',
+    'format',
+  ]);
+  // A thread is a thread only where the platform has one; elsewhere the later
+  // parts become comments. Without such a channel the thread formats are not
+  // offered.
+  const offersThreads = (integrations || []).some(
+    (i: any) => !i.disabled && THREAD_PLATFORMS.includes(i.identifier)
+  );
   const generateStep = useCallback(
     (reader: ReadableStreamDefaultReader) =>
       readGeneratorStream(reader, (name) => {
@@ -222,16 +235,31 @@ const FirstStep: FC = (props) => {
                   <option value="one_long">
                     {t('long_post', 'Long post')}
                   </option>
-                  <option value="thread_short">
-                    {t(
-                      'a_thread_with_short_posts',
-                      'A thread with short posts'
-                    )}
-                  </option>
-                  <option value="thread_long">
-                    {t('a_thread_with_long_posts', 'A thread with long posts')}
-                  </option>
+                  {offersThreads && (
+                    <>
+                      <option value="thread_short">
+                        {t(
+                          'a_thread_with_short_posts',
+                          'A thread with short posts'
+                        )}
+                      </option>
+                      <option value="thread_long">
+                        {t(
+                          'a_thread_with_long_posts',
+                          'A thread with long posts'
+                        )}
+                      </option>
+                    </>
+                  )}
                 </Select>
+                {offersThreads && String(format).startsWith('thread') && (
+                  <div className="text-[12px] text-newTextColor/70 -mt-[6px] mb-[6px]">
+                    {t(
+                      'generator_thread_platforms',
+                      'Threads: X, Threads, Bluesky, Mastodon'
+                    )}
+                  </div>
+                )}
                 <Select
                   label={t('output_voice', 'Output voice')}
                   {...form.register('tone')}
@@ -262,13 +290,12 @@ const FirstStep: FC = (props) => {
                       label={t('add_pictures', 'Add pictures?')}
                     />
                   </div>
-                  {/* A thread generates one image per post, so a five-part
-                      thread quietly costs five credits. Say so first. */}
+                  {/* One picture, on the first part, whatever the format. */}
                   {isPicture && (
                     <div className="text-[12px] text-newTextColor/70">
                       {t(
-                        'add_pictures_cost',
-                        'One image credit per post - a thread costs one per part.'
+                        'add_pictures_cost_one',
+                        'One image credit: the picture goes with the first part.'
                       )}
                     </div>
                   )}

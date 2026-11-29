@@ -38,7 +38,7 @@ export const contentZod = (
           prompt: z
             .string()
             .describe(
-              "Prompt to generate a picture for this post later, make sure it doesn't contain brand names and make it very descriptive in terms of style"
+              "Prompt to generate a picture for this post later. Keep the place, subject and occasion or season of the user's request in it (the city or venue it names, the event), make sure it doesn't contain brand names and make it very descriptive in terms of style"
             ),
         }
       : {}),
