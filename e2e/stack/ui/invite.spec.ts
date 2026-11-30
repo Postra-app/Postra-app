@@ -120,10 +120,27 @@ for (const [lang, notice] of [
   test(`the agency copies an invite link from the calendar (${lang})`, async ({
     browser,
     baseURL,
+    browserName,
   }) => {
     const a = await signedIn('a');
-    const context = await browser.newContext({
-      permissions: ['clipboard-read', 'clipboard-write'],
+    // Only Chromium knows these permission names; Firefox and WebKit allow a
+    // clipboard write from a click without them and throw on the grant.
+    const context = await browser.newContext(
+      browserName === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}
+    );
+    // What the page put on the clipboard, read back without the permission
+    // to read the clipboard (which only Chromium grants).
+    await context.addInitScript(() => {
+      // copy-to-clipboard selects the text and runs the copy command.
+      document.addEventListener('copy', () => {
+        (window as any).__copied = document.getSelection()?.toString();
+      });
+      const write = navigator.clipboard?.writeText?.bind(navigator.clipboard);
+      if (!write) return;
+      navigator.clipboard.writeText = (text: string) => {
+        (window as any).__copied = text;
+        return write(text);
+      };
     });
     await context.addCookies((await a.storageState()).cookies);
     await context.addCookies([{ name: 'i18next', value: lang, url: baseURL! }]);
@@ -139,7 +156,7 @@ for (const [lang, notice] of [
     await page.getByRole('dialog').getByText('Mastodon', { exact: true }).click();
     await expect(page.getByText(notice)).toBeVisible();
 
-    const link = await page.evaluate(() => navigator.clipboard.readText());
+    const link: string = await page.evaluate(() => (window as any).__copied);
     expect(link).toMatch(/\/connect\/mastodon\/[0-9a-f]{64}$/);
     // The client, with no session, sees who is inviting.
     const client = await browser.newContext({ storageState: { cookies: [], origins: [] } });

@@ -93,6 +93,24 @@ describe('picking a video frame as the thumbnail', () => {
     expect(show).not.toHaveBeenCalled();
   });
 
+  it('keeps the time of the frame drawn, and the slider waits for the capture', async () => {
+    const { video, onSelect, getByText, container } = mount();
+    setVideo(video, { readyState: 4, videoWidth: 640, videoHeight: 360, currentTime: 1.2 });
+    let finish: () => void = () => undefined;
+    (HTMLCanvasElement.prototype.toBlob as jest.Mock).mockImplementation(function (cb: BlobCallback) {
+      finish = () => cb(new Blob(['jpeg'], { type: 'image/jpeg' }));
+    });
+    await act(async () => {
+      fireEvent.click(getByText('Select This Frame'));
+    });
+    expect(drawImage).toHaveBeenCalled();
+    expect((container.querySelector('input[type=range]') as HTMLInputElement).disabled).toBe(true);
+    // The video moves on while the image is being encoded.
+    setVideo(video, { currentTime: 1.9 });
+    await act(async () => finish());
+    expect(onSelect.mock.calls[0][1]).toBe(1200);
+  });
+
   it('says so, and keeps nothing, when no frame arrives', async () => {
     const { onSelect, getByText } = mount();
     await act(async () => {

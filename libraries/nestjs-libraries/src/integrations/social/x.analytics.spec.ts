@@ -73,9 +73,23 @@ describe('X channel analytics', () => {
     await expect(provider.analytics('me', 'a:b', 30)).resolves.toEqual([]);
   });
 
-  it('stops after 32 pages (X keeps the latest 3,200 posts)', async () => {
+  it('short pages do not cut the period short', async () => {
+    // 40 pages of 10: more pages than 3,200 / 100, far fewer posts.
     for (let i = 0; i < 40; i++) pages.push({ data: range(i * 10 + 1, 10), meta: { next_token: `p${i + 2}` } });
+    pages.push({ data: range(401, 5), meta: {} });
+    const result = await provider.analytics('me', 'a:b', 30);
+    expect(total(result, 'LIKE')).toBe(405);
+  });
+
+  it('stops at the 3,200 posts X keeps, and when the token never runs out', async () => {
+    for (let i = 0; i < 40; i++) pages.push({ data: range(i * 100 + 1, 100), meta: { next_token: `p${i + 2}` } });
     await provider.analytics('me', 'a:b', 30);
-    expect(userTimeline).toHaveBeenCalledTimes(33);
+    expect(userTimeline).toHaveBeenCalledTimes(32);
+
+    userTimeline.mockClear();
+    pages.length = 0;
+    for (let i = 0; i < 150; i++) pages.push({ data: [], meta: { next_token: `e${i}` } });
+    await provider.analytics('me', 'a:b', 30);
+    expect(userTimeline).toHaveBeenCalledTimes(100);
   });
 });

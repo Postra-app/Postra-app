@@ -115,6 +115,7 @@ export default function OAuthAuthorizePage() {
 
   const handleAction = useCallback(
     async (action: 'approve' | 'deny') => {
+      if (action === 'approve' && !currentOrg) return;
       setSubmitting(true);
       try {
         const res = await fetch('/oauth/authorize', {
@@ -125,7 +126,7 @@ export default function OAuthAuthorizePage() {
             action,
             // The organisation shown above: the server refuses the approval
             // if another tab has selected a different one since.
-            ...(currentOrg ? { organization_id: currentOrg.id } : {}),
+            ...(action === 'approve' ? { organization_id: currentOrg!.id } : {}),
             ...pkce,
           }),
         });
@@ -291,7 +292,9 @@ export default function OAuthAuthorizePage() {
           <div className="flex gap-[12px]">
             <button
               onClick={() => handleAction('approve')}
-              disabled={submitting}
+              // Approving is agreeing to the organisation named above: until
+              // the screen names one there is nothing to agree to.
+              disabled={submitting || !currentOrg}
               className="flex-1 bg-[#612BD3] hover:bg-[#7B3FF2] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
             >
               Authorize

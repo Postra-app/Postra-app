@@ -794,7 +794,8 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     until: string,
     since: string,
     token = '',
-    page = 0
+    page = 0,
+    before = 0
   ): Promise<TweetV2[]> => {
     const tweets = await client.v2.userTimeline(id, {
       'tweet.fields': ['public_metrics'],
@@ -810,20 +811,23 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     });
 
     const list = tweets.data.data || [];
+    const loaded = before + list.length;
 
     // A page can hold fewer than 100 posts while more follow (replies and
     // reposts are filtered out of it), so page on while there is a
-    // next_token. X keeps the latest 3,200 posts of a timeline: 32 pages.
+    // next_token. X keeps the latest 3,200 posts of a timeline; the page
+    // count only guards against a token that never runs out.
     return [
       ...list,
-      ...(tweets.meta?.next_token && page < 32
+      ...(tweets.meta?.next_token && loaded < 3200 && page + 1 < 100
         ? await this.loadAllTweets(
             client,
             id,
             until,
             since,
             tweets.meta.next_token,
-            page + 1
+            page + 1,
+            loaded
           )
         : []),
     ];

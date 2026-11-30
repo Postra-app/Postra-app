@@ -180,12 +180,15 @@ export const CreateThumbnail: FC<{
       if (!ctx) throw new Error('No 2D canvas context');
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
+      // The time of the frame drawn, not of wherever the video is once the
+      // image has been encoded.
+      const timestampMs = Math.round(video.currentTime * 1000);
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, 'image/jpeg', 0.8)
       );
       if (!blob?.size) throw new Error('The frame came out empty');
-      onSelect(blob, Math.round(video.currentTime * 1000));
+      onSelect(blob, timestampMs);
     } catch (error) {
       // Also a canvas the browser will not export (a file served without
       // CORS headers taints it).
@@ -238,6 +241,7 @@ export const CreateThumbnail: FC<{
               step="0.1"
               value={currentTime}
               onChange={handleSeek}
+              disabled={isCapturing}
               className="w-full h-2 bg-fifth rounded-lg appearance-none cursor-pointer slider"
               style={{
                 background: `linear-gradient(to right, #4f46e5 0%, #4f46e5 ${
