@@ -67,6 +67,24 @@ test('a connector registers, the person approves, the token works on MCP', async
       (await owner.api.get(`/oauth/authorize?${q({ redirect_uri: 'https://claude.ai/other' })}`)).status()
     ).toBe(400);
 
+    // The consent screen sends the organisation it showed. When another tab
+    // has switched the person to a different one since, the approval is
+    // refused instead of giving the app access to an organisation nobody
+    // agreed to.
+    const elsewhere = await owner.api.post('/oauth/authorize', {
+      data: {
+        client_id: client.client_id,
+        state: 'st1',
+        action: 'approve',
+        redirect_uri: CLAUDE,
+        code_challenge: challenge,
+        code_challenge_method: 'S256',
+        organization_id: 'an-organisation-not-selected',
+      },
+    });
+    expect(elsewhere.status(), await elsewhere.text()).toBe(409);
+    expect(await elsewhere.json()).not.toHaveProperty('redirect');
+
     const approved = await owner.api.post('/oauth/authorize', {
       data: {
         client_id: client.client_id,
@@ -75,6 +93,7 @@ test('a connector registers, the person approves, the token works on MCP', async
         redirect_uri: CLAUDE,
         code_challenge: challenge,
         code_challenge_method: 'S256',
+        organization_id: owner.orgId,
       },
     });
     expect(approved.status(), await approved.text()).toBe(201);

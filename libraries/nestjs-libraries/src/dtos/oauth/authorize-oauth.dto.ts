@@ -49,6 +49,12 @@ export class ApproveOAuthDto {
   @IsIn(['approve', 'deny'])
   action: 'approve' | 'deny';
 
+  // The organisation the consent screen showed. Optional: a request without
+  // it is approved for the selected organisation, as before.
+  @IsString()
+  @IsOptional()
+  organization_id?: string;
+
   // Required for a dynamic client (checked in OAuthService): one of the
   // addresses it registered.
   @IsString()

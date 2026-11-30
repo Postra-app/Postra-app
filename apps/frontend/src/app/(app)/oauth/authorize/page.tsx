@@ -117,27 +117,32 @@ export default function OAuthAuthorizePage() {
     async (action: 'approve' | 'deny') => {
       setSubmitting(true);
       try {
-        const result = await (
-          await fetch('/oauth/authorize', {
-            method: 'POST',
-            body: JSON.stringify({
-              client_id: clientId,
-              state,
-              action,
-              ...pkce,
-            }),
-          })
-        ).json();
+        const res = await fetch('/oauth/authorize', {
+          method: 'POST',
+          body: JSON.stringify({
+            client_id: clientId,
+            state,
+            action,
+            // The organisation shown above: the server refuses the approval
+            // if another tab has selected a different one since.
+            ...(currentOrg ? { organization_id: currentOrg.id } : {}),
+            ...pkce,
+          }),
+        });
+        const result = await res.json().catch(() => ({}));
 
-        if (result.redirect) {
+        if (res.ok && result.redirect) {
           window.location.href = result.redirect;
+          return;
         }
+        // A refusal used to leave the button spinning with no word on why.
+        setError(result.message || 'Failed to process authorization');
       } catch {
         setError('Failed to process authorization');
-        setSubmitting(false);
       }
+      setSubmitting(false);
     },
-    [clientId, state, pkce]
+    [clientId, state, pkce, currentOrg]
   );
 
   if (loading) {

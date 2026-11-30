@@ -67,3 +67,24 @@ test('a failed organisation switch leaves the form usable', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Authorize' })).toBeEnabled();
   await expect(page.getByLabel('Organisation')).toBeEnabled();
 });
+
+// Approving sends the organisation the screen names. When another tab has
+// switched the person to a different one, the server refuses (409) and the
+// screen says why, instead of leaving Authorize spinning.
+test('approval names the organisation shown and a refusal is explained', async ({ page }) => {
+  let sent: Record<string, unknown> = {};
+  await page.route('**/api/oauth/authorize', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    sent = JSON.parse(route.request().postData() || '{}');
+    await route.fulfill({
+      status: 409,
+      json: { statusCode: 409, message: 'The selected organization changed, reload the page and try again' },
+    });
+  });
+  await page.goto(await consentUrl());
+  await expect(page.getByTestId('oauth-organisation')).toContainText(USERS.a.org, { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Authorize' }).click();
+  await expect(page.getByText('The selected organization changed, reload the page and try again')).toBeVisible();
+  expect(sent.action).toBe('approve');
+  expect(typeof sent.organization_id).toBe('string');
+});
