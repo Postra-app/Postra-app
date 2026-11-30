@@ -83,4 +83,15 @@ describe('Meta provider scopes', () => {
     expect(instagram.commentScope).toBe('instagram_manage_comments');
     expect(instagram.commentsDisabled).toBeUndefined();
   });
+
+  // Meta never asks again for a permission someone declined unless the login
+  // dialog has auth_type=rerequest. Without it a reconnect could not bring
+  // back first comments for a channel whose owner unticked that permission.
+  it.each([
+    ['facebook', () => new FacebookProvider()],
+    ['instagram (Facebook login)', () => new InstagramProvider()],
+  ])('%s asks again for a permission declined before', async (_name, make) => {
+    const { url } = await make().generateAuthUrl();
+    expect(new URL(url).searchParams.get('auth_type')).toBe('rerequest');
+  });
 });
