@@ -84,6 +84,17 @@ function LayoutContextInner(params: { children: ReactNode }) {
         window.location.href = afterLogout;
         return true;
       }
+      // A stale organization or impersonation was refused (403 + reload). In
+      // production the backend clears its HttpOnly cookie; the copies written
+      // here for NOT_SECURED it cannot, and the reload would be refused again.
+      if (
+        response.status === 403 &&
+        response?.headers?.get('reload') &&
+        !isSecured
+      ) {
+        setCookie('showorg', '', -10);
+        setCookie('impersonate', '', -10);
+      }
       const reloadOrOnboarding =
         response?.headers?.get('reload') ||
         response?.headers?.get('onboarding');

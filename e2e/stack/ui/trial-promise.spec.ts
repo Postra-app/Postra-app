@@ -57,6 +57,10 @@ for (const s of scenarios) {
         await expect(page.getByRole('heading', { name: 'Your free trial has ended' })).toHaveCount(0);
       }
     } finally {
+      // After "Start 5-day free trial" the next page asks for /user/self
+      // again; the test can end while that handler still reads the response,
+      // which Firefox reported as "Response has been disposed".
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
       await free.remove();
       await prisma.$disconnect();
     }

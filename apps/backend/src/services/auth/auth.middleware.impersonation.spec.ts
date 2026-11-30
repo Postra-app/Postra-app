@@ -242,14 +242,41 @@ describe('a session that is impersonating', () => {
   });
 });
 
+// Upstream cb40ba13a: when the impersonated membership no longer exists, the
+// request ran as the admin, in the admin's own organization, while the page
+// still showed the customer's. It is refused instead, the cookie is cleared
+// and the app reloads into the admin's own account.
 describe('a target the impersonation must not resolve to', () => {
-  it('falls back to the admin when the id matches nothing', async () => {
+  const fullResponse = () => ({
+    cookie: jest.fn(),
+    header: jest.fn(),
+    status: jest.fn().mockReturnThis(),
+    send: jest.fn(),
+  });
+
+  it('is refused with 403 and a reload, not served as the admin', async () => {
     const { middleware } = build(null);
     const req: any = request('/posts');
-    await middleware.use(req, response() as any, jest.fn());
+    const res = fullResponse();
+    const next = jest.fn();
+    await middleware.use(req, res as any, next);
 
-    expect(req.user.id).toBe('admin-1');
-    expect(req.impersonatedBy).toBeUndefined();
+    expect(next).not.toHaveBeenCalled();
+    expect(req.user).toBeUndefined();
+    expect(req.org).toBeUndefined();
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.header).toHaveBeenCalledWith('reload', 'true');
+  });
+
+  it('clears the impersonation, not the admin session', async () => {
+    const { middleware } = build(null);
+    const res = fullResponse();
+    await middleware.use(request('/posts') as any, res as any, jest.fn());
+
+    const names = res.cookie.mock.calls.map(([name]: any[]) => name);
+    expect(names).toContain('impersonate');
+    expect(names).not.toContain('auth');
+    expect(res.header).not.toHaveBeenCalledWith('logout', 'true');
   });
 });
 

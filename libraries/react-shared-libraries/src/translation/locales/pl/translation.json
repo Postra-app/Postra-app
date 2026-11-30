@@ -953,7 +953,7 @@
   "apps_you_have_authorized": "Aplikacje, którym zezwoliłeś na dostęp do Twojego konta Postra.",
   "no_approved_apps": "Brak zatwierdzonych aplikacji.",
   "authorized_on": "Autoryzowano",
-  "revoke": "Odbierz dostęp",
+  "revoke": "Cofnij dostęp",
   "access_revoked": "Dostęp odebrany",
   "failed_to_revoke": "Nie udało się odebrać dostępu",
   "edit_signature": "Edytuj podpis",
