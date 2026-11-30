@@ -89,6 +89,41 @@ export const useMediaSettings = () => {
   }, []);
 };
 
+// readyState HAVE_CURRENT_DATA: the frame at currentTime is decoded.
+const HAVE_CURRENT_DATA = 2;
+export const FRAME_WAIT_MS = 10_000;
+
+export const waitForDecodedFrame = (
+  video: HTMLVideoElement,
+  ms = FRAME_WAIT_MS
+) =>
+  new Promise<void>((resolve, reject) => {
+    const ready = () =>
+      video.readyState >= HAVE_CURRENT_DATA &&
+      !video.seeking &&
+      video.videoWidth > 0 &&
+      video.videoHeight > 0;
+    if (ready()) {
+      resolve();
+      return;
+    }
+    const events = ['loadeddata', 'seeked', 'canplay'];
+    const stop = () => {
+      clearTimeout(timer);
+      events.forEach((name) => video.removeEventListener(name, check));
+    };
+    const check = () => {
+      if (!ready()) return;
+      stop();
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      stop();
+      reject(new Error('No decoded video frame'));
+    }, ms);
+    events.forEach((name) => video.addEventListener(name, check));
+  });
+
 export const CreateThumbnail: FC<{
   onSelect: (blob: Blob, timestampMs: number) => void;
   media:
@@ -132,84 +167,40 @@ export const CreateThumbnail: FC<{
   }, []);
 
   const captureFrame = useCallback(async () => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return;
     setIsCapturing(true);
-
     try {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
+      // The button shows once the metadata is in, which can be before the
+      // browser has decoded a frame (WebKit, a slow connection): drawing
+      // then gives an empty image.
+      await waitForDecodedFrame(video);
       const ctx = canvas.getContext('2d');
-
-      if (!ctx) {
-        setIsCapturing(false);
-        return;
-      }
-
-      // Set canvas dimensions to match video
+      if (!ctx) throw new Error('No 2D canvas context');
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
-
-      // Draw current frame to canvas
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      // Get timestamp in milliseconds
-      const timestampMs = Math.round(currentTime * 1000);
-
-      // Convert canvas to blob
-      canvas.toBlob(
-        (blob: Blob | null) => {
-          if (blob) {
-            onSelect(blob, timestampMs);
-          }
-          setIsCapturing(false);
-        },
-        'image/jpeg',
-        0.8
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.8)
       );
+      if (!blob?.size) throw new Error('The frame came out empty');
+      onSelect(blob, Math.round(video.currentTime * 1000));
     } catch (error) {
+      // Also a canvas the browser will not export (a file served without
+      // CORS headers taints it).
       console.error('Error capturing frame:', error);
+      toaster.show(
+        t(
+          'thumbnail_capture_failed',
+          'Could not take a frame from this video. The file may be hosted somewhere that blocks it.'
+        ),
+        'warning'
+      );
+    } finally {
       setIsCapturing(false);
-
-      // Fallback: try to capture using a different approach
-      try {
-        const video = videoRef.current;
-        if (video) {
-          // Create a temporary canvas element
-          const tempCanvas = document.createElement('canvas');
-          const tempCtx = tempCanvas.getContext('2d');
-
-          if (tempCtx) {
-            tempCanvas.width = video.videoWidth;
-            tempCanvas.height = video.videoHeight;
-            tempCtx.drawImage(video, 0, 0);
-
-            // Get timestamp in milliseconds
-            const timestampMs = Math.round(currentTime * 1000);
-
-            tempCanvas.toBlob(
-              (blob: Blob | null) => {
-                if (blob) {
-                  onSelect(blob, timestampMs);
-                }
-                setIsCapturing(false);
-              },
-              'image/jpeg',
-              0.8
-            );
-          }
-        }
-      } catch (fallbackError) {
-        console.error('Fallback capture also failed:', fallbackError);
-        toaster.show(
-          t(
-            'thumbnail_capture_failed',
-            'Could not take a frame from this video. The file may be hosted somewhere that blocks it.'
-          ),
-          'warning'
-        );
-        setIsCapturing(false);
-      }
     }
-  }, [onSelect, currentTime, toaster, t]);
+  }, [onSelect, toaster, t]);
 
   const formatTime = useCallback((seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -231,7 +222,7 @@ export const CreateThumbnail: FC<{
           onLoadedMetadata={handleLoadedMetadata}
           onTimeUpdate={handleTimeUpdate}
           muted
-          preload="metadata"
+          preload="auto"
           crossOrigin="anonymous"
         />
         <canvas ref={canvasRef} className="hidden" />
@@ -353,13 +344,22 @@ export const MediaComponentInner: FC<{
       const formData = new FormData();
       formData.append('file', newThumbnailBlob, 'media.jpg');
       formData.append('preventSave', 'true');
-      const data = await (
-        await newFetch('/media/upload-simple', {
-          method: 'POST',
-          body: formData,
-        })
-      ).json();
-      path = data.path;
+      // A refused or lost upload used to save the video with no thumbnail
+      // and close the dialog as if it had worked.
+      const uploaded = await newFetch('/media/upload-simple', {
+        method: 'POST',
+        body: formData,
+      })
+        .then(async (res) =>
+          res.ok ? ((await res.json()) as { path?: string }).path : undefined
+        )
+        .catch((): undefined => undefined);
+      if (!uploaded) {
+        toaster.show(t('upload_failed', 'Image upload failed'), 'warning');
+        setLoading(false);
+        return;
+      }
+      path = uploaded;
     }
 
     const media = await (
@@ -376,7 +376,7 @@ export const MediaComponentInner: FC<{
 
     onSelect(media);
     onClose();
-  }, [altText, newThumbnailBlob, thumbnail, thumbnailTimestamp]);
+  }, [altText, newThumbnailBlob, thumbnail, thumbnailTimestamp, toaster, t]);
 
   return (
     <div className="mt-[10px] flex flex-col gap-[20px]">
