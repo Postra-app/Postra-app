@@ -50,7 +50,14 @@ test('a frame picked as the video thumbnail is uploaded on Save Changes', async 
     { timeout: 15_000 }
   );
   await page.getByRole('button', { name: 'Save Changes' }).click();
-  expect((await uploaded).status()).toBe(201);
+  const response = await uploaded;
+  expect(response.status()).toBe(201);
+  // The stored thumbnail is a real image, not an empty frame. (WebKit leaves
+  // the file out of postDataBuffer, so the body cannot be measured here.)
+  const { path } = await response.json();
+  const stored = await page.request.get(path);
+  expect(stored.ok()).toBe(true);
+  expect((await stored.body()).length).toBeGreaterThan(2_000);
   await expect(page.getByRole('button', { name: 'Save Changes' })).toHaveCount(0);
 
   const violations: string[] = await page.evaluate(() => (window as any).__violations);
