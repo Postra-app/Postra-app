@@ -57,13 +57,47 @@ test('with more than one organisation, the person picks which one', async ({ pag
 // A failed switch (network error) left the form disabled for good — no reload,
 // Authorize and Deny greyed out.
 test('a failed organisation switch leaves the form usable', async ({ page }) => {
-  await page.route('**/api/user/organizations', (route) =>
-    route.fulfill({ json: [{ id: 'org-one', name: 'First Org' }, { id: 'org-two', name: 'Second Org' }] })
-  );
+  // The person's real organisations (the selected one among them) plus one
+  // more to switch to.
+  await page.route('**/api/user/organizations', async (route) => {
+    const real = await (await route.fetch()).json();
+    await route.fulfill({ json: [...real, { id: 'org-two', name: 'Second Org' }] });
+  });
   await page.route('**/api/user/change-org', (route) => route.abort('failed'));
   await page.goto(await consentUrl());
   await expect(page.getByRole('button', { name: 'Authorize' })).toBeVisible({ timeout: 20_000 });
   await page.getByLabel('Organisation').selectOption('org-two');
   await expect(page.getByRole('button', { name: 'Authorize' })).toBeEnabled();
   await expect(page.getByLabel('Organisation')).toBeEnabled();
+});
+
+// Approving sends the organisation the screen names. When another tab has
+// switched the person to a different one, the server refuses (409) and the
+// screen says why, instead of leaving Authorize spinning.
+test('approval names the organisation shown and a refusal is explained', async ({ page }) => {
+  let sent: Record<string, unknown> = {};
+  await page.route('**/api/oauth/authorize', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    sent = JSON.parse(route.request().postData() || '{}');
+    await route.fulfill({
+      status: 409,
+      json: { statusCode: 409, message: 'The selected organization changed, reload the page and try again' },
+    });
+  });
+  await page.goto(await consentUrl());
+  await expect(page.getByTestId('oauth-organisation')).toContainText(USERS.a.org, { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Authorize' }).click();
+  await expect(page.getByText('The selected organization changed, reload the page and try again')).toBeVisible();
+  expect(sent.action).toBe('approve');
+  expect(typeof sent.organization_id).toBe('string');
+});
+
+// Without the organisation on screen there is nothing the person agreed to:
+// approving then went to whichever organisation was selected.
+test('Authorize waits until the screen names the organisation', async ({ page }) => {
+  await page.route('**/api/user/organizations', (route) => route.abort('failed'));
+  await page.goto(await consentUrl());
+  await expect(page.getByRole('button', { name: 'Deny' })).toBeEnabled({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: 'Authorize' })).toBeDisabled();
+  await expect(page.getByTestId('oauth-organisation')).toHaveCount(0);
 });

@@ -651,7 +651,10 @@ export class InstagramProvider
           `${process.env.FRONTEND_URL}/integrations/social/instagram`
         )}` +
         `&state=${state}` +
-        `&scope=${encodeURIComponent(this.scopes.join(','))}`,
+        `&scope=${encodeURIComponent(this.scopes.join(','))}` +
+        // Meta only asks again for a permission declined before with
+        // rerequest; a reconnect must be able to grant the optional ones.
+        `&auth_type=rerequest`,
       codeVerifier: makeSecureId(10),
       state,
     };
