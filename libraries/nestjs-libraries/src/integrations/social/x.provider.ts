@@ -793,10 +793,11 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     id: string,
     until: string,
     since: string,
-    token = ''
+    token = '',
+    page = 0
   ): Promise<TweetV2[]> => {
     const tweets = await client.v2.userTimeline(id, {
-      'tweet.fields': ['id'],
+      'tweet.fields': ['public_metrics'],
       'user.fields': [],
       'poll.fields': [],
       'place.fields': [],
@@ -808,15 +809,21 @@ export class XProvider extends SocialAbstract implements SocialProvider {
       ...(token ? { pagination_token: token } : {}),
     });
 
+    const list = tweets.data.data || [];
+
+    // A page can hold fewer than 100 posts while more follow (replies and
+    // reposts are filtered out of it), so page on while there is a
+    // next_token. X keeps the latest 3,200 posts of a timeline: 32 pages.
     return [
-      ...tweets.data.data,
-      ...(tweets.data.data.length === 100
+      ...list,
+      ...(tweets.meta?.next_token && page < 32
         ? await this.loadAllTweets(
             client,
             id,
             until,
             since,
-            tweets.meta.next_token
+            tweets.meta.next_token,
+            page + 1
           )
         : []),
     ];
@@ -857,28 +864,23 @@ export class XProvider extends SocialAbstract implements SocialProvider {
         return [];
       }
 
-      const data = await client.v2.tweets(
-        tweets.map((p) => p.id),
-        {
-          'tweet.fields': ['public_metrics'],
-        }
-      );
-
-      const metrics = data.data.reduce(
+      // The timeline already carries each post's counts. The lookup by ids
+      // it replaces took 100 ids at most (more posts left the channel with no
+      // numbers) and was a second paid read.
+      const metrics = tweets.reduce(
         (all, current) => {
+          const counts = current.public_metrics;
           all.impression_count =
-            (all.impression_count || 0) +
-            +current.public_metrics.impression_count;
+            (all.impression_count || 0) + +(counts?.impression_count || 0);
           all.bookmark_count =
-            (all.bookmark_count || 0) + +current.public_metrics.bookmark_count;
-          all.like_count =
-            (all.like_count || 0) + +current.public_metrics.like_count;
+            (all.bookmark_count || 0) + +(counts?.bookmark_count || 0);
+          all.like_count = (all.like_count || 0) + +(counts?.like_count || 0);
           all.quote_count =
-            (all.quote_count || 0) + +current.public_metrics.quote_count;
+            (all.quote_count || 0) + +(counts?.quote_count || 0);
           all.reply_count =
-            (all.reply_count || 0) + +current.public_metrics.reply_count;
+            (all.reply_count || 0) + +(counts?.reply_count || 0);
           all.retweet_count =
-            (all.retweet_count || 0) + +current.public_metrics.retweet_count;
+            (all.retweet_count || 0) + +(counts?.retweet_count || 0);
 
           return all;
         },
