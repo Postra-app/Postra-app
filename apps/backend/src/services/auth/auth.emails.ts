@@ -33,8 +33,8 @@ export const authEmailFooter: Record<EmailLang, string> = {
 
 export const authEmails = {
   // Google or Apple was connected to an account with a password, at its
-  // first sign-in with that provider (logowanie-laczenie-kont.md). The
-  // person learns of it even when it was not them.
+  // first sign-in with that provider. The person learns of it even when it
+  // was not them.
   signInConnected: {
     en: {
       subject: (provider: string) =>

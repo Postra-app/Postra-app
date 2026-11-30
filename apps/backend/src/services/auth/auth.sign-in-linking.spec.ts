@@ -2,13 +2,11 @@ import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { AuthService } from './auth.service';
 import { providerOwnsAddress } from './sign-in-address';
 
-// Krzysztof pressed "Continue with Google" with the Google account of an
-// address that has a Postra account with a password, and nobody was signed
-// in ("This email already has a Postra account with a password"). The rules
-// approved on 28 Nov 2026 (Plan: logowanie-laczenie-kont.md): when Google or
-// Apple owns the address, the account is signed in and the provider connected
-// to it; a password account nobody confirmed goes to the provider's owner;
-// otherwise nothing changes.
+// "Continue with Google" with the Google account of an address that already
+// has a Postra account with a password signed nobody in. When Google or Apple
+// owns the address, the account is now signed in and the provider connected
+// to it; a password account nobody confirmed goes to the owner of the
+// address; otherwise nothing changes.
 
 type Account = {
   id: string;

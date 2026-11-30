@@ -397,8 +397,7 @@ export class AuthService {
 
   /**
    * A Google or Apple person with no way in of their own yet, at an address
-   * that has an account with a password (Plan: logowanie-laczenie-kont.md,
-   * rules approved 28 Nov 2026).
+   * that has an account with a password.
    *
    * - The provider owns the address (providerOwnsAddress) and the account was
    *   confirmed: the provider is connected to it and they are signed in; a
