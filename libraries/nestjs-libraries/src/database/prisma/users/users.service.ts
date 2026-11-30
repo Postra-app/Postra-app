@@ -63,6 +63,14 @@ export class UsersService {
     return this._usersRepository.getUserByProvider(providerId, provider);
   }
 
+  linkIdentity(userId: string, provider: Provider, sub: string, email: string) {
+    return this._usersRepository.linkIdentity(userId, provider, sub, email);
+  }
+
+  takeOverUnconfirmed(userId: string) {
+    return this._usersRepository.takeOverUnconfirmed(userId);
+  }
+
   getOtherAccountProvider(email: string, except: Provider) {
     return this._usersRepository.getOtherAccountProvider(email, except);
   }

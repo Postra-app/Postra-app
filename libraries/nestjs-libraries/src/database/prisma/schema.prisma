@@ -162,6 +162,7 @@ model User {
   sendFailureEmails     Boolean              @default(true)
   oauthAuthorizations   OAuthAuthorization[]
   totp                  UserTotp?
+  identities            UserIdentity[]
 
   @@unique([email, providerName])
   @@unique([emailNormalized, providerName])
@@ -170,6 +171,28 @@ model User {
   @@index([account])
   @@index([lastOnline])
   @@index([pictureId])
+}
+
+// A way to sign in to an account with Google or Apple. One account can have
+// several (a password account with Google connected), and the provider's own
+// id says whose it is, never the address: Google's docs say to use only the
+// ID token's `sub` as the user's identifier, the address can change. The
+// account's own providerId stays as it was until the clean-up after the
+// switch; lookups read this table first.
+model UserIdentity {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider  Provider
+  // Google's or Apple's `sub` for this person.
+  sub       String
+  // The address the provider gave when it was connected, for the settings
+  // list. Not used to find anyone.
+  email     String?
+  createdAt DateTime @default(now())
+
+  @@unique([provider, sub])
+  @@index([userId])
 }
 
 // The authenticator app of a Postra administrator (User.isSuperAdmin). A

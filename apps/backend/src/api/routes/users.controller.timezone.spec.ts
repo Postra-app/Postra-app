@@ -38,7 +38,7 @@ describe('timezone of the account', () => {
 
   it('stores the name, and nothing for the browser timezone', async () => {
     const update = jest.fn().mockResolvedValue({ id: 'u1' });
-    const repo = new UsersRepository({ model: { user: { update } } }, {});
+    const repo = new UsersRepository({ model: { user: { update } } } as any, {} as any, {} as any);
     await repo.updateTimezone('u1', { timezoneName: 'Asia/Tokyo' });
     await repo.updateTimezone('u1', {});
     expect(update.mock.calls.map(([args]) => args)).toEqual([

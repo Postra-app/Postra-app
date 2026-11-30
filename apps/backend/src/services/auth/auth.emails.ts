@@ -32,6 +32,23 @@ export const authEmailFooter: Record<EmailLang, string> = {
 };
 
 export const authEmails = {
+  // Google or Apple was connected to an account with a password, at its
+  // first sign-in with that provider (logowanie-laczenie-kont.md). The
+  // person learns of it even when it was not them.
+  signInConnected: {
+    en: {
+      subject: (provider: string) =>
+        `${provider} was connected to your Postra account`,
+      html: (provider: string, url: string) =>
+        `You signed in to Postra with ${provider} for the first time, so ${provider} is now a way to sign in to your account, next to your password.<br /><br />${button(url, 'Open Settings')}<br /><br />${linkLine(url, 'If the button does not work, paste this link into your browser:')}<br /><br />If this was not you, change your password and write to hello@postra.co.uk.`,
+    },
+    pl: {
+      subject: (provider: string) =>
+        `${provider} połączono z Twoim kontem w Postrze`,
+      html: (provider: string, url: string) =>
+        `Po raz pierwszy zalogowałeś się do Postry przez ${provider}, więc ${provider} jest teraz kolejnym sposobem logowania do Twojego konta, obok hasła.<br /><br />${button(url, 'Otwórz Ustawienia')}<br /><br />${linkLine(url, 'Jeśli przycisk nie działa, wklej ten link do przeglądarki:')}<br /><br />Jeśli to nie Ty, zmień hasło i napisz na hello@postra.co.uk.`,
+    },
+  },
   activation: {
     en: {
       subject: 'Confirm your email address for Postra',

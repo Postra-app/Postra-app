@@ -34,6 +34,11 @@ import {
   authEmails,
   EmailLang,
 } from '@gitroom/backend/services/auth/auth.emails';
+import {
+  ProviderIdentity,
+  providerLabel,
+  providerOwnsAddress,
+} from '@gitroom/backend/services/auth/sign-in-address';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import {
   MOBILE_TOKEN_EXPIRES_IN,
@@ -390,6 +395,83 @@ export class AuthService {
     }
   }
 
+  /**
+   * A Google or Apple person with no way in of their own yet, at an address
+   * that has an account with a password (Plan: logowanie-laczenie-kont.md,
+   * rules approved 28 Nov 2026).
+   *
+   * - The provider owns the address (providerOwnsAddress) and the account was
+   *   confirmed: the provider is connected to it and they are signed in; a
+   *   mail tells the owner.
+   * - The provider owns the address and nobody confirmed the account: it goes
+   *   to them - connected, the password whoever registered chose removed,
+   *   every other session ended. Otherwise a stranger who registered the
+   *   address first would keep a way in (pre-account takeover).
+   * - Otherwise nobody is signed in: `passwordAccount`, as before.
+   *
+   * `null`: no such account, carry on as before. Only a verified address is
+   * looked up, so only its owner learns the account exists.
+   */
+  private async signInToPasswordAccount(
+    provider: Provider,
+    identity: ProviderIdentity
+  ): Promise<{ user: User } | { passwordAccount: true } | null> {
+    const email = identity.email?.toLowerCase();
+    if (!email || identity.verified !== true || !identity.id) {
+      return null;
+    }
+    const account = await this._userService.getUserByEmail(email);
+    if (!account) {
+      return null;
+    }
+    if (!providerOwnsAddress(provider, identity)) {
+      return { passwordAccount: true };
+    }
+    // A suspended account gets no session (jwt() says so) and nothing
+    // connected to it.
+    if (account.suspendedAt) {
+      return { user: account };
+    }
+
+    // Read before anything changes it: the mail is for an account someone
+    // confirmed and was using.
+    const wasConfirmed = account.activated;
+    if (!wasConfirmed) {
+      await this._userService.takeOverUnconfirmed(account.id);
+    }
+    try {
+      await this._userService.linkIdentity(account.id, provider, identity.id, email);
+    } catch (e: any) {
+      // Two sign-ins at once: the other one connected it.
+      if (e?.code !== 'P2002') {
+        throw e;
+      }
+    }
+    await bustAuthContextCache(account.id);
+    const user = await this._userService.getUserByProvider(identity.id, provider);
+    if (!user) {
+      throw new Error('Connected sign-in not found');
+    }
+
+    if (wasConfirmed) {
+      const label = providerLabel(provider);
+      const mail = authEmails.signInConnected.en;
+      await this._emailService
+        .sendEmailSync(
+          account.email,
+          mail.subject(label),
+          mail.html(label, `${process.env.FRONTEND_URL}/settings`),
+          undefined,
+          authEmailFooter.en
+        )
+        .catch((err: any) => {
+          // The sign-in stands; the mail is the owner's notice, logged.
+          this._logger.error(`connected mail not sent: ${err?.message}`);
+        });
+    }
+    return { user };
+  }
+
   private async loginOrRegisterProvider(
     provider: Provider,
     body: CreateOrgUserDto,
@@ -413,6 +495,20 @@ export class AuthService {
     );
     if (user) {
       return user;
+    }
+
+    // An account with a password at the address: never a second account for
+    // the same person (the form is reached after the check below, but the
+    // token can be sent here directly).
+    const existing = await this.signInToPasswordAccount(
+      provider,
+      providerUser as ProviderIdentity
+    );
+    if (existing && 'user' in existing) {
+      return existing.user;
+    }
+    if (existing) {
+      throw new Error('Email already exists');
     }
 
     // Only an address the provider verified counts as owned: it is what lets
@@ -889,12 +985,18 @@ export class AuthService {
       return { jwt: await this.jwt(checkExists) };
     }
 
-    // An account made with a password and the same address is not this
-    // provider's account, so nobody is signed in; the page says so instead of
-    // offering to sign up again. Only an address the provider has verified
-    // counts, so only its owner learns that the account exists.
+    // An account made with a password at the same address: signed in when
+    // the provider owns the address, otherwise the page says to use the
+    // password instead of offering to sign up again.
     const email = user.verified === true ? user.email?.toLowerCase() : undefined;
-    if (email && (await this._userService.getUserByEmail(email))) {
+    const existing = await this.signInToPasswordAccount(
+      provider as Provider,
+      user as ProviderIdentity
+    );
+    if (existing && 'user' in existing) {
+      return { jwt: await this.jwt(existing.user) };
+    }
+    if (existing) {
       return { passwordAccount: true as const };
     }
 
@@ -986,7 +1088,7 @@ export class AuthService {
   // sign-ups are closed only a promised address gets in.
   private async nativeSignIn(
     provider: Provider,
-    identity: { id: string; email: string; verified: boolean },
+    identity: ProviderIdentity,
     create?: NativeSignUp
   ): Promise<NativeSignInResult> {
     const user = await this._userService.getUserByProvider(
@@ -997,6 +1099,10 @@ export class AuthService {
       return { jwt: await this.jwt(user), user, created: false };
     }
     const email = identity.email.toLowerCase();
+    const existing = await this.signInToPasswordAccount(provider, identity);
+    if (existing && 'user' in existing) {
+      return { jwt: await this.jwt(existing.user), user: existing.user, created: false };
+    }
     const other = await this._userService.getOtherAccountProvider(
       email,
       provider

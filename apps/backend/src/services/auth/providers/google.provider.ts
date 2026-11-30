@@ -65,7 +65,7 @@ export class GoogleProvider extends AuthProviderAbstract {
   // account found is the one made on the web.
   async verifyIdToken(
     idToken: string
-  ): Promise<{ id: string; email: string } | false> {
+  ): Promise<{ id: string; email: string; hostedDomain?: string } | false> {
     const audience = process.env.YOUTUBE_CLIENT_ID;
     if (!audience || !idToken) return false;
     try {
@@ -77,7 +77,13 @@ export class GoogleProvider extends AuthProviderAbstract {
       if (!payload?.sub || !payload.email || payload.email_verified !== true) {
         return false;
       }
-      return { id: payload.sub, email: payload.email };
+      // `hd`: the Google Workspace domain; absent for a personal account.
+      // Google says the value in the token can be trusted.
+      return {
+        id: payload.sub,
+        email: payload.email,
+        ...(payload.hd ? { hostedDomain: payload.hd } : {}),
+      };
     } catch {
       return false;
     }
@@ -110,6 +116,8 @@ export class GoogleProvider extends AuthProviderAbstract {
       // must not claim a plan promised to that address. Only a positive
       // answer counts, as everywhere else.
       verified: data.verified_email === true,
+      // The Google Workspace domain; absent for a personal account.
+      ...(data.hd ? { hostedDomain: data.hd } : {}),
     };
   }
 }

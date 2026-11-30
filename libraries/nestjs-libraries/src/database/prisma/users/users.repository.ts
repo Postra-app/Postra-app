@@ -13,7 +13,8 @@ export const sameAddress = (stored?: string | null, typed?: string | null) =>
 export class UsersRepository {
   constructor(
     private _user: PrismaRepository<'user'>,
-    private _media: PrismaRepository<'media'>
+    private _media: PrismaRepository<'media'>,
+    private _identity: PrismaRepository<'userIdentity'>
   ) {}
 
   /**
@@ -141,11 +142,50 @@ export class UsersRepository {
     });
   }
 
-  getUserByProvider(providerId: string, provider: Provider) {
+  // The account this Google or Apple person signs in to: a way in connected
+  // to it (UserIdentity) first, then an account made with that provider
+  // before the table existed. Only a non-empty string id is looked up: an
+  // empty one matched every account the provider made without an id.
+  async getUserByProvider(providerId: string, provider: Provider) {
+    if (typeof providerId !== 'string' || !providerId) {
+      return null;
+    }
+    const identity = await this._identity.model.userIdentity.findUnique({
+      where: { provider_sub: { provider, sub: providerId } },
+      include: { user: true },
+    });
+    if (identity) {
+      return identity.user;
+    }
     return this._user.model.user.findFirst({
       where: {
         providerId,
         providerName: provider,
+      },
+    });
+  }
+
+  // Connect a Google or Apple way in to an existing account.
+  linkIdentity(userId: string, provider: Provider, sub: string, email: string) {
+    return this._identity.model.userIdentity.create({
+      data: { userId, provider, sub, email },
+    });
+  }
+
+  /**
+   * An account made with a password nobody confirmed goes to the person who
+   * proved the address through Google or Apple: the password whoever made it
+   * chose stops working, every session of it ends, and the address counts as
+   * confirmed. Otherwise a stranger who registered the address first would
+   * keep a way in after the owner signed in (pre-account takeover).
+   */
+  takeOverUnconfirmed(userId: string) {
+    return this._user.model.user.update({
+      where: { id: userId },
+      data: {
+        password: null,
+        activated: true,
+        tokenVersion: { increment: 1 },
       },
     });
   }

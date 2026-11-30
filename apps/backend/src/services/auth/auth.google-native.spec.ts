@@ -24,6 +24,14 @@ function setup(opts: {
   const users = {
     getUserByProvider: jest.fn(async () => opts.user ?? null),
     getOtherAccountProvider: jest.fn(async () => opts.otherProvider ?? null),
+    // The password account at the address, when there is one. These
+    // addresses are not Gmail, so Google is never trusted with them here
+    // (auth.sign-in-linking.spec.ts has the cases where it is).
+    getUserByEmail: jest.fn(async (email: string) =>
+      opts.otherProvider === 'LOCAL'
+        ? { id: 'local-1', email, activated: true, suspendedAt: null }
+        : null
+    ),
   };
   const orgs = {
     getCount: jest.fn(async () => 5),
