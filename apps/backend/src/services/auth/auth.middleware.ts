@@ -26,7 +26,11 @@ import {
   AuditActor,
   runWithAuditActor,
 } from '@gitroom/nestjs-libraries/database/prisma/audit/audit.actor';
-import { setImpersonateCookie } from '@gitroom/backend/services/auth/impersonate.cookie';
+import {
+  clearImpersonateCookie,
+  setImpersonateCookie,
+} from '@gitroom/backend/services/auth/impersonate.cookie';
+import { clearSessionCookies } from '@gitroom/nestjs-libraries/services/auth/remove.auth';
 import { isMobileSessionRevoked } from '@gitroom/nestjs-libraries/redis/mobile-session';
 import { clientIpFromForwardedFor } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import {
@@ -75,6 +79,26 @@ class ImpersonationForbiddenException extends HttpException {
     super('Not available while impersonating', 403);
   }
 }
+
+/**
+ * The organization picked in this browser, or the account an admin is
+ * impersonating, is gone (removed from it, membership disabled or deleted).
+ * Running the request somewhere else instead put posts and channels into an
+ * organization the page was not showing (upstream cb40ba13a). Refuse it,
+ * clear the stale cookie and let the app reload into the default one. A plain
+ * 403, not HttpForbiddenException: that one signs the person out.
+ */
+const refuseStaleSelection = (res: Response, clear: (res: Response) => void) => {
+  clear(res);
+  res.header('reload', 'true');
+  res.status(403).send();
+};
+
+/**
+ * These set the selection anew and do not depend on the old one, so a stale
+ * cookie must not stop them (upstream 615bbd6d5 for joining).
+ */
+const PICKS_AN_ORGANIZATION = ['/user/change-org', '/user/join-org'];
 
 // Re-exported so existing callers keep importing the buster from the middleware.
 export { authContextCacheKey, bustAuthContextCache };
@@ -310,6 +334,9 @@ export class AuthMiddleware implements NestMiddleware {
           );
           return;
         }
+
+        refuseStaleSelection(res, clearImpersonateCookie);
+        return;
       }
 
       delete user.password;
@@ -327,6 +354,24 @@ export class AuthMiddleware implements NestMiddleware {
         }
       }
       organization = organization.filter((f: any) => !f.users[0].disabled);
+
+      // Only the cookie, which only the browser sends on its own. The header
+      // comes from the mobile app and from server-side page loads (they copy
+      // the cookie into it); those keep the fallback below until the app
+      // clears its saved choice on this answer.
+      const pickingAnOrganization = PICKS_AN_ORGANIZATION.includes(
+        (req.path || req.url || '').toLowerCase()
+      );
+      if (
+        !orgHeader &&
+        orgCookie &&
+        !pickingAnOrganization &&
+        !organization.some((org) => org.id === orgCookie)
+      ) {
+        refuseStaleSelection(res, (r) => clearSessionCookies(r, ['showorg']));
+        return;
+      }
+
       const setOrg =
         organization.find((org) => org.id === orgHeader) ||
         organization.find((org) => org.id === orgCookie) ||

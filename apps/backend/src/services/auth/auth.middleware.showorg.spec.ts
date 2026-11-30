@@ -93,3 +93,85 @@ describe('which organization a request is served from', () => {
     expect(await run()).toBe('org-b');
   });
 });
+
+// Upstream cb40ba13a: a browser whose `showorg` cookie names an organization
+// the person was removed from ran every request in another of their
+// organizations, while the page still showed the old one, so a post or a
+// channel could land in the wrong place. The browser sends the cookie alone
+// (it is HttpOnly); the mobile app and server-side page loads send the header,
+// which keeps the fallback until the app handles the refusal.
+const runFull = async (path: string, header?: string, cookie?: string) => {
+  const req: any = {
+    headers: {
+      auth: AuthService.signJWT({ ...user, password: undefined }),
+      ...(header ? { showorg: header } : {}),
+    },
+    cookies: cookie ? { showorg: cookie } : {},
+    path,
+    url: path,
+    ip: '203.0.113.7',
+  };
+  const res: any = {
+    cookie: jest.fn(),
+    header: jest.fn(),
+    status: jest.fn().mockReturnThis(),
+    send: jest.fn(),
+  };
+  const next = jest.fn();
+  await build().use(req, res, next);
+  return { req, res, next };
+};
+
+describe('a browser whose selected organization is gone', () => {
+  it('is refused with 403 and told to reload, not served from another one', async () => {
+    const { req, res, next } = await runFull('/posts', undefined, 'org-gone');
+    expect(next).not.toHaveBeenCalled();
+    expect(req.org).toBeUndefined();
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.header).toHaveBeenCalledWith('reload', 'true');
+  });
+
+  it('gets the cookie cleared, so the reload lands in the default one', async () => {
+    const { res } = await runFull('/posts', undefined, 'org-gone');
+    const cleared = res.cookie.mock.calls.filter(
+      ([name, value, options]: any[]) =>
+        name === 'showorg' && value === '' && options.expires?.getTime() === 0
+    );
+    // Host-only, the way /user/change-org sets it.
+    expect(cleared.some(([, , options]: any[]) => !options.domain && options.path === '/')).toBe(true);
+  });
+
+  it('is not signed out', async () => {
+    const { res } = await runFull('/posts', undefined, 'org-gone');
+    expect(res.header).not.toHaveBeenCalledWith('logout', 'true');
+    expect(res.cookie.mock.calls.some(([name]: any[]) => name === 'auth')).toBe(false);
+  });
+
+  it('a disabled membership counts as gone', async () => {
+    orgs = [org('org-a'), { ...org('org-b'), users: [{ userId: 'user-1', disabled: true, role: 'USER' }] }];
+    const { res, next } = await runFull('/posts', undefined, 'org-b');
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(403);
+  });
+
+  it.each(['/user/change-org', '/user/join-org'])(
+    'can still pick a new organization at %s',
+    async (path) => {
+      const { req, next } = await runFull(path, undefined, 'org-gone');
+      expect(next).toHaveBeenCalled();
+      expect(req.org.id).toBe('org-a');
+    }
+  );
+
+  it('the header (app, server-side page load) keeps the fallback for now', async () => {
+    const { req, next } = await runFull('/posts', 'org-gone', 'org-gone');
+    expect(next).toHaveBeenCalled();
+    expect(req.org.id).toBe('org-a');
+  });
+
+  it('a valid cookie is served as before', async () => {
+    const { req, next } = await runFull('/posts', undefined, 'org-b');
+    expect(next).toHaveBeenCalled();
+    expect(req.org.id).toBe('org-b');
+  });
+});
