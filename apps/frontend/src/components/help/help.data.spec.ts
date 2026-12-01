@@ -164,9 +164,8 @@ describe('Help names only what the app has', () => {
 
   it('does not name a platform customers cannot connect', () => {
     const offered = new Set([...enabled, 'linkedin-page', 'mastodon-custom']);
-    // "Medium" is also a retouch level in Studio - Photos.
     const names = providers
-      .filter((p) => !offered.has(p.identifier) && p.name && p.name !== 'Medium')
+      .filter((p) => !offered.has(p.identifier) && p.name)
       .flatMap((p) => [p.name, p.name.replace(/ My /, ' ')]);
     expect(names.length).toBeGreaterThan(10);
     for (const name of names) {

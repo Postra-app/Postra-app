@@ -22,6 +22,7 @@ function setup(user: any = null) {
   const users = {
     getUserByProvider: jest.fn(async (): Promise<any> => user),
     getOtherAccountProvider: jest.fn(async (): Promise<string | null> => null),
+    getUserByEmail: jest.fn(async (): Promise<any> => null),
     setAppleRefreshToken: jest.fn(async () => ({})),
   };
   const orgs = {

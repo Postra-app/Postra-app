@@ -67,7 +67,7 @@ describe('signing in with an unknown address', () => {
     const compare = jest.spyOn(AuthChecker, 'comparePassword');
     const service = Object.create(AuthService.prototype);
     Object.assign(service, {
-      _userService: { getUserByEmail: async (): Promise<null> => null },
+      _userService: { getUserWithPasswordAtAddress: async (): Promise<null> => null },
       canRegister: async () => true,
     });
     await expect(

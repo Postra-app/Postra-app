@@ -13,7 +13,8 @@ export const sameAddress = (stored?: string | null, typed?: string | null) =>
 export class UsersRepository {
   constructor(
     private _user: PrismaRepository<'user'>,
-    private _media: PrismaRepository<'media'>
+    private _media: PrismaRepository<'media'>,
+    private _identity: PrismaRepository<'userIdentity'>
   ) {}
 
   /**
@@ -141,11 +142,95 @@ export class UsersRepository {
     });
   }
 
-  getUserByProvider(providerId: string, provider: Provider) {
+  // The account this Google or Apple person signs in to: a way in connected
+  // to it (UserIdentity) first, then an account made with that provider
+  // before the table existed. Only a non-empty string id is looked up: an
+  // empty one matched every account the provider made without an id.
+  async getUserByProvider(providerId: string, provider: Provider) {
+    if (typeof providerId !== 'string' || !providerId) {
+      return null;
+    }
+    const identity = await this._identity.model.userIdentity.findUnique({
+      where: { provider_sub: { provider, sub: providerId } },
+      include: { user: true },
+    });
+    if (identity) {
+      return identity.user;
+    }
     return this._user.model.user.findFirst({
       where: {
         providerId,
         providerName: provider,
+      },
+    });
+  }
+
+  // Connect a Google or Apple way in to an existing account.
+  linkIdentity(userId: string, provider: Provider, sub: string, email: string) {
+    return this._identity.model.userIdentity.create({
+      data: { userId, provider, sub, email },
+    });
+  }
+
+  // The Google and Apple ways in of an account, for Settings. The provider's
+  // id (`sub`) stays on the server.
+  listIdentities(userId: string) {
+    return this._identity.model.userIdentity.findMany({
+      where: { userId },
+      select: { id: true, provider: true, email: true, createdAt: true },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  /**
+   * The account a password signs in to. An account made with a password at
+   * the address wins, as before; without one, an account made with Google or
+   * Apple whose owner set a password from Settings (the link to set it went
+   * to the address). The oldest one, if there are several. Addresses saved
+   * before sign-up lower-cased them match in any case, as in getUserByEmail.
+   */
+  async getUserWithPasswordAtAddress(email: string) {
+    const local = await this.getUserByEmail(email);
+    if (local) {
+      return local;
+    }
+    const candidates = await this._user.model.user.findMany({
+      where: {
+        email: { equals: email, mode: 'insensitive' },
+        providerName: { not: Provider.LOCAL },
+        password: { not: null },
+      },
+      include: { picture: { select: { id: true, path: true } } },
+      orderBy: { createdAt: 'asc' },
+      take: 5,
+    });
+    return candidates.find((u) => sameAddress(u.email, email)) ?? null;
+  }
+
+  /**
+   * Whether an account made with a password, other than this one, has the
+   * address: a password set on this account would then never open it (a
+   * password signs in to that account first).
+   */
+  async passwordAccountElsewhere(userId: string, email: string) {
+    const local = await this.getUserByEmail(email);
+    return !!local && local.id !== userId;
+  }
+
+  /**
+   * An account made with a password nobody confirmed goes to the person who
+   * proved the address through Google or Apple: the password whoever made it
+   * chose stops working, every session of it ends, and the address counts as
+   * confirmed. Otherwise a stranger who registered the address first would
+   * keep a way in after the owner signed in (pre-account takeover).
+   */
+  takeOverUnconfirmed(userId: string) {
+    return this._user.model.user.update({
+      where: { id: userId },
+      data: {
+        password: null,
+        activated: true,
+        tokenVersion: { increment: 1 },
       },
     });
   }

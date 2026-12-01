@@ -63,6 +63,136 @@ export class UsersService {
     return this._usersRepository.getUserByProvider(providerId, provider);
   }
 
+  linkIdentity(userId: string, provider: Provider, sub: string, email: string) {
+    return this._usersRepository.linkIdentity(userId, provider, sub, email);
+  }
+
+  takeOverUnconfirmed(userId: string) {
+    return this._usersRepository.takeOverUnconfirmed(userId);
+  }
+
+  /**
+   * Google or Apple proved the address of an account with a password:
+   * connect the provider to it, and when nobody confirmed the account, hand
+   * it to the owner of the address (the password whoever registered chose
+   * removed, every session ended). One transaction under the account's row
+   * lock: whether it was confirmed is read under the lock, so an activation
+   * a moment earlier is not undone, and a failed connection leaves the
+   * password where it was instead of an account with no way in.
+   *
+   * `connected` is false when the same provider account was connected
+   * already (two sign-ins at once).
+   */
+  async connectToPasswordAccount(
+    userId: string,
+    provider: Provider,
+    sub: string,
+    email: string
+  ): Promise<{ wasConfirmed: boolean; connected: boolean }> {
+    return this._prisma.$transaction(async (tx) => {
+      const [row] = await tx.$queryRaw<
+        { activated: boolean }[]
+      >`SELECT "activated" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+      if (!row) {
+        throw new Error('Account not found');
+      }
+      const existing = await tx.userIdentity.findUnique({
+        where: { provider_sub: { provider, sub } },
+        select: { userId: true },
+      });
+      if (existing) {
+        if (existing.userId !== userId) {
+          throw new Error('Provider account connected to another account');
+        }
+        return { wasConfirmed: row.activated, connected: false };
+      }
+      if (!row.activated) {
+        await tx.user.update({
+          where: { id: userId },
+          data: {
+            password: null,
+            activated: true,
+            tokenVersion: { increment: 1 },
+          },
+        });
+      }
+      await tx.userIdentity.create({
+        data: { userId, provider, sub, email },
+      });
+      return { wasConfirmed: row.activated, connected: true };
+    });
+  }
+
+  listIdentities(userId: string) {
+    return this._usersRepository.listIdentities(userId);
+  }
+
+  getUserWithPasswordAtAddress(email: string) {
+    return this._usersRepository.getUserWithPasswordAtAddress(email);
+  }
+
+  passwordAccountElsewhere(userId: string, email: string) {
+    return this._usersRepository.passwordAccountElsewhere(userId, email);
+  }
+
+  /**
+   * Remove a Google or Apple way in from an account, unless it is the last
+   * way in: an account with no password and no other provider could not be
+   * signed in to again. The user row is locked, so two removals at once
+   * cannot both see "one more is left" and take the last two.
+   *
+   * An account made with that provider also finds its owner through its own
+   * providerId (the column from before UserIdentity), which is cleared too:
+   * otherwise the provider would still sign in after it was removed.
+   */
+  async unlinkIdentity(
+    userId: string,
+    identityId: string
+  ): Promise<'removed' | 'not_found' | 'last'> {
+    return this._prisma.$transaction(async (tx) => {
+      const [user] = await tx.$queryRaw<
+        {
+          email: string;
+          password: string | null;
+          providerName: Provider;
+          providerId: string | null;
+        }[]
+      >`SELECT "email", "password", "providerName", "providerId" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+      if (!user) {
+        return 'not_found';
+      }
+      // A password is a way in only if it opens this account: with an
+      // account made with a password at the same address, a password signs
+      // in to that one instead.
+      const passwordWorks =
+        !!user.password &&
+        (user.providerName === Provider.LOCAL ||
+          !(await this._usersRepository.passwordAccountElsewhere(userId, user.email)));
+      const identities = await tx.userIdentity.findMany({
+        where: { userId },
+        select: { id: true, provider: true, sub: true },
+      });
+      const target = identities.find((i) => i.id === identityId);
+      if (!target) {
+        return 'not_found';
+      }
+      if (!passwordWorks && identities.length <= 1) {
+        return 'last';
+      }
+      await tx.userIdentity.delete({ where: { id: target.id } });
+      if (
+        user.providerName === target.provider &&
+        user.providerId === target.sub
+      ) {
+        await tx.user.update({
+          where: { id: userId },
+          data: { providerId: null },
+        });
+      }
+      return 'removed';
+    });
+  }
+
   getOtherAccountProvider(email: string, except: Provider) {
     return this._usersRepository.getOtherAccountProvider(email, except);
   }

@@ -59,6 +59,7 @@ describe('UsersRepository.getUserByEmail', () => {
     });
     const repo = new UsersRepository(
       { model: { user: { findFirst } } } as any,
+      {} as any,
       {} as any
     );
     return { repo, findFirst };

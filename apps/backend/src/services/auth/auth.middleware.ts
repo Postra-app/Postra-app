@@ -64,6 +64,9 @@ const FORBIDDEN_WHILE_IMPERSONATING = [
   '/billing/portal',
   '/user/api-key/rotate',
   '/user/oauth-app/rotate-secret',
+  // The ways in to the account: an admin must not add or remove them, or
+  // mail a link to set a password, in the customer's name.
+  '/user/sign-in-methods',
 ];
 
 /**

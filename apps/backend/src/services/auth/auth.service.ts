@@ -34,6 +34,13 @@ import {
   authEmails,
   EmailLang,
 } from '@gitroom/backend/services/auth/auth.emails';
+import {
+  CONNECT_STATE_PREFIX,
+  CONNECTABLE_PROVIDERS,
+  ProviderIdentity,
+  providerLabel,
+  providerOwnsAddress,
+} from '@gitroom/backend/services/auth/sign-in-address';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import {
   MOBILE_TOKEN_EXPIRES_IN,
@@ -248,7 +255,13 @@ export class AuthService {
           throw new Error('Email already exists');
         }
       }
-      const user = await this._userService.getUserByEmail(body.email);
+      // Signing in, an account made with Google or Apple whose owner set a
+      // password counts too; signing up, only one made with a password does,
+      // as before.
+      const user =
+        body instanceof CreateOrgUserDto
+          ? await this._userService.getUserByEmail(body.email)
+          : await this._userService.getUserWithPasswordAtAddress(body.email);
       if (body instanceof CreateOrgUserDto) {
         if (user) {
           throw new Error('Email already exists');
@@ -390,6 +403,87 @@ export class AuthService {
     }
   }
 
+  /**
+   * A Google or Apple person with no way in of their own yet, at an address
+   * that has an account with a password.
+   *
+   * - The provider owns the address (providerOwnsAddress) and the account was
+   *   confirmed: the provider is connected to it and they are signed in; a
+   *   mail tells the owner.
+   * - The provider owns the address and nobody confirmed the account: it goes
+   *   to them - connected, the password whoever registered chose removed,
+   *   every other session ended. Otherwise a stranger who registered the
+   *   address first would keep a way in (pre-account takeover).
+   * - Otherwise nobody is signed in: `passwordAccount`, as before.
+   *
+   * `null`: no such account, carry on as before. Only a verified address is
+   * looked up, so only its owner learns the account exists.
+   */
+  private async signInToPasswordAccount(
+    provider: Provider,
+    identity: ProviderIdentity
+  ): Promise<{ user: User } | { passwordAccount: true } | null> {
+    const email = identity.email?.toLowerCase();
+    if (!email || identity.verified !== true || !identity.id) {
+      return null;
+    }
+    const account = await this._userService.getUserByEmail(email);
+    if (!account) {
+      return null;
+    }
+    if (!providerOwnsAddress(provider, identity)) {
+      return { passwordAccount: true };
+    }
+    // A suspended account gets no session (jwt() says so) and nothing
+    // connected to it.
+    if (account.suspendedAt) {
+      return { user: account };
+    }
+
+    // Whether the account was confirmed is read under the account's lock,
+    // in the same transaction that connects the provider: the mail is for an
+    // account someone confirmed and was using.
+    let outcome: { wasConfirmed: boolean; connected: boolean };
+    try {
+      outcome = await this._userService.connectToPasswordAccount(
+        account.id,
+        provider,
+        identity.id,
+        email
+      );
+    } catch (e: any) {
+      // Two sign-ins at once: the other one connected it first.
+      if (e?.code !== 'P2002') {
+        throw e;
+      }
+      outcome = { wasConfirmed: false, connected: false };
+    }
+    const wasConfirmed = outcome.wasConfirmed && outcome.connected;
+    await bustAuthContextCache(account.id);
+    const user = await this._userService.getUserByProvider(identity.id, provider);
+    if (!user) {
+      throw new Error('Connected sign-in not found');
+    }
+
+    if (wasConfirmed) {
+      const label = providerLabel(provider);
+      const mail = authEmails.signInConnected.en;
+      await this._emailService
+        .sendEmailSync(
+          account.email,
+          mail.subject(label),
+          mail.html(label, `${process.env.FRONTEND_URL}/settings`),
+          undefined,
+          authEmailFooter.en
+        )
+        .catch((err: any) => {
+          // The sign-in stands; the mail is the owner's notice, logged.
+          this._logger.error(`connected mail not sent: ${err?.message}`);
+        });
+    }
+    return { user };
+  }
+
   private async loginOrRegisterProvider(
     provider: Provider,
     body: CreateOrgUserDto,
@@ -413,6 +507,20 @@ export class AuthService {
     );
     if (user) {
       return user;
+    }
+
+    // An account with a password at the address: never a second account for
+    // the same person (the form is reached after the check below, but the
+    // token can be sent here directly).
+    const existing = await this.signInToPasswordAccount(
+      provider,
+      providerUser as ProviderIdentity
+    );
+    if (existing && 'user' in existing) {
+      return existing.user;
+    }
+    if (existing) {
+      throw new Error('Email already exists');
     }
 
     // Only an address the provider verified counts as owned: it is what lets
@@ -489,11 +597,13 @@ export class AuthService {
   // addresses have accounts protected nothing: registration already answers
   // "Email already exists", and the endpoint is rate limited (3 per 15 min).
   async forgot(email: string, lang: EmailLang = 'en'): Promise<ForgotResult> {
-    const user = await this._userService.getUserByEmail(email);
+    // The account a password signs in to: one made with a password, or one
+    // made with Google or Apple whose owner set a password in Settings.
+    const user = await this._userService.getUserWithPasswordAtAddress(email);
     if (!user) {
       return { forgot: false, reason: 'no_account' };
     }
-    if (user.providerName !== Provider.LOCAL) {
+    if (user.providerName !== Provider.LOCAL && !user.password) {
       return { forgot: false, reason: 'provider', provider: user.providerName };
     }
 
@@ -854,6 +964,157 @@ export class AuthService {
     return { link, nonce };
   }
 
+  /**
+   * Settings → Sign-in methods → Connect: the link to the provider for a
+   * signed-in person. Its state starts with `auth-link-` (the callback page
+   * sends it back to Settings instead of the sign-in pages) and remembers
+   * whose account it is for; the nonce in the browser's cookie ties it to the
+   * browser that asked, as for signing in.
+   */
+  async connectLink(provider: string, userId: string) {
+    if (!CONNECTABLE_PROVIDERS.includes(provider)) {
+      throw new Error('Unknown provider');
+    }
+    const providerInstance = this._providerManager.getProvider(provider);
+    const state = `${CONNECT_STATE_PREFIX}${randomBytes(16).toString('hex')}`;
+    const link = await providerInstance.generateLink({}, state);
+    const nonce = randomBytes(16).toString('hex');
+    await ioRedis.set(
+      `auth-connect:${state}`,
+      JSON.stringify({ nonce, userId, provider }),
+      'EX',
+      600
+    );
+    return { link, nonce };
+  }
+
+  /**
+   * The person is back from the provider: the account it signed in to
+   * becomes a way in to theirs. Refused when the state is spent, belongs to
+   * another browser or another account, or when that provider account
+   * already signs in to a different Postra account (one way in, one account).
+   */
+  async connectFinish(
+    provider: string,
+    code: string,
+    state: string,
+    nonce: string | undefined,
+    user: Pick<User, 'id' | 'email'>,
+    lang: EmailLang = 'en'
+  ): Promise<'connected' | 'already' | 'taken'> {
+    const raw = state?.startsWith(CONNECT_STATE_PREFIX)
+      ? await ioRedis.getdel(`auth-connect:${state}`)
+      : null;
+    let stored: { nonce?: string; userId?: string; provider?: string } = {};
+    try {
+      stored = raw ? JSON.parse(raw) : {};
+    } catch {
+      stored = {};
+    }
+    if (
+      !stored.nonce ||
+      !nonce ||
+      stored.nonce !== nonce ||
+      stored.userId !== user.id ||
+      stored.provider !== provider
+    ) {
+      throw new Error('Invalid or expired state');
+    }
+
+    const providerInstance = this._providerManager.getProvider(provider);
+    const token = await providerInstance.getToken(code);
+    const identity = await providerInstance.getUser(token);
+    if (!identity || !identity.id) {
+      throw new Error('Invalid user');
+    }
+    const owner = await this._userService.getUserByProvider(
+      identity.id,
+      provider as Provider
+    );
+    if (owner) {
+      return owner.id === user.id ? 'already' : 'taken';
+    }
+    try {
+      await this._userService.linkIdentity(
+        user.id,
+        provider as Provider,
+        identity.id,
+        identity.email?.toLowerCase() || ''
+      );
+    } catch (e: any) {
+      // The same provider account connected at the same moment elsewhere.
+      if (e?.code === 'P2002') {
+        const now = await this._userService.getUserByProvider(
+          identity.id,
+          provider as Provider
+        );
+        return now?.id === user.id ? 'already' : 'taken';
+      }
+      throw e;
+    }
+    await bustAuthContextCache(user.id);
+
+    const label = providerLabel(provider);
+    const mail = authEmails.signInConnectedFromSettings[lang];
+    await this._emailService
+      .sendEmailSync(
+        user.email,
+        mail.subject(label),
+        mail.html(label, `${process.env.FRONTEND_URL}/settings`),
+        undefined,
+        authEmailFooter[lang]
+      )
+      .catch((err: any) => {
+        this._logger.error(`connected mail not sent: ${err?.message}`);
+      });
+    return 'connected';
+  }
+
+  /**
+   * Settings → Sign-in methods → Set a password, for an account without
+   * one: the link goes to the account's address, so only its owner can add
+   * a password, even from a session someone else took over. It opens the
+   * password reset page.
+   */
+  async sendSetPasswordMail(
+    userId: string,
+    lang: EmailLang = 'en'
+  ): Promise<
+    'sent' | 'has_password' | 'address_taken' | 'undeliverable' | 'send_failed'
+  > {
+    const user = await this._userService.getUserById(userId);
+    if (!user) {
+      throw new Error('Invalid user');
+    }
+    if (user.password) {
+      return 'has_password';
+    }
+    // Another account at this address signs in with a password: a password
+    // here would open that one, never this.
+    if (await this._userService.passwordAccountElsewhere(user.id, user.email)) {
+      return 'address_taken';
+    }
+    if (await isUndeliverable(user.email)) {
+      return 'undeliverable';
+    }
+    const mail = authEmails.setPassword[lang];
+    const sent = await this._emailService
+      .sendEmailSync(
+        user.email,
+        mail.subject,
+        mail.html(
+          `${process.env.FRONTEND_URL}/auth/forgot/${this.resetToken(user)}`
+        ),
+        undefined,
+        authEmailFooter[lang]
+      )
+      .catch((err: any) => {
+        this._logger.error(`set-password mail not sent: ${err?.message}`);
+        return false;
+      });
+    return sent ? 'sent' : 'send_failed';
+  }
+
   async checkExists(
     provider: string,
     code: string,
@@ -889,12 +1150,18 @@ export class AuthService {
       return { jwt: await this.jwt(checkExists) };
     }
 
-    // An account made with a password and the same address is not this
-    // provider's account, so nobody is signed in; the page says so instead of
-    // offering to sign up again. Only an address the provider has verified
-    // counts, so only its owner learns that the account exists.
+    // An account made with a password at the same address: signed in when
+    // the provider owns the address, otherwise the page says to use the
+    // password instead of offering to sign up again.
     const email = user.verified === true ? user.email?.toLowerCase() : undefined;
-    if (email && (await this._userService.getUserByEmail(email))) {
+    const existing = await this.signInToPasswordAccount(
+      provider as Provider,
+      user as ProviderIdentity
+    );
+    if (existing && 'user' in existing) {
+      return { jwt: await this.jwt(existing.user) };
+    }
+    if (existing) {
       return { passwordAccount: true as const };
     }
 
@@ -986,7 +1253,7 @@ export class AuthService {
   // sign-ups are closed only a promised address gets in.
   private async nativeSignIn(
     provider: Provider,
-    identity: { id: string; email: string; verified: boolean },
+    identity: ProviderIdentity,
     create?: NativeSignUp
   ): Promise<NativeSignInResult> {
     const user = await this._userService.getUserByProvider(
@@ -997,6 +1264,10 @@ export class AuthService {
       return { jwt: await this.jwt(user), user, created: false };
     }
     const email = identity.email.toLowerCase();
+    const existing = await this.signInToPasswordAccount(provider, identity);
+    if (existing && 'user' in existing) {
+      return { jwt: await this.jwt(existing.user), user: existing.user, created: false };
+    }
     const other = await this._userService.getOtherAccountProvider(
       email,
       provider

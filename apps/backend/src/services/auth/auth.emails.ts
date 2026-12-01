@@ -32,6 +32,55 @@ export const authEmailFooter: Record<EmailLang, string> = {
 };
 
 export const authEmails = {
+  // Google or Apple was connected to an account with a password, at its
+  // first sign-in with that provider. The person learns of it even when it
+  // was not them.
+  signInConnected: {
+    en: {
+      subject: (provider: string) =>
+        `${provider} was connected to your Postra account`,
+      html: (provider: string, url: string) =>
+        `You signed in to Postra with ${provider} for the first time, so ${provider} is now a way to sign in to your account, next to your password.<br /><br />${button(url, 'Open Settings')}<br /><br />${linkLine(url, 'If the button does not work, paste this link into your browser:')}<br /><br />If this was not you, change your password and write to hello@postra.co.uk.`,
+    },
+    pl: {
+      subject: (provider: string) =>
+        `${provider} połączono z Twoim kontem w Postrze`,
+      html: (provider: string, url: string) =>
+        `Po raz pierwszy zalogowałeś się do Postry przez ${provider}, więc ${provider} jest teraz kolejnym sposobem logowania do Twojego konta, obok hasła.<br /><br />${button(url, 'Otwórz Ustawienia')}<br /><br />${linkLine(url, 'Jeśli przycisk nie działa, wklej ten link do przeglądarki:')}<br /><br />Jeśli to nie Ty, zmień hasło i napisz na hello@postra.co.uk.`,
+    },
+  },
+  // The owner connected Google from Settings while signed in. Told anyway: a
+  // new way in to an account is news its owner should get even when a
+  // session was taken over.
+  signInConnectedFromSettings: {
+    en: {
+      subject: (provider: string) =>
+        `${provider} was connected to your Postra account`,
+      html: (provider: string, url: string) =>
+        `${provider} was connected to your Postra account from Settings, so you can now sign in with ${provider} as well.<br /><br />${button(url, 'Open Settings')}<br /><br />${linkLine(url, 'If the button does not work, paste this link into your browser:')}<br /><br />If this was not you, remove ${provider} in Settings, change your password and write to hello@postra.co.uk.`,
+    },
+    pl: {
+      subject: (provider: string) =>
+        `${provider} połączono z Twoim kontem w Postrze`,
+      html: (provider: string, url: string) =>
+        `${provider} połączono z Twoim kontem w Postrze w Ustawieniach, więc możesz teraz logować się także przez ${provider}.<br /><br />${button(url, 'Otwórz Ustawienia')}<br /><br />${linkLine(url, 'Jeśli przycisk nie działa, wklej ten link do przeglądarki:')}<br /><br />Jeśli to nie Ty, usuń ${provider} w Ustawieniach, zmień hasło i napisz na hello@postra.co.uk.`,
+    },
+  },
+  // An account made with Google or Apple asked for a password from Settings.
+  // The link goes to the address, which proves it, and opens the same page
+  // as a password reset.
+  setPassword: {
+    en: {
+      subject: 'Set a password for your Postra account',
+      html: (url: string) =>
+        `You asked to add a password to your Postra account, so you can also sign in with your email address. The link expires in 20 minutes.<br /><br />${button(url, 'Set a password')}<br /><br />${linkLine(url, 'If the button does not work, paste this link into your browser:')}<br /><br />If you did not ask for this, you can ignore this email. Nothing changes.`,
+    },
+    pl: {
+      subject: 'Ustaw hasło do konta w Postrze',
+      html: (url: string) =>
+        `Poprosiłeś o dodanie hasła do konta w Postrze, żeby logować się także adresem e-mail. Link wygaśnie za 20 minut.<br /><br />${button(url, 'Ustaw hasło')}<br /><br />${linkLine(url, 'Jeśli przycisk nie działa, wklej ten link do przeglądarki:')}<br /><br />Jeśli to nie Ty, zignoruj tę wiadomość. Nic się nie zmieni.`,
+    },
+  },
   activation: {
     en: {
       subject: 'Confirm your email address for Postra',

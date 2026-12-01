@@ -47,7 +47,9 @@ describe('login lockout', () => {
     const s = Object.create(AuthService.prototype);
     Object.assign(s, {
       _userService: {
-        getUserByEmail: async () => ({
+        // Signing in looks the address up through this one (an account made
+        // with a password, or a Google/Apple account that set one).
+        getUserWithPasswordAtAddress: async () => ({
           id: 'u1',
           email: 'owner@example.com',
           activated: true,

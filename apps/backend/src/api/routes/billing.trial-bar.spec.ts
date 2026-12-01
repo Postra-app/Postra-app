@@ -79,6 +79,17 @@ describe('GET /billing/trial', () => {
     expect(stripeService.trialRanOut).toHaveBeenCalledWith('cus_1');
   });
 
+  // In production the trial flag stays set after a trial without a card
+  // runs out; only the plan goes.
+  it('no plan after a trial that ran out says so, with the trial flag still set', async () => {
+    const { controller, stripeService } = build(null);
+
+    expect(
+      await controller.trial({ ...org, isTrailing: true, subscription: null })
+    ).toEqual({ trial: false, ended: true });
+    expect(stripeService.trialRanOut).toHaveBeenCalledWith('cus_1');
+  });
+
   it('no plan and no Stripe customer: never had a trial', async () => {
     const { controller, stripeService } = build();
 

@@ -20,6 +20,21 @@ export default async function Page(
     provider
   } = params;
 
+  // Connecting Google to a signed-in account from Settings → Sign-in
+  // methods: its state starts with `auth-link-` (and so with `auth-` too),
+  // and the code goes back to Settings, which finishes it.
+  if (
+    typeof searchParams?.state === 'string' &&
+    searchParams.state.startsWith('auth-link-')
+  ) {
+    const back = new URLSearchParams({ connect: 'google' });
+    if (typeof searchParams?.code === 'string') {
+      back.set('code', searchParams.code);
+      back.set('state', searchParams.state);
+    }
+    redirect(`/settings?${back.toString()}`);
+  }
+
   // Google *login* shares this redirect URI with the YouTube channel flow.
   // The auth flow stamps its CSRF state with an `auth-` prefix (channel
   // states are uuids) — route it to register/login instead of channel-connect.

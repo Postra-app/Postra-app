@@ -57,7 +57,7 @@ export class IntegrationValidationTool implements AgentToolInterface {
                 description: z.string().describe('Description of the tool'),
                 methodName: z
                   .string()
-                  .describe('Method to call to get the information'),
+                  .describe('The name of the lookup that returns the ids'),
                 dataSchema: z
                   .array(
                     z.object({
@@ -76,7 +76,7 @@ export class IntegrationValidationTool implements AgentToolInterface {
               })
             )
             .describe(
-              "Sometimes settings require some id, tags and stuff, if you don't have, trigger the `triggerTool` function from the tools list [output:callable-tools]"
+              'The lookups that return the ids some settings take (a board or a channel, for example)'
             ),
         }),
       }),

@@ -2,6 +2,7 @@ import { createTool } from '@mastra/core/tools';
 import z from 'zod';
 import { checkAuth } from '@gitroom/nestjs-libraries/chat/auth.context';
 import { confirmationSummary } from '@gitroom/nestjs-libraries/chat/pending-action.service';
+import { DIRECTORY_LOOKUPS } from '@gitroom/nestjs-libraries/chat/mcp.directory';
 
 // The tools only the directory connector has (mcp.directory.ts).
 //
@@ -73,41 +74,9 @@ export type DirectoryActionDeps = {
   ) => Promise<{ output: unknown }>;
 };
 
-// name -> the platform it belongs to, the channel method it runs, its title
-// and its description.
-export const DIRECTORY_LOOKUPS: Record<
-  string,
-  { platform: string; method: string; title: string; description: string }
-> = {
-  listPinterestBoards: {
-    platform: 'pinterest',
-    method: 'boards',
-    title: 'List Pinterest boards',
-    description:
-      'Lists the boards of a connected Pinterest account, each with its id and name. A Pinterest post needs the id of the board it goes to.',
-  },
-  listSlackChannels: {
-    platform: 'slack',
-    method: 'channels',
-    title: 'List Slack channels',
-    description:
-      'Lists the channels of a connected Slack workspace, each with its id and name. A Slack post needs the id of the channel it goes to.',
-  },
-  listDiscordChannels: {
-    platform: 'discord',
-    method: 'channels',
-    title: 'List Discord channels',
-    description:
-      'Lists the channels of a connected Discord server, each with its id and name. A Discord post needs the id of the channel it goes to.',
-  },
-  listWordpressPostTypes: {
-    platform: 'wordpress',
-    method: 'postTypes',
-    title: 'List WordPress post types',
-    description:
-      'Lists the post types of a connected WordPress site. A WordPress post needs one of them.',
-  },
-};
+// The lookups (name -> platform, channel method, title, description) live
+// with the directory's tool list, which names them too.
+export { DIRECTORY_LOOKUPS };
 
 export const DIRECTORY_ACTION_DESCRIPTIONS = {
   reschedulePost:

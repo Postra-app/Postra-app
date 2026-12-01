@@ -514,6 +514,20 @@ export class OrganizationRepository {
                 // /auth/register validated the ToS checkbox (CreateOrgUserDto
                 // @Equals(true)) before this runs — both LOCAL and OAuth paths.
                 termsAcceptedAt: new Date(),
+                // An account made with Google or Apple has that way in from
+                // the start, where sign-in looks first (UserIdentity).
+                ...(body.providerId &&
+                (body.provider === 'GOOGLE' || body.provider === 'APPLE')
+                  ? {
+                      identities: {
+                        create: {
+                          provider: body.provider,
+                          sub: body.providerId,
+                          email: body.email,
+                        },
+                      },
+                    }
+                  : {}),
               },
             },
           },

@@ -1,4 +1,8 @@
 import {
+  OAUTH_STATE_COOKIE,
+  oauthStateCookieOptions,
+} from '@gitroom/backend/services/auth/oauth.state.cookie';
+import {
   Body,
   Controller,
   Get,
@@ -60,18 +64,6 @@ import { SignupSource } from '@gitroom/helpers/utils/signup.source';
 // the attributes it was set with.
 const orgCookieClearOptions = () => ({ path: '/' });
 
-// Ties a sign-in with Google/GitHub/… to the browser that started it; see
-// AuthService.oauthLink.
-const OAUTH_STATE_COOKIE = 'postra_oauth';
-// Nothing in the page reads it, so it is HttpOnly in every mode; only
-// `secure` waits for HTTPS (NOT_SECURED is plain-http local development).
-const oauthStateCookieOptions = () => ({
-  path: '/',
-  maxAge: 600 * 1000,
-  httpOnly: true,
-  sameSite: 'lax' as const,
-  secure: !process.env.NOT_SECURED,
-});
 
 // The native app names itself; it gets its token in the body.
 const REGISTRATION_PROOF_COOKIE = 'postra_reg';
