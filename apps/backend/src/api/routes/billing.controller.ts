@@ -181,11 +181,14 @@ export class BillingController {
   @Get('/trial')
   @Throttle({ default: { ttl: 300_000, limit: 60 } })
   async trial(@GetOrgFromRequest() org: Organization) {
-    if (!org.isTrailing || !org.paymentId) {
+    // @ts-ignore the request's organisation is loaded with its subscription
+    const noPlan = !org.subscription;
+    // No plan, whatever the trial flag says: the flag stays set after a trial
+    // runs out (only the plan goes), and asking Stripe for a live trial then
+    // answered "no trial" without saying it had ended.
+    if (!org.isTrailing || !org.paymentId || noPlan) {
       // No plan and a trial that ran out: "Your free trial has ended" (the
       // Android app, which sells no plans, has no other way to know).
-      // @ts-ignore the request's organisation is loaded with its subscription
-      const noPlan = !org.subscription;
       return {
         trial: false,
         ended:
