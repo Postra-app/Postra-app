@@ -440,20 +440,25 @@ export class AuthService {
       return { user: account };
     }
 
-    // Read before anything changes it: the mail is for an account someone
-    // confirmed and was using.
-    const wasConfirmed = account.activated;
-    if (!wasConfirmed) {
-      await this._userService.takeOverUnconfirmed(account.id);
-    }
+    // Whether the account was confirmed is read under the account's lock,
+    // in the same transaction that connects the provider: the mail is for an
+    // account someone confirmed and was using.
+    let outcome: { wasConfirmed: boolean; connected: boolean };
     try {
-      await this._userService.linkIdentity(account.id, provider, identity.id, email);
+      outcome = await this._userService.connectToPasswordAccount(
+        account.id,
+        provider,
+        identity.id,
+        email
+      );
     } catch (e: any) {
-      // Two sign-ins at once: the other one connected it.
+      // Two sign-ins at once: the other one connected it first.
       if (e?.code !== 'P2002') {
         throw e;
       }
+      outcome = { wasConfirmed: false, connected: false };
     }
+    const wasConfirmed = outcome.wasConfirmed && outcome.connected;
     await bustAuthContextCache(account.id);
     const user = await this._userService.getUserByProvider(identity.id, provider);
     if (!user) {
@@ -592,11 +597,13 @@ export class AuthService {
   // addresses have accounts protected nothing: registration already answers
   // "Email already exists", and the endpoint is rate limited (3 per 15 min).
   async forgot(email: string, lang: EmailLang = 'en'): Promise<ForgotResult> {
-    const user = await this._userService.getUserByEmail(email);
+    // The account a password signs in to: one made with a password, or one
+    // made with Google or Apple whose owner set a password in Settings.
+    const user = await this._userService.getUserWithPasswordAtAddress(email);
     if (!user) {
       return { forgot: false, reason: 'no_account' };
     }
-    if (user.providerName !== Provider.LOCAL) {
+    if (user.providerName !== Provider.LOCAL && !user.password) {
       return { forgot: false, reason: 'provider', provider: user.providerName };
     }
 
@@ -1072,13 +1079,20 @@ export class AuthService {
   async sendSetPasswordMail(
     userId: string,
     lang: EmailLang = 'en'
-  ): Promise<'sent' | 'has_password' | 'undeliverable' | 'send_failed'> {
+  ): Promise<
+    'sent' | 'has_password' | 'address_taken' | 'undeliverable' | 'send_failed'
+  > {
     const user = await this._userService.getUserById(userId);
     if (!user) {
       throw new Error('Invalid user');
     }
     if (user.password) {
       return 'has_password';
+    }
+    // Another account at this address signs in with a password: a password
+    // here would open that one, never this.
+    if (await this._userService.passwordAccountElsewhere(user.id, user.email)) {
+      return 'address_taken';
     }
     if (await isUndeliverable(user.email)) {
       return 'undeliverable';

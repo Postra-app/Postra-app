@@ -32,7 +32,7 @@ describe('forgot password', () => {
   const make = (user: unknown, sendEmailSync = jest.fn().mockResolvedValue(true)) => {
     const service = Object.create(AuthService.prototype);
     Object.assign(service, {
-      _userService: { getUserByEmail: async () => user },
+      _userService: { getUserWithPasswordAtAddress: async () => user },
       _emailService: { sendEmailSync },
     });
     process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
@@ -50,6 +50,15 @@ describe('forgot password', () => {
     const { service, sendEmailSync } = make({ ...local, providerName: 'GOOGLE' });
     expect(await service.forgot('a@b.co')).toEqual({ forgot: false, reason: 'provider', provider: 'GOOGLE' });
     expect(sendEmailSync).not.toHaveBeenCalled();
+  });
+
+  // A Google or Apple account whose owner set a password in Settings: the
+  // password can be forgotten too, and the link is the only way back once
+  // the provider was removed.
+  it('sends the reset link to a Google account that has a password', async () => {
+    const { service, sendEmailSync } = make({ ...local, providerName: 'GOOGLE', password: 'hash' });
+    expect(await service.forgot('a@b.co')).toEqual({ forgot: true });
+    expect(sendEmailSync).toHaveBeenCalledTimes(1);
   });
 
   it('says sent only once the mail went out', async () => {
@@ -77,7 +86,7 @@ describe('an address mail cannot reach', () => {
     const service = Object.create(AuthService.prototype);
     const sendEmailSync = jest.fn().mockResolvedValue(true);
     Object.assign(service, {
-      _userService: { getUserByEmail: async () => user },
+      _userService: { getUserByEmail: async () => user, getUserWithPasswordAtAddress: async () => user },
       _emailService: { sendEmailSync },
       activationToken: () => 'jwt',
     });
@@ -114,7 +123,7 @@ describe('password reset mail', () => {
     const sendEmailSync = jest.fn().mockResolvedValue(undefined);
     const queue = jest.fn().mockResolvedValue(undefined);
     Object.assign(service, {
-      _userService: { getUserByEmail: async () => ({ id: 'u1', email: 'a@b.co', providerName: 'LOCAL', tokenVersion: 1 }) },
+      _userService: { getUserWithPasswordAtAddress: async () => ({ id: 'u1', email: 'a@b.co', providerName: 'LOCAL', tokenVersion: 1 }) },
       _emailService: { sendEmailSync },
       _notificationService: { sendEmail: queue },
     });

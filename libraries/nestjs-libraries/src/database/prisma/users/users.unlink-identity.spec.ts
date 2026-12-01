@@ -4,10 +4,10 @@ import { UsersService } from './users.service';
 // be removed, and removing the provider an account was made with also clears
 // the account's own providerId, which sign-in still reads after UserIdentity.
 
-type Row = { password: string | null; providerName: string; providerId: string | null };
+type Row = { email?: string; password: string | null; providerName: string; providerId: string | null };
 type Identity = { id: string; provider: string; sub: string };
 
-const service = (user: Row | null, identities: Identity[]) => {
+const service = (user: Row | null, identities: Identity[], elsewhere = false) => {
   const calls = { deleted: [] as string[], updated: [] as any[], locked: 0 };
   const tx = {
     $queryRaw: async () => {
@@ -27,7 +27,8 @@ const service = (user: Row | null, identities: Identity[]) => {
     },
   };
   const prisma = { $transaction: async (fn: any) => fn(tx) };
-  const s = new UsersService({} as any, {} as any, prisma as any);
+  const repository = { passwordAccountElsewhere: async () => elsewhere };
+  const s = new UsersService(repository as any, {} as any, prisma as any);
   return { s, calls };
 };
 
@@ -65,6 +66,16 @@ describe('removing a sign-in method', () => {
     expect(calls.updated).toEqual([
       { where: { id: 'u-1' }, data: { providerId: null } },
     ]);
+  });
+
+  it('a password that would open another account (one made with a password at the address) is not a way in', async () => {
+    const { s, calls } = service(
+      { email: 'me@gmail.com', password: 'hash', providerName: 'GOOGLE', providerId: 'g-1' },
+      [google],
+      true
+    );
+    expect(await s.unlinkIdentity('u-1', 'i-g')).toBe('last');
+    expect(calls.deleted).toEqual([]);
   });
 
   it("another account's sign-in method is not found", async () => {

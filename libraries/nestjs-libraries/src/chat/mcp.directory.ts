@@ -77,8 +77,8 @@ export const DIRECTORY_LOOKUPS: Record<
 // of that platform that the directory has as tools of their own, by their
 // tool names. The full connector answers with every channel method a setting
 // may need and runs them through triggerTool, which a directory has not got,
-// so there those names promised operations nobody could call (a directory
-// reviewer counted 17, such as subreddits and Medium publications).
+// so there those names promised operations nobody could call (looking up
+// subreddits or Medium publications, for example).
 export const directorySchemaLookups = (platform: string) =>
   Object.entries(DIRECTORY_LOOKUPS)
     .filter(([, lookup]) => lookup.platform === platform)

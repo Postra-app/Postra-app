@@ -302,9 +302,15 @@ export class UsersController {
   async signInMethods(@GetUserFromRequest() user: User) {
     const account = await this._userService.getUserById(user.id);
     const identities = await this._userService.listIdentities(user.id);
+    // A password counts only where it opens this account: with an account
+    // made with a password at the same address, it opens that one instead.
+    const password =
+      !!account?.password &&
+      (account.providerName === 'LOCAL' ||
+        !(await this._userService.passwordAccountElsewhere(account.id, account.email)));
     return {
       email: account?.email || user.email,
-      password: !!account?.password,
+      password,
       identities: identities.map((i) => ({
         id: i.id,
         provider: i.provider,
@@ -349,6 +355,12 @@ export class UsersController {
     );
     if (result === 'has_password') {
       throw new HttpException('Your account already has a password.', 409);
+    }
+    if (result === 'address_taken') {
+      throw new HttpException(
+        'Another Postra account signs in with this email and a password, so a password cannot be added here.',
+        409
+      );
     }
     if (result !== 'sent') {
       throw new HttpException(

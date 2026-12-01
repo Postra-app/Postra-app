@@ -19,12 +19,16 @@ const harness = (owners: Record<string, string> = {}) => {
   const accounts: Record<string, Account> = {
     'u-1': { id: 'u-1', email: 'owner@example.com', password: null },
     'u-2': { id: 'u-2', email: 'other@example.com', password: 'hash' },
+    'u-3': { id: 'u-3', email: 'shared@example.com', password: null },
   };
   const s = Object.create(AuthService.prototype);
   Object.assign(s, {
     _logger: { error: jest.fn(), warn: jest.fn() },
     _userService: {
       getUserById: async (id: string) => accounts[id] ?? null,
+      // shared@example.com also has an account made with a password.
+      passwordAccountElsewhere: async (_id: string, email: string) =>
+        email === 'shared@example.com',
       getUserByProvider: async (sub: string, provider: string) => {
         const userId = owners[`${provider}:${sub}`];
         return userId ? accounts[userId] : null;
@@ -170,6 +174,12 @@ describe('setting a password from Settings', () => {
     expect(calls.mail.mock.calls[0][0]).toBe('owner@example.com');
     expect(calls.mail.mock.calls[0][1]).toBe('Set a password for your Postra account');
     expect(calls.mail.mock.calls[0][2]).toContain('/auth/forgot/');
+  });
+
+  it('no password where another account at the address signs in with one (it would open that one)', async () => {
+    const { s, calls } = harness();
+    expect(await s.sendSetPasswordMail('u-3')).toBe('address_taken');
+    expect(calls.mail).not.toHaveBeenCalled();
   });
 
   it('an account with a password is told to change it the usual way', async () => {

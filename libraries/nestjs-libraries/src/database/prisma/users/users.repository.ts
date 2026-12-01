@@ -186,22 +186,35 @@ export class UsersRepository {
    * The account a password signs in to. An account made with a password at
    * the address wins, as before; without one, an account made with Google or
    * Apple whose owner set a password from Settings (the link to set it went
-   * to the address). The oldest one, if there are several.
+   * to the address). The oldest one, if there are several. Addresses saved
+   * before sign-up lower-cased them match in any case, as in getUserByEmail.
    */
   async getUserWithPasswordAtAddress(email: string) {
     const local = await this.getUserByEmail(email);
     if (local) {
       return local;
     }
-    return this._user.model.user.findFirst({
+    const candidates = await this._user.model.user.findMany({
       where: {
-        email: email.toLowerCase(),
+        email: { equals: email, mode: 'insensitive' },
         providerName: { not: Provider.LOCAL },
         password: { not: null },
       },
       include: { picture: { select: { id: true, path: true } } },
       orderBy: { createdAt: 'asc' },
+      take: 5,
     });
+    return candidates.find((u) => sameAddress(u.email, email)) ?? null;
+  }
+
+  /**
+   * Whether an account made with a password, other than this one, has the
+   * address: a password set on this account would then never open it (a
+   * password signs in to that account first).
+   */
+  async passwordAccountElsewhere(userId: string, email: string) {
+    const local = await this.getUserByEmail(email);
+    return !!local && local.id !== userId;
   }
 
   /**

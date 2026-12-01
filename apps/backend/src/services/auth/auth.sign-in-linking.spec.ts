@@ -42,6 +42,20 @@ const harness = (account: Account | null, providerUser: object) => {
         calls.takeOver(userId);
         if (account) account.activated = true;
       },
+      // One transaction in the real service: confirmed is read under the
+      // account's lock, then the take-over and the connection.
+      connectToPasswordAccount: async (userId: string, provider: string, sub: string, email: string) => {
+        const wasConfirmed = !!account?.activated;
+        const key = `${provider}:${sub}`;
+        if (linked.has(key)) return { wasConfirmed, connected: false };
+        if (!wasConfirmed) {
+          calls.takeOver(userId);
+          if (account) account.activated = true;
+        }
+        calls.link(userId, provider, sub, email);
+        linked.set(key, userId);
+        return { wasConfirmed, connected: true };
+      },
     },
     _emailService: { sendEmailSync: calls.mail },
     _providerManager: {
