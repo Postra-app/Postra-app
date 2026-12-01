@@ -34,7 +34,7 @@ test('an address with a password account is sent to sign in', async ({ page }, t
   await answer(page, { passwordAccount: true });
   await page.goto(back);
   await expect(page.getByTestId('provider-sign-in-failed')).toContainText(
-    'This email already has a Postra account with a password. Sign in with your email and password instead.'
+    'This email already has a Postra account with a password. Sign in with your password, then connect Google in Settings.'
   );
   await expect(page.getByRole('heading', { name: 'One more step' })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('after-google-password-account.png'), fullPage: true });

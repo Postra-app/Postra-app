@@ -46,3 +46,19 @@ export const providerOwnsAddress = (
 /** The provider's name as people know it, for messages and mails. */
 export const providerLabel = (provider: Provider | string) =>
   provider === Provider.APPLE ? 'Apple' : provider === Provider.GOOGLE ? 'Google' : String(provider);
+
+/**
+ * The providers a signed-in person can connect from Settings in the browser.
+ * Apple has no redirect flow on the web (Sign in with Apple runs in the
+ * mobile app only), so an Apple way in is connected by signing in with Apple
+ * in the app, and only listed and removed in Settings.
+ */
+export const CONNECTABLE_PROVIDERS: string[] = ['GOOGLE'];
+
+/**
+ * The state of a "connect from Settings" round trip starts with this, so the
+ * callback page (shared with signing in and with connecting a YouTube
+ * channel) sends it back to Settings. It also starts with `auth-`, which the
+ * page already treats as "not a channel".
+ */
+export const CONNECT_STATE_PREFIX = 'auth-link-';

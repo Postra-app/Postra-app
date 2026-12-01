@@ -71,6 +71,64 @@ export class UsersService {
     return this._usersRepository.takeOverUnconfirmed(userId);
   }
 
+  listIdentities(userId: string) {
+    return this._usersRepository.listIdentities(userId);
+  }
+
+  getUserWithPasswordAtAddress(email: string) {
+    return this._usersRepository.getUserWithPasswordAtAddress(email);
+  }
+
+  /**
+   * Remove a Google or Apple way in from an account, unless it is the last
+   * way in: an account with no password and no other provider could not be
+   * signed in to again. The user row is locked, so two removals at once
+   * cannot both see "one more is left" and take the last two.
+   *
+   * An account made with that provider also finds its owner through its own
+   * providerId (the column from before UserIdentity), which is cleared too:
+   * otherwise the provider would still sign in after it was removed.
+   */
+  async unlinkIdentity(
+    userId: string,
+    identityId: string
+  ): Promise<'removed' | 'not_found' | 'last'> {
+    return this._prisma.$transaction(async (tx) => {
+      const [user] = await tx.$queryRaw<
+        {
+          password: string | null;
+          providerName: Provider;
+          providerId: string | null;
+        }[]
+      >`SELECT "password", "providerName", "providerId" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+      if (!user) {
+        return 'not_found';
+      }
+      const identities = await tx.userIdentity.findMany({
+        where: { userId },
+        select: { id: true, provider: true, sub: true },
+      });
+      const target = identities.find((i) => i.id === identityId);
+      if (!target) {
+        return 'not_found';
+      }
+      if (!user.password && identities.length <= 1) {
+        return 'last';
+      }
+      await tx.userIdentity.delete({ where: { id: target.id } });
+      if (
+        user.providerName === target.provider &&
+        user.providerId === target.sub
+      ) {
+        await tx.user.update({
+          where: { id: userId },
+          data: { providerId: null },
+        });
+      }
+      return 'removed';
+    });
+  }
+
   getOtherAccountProvider(email: string, except: Provider) {
     return this._usersRepository.getOtherAccountProvider(email, except);
   }

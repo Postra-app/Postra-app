@@ -9,6 +9,7 @@ import ShortlinkPreferenceComponent from '@gitroom/frontend/components/settings/
 import DeleteAccountComponent from '@gitroom/frontend/components/settings/delete-account.component';
 import LanguagePreferenceComponent from '@gitroom/frontend/components/settings/language-preference.component';
 import ProfileComponent from '@gitroom/frontend/components/settings/profile.component';
+import SignInMethodsComponent from '@gitroom/frontend/components/settings/sign-in-methods.component';
 
 const MetricComponent = dynamic(
   () => import('@gitroom/frontend/components/settings/metric.component'),
@@ -28,6 +29,7 @@ export const GlobalSettings = () => {
         {t('global_settings_sub', 'Account, notification and link preferences')}
       </p>
       <ProfileComponent />
+      <SignInMethodsComponent />
       <LanguagePreferenceComponent />
       <MetricComponent />
       <EmailNotificationsComponent />

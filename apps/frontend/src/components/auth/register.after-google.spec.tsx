@@ -62,7 +62,7 @@ describe('the sign-up page on the way back from Google', () => {
     render(<Register />);
     await waitFor(() => expect(screen.getByTestId('provider-sign-in-failed')).toBeTruthy());
     expect(screen.getByTestId('provider-sign-in-failed').textContent).toContain(
-      'This email already has a Postra account with a password. Sign in with your email and password instead.'
+      'This email already has a Postra account with a password. Sign in with your password, then connect Google in Settings.'
     );
     expect(screen.queryByText('One more step')).toBeNull();
   });

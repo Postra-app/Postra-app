@@ -118,7 +118,7 @@ export function Register() {
       setFailed(
         t(
           'provider_password_account',
-          'This email already has a Postra account with a password. Sign in with your email and password instead.'
+          'This email already has a Postra account with a password. Sign in with your password, then connect Google in Settings.'
         )
       );
       return;

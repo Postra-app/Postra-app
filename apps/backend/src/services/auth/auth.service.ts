@@ -35,6 +35,8 @@ import {
   EmailLang,
 } from '@gitroom/backend/services/auth/auth.emails';
 import {
+  CONNECT_STATE_PREFIX,
+  CONNECTABLE_PROVIDERS,
   ProviderIdentity,
   providerLabel,
   providerOwnsAddress,
@@ -253,7 +255,13 @@ export class AuthService {
           throw new Error('Email already exists');
         }
       }
-      const user = await this._userService.getUserByEmail(body.email);
+      // Signing in, an account made with Google or Apple whose owner set a
+      // password counts too; signing up, only one made with a password does,
+      // as before.
+      const user =
+        body instanceof CreateOrgUserDto
+          ? await this._userService.getUserByEmail(body.email)
+          : await this._userService.getUserWithPasswordAtAddress(body.email);
       if (body instanceof CreateOrgUserDto) {
         if (user) {
           throw new Error('Email already exists');
@@ -947,6 +955,150 @@ export class AuthService {
         .catch((): null => null);
     }
     return { link, nonce };
+  }
+
+  /**
+   * Settings → Sign-in methods → Connect: the link to the provider for a
+   * signed-in person. Its state starts with `auth-link-` (the callback page
+   * sends it back to Settings instead of the sign-in pages) and remembers
+   * whose account it is for; the nonce in the browser's cookie ties it to the
+   * browser that asked, as for signing in.
+   */
+  async connectLink(provider: string, userId: string) {
+    if (!CONNECTABLE_PROVIDERS.includes(provider)) {
+      throw new Error('Unknown provider');
+    }
+    const providerInstance = this._providerManager.getProvider(provider);
+    const state = `${CONNECT_STATE_PREFIX}${randomBytes(16).toString('hex')}`;
+    const link = await providerInstance.generateLink({}, state);
+    const nonce = randomBytes(16).toString('hex');
+    await ioRedis.set(
+      `auth-connect:${state}`,
+      JSON.stringify({ nonce, userId, provider }),
+      'EX',
+      600
+    );
+    return { link, nonce };
+  }
+
+  /**
+   * The person is back from the provider: the account it signed in to
+   * becomes a way in to theirs. Refused when the state is spent, belongs to
+   * another browser or another account, or when that provider account
+   * already signs in to a different Postra account (one way in, one account).
+   */
+  async connectFinish(
+    provider: string,
+    code: string,
+    state: string,
+    nonce: string | undefined,
+    user: Pick<User, 'id' | 'email'>,
+    lang: EmailLang = 'en'
+  ): Promise<'connected' | 'already' | 'taken'> {
+    const raw = state?.startsWith(CONNECT_STATE_PREFIX)
+      ? await ioRedis.getdel(`auth-connect:${state}`)
+      : null;
+    let stored: { nonce?: string; userId?: string; provider?: string } = {};
+    try {
+      stored = raw ? JSON.parse(raw) : {};
+    } catch {
+      stored = {};
+    }
+    if (
+      !stored.nonce ||
+      !nonce ||
+      stored.nonce !== nonce ||
+      stored.userId !== user.id ||
+      stored.provider !== provider
+    ) {
+      throw new Error('Invalid or expired state');
+    }
+
+    const providerInstance = this._providerManager.getProvider(provider);
+    const token = await providerInstance.getToken(code);
+    const identity = await providerInstance.getUser(token);
+    if (!identity || !identity.id) {
+      throw new Error('Invalid user');
+    }
+    const owner = await this._userService.getUserByProvider(
+      identity.id,
+      provider as Provider
+    );
+    if (owner) {
+      return owner.id === user.id ? 'already' : 'taken';
+    }
+    try {
+      await this._userService.linkIdentity(
+        user.id,
+        provider as Provider,
+        identity.id,
+        identity.email?.toLowerCase() || ''
+      );
+    } catch (e: any) {
+      // The same provider account connected at the same moment elsewhere.
+      if (e?.code === 'P2002') {
+        const now = await this._userService.getUserByProvider(
+          identity.id,
+          provider as Provider
+        );
+        return now?.id === user.id ? 'already' : 'taken';
+      }
+      throw e;
+    }
+    await bustAuthContextCache(user.id);
+
+    const label = providerLabel(provider);
+    const mail = authEmails.signInConnectedFromSettings[lang];
+    await this._emailService
+      .sendEmailSync(
+        user.email,
+        mail.subject(label),
+        mail.html(label, `${process.env.FRONTEND_URL}/settings`),
+        undefined,
+        authEmailFooter[lang]
+      )
+      .catch((err: any) => {
+        this._logger.error(`connected mail not sent: ${err?.message}`);
+      });
+    return 'connected';
+  }
+
+  /**
+   * Settings → Sign-in methods → Set a password, for an account without
+   * one: the link goes to the account's address, so only its owner can add
+   * a password, even from a session someone else took over. It opens the
+   * password reset page.
+   */
+  async sendSetPasswordMail(
+    userId: string,
+    lang: EmailLang = 'en'
+  ): Promise<'sent' | 'has_password' | 'undeliverable' | 'send_failed'> {
+    const user = await this._userService.getUserById(userId);
+    if (!user) {
+      throw new Error('Invalid user');
+    }
+    if (user.password) {
+      return 'has_password';
+    }
+    if (await isUndeliverable(user.email)) {
+      return 'undeliverable';
+    }
+    const mail = authEmails.setPassword[lang];
+    const sent = await this._emailService
+      .sendEmailSync(
+        user.email,
+        mail.subject,
+        mail.html(
+          `${process.env.FRONTEND_URL}/auth/forgot/${this.resetToken(user)}`
+        ),
+        undefined,
+        authEmailFooter[lang]
+      )
+      .catch((err: any) => {
+        this._logger.error(`set-password mail not sent: ${err?.message}`);
+        return false;
+      });
+    return sent ? 'sent' : 'send_failed';
   }
 
   async checkExists(

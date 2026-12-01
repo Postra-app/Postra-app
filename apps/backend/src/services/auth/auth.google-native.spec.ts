@@ -29,7 +29,7 @@ function setup(opts: {
     // (auth.sign-in-linking.spec.ts has the cases where it is).
     getUserByEmail: jest.fn(async (email: string) =>
       opts.otherProvider === 'LOCAL'
-        ? { id: 'local-1', email, activated: true, suspendedAt: null }
+        ? { id: 'local-1', email, activated: true, suspendedAt: null as Date | null }
         : null
     ),
   };

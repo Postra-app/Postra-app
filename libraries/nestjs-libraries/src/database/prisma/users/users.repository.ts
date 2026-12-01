@@ -172,6 +172,38 @@ export class UsersRepository {
     });
   }
 
+  // The Google and Apple ways in of an account, for Settings. The provider's
+  // id (`sub`) stays on the server.
+  listIdentities(userId: string) {
+    return this._identity.model.userIdentity.findMany({
+      where: { userId },
+      select: { id: true, provider: true, email: true, createdAt: true },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  /**
+   * The account a password signs in to. An account made with a password at
+   * the address wins, as before; without one, an account made with Google or
+   * Apple whose owner set a password from Settings (the link to set it went
+   * to the address). The oldest one, if there are several.
+   */
+  async getUserWithPasswordAtAddress(email: string) {
+    const local = await this.getUserByEmail(email);
+    if (local) {
+      return local;
+    }
+    return this._user.model.user.findFirst({
+      where: {
+        email: email.toLowerCase(),
+        providerName: { not: Provider.LOCAL },
+        password: { not: null },
+      },
+      include: { picture: { select: { id: true, path: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
   /**
    * An account made with a password nobody confirmed goes to the person who
    * proved the address through Google or Apple: the password whoever made it

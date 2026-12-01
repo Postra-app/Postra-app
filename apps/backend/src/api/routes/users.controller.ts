@@ -11,6 +11,7 @@ import {
   Get,
   HttpException,
   Logger,
+  Param,
   Post,
   Query,
   Req,
@@ -56,6 +57,11 @@ import { bustAuthContextCache } from '@gitroom/backend/services/auth/auth.middle
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
 import { AccountDeletionService } from '@gitroom/backend/services/auth/account.deletion.service';
 import { pickEmailLang } from '@gitroom/backend/services/auth/auth.emails';
+import {
+  OAUTH_CONNECT_COOKIE,
+  oauthStateCookieOptions,
+} from '@gitroom/backend/services/auth/oauth.state.cookie';
+import { CONNECTABLE_PROVIDERS } from '@gitroom/backend/services/auth/sign-in-address';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { isPreviewOrganization } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 
@@ -288,6 +294,128 @@ export class UsersController {
       ok: true,
       screenshot: screenshotUrl ? 'stored' : body.screenshot ? 'lost' : 'none',
     };
+  }
+
+  // Settings → Sign-in methods: the password (set or not) and every Google
+  // or Apple way in, with which of them can be connected from here.
+  @Get('/sign-in-methods')
+  async signInMethods(@GetUserFromRequest() user: User) {
+    const account = await this._userService.getUserById(user.id);
+    const identities = await this._userService.listIdentities(user.id);
+    return {
+      email: account?.email || user.email,
+      password: !!account?.password,
+      identities: identities.map((i) => ({
+        id: i.id,
+        provider: i.provider,
+        email: i.email || '',
+        createdAt: i.createdAt,
+      })),
+      connectable: CONNECTABLE_PROVIDERS,
+    };
+  }
+
+  // The provider's sign-in page, for connecting it to this account. The
+  // browser comes back to Settings (the callback page knows the state).
+  @Get('/sign-in-methods/:provider/link')
+  @Throttle({ default: { ttl: 900_000, limit: 10 } })
+  async signInMethodLink(
+    @GetUserFromRequest() user: User,
+    @Param('provider') provider: string,
+    @Res({ passthrough: true }) response: Response
+  ) {
+    try {
+      const { link, nonce } = await this._authService.connectLink(
+        String(provider || '').toUpperCase(),
+        user.id
+      );
+      response.cookie(OAUTH_CONNECT_COOKIE, nonce, oauthStateCookieOptions());
+      return { link };
+    } catch {
+      throw new HttpException('This sign-in method cannot be connected here.', 400);
+    }
+  }
+
+  // A link to set a password, mailed to the account's address.
+  @Post('/sign-in-methods/password')
+  @Throttle({ default: { ttl: 900_000, limit: 3 } })
+  async signInMethodPassword(
+    @GetUserFromRequest() user: User,
+    @Req() req: Request
+  ) {
+    const result = await this._authService.sendSetPasswordMail(
+      user.id,
+      pickEmailLang(req)
+    );
+    if (result === 'has_password') {
+      throw new HttpException('Your account already has a password.', 409);
+    }
+    if (result !== 'sent') {
+      throw new HttpException(
+        'We could not send the email. Please try again later.',
+        502
+      );
+    }
+    return { sent: true };
+  }
+
+  // Declared after /password, which this pattern would otherwise take.
+  @Post('/sign-in-methods/:provider')
+  @Throttle({ default: { ttl: 900_000, limit: 10 } })
+  async signInMethodConnect(
+    @GetUserFromRequest() user: User,
+    @Param('provider') provider: string,
+    @Body('code') code: string,
+    @Body('state') state: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) response: Response
+  ) {
+    const { maxAge: _maxAge, ...cookieScope } = oauthStateCookieOptions();
+    response.clearCookie(OAUTH_CONNECT_COOKIE, cookieScope);
+    let result: 'connected' | 'already' | 'taken';
+    try {
+      result = await this._authService.connectFinish(
+        String(provider || '').toUpperCase(),
+        typeof code === 'string' ? code : '',
+        typeof state === 'string' ? state : '',
+        req.cookies?.[OAUTH_CONNECT_COOKIE],
+        user,
+        pickEmailLang(req)
+      );
+    } catch (e: any) {
+      throw new HttpException(
+        e?.message === 'Invalid or expired state'
+          ? 'This link has expired. Please try connecting again.'
+          : 'Connecting failed. Please try again.',
+        400
+      );
+    }
+    if (result === 'taken') {
+      throw new HttpException(
+        'This account already signs in to another Postra account.',
+        409
+      );
+    }
+    return { connected: true };
+  }
+
+  @Delete('/sign-in-methods/:id')
+  async signInMethodRemove(
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string
+  ) {
+    const result = await this._userService.unlinkIdentity(user.id, String(id));
+    if (result === 'not_found') {
+      throw new HttpException('Sign-in method not found.', 404);
+    }
+    if (result === 'last') {
+      throw new HttpException(
+        'This is the only way to sign in to your account. Set a password or connect another account first.',
+        409
+      );
+    }
+    await bustAuthContextCache(user.id);
+    return { removed: true };
   }
 
   @Get('/email-notifications')
