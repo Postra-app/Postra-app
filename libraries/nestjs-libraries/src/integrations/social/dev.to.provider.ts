@@ -11,6 +11,13 @@ import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id'
 import { DevToSettingsDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/dev.to.settings.dto';
 import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
 
+// DEV (Forem) API v1: every call names the version in `accept`; without it
+// the request is served by the deprecated v0 (developers.forem.com/api).
+export const foremHeaders = (apiKey: string) => ({
+  'api-key': apiKey,
+  accept: 'application/vnd.forem.api-v1+json',
+});
+
 export class DevToProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Dev.to has moderate publishing limits
   identifier = 'devto';
@@ -75,9 +82,7 @@ export class DevToProvider extends SocialAbstract implements SocialProvider {
     try {
       const { name, id, profile_image, username } = await (
         await fetch('https://dev.to/api/users/me', {
-          headers: {
-            'api-key': body.apiKey,
-          },
+          headers: foremHeaders(body.apiKey),
         })
       ).json();
 
@@ -99,9 +104,7 @@ export class DevToProvider extends SocialAbstract implements SocialProvider {
   async tags(token: string) {
     const tags = await (
       await fetch('https://dev.to/api/tags?per_page=1000&page=1', {
-        headers: {
-          'api-key': token,
-        },
+        headers: foremHeaders(token),
       })
     ).json();
 
@@ -112,9 +115,7 @@ export class DevToProvider extends SocialAbstract implements SocialProvider {
   async organizations(token: string) {
     const orgs = await (
       await fetch('https://dev.to/api/articles/me/all?per_page=1000', {
-        headers: {
-          'api-key': token,
-        },
+        headers: foremHeaders(token),
       })
     ).json();
 
@@ -129,9 +130,7 @@ export class DevToProvider extends SocialAbstract implements SocialProvider {
       allOrgs.map(async (org: string) => {
         return (
           await fetch(`https://dev.to/api/organizations/${org}`, {
-            headers: {
-              'api-key': token,
-            },
+            headers: foremHeaders(token),
           })
         ).json();
       })
@@ -162,8 +161,16 @@ export class DevToProvider extends SocialAbstract implements SocialProvider {
             ...(settings?.main_image?.path
               ? { main_image: settings?.main_image?.path }
               : {}),
-            tags: settings?.tags?.map((t: any) => t.label),
-            organization_id: settings.organization,
+            // v1 takes the tags as one comma-separated string, at most 4.
+            tags: (settings?.tags || [])
+              .map((t: any) => t.label)
+              .filter(Boolean)
+              .slice(0, 4)
+              .join(','),
+            // An integer in v1; the setting holds it as a string.
+            ...(settings.organization
+              ? { organization_id: Number(settings.organization) }
+              : {}),
             ...(settings.canonical
               ? { canonical_url: settings.canonical }
               : {}),
@@ -171,7 +178,7 @@ export class DevToProvider extends SocialAbstract implements SocialProvider {
         }),
         headers: {
           'Content-Type': 'application/json',
-          'api-key': accessToken,
+          ...foremHeaders(accessToken),
         },
       })
     ).json();

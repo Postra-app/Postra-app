@@ -6,8 +6,6 @@ import { SocialProvider } from '@gitroom/nestjs-libraries/integrations/social/so
 import { LinkedinProvider } from '@gitroom/nestjs-libraries/integrations/social/linkedin.provider';
 import { RedditProvider } from '@gitroom/nestjs-libraries/integrations/social/reddit.provider';
 import { DevToProvider } from '@gitroom/nestjs-libraries/integrations/social/dev.to.provider';
-import { HashnodeProvider } from '@gitroom/nestjs-libraries/integrations/social/hashnode.provider';
-import { MediumProvider } from '@gitroom/nestjs-libraries/integrations/social/medium.provider';
 import { FacebookProvider } from '@gitroom/nestjs-libraries/integrations/social/facebook.provider';
 import { InstagramProvider } from '@gitroom/nestjs-libraries/integrations/social/instagram.provider';
 import { YoutubeProvider } from '@gitroom/nestjs-libraries/integrations/social/youtube.provider';
@@ -62,9 +60,7 @@ export const socialIntegrationList: Array<SocialAbstract & SocialProvider> = [
   new TelegramProvider(),
   new NostrProvider(),
   new VkProvider(),
-  new MediumProvider(),
   new DevToProvider(),
-  new HashnodeProvider(),
   new WordpressProvider(),
   new ListmonkProvider(),
   new MoltbookProvider(),
@@ -118,7 +114,9 @@ const enabledProviders = new Set([
 // on production to test them and to record the review video. Move one to
 // enabledProviders once it is approved and proven.
 const previewProviders = new Set<string>([
-  // None today.
+  // DEV (dev.to): the customer's own API key, Forem API v1. Waits for a live
+  // post from our own account before customers get it.
+  'devto',
 ]);
 
 // Organisations that get the preview platforms the way a super admin does,

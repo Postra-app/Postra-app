@@ -69,8 +69,8 @@ describe('integrationSchema in a directory', () => {
     expect(output.tools.map((t: any) => t.methodName)).toEqual(['listPinterestBoards']);
   });
 
-  it('Reddit and Medium name nothing (no subreddits, no publications)', async () => {
-    for (const platform of ['reddit', 'medium']) {
+  it('Reddit names nothing (no subreddits, no flairs)', async () => {
+    for (const platform of ['reddit']) {
       const { output } = await listed.integrationSchema.execute({ platform }, {});
       expect(output.tools).toEqual([]);
     }
