@@ -37,6 +37,74 @@ export const DIRECTORY_INSTRUCTIONS = [
   'A post created with type "draft" is saved without a publish action; "schedule" publishes at the given date; "now" publishes at once.',
 ].join(' ');
 
+// name -> the platform it belongs to, the channel method it runs, its title
+// and its description.
+export const DIRECTORY_LOOKUPS: Record<
+  string,
+  { platform: string; method: string; title: string; description: string }
+> = {
+  listPinterestBoards: {
+    platform: 'pinterest',
+    method: 'boards',
+    title: 'List Pinterest boards',
+    description:
+      'Lists the boards of a connected Pinterest account, each with its id and name. A Pinterest post needs the id of the board it goes to.',
+  },
+  listSlackChannels: {
+    platform: 'slack',
+    method: 'channels',
+    title: 'List Slack channels',
+    description:
+      'Lists the channels of a connected Slack workspace, each with its id and name. A Slack post needs the id of the channel it goes to.',
+  },
+  listDiscordChannels: {
+    platform: 'discord',
+    method: 'channels',
+    title: 'List Discord channels',
+    description:
+      'Lists the channels of a connected Discord server, each with its id and name. A Discord post needs the id of the channel it goes to.',
+  },
+  listWordpressPostTypes: {
+    platform: 'wordpress',
+    method: 'postTypes',
+    title: 'List WordPress post types',
+    description:
+      'Lists the post types of a connected WordPress site. A WordPress post needs one of them.',
+  },
+};
+
+// What integrationSchema answers under `tools` in a directory: the lookups
+// of that platform that the directory has as tools of their own, by their
+// tool names. The full connector answers with every channel method a setting
+// may need and runs them through triggerTool, which a directory has not got,
+// so there those names promised operations nobody could call (a directory
+// reviewer counted 17, such as subreddits and Medium publications).
+export const directorySchemaLookups = (platform: string) =>
+  Object.entries(DIRECTORY_LOOKUPS)
+    .filter(([, lookup]) => lookup.platform === platform)
+    .map(([name, lookup]) => ({
+      description: lookup.description,
+      methodName: name,
+      dataSchema: [] as never[],
+    }));
+
+// Answers a directory tool changes after the shared tool ran.
+const DIRECTORY_ANSWERS: Record<
+  string,
+  (input: any, answer: any) => unknown
+> = {
+  integrationSchema: (input, answer) =>
+    answer && typeof answer === 'object' && answer.output
+      ? {
+          ...answer,
+          output: {
+            ...answer.output,
+            tools: directorySchemaLookups(String(input?.platform ?? '')),
+          },
+        }
+      : answer,
+};
+
 // A copy of each listed tool with its directory description, and the
 // directory's own tools beside them. The shared tools stay as they are for
 // the full server, annotations included: each says truthfully whether it
@@ -49,11 +117,20 @@ export const directoryTools = <T extends object>(
     Object.entries(DIRECTORY_TOOLS)
       .filter(([id]) => tools[id])
       .map(([id, description]) => {
-        const tool = tools[id];
+        const tool = tools[id] as T & {
+          execute?: (input: unknown, context: unknown) => unknown;
+        };
+        const answer = DIRECTORY_ANSWERS[id];
         return [
           id,
           Object.assign(Object.create(Object.getPrototypeOf(tool)), tool, {
             description,
+            ...(answer && typeof tool.execute === 'function'
+              ? {
+                  execute: async (input: unknown, context: unknown) =>
+                    answer(input, await tool.execute!.call(tool, input, context)),
+                }
+              : {}),
           }) as T,
         ];
       })
