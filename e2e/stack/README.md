@@ -17,7 +17,7 @@ What runs:
 
 | Piece | Port | Notes |
 |---|---|---|
-| Postgres 17, Redis 8.10 (as production), Temporal dev server | 55432, 56379, 57233 | `docker-compose.yml`; offset ports, Postgres in tmpfs |
+| Postgres 17, Redis 8.12 (as production), Temporal dev server | 55432, 56379, 57233 | `docker-compose.yml`; offset ports, Postgres in tmpfs |
 | backend | 53000 | `apps/backend/dist`, migrated by `scripts/db-migrate.mjs` like production |
 | orchestrator (Temporal worker) | - (metrics 9464) | without it nothing publishes |
 | fake Mastodon | 58080 | `fake-mastodon.mjs`; `MASTODON_URL` points the real provider here |
