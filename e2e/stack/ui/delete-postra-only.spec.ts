@@ -38,8 +38,10 @@ test('deleting a post says it leaves the Postra calendar; a published one stays 
   const prisma = database();
   // A random hour two days ahead, so the post does not share an hour cell
   // with the posts other specs give organisation B at the default slot.
+  // 01:00-21:59 UTC is the same date in UTC and in the calendar's
+  // Europe/London (UTC+0 or +1), so weekOf() picks the week it shows in.
   const day = new Date(Date.now() + 2 * 86_400_000);
-  day.setUTCHours(Math.floor(Math.random() * 24), Math.floor(Math.random() * 60), 0, 0);
+  day.setUTCHours(1 + Math.floor(Math.random() * 21), Math.floor(Math.random() * 60), 0, 0);
   const text = `Postra calendar only ${Date.now()}`;
   const post = await createDraft(api, 'b', text, day);
   try {
