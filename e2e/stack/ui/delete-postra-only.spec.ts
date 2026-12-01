@@ -42,7 +42,7 @@ test('deleting a post says it leaves the Postra calendar; a published one stays 
   // Europe/London (UTC+0 or +1), so weekOf() picks the week it shows in.
   const day = new Date(Date.now() + 2 * 86_400_000);
   day.setUTCHours(1 + Math.floor(Math.random() * 21), Math.floor(Math.random() * 60), 0, 0);
-  const text = `Postra calendar only ${Date.now()}`;
+  const text = `Postra calendar only ${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const post = await createDraft(api, 'b', text, day);
   try {
     await page.goto(weekOf(day));
