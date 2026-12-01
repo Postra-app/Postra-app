@@ -43,9 +43,17 @@ export const providerOwnsAddress = (
   return false;
 };
 
-/** The provider's name as people know it, for messages and mails. */
+/**
+ * The provider's name as people know it, for messages and mails. Only fixed
+ * names: the value can come from a request (the route's provider), and it is
+ * written into a mail's HTML.
+ */
 export const providerLabel = (provider: Provider | string) =>
-  provider === Provider.APPLE ? 'Apple' : provider === Provider.GOOGLE ? 'Google' : String(provider);
+  provider === Provider.APPLE
+    ? 'Apple'
+    : provider === Provider.GOOGLE
+      ? 'Google'
+      : 'your sign-in provider';
 
 /**
  * The providers a signed-in person can connect from Settings in the browser.
