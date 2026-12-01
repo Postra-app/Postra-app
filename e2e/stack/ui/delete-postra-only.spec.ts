@@ -36,19 +36,33 @@ test('deleting a channel says it leaves the Postra calendar and stays on the pla
 test('deleting a post says it leaves the Postra calendar; a published one stays on the platform', async ({ page }) => {
   const api = await signedIn('b');
   const prisma = database();
+  // A random hour two days ahead, so the post does not share an hour cell
+  // with the posts other specs give organisation B at the default slot.
+  // 01:00-21:59 UTC is the same date in UTC and in the calendar's
+  // Europe/London (UTC+0 or +1), so weekOf() picks the week it shows in.
   const day = new Date(Date.now() + 2 * 86_400_000);
-  const text = `Postra calendar only ${Date.now()}`;
+  day.setUTCHours(1 + Math.floor(Math.random() * 21), Math.floor(Math.random() * 60), 0, 0);
+  const text = `Postra calendar only ${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const post = await createDraft(api, 'b', text, day);
   try {
     await page.goto(weekOf(day));
     const tile = page.getByText(text).first();
     await expect(tile).toBeVisible();
-    // This post's own Delete button, shown when its tile is hovered: the
-    // organisation has other posts that week, each with its own.
+    // This post's own Delete button, shown only while its tile is hovered
+    // (`hidden group-hover:block`): the organisation has other posts that
+    // week, each with its own.
     const card = tile.locator('xpath=ancestor::*[.//button[@aria-label="Delete Post"]][1]');
     const del = card.locator('button[aria-label="Delete Post"]');
-    await card.hover();
-    await del.click();
+    // When the calendar renders the tile again after the hover (posts loading
+    // in, another spec adding one), the new tile is not under the pointer
+    // until the mouse moves, the button stays hidden and a plain click waits
+    // for it until the test times out. Hover and click again together.
+    const openDelete = () =>
+      expect(async () => {
+        await card.hover();
+        await del.click({ timeout: 2_000 });
+      }).toPass({ timeout: 15_000 });
+    await openDelete();
     await expect(
       page.getByText('Delete this post from your Postra calendar? It will not be published.')
     ).toBeVisible();
@@ -57,8 +71,7 @@ test('deleting a post says it leaves the Postra calendar; a published one stays 
     await prisma.post.updateMany({ where: { group: post.group }, data: { state: 'PUBLISHED' } });
     await page.reload();
     await expect(tile).toBeVisible();
-    await card.hover();
-    await del.click();
+    await openDelete();
     await expect(
       page.getByText(
         'Delete this post from your Postra calendar? It stays on Bluesky: to remove it there, delete it in Bluesky.'
