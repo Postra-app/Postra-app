@@ -62,6 +62,13 @@ const FORBIDDEN_WHILE_IMPERSONATING = [
   '/billing/cancel',
   '/billing/apply-discount',
   '/billing/portal',
+  // Opening the plan screen creates a checkout in the customer's name, and
+  // one click starts the single free trial their address gets. The Apple
+  // routes bind a store purchase to the organisation.
+  '/billing/embedded',
+  '/billing/start-trial',
+  '/billing/apple/offer',
+  '/billing/apple/transaction',
   '/user/api-key/rotate',
   '/user/oauth-app/rotate-secret',
   // The ways in to the account: an admin must not add or remove them, or
