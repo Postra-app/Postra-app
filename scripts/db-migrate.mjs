@@ -33,15 +33,17 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const schema = join(
+// The CLI finds the schema, the migrations and the database URL in
+// prisma.config.ts (Prisma ORM 7 dropped `--schema` from `db execute`).
+const migrationsDir = join(
   root,
-  'libraries/nestjs-libraries/src/database/prisma/schema.prisma'
+  'libraries/nestjs-libraries/src/database/prisma/migrations'
 );
-const migrationsDir = join(dirname(schema), 'migrations');
 
-// Same as verifiedDatabaseUrl in prisma.service.ts: verify the database's
-// certificate when DATABASE_CA_FILE names its root CA (sslmode=require alone
-// encrypts without checking it).
+// The CLI's schema engine still reads TLS settings from the URL: verify the
+// database's certificate when DATABASE_CA_FILE names its root CA
+// (sslmode=require alone encrypts without checking it). The application
+// connects through the pg adapter instead (prisma.adapter.ts).
 {
   const url = process.env.DATABASE_URL;
   const ca = process.env.DATABASE_CA_FILE;
@@ -65,23 +67,34 @@ const prisma = (args, opts = {}) =>
     env: process.env,
   });
 
-/** True when the relation exists; false when the query errors (missing table). */
+/**
+ * True when the relation exists, false when Postgres says it does not.
+ * Any other failure stops the boot: the probe used to read every error as
+ * "missing table", so a CLI that refused its arguments (Prisma 7 dropped
+ * `db execute --schema`) or an unreachable database looked like an empty one.
+ */
 const probe = (relation) => {
-  try {
-    execFileSync(
-      'pnpm',
-      ['exec', 'prisma', 'db', 'execute', '--schema', schema, '--stdin'],
-      {
-        cwd: root,
-        input: `SELECT 1 FROM "${relation}" LIMIT 1;`,
-        stdio: ['pipe', 'pipe', 'pipe'],
-        env: process.env,
-      }
-    );
+  const run = spawnSync('pnpm', ['exec', 'prisma', 'db', 'execute', '--stdin'], {
+    cwd: root,
+    input: `SELECT 1 FROM "${relation}" LIMIT 1;`,
+    env: process.env,
+    encoding: 'utf8',
+  });
+  if (run.status === 0) {
     return true;
-  } catch {
+  }
+  const output = `${run.stdout ?? ''}${run.stderr ?? ''}`;
+  // Prisma ORM 7 reports it as P1014 ("The underlying table for model `X`
+  // does not exist"); Postgres itself as `relation "X" does not exist`.
+  const missing = new RegExp(
+    `P1014[\\s\\S]*table for model \`${relation}\` does not exist|relation "${relation}" does not exist`
+  );
+  if (missing.test(output)) {
     return false;
   }
+  process.stderr.write(output);
+  console.error(`[db-migrate] could not check for "${relation}" — refusing to boot`);
+  process.exit(1);
 };
 
 const migrations = readdirSync(migrationsDir, { withFileTypes: true })
@@ -118,7 +131,7 @@ if (!hasMigrationsTable && hasApplicationTables) {
     } additive migration(s) will deploy next`
   );
   for (const name of toBaseline) {
-    prisma(['migrate', 'resolve', '--schema', schema, '--applied', name]);
+    prisma(['migrate', 'resolve', '--applied', name]);
   }
 } else if (!hasMigrationsTable) {
   console.log('[db-migrate] empty database — applying migrations from scratch');
@@ -133,7 +146,7 @@ const LOCK_ATTEMPTS = 30;
 for (let attempt = 1; ; attempt++) {
   const run = spawnSync(
     'pnpm',
-    ['exec', 'prisma', 'migrate', 'deploy', '--schema', schema],
+    ['exec', 'prisma', 'migrate', 'deploy'],
     {
       cwd: root,
       stdio: ['inherit', 'pipe', 'pipe'],

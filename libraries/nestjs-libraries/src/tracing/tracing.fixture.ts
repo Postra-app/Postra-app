@@ -27,6 +27,7 @@ import 'reflect-metadata';
 import { Body, Controller, Get, Module, Param, Post } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import Redis from 'ioredis';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { trace } from '@opentelemetry/api';
 
@@ -47,9 +48,10 @@ const redis = new Redis(
 redis.on('error', (): undefined => undefined);
 
 const prisma = new PrismaClient({
-  datasources: {
-    db: { url: `postgresql://user:${secrets.databasePassword}@${nowhere}/db?connect_timeout=1` },
-  },
+  adapter: new PrismaPg({
+    connectionString: `postgresql://user:${secrets.databasePassword}@${nowhere}/db`,
+    connectionTimeoutMillis: 1000,
+  }),
 });
 
 @Controller()

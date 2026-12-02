@@ -1,4 +1,5 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { anonymous, signedIn, throwawayOrg } from '../helpers';
 import { USERS } from '../seed';
@@ -17,7 +18,7 @@ let owner: APIRequestContext;
 let prisma: PrismaClient;
 test.beforeAll(async () => {
   owner = await signedIn('a');
-  prisma = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL } } });
+  prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 });
 test.afterAll(async () => {
   await owner.dispose();

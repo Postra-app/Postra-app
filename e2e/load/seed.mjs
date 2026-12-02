@@ -5,13 +5,16 @@
 //
 //   DATABASE_URL=… BACKEND_URL=http://localhost:53000 node e2e/load/seed.mjs 200
 //   node e2e/load/seed.mjs --remove     (deletes every organisation it made)
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { writeFileSync } from 'node:fs';
 
 const BACKEND = process.env.BACKEND_URL || 'http://localhost:53000';
 const PREFIX = 'Load test ';
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});
 
 if (/app\.postra\.pl|app\.postra\.co\.uk/.test(BACKEND)) {
   throw new Error('Not against production.');

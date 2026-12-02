@@ -4,8 +4,9 @@ generator client {
 }
 
 datasource db {
+  // The connection URL is in prisma.config.ts (CLI) and prisma.service.ts
+  // (the application, through the pg driver adapter) since Prisma ORM 7.
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model Organization {

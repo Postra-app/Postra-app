@@ -1,4 +1,5 @@
 import { APIRequestContext, expect, request as pwRequest } from '@playwright/test';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { hashSync } from 'bcrypt';
 import { UserKey, USERS } from './seed';
@@ -75,7 +76,7 @@ export const createDraft = async (
 // Direct database access for state the API cannot build cheaply (hundreds of
 // posts, a trial). Stack stores only — see seed.ts.
 export const database = () =>
-  new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL } } });
+  new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 let throwawayCount = 0;
 
