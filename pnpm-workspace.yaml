@@ -6,3 +6,10 @@ packages:
 # bump cannot split the design editor's dependency graph again.
 catalog:
   typescript: 6.0.3
+
+# A release must be three days old before an install resolves it: a hijacked
+# release is usually pulled within that time. Counts for every dependency,
+# transitive ones included. The frozen install of CI and of the image build
+# reads the lockfile and resolves nothing, so the rule acts where versions are
+# chosen: on a relock.
+minimumReleaseAge: 4320
