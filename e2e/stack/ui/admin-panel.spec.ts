@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, Page, test } from '@playwright/test';
+import { BrowserContext, expect, Page, test } from '@playwright/test';
 import { BACKEND_URL, database, throwawayOrg } from '../helpers';
 import { totpCode, totpStep } from '../../../libraries/helpers/src/auth/totp';
 
@@ -50,34 +50,52 @@ const signInAsAdmin = async (page: Page, prisma: ReturnType<typeof database>) =>
   return staff;
 };
 
-test('every admin tab passes axe', async ({ page }) => {
-  test.setTimeout(240_000);
-  const prisma = database();
-  const staff = await signInAsAdmin(page, prisma);
-  try {
-    const found: Record<string, string[]> = {};
-    for (const tab of TABS) {
-      await page.goto(tab);
-      await expect(page).toHaveURL(new RegExp(`${tab}$`));
-      await expect(page.getByRole('navigation', { name: 'Admin sections' })).toBeVisible();
-      await page.waitForLoadState('networkidle');
-      await page.evaluate(AXE);
-      const violations: string[] = await page.evaluate(async () => {
-        const result = await (window as any).axe.run(document, {
-          runOnly: {
-            type: 'tag',
-            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-          },
+// One test and one fresh page per tab. Twelve tabs with axe injected into
+// each, in one page, ran Firefox in CI out of memory now and then ("Page
+// crashed" in the middle of a tab, a different one each time). The
+// administrator signs in once; each page starts from that session.
+test.describe('every admin tab passes axe', () => {
+  let session: Awaited<ReturnType<BrowserContext['storageState']>>;
+  let staff: Awaited<ReturnType<typeof signInAsAdmin>>;
+
+  test.beforeAll(async ({ browser }) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    staff = await signInAsAdmin(await context.newPage(), database());
+    session = await context.storageState();
+    await context.close();
+  });
+
+  test.afterAll(async () => {
+    await staff?.remove();
+  });
+
+  for (const tab of TABS) {
+    test(tab, async ({ browser }) => {
+      const context = await browser.newContext({ storageState: session });
+      const page = await context.newPage();
+      try {
+        await page.goto(tab);
+        await expect(page).toHaveURL(new RegExp(`${tab}$`));
+        await expect(page.getByRole('navigation', { name: 'Admin sections' })).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await page.evaluate(AXE);
+        const violations: string[] = await page.evaluate(async () => {
+          const result = await (window as any).axe.run(document, {
+            runOnly: {
+              type: 'tag',
+              values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+            },
+          });
+          return result.violations
+            .filter((v: any) => v.impact === 'critical' || v.impact === 'serious')
+            .map((v: any) => `${v.id} ×${v.nodes.length}: ${v.nodes[0].target.join(' ')}`);
         });
-        return result.violations
-          .filter((v: any) => v.impact === 'critical' || v.impact === 'serious')
-          .map((v: any) => `${v.id} ×${v.nodes.length}: ${v.nodes[0].target.join(' ')}`);
-      });
-      if (violations.length) found[tab] = violations;
-    }
-    expect(found).toEqual({});
-  } finally {
-    await staff.remove();
+        expect(violations).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    });
   }
 });
 
