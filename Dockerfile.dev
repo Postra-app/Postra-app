@@ -107,10 +107,11 @@ RUN ffmpeg -hide_banner -version | head -1 \
 # AWS rotates its RDS CAs.
 COPY var/docker/rds-ca-eu-west-2.pem /etc/ssl/rds/eu-west-2-bundle.pem
 ENV NODE_EXTRA_CA_CERTS=/etc/ssl/rds/eu-west-2-bundle.pem
-# The Prisma CLI's migration engine is still Rust with its own TLS, and it
-# reads only the first certificate of a file, so each root also gets a file
-# of its own (eu-west-2-rsa2048-g1.pem, ...): DATABASE_CA_FILE names the one
-# the instance uses, and scripts/db-migrate.mjs has the CLI verify the server.
+# Each root also gets a file of its own (eu-west-2-rsa2048-g1.pem, ...):
+# DATABASE_CA_FILE names the one the instance uses. The application's pool
+# trusts it as sslrootcert (prisma.adapter.ts), and the Prisma CLI's
+# migration engine, still Rust with its own TLS and reading only the first
+# certificate of a file, verifies the server with it (scripts/db-migrate.mjs).
 RUN node -e "const fs=require('fs'),{X509Certificate}=require('crypto');for(const c of fs.readFileSync('/etc/ssl/rds/eu-west-2-bundle.pem','utf8').match(/-----BEGIN CERTIFICATE-----[\\s\\S]+?-----END CERTIFICATE-----/g)){const m=new X509Certificate(c).subject.match(/Root CA (\\S+) (G\\d+)/);fs.writeFileSync('/etc/ssl/rds/eu-west-2-'+(m[1]+'-'+m[2]).toLowerCase()+'.pem',c+'\\n')}" \
  && ls /etc/ssl/rds
 

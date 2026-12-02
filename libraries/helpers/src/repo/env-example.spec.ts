@@ -23,12 +23,7 @@ const internal = new Set([
   'NODE_APP_INSTANCE',
 ]);
 // Read by tools rather than by the code in apps/ and libraries/.
-const tooling = new Set([
-  'NX_ADD_PLUGINS',
-  // The database's root CA for the migration CLI (scripts/db-migrate.mjs);
-  // the application verifies through NODE_EXTRA_CA_CERTS since Prisma ORM 7.
-  'DATABASE_CA_FILE',
-]);
+const tooling = new Set(['NX_ADD_PLUGINS']);
 
 const readByCode = (): Set<string> => {
   const files = execSync('git ls-files apps libraries', { cwd: root })

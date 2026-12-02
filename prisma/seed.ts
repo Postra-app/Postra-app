@@ -1,3 +1,6 @@
+// Prisma ORM 7 no longer reads .env by itself; `pnpm db:seed` runs this file
+// directly, outside prisma.config.ts.
+import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { hashSync } from 'bcrypt';
