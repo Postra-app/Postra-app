@@ -240,12 +240,15 @@ export class UsersRepository {
    * minted for. Two requests with the same link both passed the check before
    * either wrote, and the later password won. Returns how many rows
    * changed: 0 means the link was already used.
+   *
+   * For the account the link names, however it was made: an account made with
+   * Google or Apple gets its first password this way (Settings, "Set a
+   * password"). Who may be sent such a link is decided where it is minted.
    */
   async updatePassword(id: string, password: string, tokenVersion: number) {
     const { count } = await this._user.model.user.updateMany({
       where: {
         id,
-        providerName: Provider.LOCAL,
         tokenVersion,
       },
       data: {
