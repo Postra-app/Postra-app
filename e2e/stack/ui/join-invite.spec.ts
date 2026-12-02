@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { database, throwawayOrg } from '../helpers';
 
@@ -76,10 +77,21 @@ test.describe('from an organisation without a plan', () => {
   });
 });
 
-test('an invitation opened before logging in asks to join after the login', async ({ page }) => {
+test('an invitation opened before logging in asks to join after the login', async ({ browser }) => {
   // Without a session the link only leaves a cookie; a password login read
   // nothing from it, so the person landed in their own calendar and the
   // invitation was lost.
+  //
+  // The login throttle counts by address (the last X-Forwarded-For entry, as
+  // behind the load balancer). A browser address of its own keeps this login
+  // apart from every other sign-in of the run and lets the test repeat.
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+    extraHTTPHeaders: {
+      'x-forwarded-for': `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`,
+    },
+  });
+  const page = await context.newPage();
   const prisma = database();
   const agency = await throwawayOrg(prisma, { tier: 'ULTIMATE', totalChannels: 5, channels: 0 });
   const person = await throwawayOrg(prisma, { tier: 'ULTIMATE', totalChannels: 5, channels: 0 });
@@ -102,7 +114,41 @@ test('an invitation opened before logging in asks to join after the login', asyn
     await expect(page).toHaveURL(/\/join\?org=/);
     await expect(page.getByRole('heading', { name: /Join Stack throwaway/ })).toBeVisible();
   } finally {
+    await context.close();
     await agency.remove();
+    await person.remove();
+    await prisma.$disconnect();
+  }
+});
+
+test('a prefetch after the login leaves the invitation for the page load', async ({ request }) => {
+  // Right after the login the page reloads while Next.js
+  // prefetches the links of the sign-in page. A prefetch that reached the
+  // proxy first cleared the invitation cookie, and the reload landed in the
+  // calendar. Next.js hides its prefetch headers from the proxy; the
+  // browser's Fetch Metadata (`cors` for a prefetch, `navigate` for a page
+  // load) is what the built app tells them apart by.
+  const prisma = database();
+  const person = await throwawayOrg(prisma, { tier: 'ULTIMATE', totalChannels: 5, channels: 0 });
+  try {
+    const auth = (await person.api.storageState()).cookies.find((c) => c.name === 'auth')!;
+    const cookie = `auth=${auth.value}; org=invite-token`;
+
+    const prefetch = await request.get('/auth/forgot', {
+      headers: { cookie, 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty', rsc: '1', 'next-router-prefetch': '1' },
+      maxRedirects: 0,
+    });
+    expect(prefetch.headers()['location'] ?? '').not.toContain('/join');
+    expect(prefetch.headers()['set-cookie'] ?? '').not.toMatch(/(^|\n)org=/);
+
+    const pageLoad = await request.get('/', {
+      headers: { cookie, 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' },
+      maxRedirects: 0,
+    });
+    expect(pageLoad.status()).toBe(307);
+    expect(pageLoad.headers()['location']).toContain('/join?org=invite-token');
+    expect(pageLoad.headers()['set-cookie']).toMatch(/(^|\n)org=;/);
+  } finally {
     await person.remove();
     await prisma.$disconnect();
   }

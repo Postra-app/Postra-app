@@ -274,8 +274,18 @@ export async function proxy(request: NextRequest) {
     // An invitation opened before logging in waits in the `org` cookie. A
     // password login does not read it, so the person landed in their own
     // calendar and the invitation was lost: ask on /join, once.
+    //
+    // Only a page load uses it up. Right after the login the page reloads
+    // while Next.js prefetches the links on the sign-in page; a prefetch that
+    // got here first cleared the cookie in a response nobody follows, and
+    // the reload found nothing. Next.js hides its own prefetch
+    // headers from the proxy, so the browser's Fetch Metadata tells them
+    // apart: a page load is `navigate`, a prefetch or client navigation is
+    // `cors`. A browser that sends no Fetch Metadata keeps the old behaviour.
     const invitedTo = request.cookies.get('org')?.value;
-    if (!org && invitedTo && nextUrl.pathname !== '/join') {
+    const fetchMode = request.headers.get('sec-fetch-mode');
+    const pageLoad = !fetchMode || fetchMode === 'navigate';
+    if (!org && invitedTo && pageLoad && nextUrl.pathname !== '/join') {
       const redirect = NextResponse.redirect(
         new URL(`/join?org=${encodeURIComponent(invitedTo)}`, nextUrl.href)
       );
