@@ -206,9 +206,10 @@ jobs:
           # No install in this job: dlx, at the version package.json pins.
           # pnpm 10.34 skips build scripts in dlx too; without the engines'
           # postinstall Prisma fetches them mid-command (ECONNRESET).
+          # Prisma 7 takes the shadow database from prisma.config.ts.
+          SHADOW_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/shadow \
           pnpm dlx --allow-build=@prisma/engines "prisma@$(jq -r '.devDependencies.prisma' package.json)" migrate diff \
             --from-migrations ./libraries/nestjs-libraries/src/database/prisma/migrations \
-            --to-schema-datamodel ./libraries/nestjs-libraries/src/database/prisma/schema.prisma \
-            --shadow-database-url postgresql://postgres:postgres@localhost:5432/shadow \
+            --to-schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma \
             --exit-code
 
