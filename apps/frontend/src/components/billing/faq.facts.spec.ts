@@ -28,6 +28,7 @@ const NAMES: Record<string, string> = {
   mastodon: 'Mastodon',
   telegram: 'Telegram',
   gmb: 'Google Business Profile',
+  devto: 'Dev.to',
   discord: 'Discord',
   pinterest: 'Pinterest',
   slack: 'Slack',

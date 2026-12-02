@@ -4,8 +4,8 @@ import { totpCode, totpStep } from '../../../libraries/helpers/src/auth/totp';
 
 // Add Channel showed every customer the grey "Soon" tiles (Lemmy, LinkedIn
 // Page...), which read as a promise. Customers now see only the platforms
-// they can connect; a super admin sees every tile. Google Business Profile is
-// offered from Pro since 2026-11-17.
+// they can connect; a super admin sees every tile. Google Business Profile
+// and Dev.to are offered from Pro.
 test.use({ storageState: { cookies: [], origins: [] } });
 
 type Who = Awaited<ReturnType<typeof throwawayOrg>>;
@@ -42,15 +42,23 @@ test('a customer sees only the platforms on offer, no "Soon" tile', async ({ pag
     // On Pro: connectable, not a preview.
     await expect(tile('Google Business Profile')).toBeVisible();
     await expect(tile('Google Business Profile')).not.toContainText('Preview');
+    // Dev.to too: on Pro its tile opens the API key form.
+    await expect(tile('Dev.to')).toBeVisible();
+    await expect(tile('Dev.to')).not.toContainText('Preview');
+    await expect(tile('Dev.to')).not.toContainText('Soon');
+    await expect(tile('Dev.to')).not.toContainText('Business');
     // A working platform outside Pro stays, locked behind the upgrade.
     await expect(tile('WordPress')).toContainText('Business');
+    await tile('Dev.to').click();
+    await expect(page.getByRole('textbox', { name: 'API Key' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
   } finally {
     await customer.remove();
     await prisma.$disconnect();
   }
 });
 
-test('on Starter, Google Business Profile shows behind the Pro upgrade', async ({ page }) => {
+test('on Starter, Google Business Profile and Dev.to show behind the Pro upgrade', async ({ page }) => {
   const prisma = database();
   const reviewer = await throwawayOrg(prisma, {
     tier: 'STANDARD',
@@ -64,6 +72,7 @@ test('on Starter, Google Business Profile shows behind the Pro upgrade', async (
     await signIn(page, reviewer);
     const tile = await openPicker(page);
     await expect(tile('Google Business Profile')).toContainText('Pro');
+    await expect(tile('Dev.to')).toContainText('Pro');
     await expect(tile('Soon')).toHaveCount(0);
     await expect(tile('Lemmy')).toHaveCount(0);
     // LinkedIn Page is offered on Business only, in early access.
@@ -101,6 +110,7 @@ test('a super admin sees every tile, "Soon" ones included', async ({ page }) => 
     await expect(tile('LinkedIn Page')).toContainText('Early access');
     await expect(tile('LinkedIn Page')).not.toContainText('Soon');
     await expect(tile('Google Business Profile')).not.toContainText('Soon');
+    await expect(tile('Dev.to')).not.toContainText('Soon');
   } finally {
     await staff.remove();
     await prisma.$disconnect();

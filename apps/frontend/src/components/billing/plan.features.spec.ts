@@ -30,7 +30,7 @@ describe('planFeatures', () => {
     expect(pro).toContain(
       // Only platforms a customer can connect today, like the landing's
       // "6 channels on 10 platforms" (no "(soon)").
-      'On Facebook, Instagram, TikTok, LinkedIn, Pinterest, YouTube, Threads, Bluesky, Mastodon, Telegram, Google Business Profile'
+      'On Facebook, Instagram, TikTok, LinkedIn, Pinterest, YouTube, Threads, Bluesky, Mastodon, Telegram, Google Business Profile, Dev.to'
     );
     // Starter 4, Pro 8, Business 50: an agency with 20 clients needs 40 to 60
     // channels. The quota belongs to the workspace, so a plan with a team

@@ -78,6 +78,61 @@ describe('Dev.to on the Forem API v1', () => {
     expect(JSON.parse(without.calls[0].init.body).article).not.toHaveProperty('organization_id');
   });
 
+  // Everything the composer's settings offer: title, canonical link, cover
+  // picture, organisation and tags.
+  it('sends every setting the composer offers', async () => {
+    const { calls } = await publish(
+      {
+        title: 'How we schedule posts',
+        canonical: 'https://example.com/blog/schedule',
+        main_image: { id: 'm-1', path: 'https://cdn.example.com/cover.png' },
+        organization: '42',
+        tags: [{ value: 6, label: 'webdev' }],
+      },
+      'Body'
+    );
+    expect(JSON.parse(calls[0].init.body).article).toEqual({
+      title: 'How we schedule posts',
+      body_markdown: 'Body',
+      published: true,
+      main_image: 'https://cdn.example.com/cover.png',
+      tags: ['webdev'],
+      organization_id: 42,
+      canonical_url: 'https://example.com/blog/schedule',
+    });
+  });
+
+  it('leaves out the cover picture and the canonical link when there are none', async () => {
+    const { calls } = await publish({ title: 'Hello', tags: [] });
+    const { article } = JSON.parse(calls[0].init.body);
+    expect(article).not.toHaveProperty('main_image');
+    expect(article).not.toHaveProperty('canonical_url');
+  });
+
+  // One article per publish: the composer offers no further parts
+  // (devto.provider.tsx, comments: false), and none is sent.
+  it('publishes one article, whatever follows the first part', async () => {
+    const provider = new DevToProvider();
+    const calls: any[] = [];
+    (provider as any).fetch = async (url: string, init: any) => {
+      calls.push({ url, init });
+      return { json: async () => ({ id: 123, url: 'https://dev.to/postra/post-1' }) };
+    };
+    const result = await provider.post(
+      'user-1',
+      'key-1',
+      [
+        { id: 'p-1', message: 'Article', settings: { title: 'Hello', tags: [] } },
+        { id: 'p-2', message: 'A second part', settings: {} },
+      ] as any,
+      {} as any
+    );
+    expect(calls).toHaveLength(1);
+    expect(JSON.parse(calls[0].init.body).article.body_markdown).toBe('Article');
+    expect(result.map((r) => r.id)).toEqual(['p-1']);
+    expect((provider as any).comment).toBeUndefined();
+  });
+
   it('reads the account with the v1 header when connecting', async () => {
     const original = global.fetch;
     const seen: any[] = [];

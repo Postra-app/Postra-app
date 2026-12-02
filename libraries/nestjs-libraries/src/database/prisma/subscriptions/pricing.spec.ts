@@ -78,6 +78,7 @@ describe('pricing matrix', () => {
       'mastodon',
       'telegram',
       'gmb',
+      'devto',
     ]);
     expect(pricing.ULTIMATE.allowedProviders).toEqual([
       'facebook',
@@ -92,6 +93,7 @@ describe('pricing matrix', () => {
       'mastodon',
       'telegram',
       'gmb',
+      'devto',
       'linkedin-page',
       'x',
       'discord',

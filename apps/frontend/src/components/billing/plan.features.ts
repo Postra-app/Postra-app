@@ -24,6 +24,7 @@ export const PLATFORM_NAMES: Record<string, string> = {
   mastodon: 'Mastodon',
   telegram: 'Telegram',
   gmb: 'Google Business Profile',
+  devto: 'Dev.to',
   x: 'X',
   discord: 'Discord',
   slack: 'Slack',
