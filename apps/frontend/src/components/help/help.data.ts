@@ -404,6 +404,30 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
       'The post is published straight away on your site, and Postra keeps the link to it.',
     ],
   },
+  {
+    identifier: 'devto',
+    name: 'Dev.to',
+    connectType: 'credentials',
+    steps: [
+      'On dev.to, open Settings → Extensions and scroll to "DEV Community API Keys". Type a description (for example "Postra"), click "Generate API Key" and copy the key.',
+      'In Postra, click "Add Channel" and pick Dev.to - a form appears with one field: API Key.',
+      'Paste the key and click Connect.',
+    ],
+    gotchas: [
+      'The key gives access to your DEV account, so treat it like a password. You can revoke it any time on dev.to under Settings → Extensions; posts to Dev.to then fail until you connect the channel again with a new key.',
+      'The article goes out as published, not as a draft on dev.to. Deleting the post in Postra later does not remove it from dev.to: delete the article there.',
+      'Dev.to is on Pro and Business.',
+    ],
+    composer: [
+      'Settings tab: a title (required).',
+      'The text of the post is the body of the article, in Markdown, up to 100,000 characters. Headings, bold text, lists and links are kept.',
+      'Up to 4 tags, chosen from the tags on DEV.',
+      'Optional cover picture. Pictures attached to the post itself are not added to the article.',
+      'Optional canonical link: the address of the original, when the article was first published somewhere else.',
+      'If you already have an article published under an organisation on DEV, you can pick that organisation in the Settings tab.',
+      'One post is one article: first comments and threads are not available on Dev.to.',
+    ],
+  },
 ];
 
 const TAB_SOURCE: AppTabGuide[] = [
@@ -422,7 +446,7 @@ const TAB_SOURCE: AppTabGuide[] = [
   {
     id: 'analytics',
     name: 'Analytics',
-    description: 'Follower growth and post performance for Facebook, Instagram, Threads, X, YouTube, Pinterest, TikTok, Google Business Profile and LinkedIn Pages; post statistics (likes, reposts, replies) for Bluesky and Mastodon, and reactions for Discord. Telegram, Slack, WordPress and personal LinkedIn profiles have no analytics in Postra.',
+    description: 'Follower growth and post performance for Facebook, Instagram, Threads, X, YouTube, Pinterest, TikTok, Google Business Profile and LinkedIn Pages; post statistics (likes, reposts, replies) for Bluesky and Mastodon, and reactions for Discord. Telegram, Slack, WordPress, Dev.to and personal LinkedIn profiles have no analytics in Postra.',
   },
   {
     id: 'studio',
@@ -476,7 +500,7 @@ const MOBILE_SOURCE = {
   webOnly: [
     'Studio, Auto Post, Analytics and the Agent.',
     'Billing, plans and team members.',
-    'Posting to YouTube, Pinterest, Discord, Slack and WordPress: they need settings the app does not have yet (a title, a board, a server channel).',
+    'Posting to YouTube, Pinterest, Discord, Slack, WordPress and Dev.to: they need settings the app does not have yet (a title, a board, a server channel).',
     'Videos longer than 10 minutes or larger than 1 GB.',
   ],
   limits: [
@@ -789,7 +813,7 @@ const FAQ_SOURCE: FaqItem[] = [
   {
     question: 'How do first comments and threads work?',
     answer:
-      'Depending on the channel, the composer shows an extra button below your post. "Add comment" publishes a first comment right under the post on the platform - supported on LinkedIn, LinkedIn Page and Instagram (text only), Telegram, Discord, Facebook Pages, Slack (as replies in the message thread), YouTube (text only) and TikTok (text only, after you turn it on in the channel menu with "Enable first comment"). "Add post in a thread" chains additional posts into a thread - that\'s how X, Threads, Bluesky and Mastodon work. In both cases you can add several entries, reorder them, and give each one a Delay (1 min - 2 h presets or a custom number of minutes) so it publishes that long after the previous one. Pinterest and WordPress don\'t support first comments. Where a channel supports them but the button is missing, reconnect that channel - the feature follows the permissions the platform granted at connect time. Separately, the comments you see when opening a post on the Calendar are internal team notes - they are never published anywhere.',
+      'Depending on the channel, the composer shows an extra button below your post. "Add comment" publishes a first comment right under the post on the platform - supported on LinkedIn, LinkedIn Page and Instagram (text only), Telegram, Discord, Facebook Pages, Slack (as replies in the message thread), YouTube (text only) and TikTok (text only, after you turn it on in the channel menu with "Enable first comment"). "Add post in a thread" chains additional posts into a thread - that\'s how X, Threads, Bluesky and Mastodon work. In both cases you can add several entries, reorder them, and give each one a Delay (1 min - 2 h presets or a custom number of minutes) so it publishes that long after the previous one. Pinterest, WordPress and Dev.to don\'t support first comments. Where a channel supports them but the button is missing, reconnect that channel - the feature follows the permissions the platform granted at connect time. Separately, the comments you see when opening a post on the Calendar are internal team notes - they are never published anywhere.',
   },
   {
     question: 'How do I use the Postra API?',

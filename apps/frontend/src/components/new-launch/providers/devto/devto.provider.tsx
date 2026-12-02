@@ -48,6 +48,9 @@ const DevtoSettings: FC = () => {
 };
 export default withProvider({
   postComment: PostComment.COMMENT,
+  // One article per publish, and DEV gives apps no way to comment: further
+  // parts would be dropped.
+  comments: false,
   minimumCharacters: [],
   SettingsComponent: DevtoSettings,
   CustomPreviewComponent: undefined, // DevtoPreview,

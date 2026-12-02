@@ -214,7 +214,10 @@ export const stripHtmlValidation = (
             return `<strong>**${p1}**</strong>`;
           })
           .replace(/<li.*?>([.\s\S]*?)<\/li.*?>/gm, (match, p1) => {
-            return `<li>- ${p1.replace(/\n/gm, '')}</li>`;
+            // One line per item: an item without a paragraph inside had no
+            // line end and ran into the next one. The item's own paragraph
+            // tags go, or the paragraph rule below would end the line twice.
+            return `<li>- ${p1.replace(/\n/gm, '').replace(/<\/?p(?:\s[^>]*)?>/gi, '')}</li>\n`;
           })
           // `<p class="…">` from the API or the agent (upstream 53ea9c8f,
           // 08078373); `<pre>` is not a paragraph.

@@ -10,6 +10,7 @@ describe('platformName', () => {
     ['wordpress', 'WordPress'],
     ['x', 'X'],
     ['gmb', 'Google Business'],
+    ['devto', 'Dev.to'],
     ['nostr', 'Nostr'],
   ])('%s reads %s', (id, name) => {
     expect(platformName(id)).toBe(name);

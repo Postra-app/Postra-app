@@ -22,14 +22,19 @@
 # (#334). Every ignore names version-update types only, so security updates
 # still come for them.
 #
-# Monthly, not weekly: weekly gave too many bump PRs for no gain. Security
-# updates are not version updates: they still come as soon as GitHub has them.
+# The npm entry of the root runs weekly, the others monthly. One job handles
+# every group of an entry and GitHub stops it after 55 minutes. A month of
+# npm releases is 70+ packages at about 40 seconds each: on 2026-11-24 and
+# 2026-12-01 the job was cancelled inside "production", so that group and
+# "development" opened no pull request and Sentry fell 12 minors behind. A
+# week of releases fits. Security updates are not version updates: they come
+# as soon as GitHub has them.
 version: 2
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "monthly"
+      interval: "weekly"
     open-pull-requests-limit: 10
     ignore:
       - dependency-name: "*"

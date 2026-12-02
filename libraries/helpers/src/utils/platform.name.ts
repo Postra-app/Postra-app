@@ -22,6 +22,7 @@ const NAMES: Record<string, string> = {
   slack: 'Slack',
   wordpress: 'WordPress',
   gmb: 'Google Business',
+  devto: 'Dev.to',
 };
 
 export const platformName = (identifier: string): string => {

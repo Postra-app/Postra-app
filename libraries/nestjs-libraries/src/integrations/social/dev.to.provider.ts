@@ -18,6 +18,37 @@ export const foremHeaders = (apiKey: string) => ({
   accept: 'application/vnd.forem.api-v1+json',
 });
 
+// A post's paragraphs arrive one per line. Markdown reads lines that follow
+// each other as one paragraph, so they get a blank line between them. List
+// items stay together, and a fenced code block is left as it was written.
+export const markdownParagraphs = (text: string) => {
+  const out: string[] = [];
+  let fenced = false;
+  let previous = '';
+  for (const line of (text || '').split('\n')) {
+    const fence = /^\s*(```|~~~)/.test(line);
+    if (fenced) {
+      out.push(line);
+      if (fence) {
+        fenced = false;
+        previous = line;
+      }
+      continue;
+    }
+    if (!line.trim()) {
+      continue;
+    }
+    const item = /^\s*([-*+]|\d+\.)\s/;
+    if (out.length && !(item.test(line) && item.test(previous))) {
+      out.push('');
+    }
+    out.push(line);
+    previous = line;
+    fenced = fence;
+  }
+  return out.join('\n');
+};
+
 export class DevToProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Dev.to has moderate publishing limits
   identifier = 'devto';
@@ -156,17 +187,19 @@ export class DevToProvider extends SocialAbstract implements SocialProvider {
         body: JSON.stringify({
           article: {
             title: settings.title,
-            body_markdown: postDetails?.[0].message,
+            body_markdown: markdownParagraphs(postDetails?.[0].message),
             published: true,
             ...(settings?.main_image?.path
               ? { main_image: settings?.main_image?.path }
               : {}),
-            // v1 takes the tags as one comma-separated string, at most 4.
+            // At most 4, as an array. The v1 documentation shows one
+            // comma-separated string, but the server permits only an array
+            // and drops a string without an error: the article then has no
+            // tags (seen on a live article).
             tags: (settings?.tags || [])
               .map((t: any) => t.label)
               .filter(Boolean)
-              .slice(0, 4)
-              .join(','),
+              .slice(0, 4),
             // An integer in v1; the setting holds it as a string.
             ...(settings.organization
               ? { organization_id: Number(settings.organization) }

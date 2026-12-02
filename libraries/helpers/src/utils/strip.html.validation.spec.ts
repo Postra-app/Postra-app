@@ -35,6 +35,17 @@ describe('stripHtmlValidation paragraphs with attributes', () => {
     expect(plain).not.toMatch(/<p/);
   });
 
+  // A list item without a paragraph inside (what the API or an assistant
+  // sends) ran into the next item: "- one- two".
+  it('puts every markdown list item on its own line', () => {
+    expect(stripHtmlValidation('markdown', '<ul><li>one</li><li>two</li></ul><p>After</p>')).toBe(
+      '- one\n- two\nAfter\n'
+    );
+    expect(stripHtmlValidation('markdown', '<ul><li><p>one</p></li><li><p>two</p></li></ul>')).toBe(
+      '- one\n- two\n'
+    );
+  });
+
   it('keeps markdown headings with attributes', () => {
     expect(
       stripHtmlValidation('markdown', '<h2 class="t">Title</h2><p class="b">Body</p>')

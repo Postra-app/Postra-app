@@ -379,6 +379,23 @@ test('Google Business Profile is offered from Pro, and the other platforms keep 
       expect(res.status(), await res.text()).toBe(402);
     }
 
+    // Dev.to is offered from Pro as well: listed as enabled and not a
+    // preview, connectable on Pro (the customer's own API key), and the
+    // plan's 402 on Starter, for a super admin too.
+    const devto = (await (await pro.api.get('/integrations')).json()).social.find(
+      (p: any) => p.identifier === 'devto'
+    );
+    expect(devto).toMatchObject({ enabled: true, name: 'Dev.to' });
+    expect(devto.preview).toBeFalsy();
+    expect(devto.adminOnly).toBeFalsy();
+    expect(devto.customFields).toMatchObject([{ key: 'apiKey', type: 'password' }]);
+    const devtoOnPro = await pro.api.get(connect('devto'));
+    expect(devtoOnPro.status(), await devtoOnPro.text()).toBe(200);
+    for (const who of [customer, admin]) {
+      const res = await who.api.get(connect('devto'));
+      expect(res.status(), await res.text()).toBe(402);
+    }
+
     // WordPress left the preview on 2026-11-01: Business only, so Starter
     // gets the plan's 402, not "Coming soon".
     const wordpress = await customer.api.get(connect('wordpress'));
@@ -444,6 +461,7 @@ test('a preview organisation is marked, and with no preview platform it follows 
     expect((await reviewer.api.get(connect('pinterest'))).status()).toBe(200);
     for (const who of [reviewer, customer]) {
       expect((await who.api.get(connect('gmb'))).status()).toBe(402);
+      expect((await who.api.get(connect('devto'))).status()).toBe(402);
       expect((await who.api.get(connect('linkedin-page'))).status()).toBe(402);
     }
   } finally {

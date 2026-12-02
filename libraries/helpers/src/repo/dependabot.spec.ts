@@ -95,12 +95,15 @@ describe('Dependabot groups', () => {
     }
   });
 
-  // Weekly runs gave too many bump PRs for no gain. Security updates are not
-  // version updates and still come at once.
-  it('runs version updates monthly', () => {
+  // One job handles every group of an entry and is stopped after 55 minutes.
+  // A month of npm releases (70+ packages) did not fit: the job was cancelled
+  // before "production" and "development" opened a pull request. A week
+  // fits. The smaller entries stay monthly.
+  it('runs the root npm updates weekly and the others monthly', () => {
+    expect(npm).toMatch(/schedule:\n\s+interval: "weekly"/);
     const intervals = [...config.matchAll(/^\s*interval:\s*"(\w+)"/gm)].map((m) => m[1]);
-    expect(intervals.length).toBeGreaterThan(0);
-    expect(intervals.filter((i) => i !== 'monthly')).toEqual([]);
+    expect(intervals.filter((i) => i === 'weekly')).toHaveLength(1);
+    expect(intervals.filter((i) => i !== 'weekly' && i !== 'monthly')).toEqual([]);
   });
 
   // Majors one by one ran Dependabot past its 55-minute limit. They are ignored

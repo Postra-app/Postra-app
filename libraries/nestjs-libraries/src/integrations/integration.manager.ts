@@ -106,6 +106,9 @@ const enabledProviders = new Set([
   // Profile APIs on 2026-11-17, and its scope (business.manage) is not a
   // sensitive one, so no further Google verification. From Pro.
   'gmb',
+  // DEV (dev.to): the customer's own API key on the Forem API v1, no
+  // platform review. Proven with a live article from production. From Pro.
+  'devto',
 ]);
 
 // Platforms on their way in: still waiting for the platform's review, or for
@@ -113,11 +116,7 @@ const enabledProviders = new Set([
 // not at all, when also in hiddenProviders); a super admin can connect them
 // on production to test them and to record the review video. Move one to
 // enabledProviders once it is approved and proven.
-const previewProviders = new Set<string>([
-  // DEV (dev.to): the customer's own API key, Forem API v1. Waits for a live
-  // post from our own account before customers get it.
-  'devto',
-]);
+const previewProviders = new Set<string>([]);
 
 // Organisations that get the preview platforms the way a super admin does,
 // by id in PREVIEW_ORGANIZATIONS (comma-separated). It is
