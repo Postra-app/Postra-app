@@ -195,6 +195,10 @@ describe('a session that is impersonating', () => {
     '/billing/cancel',
     '/billing/apply-discount',
     '/billing/portal',
+    '/billing/embedded',
+    '/billing/start-trial',
+    '/billing/apple/offer',
+    '/billing/apple/transaction',
     '/user/api-key/rotate',
     '/user/oauth-app/rotate-secret',
   ])('cannot reach %s, which moves money or keys', async (path) => {

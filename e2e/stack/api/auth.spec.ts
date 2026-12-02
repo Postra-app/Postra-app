@@ -287,6 +287,45 @@ test('a password reset link works once, even for two requests at the same moment
   }
 });
 
+// An account made with Google has no password. "Set a password" in Settings
+// mails the same kind of link; redeeming it answered "expired" because the
+// write only took accounts made with a password.
+test('an account made with Google sets its first password with the link and signs in with it', async () => {
+  const prisma = database();
+  const org = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 3, channels: 0 });
+  try {
+    const { userId } = await prisma.userOrganization.findFirstOrThrow({ where: { organizationId: org.orgId } });
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { password: null, providerName: 'GOOGLE', providerId: `stack-google-${userId}` },
+    });
+    await prisma.userIdentity.create({
+      data: { userId, provider: 'GOOGLE', sub: `stack-google-${userId}`, email: user.email },
+    });
+    const link = sign(
+      { id: user.id, tokenVersion: user.tokenVersion, expires: '2099-01-01 00:00:00', purpose: 'reset' },
+      process.env.JWT_SECRET!,
+      { expiresIn: '20m' }
+    );
+    const password = 'First-password-4!z';
+    const api = await anonymous();
+    const set = await api.post('/auth/forgot-return', { data: { token: link, password, repeatPassword: password } });
+    expect((await set.json()).reset).toBe(true);
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    expect(after.password).not.toBeNull();
+    expect(after.providerName).toBe('GOOGLE');
+
+    const login = await api.post('/auth/login', { data: { email: user.email, password, provider: 'LOCAL' } });
+    expect(login.status()).toBe(200);
+    // Google stays a way in.
+    expect(await prisma.userIdentity.count({ where: { userId, provider: 'GOOGLE' } })).toBe(1);
+    await api.dispose();
+  } finally {
+    await org.remove();
+    await prisma.$disconnect();
+  }
+});
+
 // The session token (the `auth` cookie, or the app's token) has
 // the current tokenVersion and no `expires`, and the reset took it: a stolen
 // session set a new password without the old one.
