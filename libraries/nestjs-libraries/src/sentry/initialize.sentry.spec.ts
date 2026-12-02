@@ -1,17 +1,11 @@
 import { SENTRY_IGNORED_SPANS } from './initialize.sentry';
-// Sentry's own matcher for `ignoreSpans` and its SQL span namer (neither is
-// re-exported from a package root), so the test checks the filters exactly
-// as the SDK names and matches spans. The packages' "exports" hide the
-// files, so they are found next to the entry points.
-import { dirname, join } from 'path';
+// Sentry's own matcher for `ignoreSpans` and its SQL span namer, so the test
+// checks the filters exactly as the SDK names and matches spans. Both are
+// public exports of the packages the SDK itself is built on.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { shouldIgnoreSpan } = require(
-  join(dirname(require.resolve('@sentry/core')), 'utils/should-ignore-span.js')
-);
+const { shouldIgnoreSpan } = require('@sentry/core');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { getSqlQuerySummary } = require(
-  join(dirname(require.resolve('@sentry/server-utils')), 'utils/sql.js')
-);
+const { getSqlQuerySummary } = require('@sentry/server-utils');
 
 type Span = { description?: string; op?: string; attributes?: Record<string, unknown> };
 const ignored = (span: Span) => shouldIgnoreSpan(span, SENTRY_IGNORED_SPANS);
