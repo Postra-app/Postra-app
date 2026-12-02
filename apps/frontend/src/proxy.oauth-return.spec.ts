@@ -34,6 +34,39 @@ describe('proxy - invitation cookie', () => {
     const expires = new Date(cookie!.expires as any).getTime();
     expect(expires - before).toBeGreaterThanOrEqual(60 * 60 * 1000 - 5000);
   });
+
+  // Right after a password login the browser reloads the page,
+  // and in the same moment Next.js prefetches the links on the sign-in page
+  // (/auth/forgot, /auth/register) with the new session cookie. The prefetch
+  // reached the invitation branch first, which cleared the cookie in a
+  // response nobody follows, so the reload found no invitation and the
+  // person landed in their own calendar.
+  const signedInWithInvitation = (path: string, fetchMode?: string) => {
+    const headers = new Headers({ cookie: 'auth=session; org=invite-token' });
+    if (fetchMode) headers.set('sec-fetch-mode', fetchMode);
+    return proxy(
+      new NextRequest(new URL(path, 'https://app.postra.pl'), { headers })
+    );
+  };
+
+  it('a prefetch after the login leaves the invitation for the page load', async () => {
+    const res = await signedInWithInvitation('/auth/forgot', 'cors');
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.cookies.get('org')).toBeUndefined();
+  });
+
+  it('the page load after the login asks to join and uses the invitation up', async () => {
+    const res = await signedInWithInvitation('/', 'navigate');
+    const location = new URL(res.headers.get('location')!);
+    expect(location.pathname).toBe('/join');
+    expect(location.searchParams.get('org')).toBe('invite-token');
+    expect(res.cookies.get('org')?.value).toBe('');
+  });
+
+  it('a browser without fetch metadata still gets the question', async () => {
+    const res = await signedInWithInvitation('/');
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/join');
+  });
 });
 
 // Cookies were set for the whole domain (.postra.co.uk), so the
