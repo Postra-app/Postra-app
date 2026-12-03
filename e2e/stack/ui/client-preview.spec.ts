@@ -99,7 +99,7 @@ test('only the post\'s organisation gets the comment form on the preview', async
   }
 });
 
-// E2E-11-529: from 1024 px up to the header's 1346 px the page had no side
+// From 1024 px up to the header's 1346 px the page had no side
 // padding, so the logo sat on the left edge of the window and the
 // publication date on the right one, cut off when the date was long.
 test('the preview header keeps a margin at every desktop width', async ({ page }) => {

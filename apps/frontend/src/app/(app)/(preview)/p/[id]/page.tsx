@@ -106,7 +106,7 @@ export default async function Auth(props: {
       {/* At 390 px the header did not wrap: the logo was squeezed to a few
           pixels and the publication date ran off the right edge of the one
           page a client opens on a phone . Between 1024 px and the
-          header's width it had no side padding either (E2E-11-529): the
+          header's width it had no side padding either: the
           padding now stays at every width, inside a box 32 px wider. */}
       <div className="mx-auto w-full max-w-[1378px] py-3 px-[16px] text-white">
         <div className="flex flex-wrap items-center justify-between gap-[12px]">

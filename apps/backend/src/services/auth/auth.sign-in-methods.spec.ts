@@ -174,7 +174,7 @@ describe('setting a password from Settings', () => {
     expect(calls.mail.mock.calls[0][0]).toBe('owner@example.com');
     expect(calls.mail.mock.calls[0][1]).toBe('Set a password for your Postra account');
     expect(calls.mail.mock.calls[0][2]).toContain('/auth/forgot/');
-    // The page says "Set a password", not "Forgot Password" (E2E-11-543).
+    // The page says "Set a password", not "Forgot Password".
     expect(calls.mail.mock.calls[0][2]).toMatch(/\/auth\/forgot\/[^"?]+\?set=1/);
   });
 

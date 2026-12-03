@@ -17,7 +17,7 @@ type Inputs = {
 // `confirmed`: sent here by the activation link, opened somewhere other than
 // the browser the sign-up was made in. `firstPassword`: sent here by the
 // "Set a password" mail from Settings, for an account made with Google or
-// Apple (E2E-11-543). Same form, said as what it is.
+// Apple. Same form, said as what it is.
 export function ForgotReturn({
   token,
   confirmed,

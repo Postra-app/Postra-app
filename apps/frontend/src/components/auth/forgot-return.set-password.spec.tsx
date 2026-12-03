@@ -15,7 +15,7 @@ import en from '@gitroom/react/translation/locales/en/translation.json';
 import pl from '@gitroom/react/translation/locales/pl/translation.json';
 import { ForgotReturn } from './forgot-return';
 
-// E2E-11-543: someone who signed up with Google or Apple asks for a password
+// Someone who signed up with Google or Apple asks for a password
 // in Settings and lands on this page from the mail. Nothing was forgotten,
 // so the page does not say "Forgot Password".
 describe('the page from the "Set a password" mail', () => {

@@ -219,7 +219,7 @@ describe('Help names only what the app has', () => {
   });
 
   it('first comments: names every channel without them, Google Business Profile included', () => {
-    // gmb.provider.ts and dev.to.provider.ts have no comment support (E2E-11-540).
+    // gmb.provider.ts and dev.to.provider.ts have no comment support.
     const without = /Pinterest, WordPress, Dev\.to and Google Business Profile don't support first comments\./;
     const comments = FAQ_ITEMS.find((f) => /first comments and threads/.test(f.question))!.answer;
     expect(comments).toMatch(without);
