@@ -48,10 +48,15 @@ export const draftBody = (
 type Minified = { p: { i: string; c: string; g: string }[] };
 
 // GET /posts answers in the minified calendar shape: { p: [{ i, c, g, … }] }.
-export const listPosts = async (api: APIRequestContext) => {
-  const res = await api.get(
-    `/posts?startDate=${inDays(-7)}&endDate=${inDays(30)}`
-  );
+// Pass `around` for a post dated outside that window: the week around it.
+export const listPosts = async (api: APIRequestContext, around?: Date) => {
+  const range = around
+    ? [
+        new Date(around.getTime() - 3 * 86_400_000).toISOString(),
+        new Date(around.getTime() + 3 * 86_400_000).toISOString(),
+      ]
+    : [inDays(-7), inDays(30)];
+  const res = await api.get(`/posts?startDate=${range[0]}&endDate=${range[1]}`);
   expect(res.status(), 'GET /posts').toBe(200);
   const body: Minified = await res.json();
   return body.p.map((p) => ({ id: p.i, group: p.g, content: p.c }));

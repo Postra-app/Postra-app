@@ -124,7 +124,7 @@ test('the preview header keeps a margin at every desktop width', async ({ page }
     },
   });
   expect(created.status(), await created.text()).toBe(201);
-  const { id, group } = (await listPosts(api)).find((p) => p.content.includes(content))!;
+  const { id, group } = (await listPosts(api, date)).find((p) => p.content.includes(content))!;
   try {
     for (const width of [1100, 1280, 1366, 1496]) {
       await page.setViewportSize({ width, height: 900 });
