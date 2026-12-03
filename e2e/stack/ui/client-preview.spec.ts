@@ -98,3 +98,55 @@ test('only the post\'s organisation gets the comment form on the preview', async
     await api.dispose();
   }
 });
+
+// From 1024 px up to the header's 1346 px the page had no side
+// padding, so the logo sat on the left edge of the window and the
+// publication date on the right one, cut off when the date was long.
+test('the preview header keeps a margin at every desktop width', async ({ page }) => {
+  const api = await signedIn('a');
+  const content = `[stack ui] preview header ${Date.now()}`;
+  // A long month and a two-digit hour: the longest date the header shows.
+  const date = new Date(Date.UTC(new Date().getUTCFullYear() + 1, 8, 29, 11, 0));
+  const created = await api.post('/posts', {
+    data: {
+      type: 'draft',
+      shortLink: false,
+      date: date.toISOString(),
+      tags: [],
+      posts: [
+        {
+          type: 'draft',
+          integration: { id: USERS.a.channel.id },
+          value: [{ content, image: [] }],
+          settings: { __type: 'bluesky' },
+        },
+      ],
+    },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { id, group } = (await listPosts(api, date)).find((p) => p.content.includes(content))!;
+  try {
+    for (const width of [1100, 1280, 1366, 1496]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/p/${id}?share=true`);
+      const dateLine = page.getByText(/^Publication Date:/);
+      await expect(dateLine).toContainText('September');
+      const box = await page.evaluate(() => {
+        const line = [...document.querySelectorAll('div')].find(
+          (d) => d.textContent?.trim().startsWith('Publication Date:') && d.children.length <= 2
+        )!;
+        const home = document.querySelector('a[href="/"]')!;
+        return {
+          client: document.documentElement.clientWidth,
+          dateRight: line.getBoundingClientRect().right,
+          homeLeft: home.getBoundingClientRect().left,
+        };
+      });
+      expect(box.homeLeft, `logo at ${width} px`).toBeGreaterThanOrEqual(8);
+      expect(box.dateRight, `date at ${width} px`).toBeLessThanOrEqual(box.client - 8);
+    }
+  } finally {
+    await api.delete(`/posts/${group}`);
+    await api.dispose();
+  }
+});

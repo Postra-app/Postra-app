@@ -105,8 +105,10 @@ export default async function Auth(props: {
     <div>
       {/* At 390 px the header did not wrap: the logo was squeezed to a few
           pixels and the publication date ran off the right edge of the one
-          page a client opens on a phone . */}
-      <div className="mx-auto w-full max-w-[1346px] py-3 px-[16px] lg:px-0 text-white">
+          page a client opens on a phone . Between 1024 px and the
+          header's width it had no side padding either: the
+          padding now stays at every width, inside a box 32 px wider. */}
+      <div className="mx-auto w-full max-w-[1378px] py-3 px-[16px] text-white">
         <div className="flex flex-wrap items-center justify-between gap-[12px]">
           <div className="flex shrink-0 items-center space-x-4">
             <div className="flex items-center space-x-2">
@@ -231,7 +233,7 @@ export default async function Auth(props: {
       </div>
       {/* AGPL-3.0 section 13: a client who opens a shared preview uses the
           program without an account, so the offer of its source is here. */}
-      <div className="mx-auto w-full max-w-[1346px] px-[16px] pb-[24px] pt-[8px] text-[12px] text-textColor/60 lg:px-0">
+      <div className="mx-auto w-full max-w-[1378px] px-[16px] pb-[24px] pt-[8px] text-[12px] text-textColor/60">
         Postra is open-source software (AGPL-3.0).{' '}
         <a
           href={sourceCodeUrl(process.env.NEXT_PUBLIC_VERSION)}

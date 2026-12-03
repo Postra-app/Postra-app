@@ -15,13 +15,17 @@ type Inputs = {
   token: string;
 };
 // `confirmed`: sent here by the activation link, opened somewhere other than
-// the browser the sign-up was made in. Same form, said as what it is.
+// the browser the sign-up was made in. `firstPassword`: sent here by the
+// "Set a password" mail from Settings, for an account made with Google or
+// Apple. Same form, said as what it is.
 export function ForgotReturn({
   token,
   confirmed,
+  firstPassword,
 }: {
   token: string;
   confirmed?: boolean;
+  firstPassword?: boolean;
 }) {
   const [loading, setLoading] = useState(false);
   const t = useT();
@@ -90,7 +94,9 @@ export function ForgotReturn({
           <h1 className="mb-4 cursor-pointer text-start text-[40px] font-[700] tracking-[-0.04em] text-white">
             {confirmed
               ? t('activated_choose_password_title', 'Choose your password')
-              : t('forgot_password_1', 'Forgot Password')}
+              : firstPassword
+                ? t('set_password_title', 'Set a password')
+                : t('forgot_password_1', 'Forgot Password')}
           </h1>
           <p className="mb-6 text-[15px] text-textColor/58">
             {confirmed
@@ -98,7 +104,12 @@ export function ForgotReturn({
                   'activated_choose_password_subtitle',
                   'Your email address is confirmed. Choose a password to finish setting up your account.'
                 )
-              : t(
+              : firstPassword
+                ? t(
+                    'set_password_subtitle',
+                    'Choose a password so you can also sign in with your email address.'
+                  )
+                : t(
                   'forgot_return_subtitle',
                   'Choose a new password to get back into your workspace.'
                 )}

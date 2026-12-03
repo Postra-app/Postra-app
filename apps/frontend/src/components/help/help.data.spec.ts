@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as help from './help.data';
 import { APP_TABS, FAQ_ITEMS, MOBILE_APP } from './help.data';
 import en from '@gitroom/react/translation/locales/en/translation.json';
+import pl from '@gitroom/react/translation/locales/pl/translation.json';
 
 // Help told customers things the app does not do: a failed post's error
 // shows on the red "!" of its calendar tile, not inside the opened post.
@@ -215,6 +216,15 @@ describe('Help names only what the app has', () => {
     const comments = FAQ_ITEMS.find((f) => /first comments and threads/.test(f.question))!.answer;
     expect(comments).toContain('Slack');
     expect(comments).toContain('Pinterest');
+  });
+
+  it('first comments: names every channel without them, Google Business Profile included', () => {
+    // gmb.provider.ts and dev.to.provider.ts have no comment support.
+    const without = /Pinterest, WordPress, Dev\.to and Google Business Profile don't support first comments\./;
+    const comments = FAQ_ITEMS.find((f) => /first comments and threads/.test(f.question))!.answer;
+    expect(comments).toMatch(without);
+    expect(en.help_faq_7_a).toMatch(without);
+    expect(pl.help_faq_7_a).toContain('Pinterest, WordPress, Dev.to i Google Business Profile nie obsługują pierwszych komentarzy.');
   });
 
   it('the phone app: Google sign-in on Android, and which channels it connects', () => {
