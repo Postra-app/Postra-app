@@ -84,6 +84,32 @@ test('a double click on Purchase plan asks once and changes once', async ({ page
   expect(subscribe).toEqual(['POST']);
 });
 
+// With a quick quote the window opened between the two presses of a double
+// click, and the second press, aimed at the button now under the backdrop,
+// closed it again: the window flashed and nothing happened (now and then in
+// Firefox). Here the window is open before the second press, every time.
+test('the second press of a double click does not close the window the first one opened', async ({ page }) => {
+  await page.route('**/api/billing/prorate', (route) =>
+    route.fulfill({ json: { price: 49.68, renewsOn: '2026-12-09T09:35:51.000Z', renewalPrice: 79 } })
+  );
+  await page.route('**/api/billing/subscribe', (route) => route.fulfill({ json: {} }));
+  await page.goto('/billing');
+  await expect(page.getByText('(Pay Today £49.68)').last()).toBeVisible({ timeout: 20_000 });
+  const box = (await page.getByRole('button', { name: /Purchase plan/ }).last().boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down({ clickCount: 1 });
+  await page.mouse.up({ clickCount: 1 });
+  const pay = page.getByRole('button', { name: 'Upgrade and pay £49.68' });
+  await expect(pay).toHaveCount(1);
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await page.waitForTimeout(500);
+  await expect(pay).toHaveCount(1);
+  // A single click on the backdrop still closes it.
+  await page.mouse.click(5, 5);
+  await expect(pay).toHaveCount(0);
+});
+
 // A failed quote comes back as {price: 0} and read "(Pay Today £0.00)" next
 // to an upgrade; a refused one (429) left the spinner turning.
 test('without a quote there is no "Pay Today" and no endless spinner', async ({ page }) => {

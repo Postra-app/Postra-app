@@ -216,11 +216,13 @@ export const Component: FC<{
         // Only a click that starts and ends on the backdrop closes the
         // window. Selecting text in a field and letting go outside the panel
         // is a click on the backdrop too, and it closed the form with what
-        // was typed in it.
+        // was typed in it. The second press of a double click (detail 2) does
+        // not count either: it was aimed at the button that opened the
+        // window, which the backdrop now covers, and closed the window it
+        // had just opened.
         onMouseDown={(e) => {
-          pressedOnBackdrop.current = !panelRef.current?.contains(
-            e.target as Node
-          );
+          pressedOnBackdrop.current =
+            e.detail <= 1 && !panelRef.current?.contains(e.target as Node);
         }}
         onClick={
           modal.closeOnClickOutside === false
