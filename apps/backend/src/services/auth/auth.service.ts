@@ -1102,8 +1102,10 @@ export class AuthService {
       .sendEmailSync(
         user.email,
         mail.subject,
+        // `set=1`: the page says "Set a password", not "Forgot Password"
+        // (E2E-11-543).
         mail.html(
-          `${process.env.FRONTEND_URL}/auth/forgot/${this.resetToken(user)}`
+          `${process.env.FRONTEND_URL}/auth/forgot/${this.resetToken(user)}?set=1`
         ),
         undefined,
         authEmailFooter[lang]

@@ -1735,6 +1735,8 @@
   "join_with_account": "Dołączysz jako {{email}}.",
   "join": "Dołącz",
   "forgot_return_subtitle": "Ustaw nowe hasło, aby wrócić do swojej przestrzeni roboczej.",
+  "set_password_title": "Ustaw hasło",
+  "set_password_subtitle": "Wybierz hasło, żeby logować się także adresem e-mail.",
   "activated_choose_password_title": "Ustaw swoje hasło",
   "activated_choose_password_subtitle": "Adres e-mail jest potwierdzony. Ustaw hasło, aby dokończyć zakładanie konta.",
   "activated_save_password": "Zapisz hasło",
