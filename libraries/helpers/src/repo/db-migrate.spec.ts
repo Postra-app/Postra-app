@@ -83,3 +83,68 @@ describe('db-migrate', () => {
     expect(run.attempts).toBe(30);
   });
 });
+
+// Before deploying, the script asks whether `_prisma_migrations` and "User"
+// exist, through `prisma db execute`. Any failure of that command used to
+// count as "the table is missing": a CLI that refused its arguments (Prisma
+// ORM 7 dropped `db execute --schema`) or an unreachable database looked
+// like an empty one.
+// `missing`: every table is absent, as Postgres says it; `broken`: the
+// command fails for another reason; `present`: every table exists.
+function probeWith(database: 'missing' | 'broken' | 'present') {
+  const dir = mkdtempSync(join(tmpdir(), 'db-migrate-probe-'));
+  const calls = join(dir, 'calls');
+  writeFileSync(calls, '');
+  const pnpm = join(dir, 'pnpm');
+  writeFileSync(
+    pnpm,
+    [
+      '#!/bin/sh',
+      `echo "$*" >> "${calls}"`,
+      'case "$*" in',
+      '  *"db execute"*)',
+      `    [ "${database}" = present ] && exit 0`,
+      `    [ "${database}" = broken ] && { echo "error: unexpected argument '--schema'" >&2; exit 1; }`,
+      '    table=$(sed -E \'s/.*FROM "([^"]+)".*/\\1/\')',
+      // What Prisma ORM 7.10 prints for a missing table (measured).
+      '    printf "Error: P1014\\n\\nThe underlying table for model \\`%s\\` does not exist.\\n" "$table" >&2',
+      '    exit 1',
+      '    ;;',
+      'esac',
+      'exit 0',
+      '',
+    ].join('\n')
+  );
+  chmodSync(pnpm, 0o755);
+  const run = spawnSync('node', [script], {
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
+    encoding: 'utf8',
+  });
+  return {
+    status: run.status,
+    calls: readFileSync(calls, 'utf8').split('\n').filter(Boolean),
+    output: run.stdout + run.stderr,
+  };
+}
+
+describe('db-migrate - the table check', () => {
+  it('stops the boot when the check itself fails, instead of calling the database empty', () => {
+    const run = probeWith('broken');
+    expect(run.status).toBe(1);
+    expect(run.output).toContain('could not check for "_prisma_migrations"');
+    expect(run.calls.some((c) => c.includes('migrate deploy'))).toBe(false);
+  });
+
+  it('reads a missing relation as an empty database and deploys from scratch', () => {
+    const run = probeWith('missing');
+    expect(run.status).toBe(0);
+    expect(run.output).toContain('empty database');
+    expect(run.calls.some((c) => c.includes('migrate deploy'))).toBe(true);
+  });
+
+  it('asks the CLI without --schema: the schema and the URL come from prisma.config.ts', () => {
+    const run = probeWith('present');
+    expect(run.status).toBe(0);
+    expect(run.calls.filter((c) => c.includes('--schema'))).toEqual([]);
+  });
+});

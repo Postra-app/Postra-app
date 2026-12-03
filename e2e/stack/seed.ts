@@ -1,3 +1,4 @@
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { hashSync } from 'bcrypt';
 import Redis from 'ioredis';
@@ -89,7 +90,7 @@ export const resetAndSeed = async (databaseUrl: string, redisUrl: string) => {
   await redis.flushall();
   redis.disconnect();
 
-  const prisma = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   try {
     const tables: { tablename: string }[] = await prisma.$queryRaw`
       SELECT tablename FROM pg_tables

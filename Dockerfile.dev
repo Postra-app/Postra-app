@@ -92,9 +92,9 @@ RUN ffmpeg -hide_banner -version | head -1 \
 # Amazon's RDS root CAs for eu-west-2, added to Node's trust store.
 #
 # Node carries its own compiled-in Mozilla roots and ignores the system bundle,
-# and Amazon's RDS CA is not in that set. Prisma does not care — its Postgres
-# connector is Rust and has its own TLS — but @mastra/pg goes through Node's
-# `pg`, whose current default resolves sslmode to verify-full. Without these
+# and Amazon's RDS CA is not in that set. The application's Prisma client
+# (through @prisma/adapter-pg since Prisma ORM 7) and @mastra/pg both go
+# through Node's `pg`, which is asked for verify-full. Without these
 # roots that connection dies with "self-signed certificate in certificate
 # chain" at boot, which is exactly what NODE_TLS_REJECT_UNAUTHORIZED=0 had been
 # hiding on the box.
@@ -107,10 +107,11 @@ RUN ffmpeg -hide_banner -version | head -1 \
 # AWS rotates its RDS CAs.
 COPY var/docker/rds-ca-eu-west-2.pem /etc/ssl/rds/eu-west-2-bundle.pem
 ENV NODE_EXTRA_CA_CERTS=/etc/ssl/rds/eu-west-2-bundle.pem
-# Prisma reads only the first certificate of a file, so each root also gets
-# a file of its own (eu-west-2-rsa2048-g1.pem, ...): DATABASE_CA_FILE names
-# the one the instance uses, and Prisma then verifies the server
-# (prisma.service.ts verifiedDatabaseUrl).
+# Each root also gets a file of its own (eu-west-2-rsa2048-g1.pem, ...):
+# DATABASE_CA_FILE names the one the instance uses. The application's pool
+# trusts it as sslrootcert (prisma.adapter.ts), and the Prisma CLI's
+# migration engine, still Rust with its own TLS and reading only the first
+# certificate of a file, verifies the server with it (scripts/db-migrate.mjs).
 RUN node -e "const fs=require('fs'),{X509Certificate}=require('crypto');for(const c of fs.readFileSync('/etc/ssl/rds/eu-west-2-bundle.pem','utf8').match(/-----BEGIN CERTIFICATE-----[\\s\\S]+?-----END CERTIFICATE-----/g)){const m=new X509Certificate(c).subject.match(/Root CA (\\S+) (G\\d+)/);fs.writeFileSync('/etc/ssl/rds/eu-west-2-'+(m[1]+'-'+m[2]).toLowerCase()+'.pem',c+'\\n')}" \
  && ls /etc/ssl/rds
 
