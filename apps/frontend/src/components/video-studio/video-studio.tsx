@@ -137,7 +137,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
   // ("photos → Reels"), so the content area opens on goals until one is
   // picked (or a tab is clicked directly). The goals button in the header brings it back.
   const [showGoals, setShowGoals] = useState(true);
-  // A goal that needs a clip first (captions) is parked here until the file
+  // A goal that needs a clip first (captions, formats) is parked here until the file
   // the user just picked lands in state.
   const [pendingGoal, setPendingGoal] = useState<Tab | null>(null);
   const [lastGoal, setLastGoal] = useState<Tab | null>(null);
@@ -192,7 +192,8 @@ export const VideoStudio: FC<VideoStudioProps> = ({
   useEffect(() => {
     setVisited((prev) => (prev.has(tab) ? prev : new Set(prev).add(tab)));
   }, [tab]);
-  /** Tabs that edit the one shared source clip (the others bring their own). */
+  /** Tabs that edit the one shared source clip (the others bring their own;
+   *  Text starts from the shared clip when there is one). */
   const SHARED_CLIP_TABS: Tab[] = ['trim', 'formats', 'captions'];
   const wantsSharedClip = () =>
     showGoalsRef.current || SHARED_CLIP_TABS.includes(tabRef.current);
@@ -501,10 +502,11 @@ export const VideoStudio: FC<VideoStudioProps> = ({
         // private mode — fine
       }
       const hasSource = !!(file || trimmedBlob);
-      if (goal === 'captions' && !hasSource) {
-        // Captions need a clip — send the user straight to picking one and
-        // continue to the captions tab as soon as it loads.
-        setPendingGoal('captions');
+      if ((goal === 'captions' || goal === 'formats') && !hasSource) {
+        // Captions and formats need a clip — send the user straight to
+        // picking one and continue to the tool as soon as it loads. Formats
+        // used to open on a line of text instead.
+        setPendingGoal(goal);
         setTab('trim');
         fileInputRef.current?.click();
         return;
@@ -842,6 +844,8 @@ export const VideoStudio: FC<VideoStudioProps> = ({
         {visited.has('text') && (
           <div hidden={showGoals || tab !== 'text'}>
             <VideoTextOverlay
+              key={sourceKey}
+              source={source}
               onReady={(media) => handleComposedReady(media, 'text')}
             />
           </div>

@@ -32,6 +32,9 @@ import {
 import { useBrandKit } from './use-brand-kit';
 
 interface VideoTextOverlayProps {
+  /** The clip already open in the Studio (loaded or trimmed), if any: the
+   *  text goes on it without loading the same file again. */
+  source?: Blob | null;
   /** Hand the rendered clip (already uploaded) back to the post. */
   onReady: (media: { id: string; path: string }) => void;
 }
@@ -55,7 +58,7 @@ const SIZES: { key: string; label: string; scale: number }[] = [
  * the branded band → re-encode runs through the shared compositor pipeline,
  * with the original audio carried through untouched.
  */
-export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({ onReady }) => {
+export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({ source = null, onReady }) => {
   const t = useT();
   const fetch = useFetch();
   const toaster = useToaster();
@@ -63,7 +66,7 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({ onReady }) => {
   const { kit, loading: kitLoading } = useBrandKit();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<Blob | null>(source);
   const [text, setText] = useState(() => t('video_text_default_headline', 'New in store'));
   const [position, setPosition] = useState<TextPosition>('bottom');
   const [color, setColor] = useState<string | null>(null);
@@ -229,7 +232,7 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({ onReady }) => {
           {t('video_source_library', 'From library')}
         </button>
       </div>
-      {file && (
+      {file instanceof File && (
         <div className="text-[11px] text-textColor/60 truncate"><StudioIcon name="done" size={12} className="inline-block" /> {file.name}</div>
       )}
 

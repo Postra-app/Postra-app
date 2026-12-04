@@ -100,6 +100,15 @@ test('the clip being edited is named above the tools', async ({ page }) => {
   await expect(page.getByTitle('tone.webm')).toBeVisible();
 });
 
+// Text had its own picker only: with a clip open in Trim it asked for the
+// same file again and "Burn text into video" stayed disabled.
+test('Text on video takes the clip already open', async ({ page }) => {
+  test.setTimeout(60_000);
+  await loadClip(page);
+  await page.getByRole('button', { name: 'Text', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Burn text into video' })).toBeEnabled();
+});
+
 // On the Studio page there is no window to close: the button did nothing.
 test('a browser without WebCodecs is told so on the Studio page, without a dead button', async ({
   page,

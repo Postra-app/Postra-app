@@ -62,14 +62,12 @@ test('the goals screen opens each tool', async ({ page }) => {
       () => expect(page.getByPlaceholder('e.g. nature timelapse, city street, ocean')).toBeVisible(),
       false,
     ],
-    [
-      /^Resize for platforms/,
-      () => expect(page.getByText('Load a video first (From disk / From library) to pick formats.')).toBeVisible(),
-      false,
-    ],
+    // Resize opened on a line of text while Trim and Captions opened the
+    // picker.
+    [/^Resize for platforms/, () => expect(page.getByText('Choose a video to resize.')).toBeVisible(), true],
   ];
   for (const [card, shows, asksForClip] of cases) {
-    // Trim and captions need a clip: they open the file picker at once.
+    // Trim, captions and resize need a clip: they open the file picker at once.
     const chooser = asksForClip ? page.waitForEvent('filechooser', { timeout: 5_000 }) : null;
     await page.getByRole('button', { name: card }).click();
     await expect(goals).toBeHidden();
