@@ -181,3 +181,32 @@ describe('Dev.to attachments', () => {
     );
   });
 });
+
+// What publishing really hands the provider (PostsService.updateMedia): every
+// attachment marked as an image, and with local storage `path` a file on
+// this server and the public address in `url`.
+describe('Dev.to attachments as publishing prepares them', () => {
+  it('links the public address, and an MP4 marked as an image goes as a video link', async () => {
+    const provider = new DevToProvider();
+    const calls: { url: string; init: any }[] = [];
+    (provider as any).fetch = async (url: string, init: any) => {
+      calls.push({ url, init });
+      return { json: async () => ({ id: 1, url: 'https://dev.to/postra/a' }) };
+    };
+    await provider.post('user-1', 'key-1', [
+      {
+        id: 'p-1',
+        message: 'Hello',
+        settings: { title: 'Hi', tags: [] },
+        media: [
+          { type: 'image', path: '/uploads/2026/12/04/a.png', url: 'https://self.example/uploads/2026/12/04/a.png' },
+          { type: 'image', path: 'https://cdn.postra.co.uk/c.mp4', url: 'https://cdn.postra.co.uk/c.mp4' },
+        ],
+      } as any,
+    ], {} as any);
+    const { article } = JSON.parse(calls[0].init.body);
+    expect(article.body_markdown).toBe(
+      'Hello\n\n![](https://self.example/uploads/2026/12/04/a.png)\n\n[Video](https://cdn.postra.co.uk/c.mp4)'
+    );
+  });
+});

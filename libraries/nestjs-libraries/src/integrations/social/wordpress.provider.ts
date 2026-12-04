@@ -18,6 +18,8 @@ import { string } from 'yup';
 import { instanceFetch } from '@gitroom/nestjs-libraries/integrations/instance.fetch';
 import { assertSafeInstanceUrl } from '@gitroom/nestjs-libraries/dtos/webhooks/webhook.url.validator';
 import { fetchMediaBlob } from '@gitroom/nestjs-libraries/media/fetch.media.buffer';
+import { readOrFetch } from '@gitroom/helpers/utils/read.or.fetch';
+import { fromBuffer } from '@gitroom/nestjs-libraries/upload/file.type';
 
 const escapeAttribute = (value: string) =>
   String(value)
@@ -230,10 +232,19 @@ export class WordpressProvider
     // Postra's storage. media.path is client-controlled — fetch it through
     // the SSRF-guarded helper (same defence as every other publish-time
     // media fetch, #139).
+    // With local storage a composer attachment's path is a file on this
+    // server: read from the uploads folder, never fetched.
     const upload = async (
       path: string
-    ): Promise<{ id: number; source_url: string }> => {
-      const blob = await fetchMediaBlob(path);
+    ): Promise<{ id: number; source_url: string; mime_type?: string }> => {
+      const blob = path.startsWith('http')
+        ? await fetchMediaBlob(path)
+        : await (async () => {
+            const bytes = Buffer.from(await readOrFetch(path));
+            return new Blob([bytes], {
+              type: (await fromBuffer(bytes))?.mime || 'application/octet-stream',
+            });
+          })();
       return (
         await this.fetch(`${domain}/wp-json/wp/v2/media`, {
           method: 'POST',
@@ -265,8 +276,10 @@ export class WordpressProvider
         continue;
       }
       const uploaded = await upload(item.path);
+      // Every attachment arrives marked as an image; WordPress says what the
+      // file is.
       attachments +=
-        item.type === 'video'
+        item.type === 'video' || /^video\//.test(uploaded.mime_type || '')
           ? `<figure class="wp-block-video"><video controls src="${escapeAttribute(
               uploaded.source_url
             )}"></video></figure>`

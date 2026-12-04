@@ -20,16 +20,19 @@ export const foremHeaders = (apiKey: string) => ({
 
 // Pictures and videos added to the post in the composer, after the text.
 // DEV takes pictures by address in Markdown; it has no video upload, so a
-// video goes as a link.
+// video goes as a link. The address is the public one (`url`): with local
+// storage `path` is a file on this server. Every attachment arrives marked
+// as an image, so a video is told by its file (MP4 is the one video type).
 export const markdownAttachments = (
-  media: { type?: string; path?: string; alt?: string }[] = []
+  media: { type?: string; path?: string; url?: string; alt?: string }[] = []
 ) =>
   media
-    .filter((m) => m?.path)
+    .map((m) => ({ ...m, address: m?.url || m?.path }))
+    .filter((m) => m.address)
     .map((m) =>
-      m.type === 'video'
-        ? `[Video](${m.path})`
-        : `![${(m.alt || '').replace(/([\[\]\\])/g, '\\$1')}](${m.path})`
+      m.type === 'video' || /\.mp4(\?|$)/i.test(m.address!)
+        ? `[Video](${m.address})`
+        : `![${(m.alt || '').replace(/([\[\]\\])/g, '\\$1')}](${m.address})`
     );
 
 // A post's paragraphs arrive one per line. Markdown reads lines that follow

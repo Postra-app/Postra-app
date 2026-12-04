@@ -8,6 +8,17 @@ jest.mock('@gitroom/nestjs-libraries/media/fetch.media.buffer', () => ({
   fetchMediaBlob: async (path: string) =>
     new Blob([`bytes of ${path}`], { type: path.endsWith('.mp4') ? 'video/mp4' : 'image/png' }),
 }));
+const localReads: string[] = [];
+jest.mock('@gitroom/helpers/utils/read.or.fetch', () => ({
+  readOrFetch: async (path: string) => {
+    localReads.push(path);
+    // 1×1 PNG.
+    return Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+      'base64'
+    );
+  },
+}));
 jest.mock('@gitroom/nestjs-libraries/dtos/webhooks/webhook.url.validator', () => ({
   assertSafeInstanceUrl: async (url: string) => url,
 }));
@@ -48,6 +59,53 @@ describe('WordPress attachments', () => {
     expect(JSON.parse(calls[2].init.body).content).toBe(
       '<p>Hello</p>' +
         '<figure class="wp-block-image"><img src="https://blog.example.com/uploads/a.png" alt="A &quot;cat&quot; &amp; &lt;dog&gt;" class="wp-image-11"/></figure>' +
+        '<figure class="wp-block-video"><video controls src="https://blog.example.com/uploads/c.mp4"></video></figure>'
+    );
+  });
+});
+
+// What publishing really hands the provider (PostsService.updateMedia): every
+// attachment marked as an image, and with local storage `path` a file on
+// this server, which the SSRF-guarded fetch refuses.
+describe('WordPress attachments as publishing prepares them', () => {
+  it('reads a local file from the uploads folder, and an MP4 marked as an image becomes a video block', async () => {
+    const provider = new WordpressProvider();
+    const calls: { url: string; init: any }[] = [];
+    let id = 20;
+    (provider as any).fetch = async (url: string, init: any) => {
+      calls.push({ url, init });
+      if (url.endsWith('/wp/v2/media')) {
+        id += 1;
+        const name = init.headers['Content-Disposition'].match(/filename="(.+)"/)[1];
+        return {
+          json: async () => ({
+            id,
+            source_url: `https://blog.example.com/uploads/${name}`,
+            mime_type: init.headers['Content-Type'],
+          }),
+        };
+      }
+      return { json: async () => ({ id: 99, link: 'https://blog.example.com/hello' }) };
+    };
+    const token = Buffer.from(
+      JSON.stringify({ domain: 'https://blog.example.com', username: 'u', password: 'p' })
+    ).toString('base64');
+    await provider.post('id', token, [
+      {
+        id: 'p-1',
+        message: '<p>Hello</p>',
+        settings: { title: 'Hello', type: 'posts' },
+        media: [
+          { type: 'image', path: '/uploads/2026/12/04/a.png', url: 'https://self.example/uploads/2026/12/04/a.png' },
+          { type: 'image', path: 'https://cdn.postra.co.uk/c.mp4', url: 'https://cdn.postra.co.uk/c.mp4' },
+        ],
+      } as any,
+    ], {} as any);
+    expect(localReads).toEqual(['/uploads/2026/12/04/a.png']);
+    expect(calls[0].init.headers['Content-Type']).toBe('image/png');
+    expect(JSON.parse(calls[2].init.body).content).toBe(
+      '<p>Hello</p>' +
+        '<figure class="wp-block-image"><img src="https://blog.example.com/uploads/a.png" alt="" class="wp-image-21"/></figure>' +
         '<figure class="wp-block-video"><video controls src="https://blog.example.com/uploads/c.mp4"></video></figure>'
     );
   });
