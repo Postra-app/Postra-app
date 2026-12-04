@@ -20,7 +20,7 @@ import { initializeSentry } from '@gitroom/nestjs-libraries/sentry/initialize.se
 bootStep('sentry imported');
 initializeSentry('backend', true);
 bootStep('sentry initialised');
-import compression from 'compression';
+import { responseCompression } from './stream.compression';
 
 import { loadSwagger } from '@gitroom/helpers/swagger/load.swagger';
 import { json, text } from 'express';
@@ -163,7 +163,8 @@ async function start() {
   );
   app.use(cookieParser());
   app.use(sameOriginGuard(ownOrigins()));
-  app.use(compression());
+  // Event streams (the assistant, MCP) are sent as written: stream.compression.ts.
+  app.use(responseCompression());
   app.useGlobalFilters(
     new SubscriptionExceptionFilter(),
     new PermissionDeniedExceptionFilter()
