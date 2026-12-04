@@ -29,3 +29,25 @@ export const confirmationCardRule = (ui: boolean): string =>
   ui
     ? '- To see, reschedule or delete EXISTING posts, first call listScheduledPosts to fetch them (it returns each post\'s "id" and "group"). Reschedule with reschedulePost (pass the "id"); delete with deletePost (pass the "group"). Both tools only ASK: they return "awaiting_confirmation" and the user gets a card with Approve and Decline. Nothing is deleted or moved until they click. So after calling one, say in one sentence what will happen and point at the card - do not ask them to type "yes", and do not claim the post is already deleted or moved. You cannot see whether the user approved or declined an earlier card, and cards expire, so every time the user asks to delete or move a post, call the tool again and show a new card, even for a post you showed a card for before - never answer that a card is already open. Always pass a short "summary" written in the user\'s language, because that sentence is what the card shows.'
     : '';
+
+/**
+ * createBrandedDraft, then what. The composer (manualPosting) opens one
+ * editor per post and channel, one after the other, and saves nothing on its
+ * own, so a request for many drafts would open an editor for each of them. A
+ * request to save or schedule is carried out with integrationSchedulePostTool;
+ * the composer is for one post the person wants to look at first.
+ */
+export const brandedDraftRule = (ui: boolean): string => {
+  const prefer =
+    "- When the user wants a finished / ready-to-post branded post or graphic about a topic, prefer createBrandedDraft - it writes the caption AND designs a matching branded image in one step - over separately calling generateImageTool and writing the text. Pass createBrandedDraft the language the user is writing in so the caption and the on-image text match.";
+  const save =
+    '- When the user asked to save the posts as drafts, or to schedule them, do exactly that with integrationSchedulePostTool after the designs are made: type "draft" for drafts, "schedule" only when they asked to schedule, all the posts in one call, each with its returned design attached (the returned path as the attachment). Then tell the user what was saved: how many posts, on which channels and dates.';
+  if (!ui) {
+    return [prefer, save].join('\n      ');
+  }
+  return [
+    prefer,
+    save + ' Do not open the composer for them.',
+    '- Only when the user wants to look at a single post before deciding, show the caption, then open a populated composer (manualPosting) with that caption as the post content and the returned design attached (use the returned mediaId as the attachment id and the returned path as the attachment url). The composer needs a target channel, so if the user has not selected one yet, ask which channel to use before opening it. Never use the composer for several posts at once.',
+  ].join('\n      ');
+};

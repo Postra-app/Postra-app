@@ -60,6 +60,7 @@ import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import useSWR from 'swr';
 import { WaitingStatus } from '@gitroom/frontend/components/ui/waiting-status';
 import { useToaster } from '@gitroom/react/toaster/toaster';
+import { CHANNELS_NOT_CONNECTED, editorAnswer } from './agent.editor-outcome';
 
 // The runtime client reports a refused run as "HTTP 429: {"error": "..."}".
 // The server's own sentence is what the person should read (another chat is
@@ -486,7 +487,7 @@ export const Hooks: FC = () => {
   useCopilotAction({
     name: 'manualPosting',
     description:
-      'This tool should be triggered when the user wants to manually add the generated post',
+      'Opens the post editor, filled in, for the user to look at one post before saving it. Not for saving drafts or several posts: use integrationSchedulePostTool for that.',
     parameters: [
       {
         name: 'list',
@@ -560,7 +561,6 @@ export const Hooks: FC = () => {
   return null;
 };
 
-const CHANNELS_NOT_CONNECTED = 'These channels are not connected';
 
 const ChannelNotConnected: FC = () => {
   const t = useT();
@@ -596,13 +596,24 @@ const OpenModal: FC<{
   const started = useRef(false);
   const startModal = useCallback(async (channels: any[]) => {
     const notFound: string[] = [];
+    let saved = 0;
+    let closed = false;
     for (const integration of args.list) {
       const channel = channels.find((p) => p.id === integration.integrationId);
       if (!channel) {
         notFound.push(integration.integrationId);
         continue;
       }
-      await new Promise((res) => {
+      const outcome = await new Promise<'saved' | 'closed'>((resolve) => {
+        // Saving calls mutate and then, two seconds later, customClose: the
+        // first answer counts.
+        let settled = false;
+        const res = (value: 'saved' | 'closed') => {
+          if (!settled) {
+            settled = true;
+            resolve(value);
+          }
+        };
         const group = makeId(10);
         modals.openModal({
           id: 'add-edit-modal',
@@ -661,24 +672,30 @@ const OpenModal: FC<{
                   })),
                 }))}
                 reopenModal={() => {}}
-                mutate={() => res(true)}
+                mutate={() => res('saved')}
+                // Closed without saving: the editor leaves closing to us.
+                customClose={() => {
+                  if (!settled) {
+                    modals.closeAll();
+                    res('closed');
+                  }
+                }}
               />
             </ExistingDataContextProvider>
           ),
         });
       });
+      if (outcome === 'closed') {
+        closed = true;
+        break;
+      }
+      saved++;
     }
 
     if (notFound.length) {
       setMissing(notFound);
-      respond(
-        `${CHANNELS_NOT_CONNECTED} to this organisation, so no editor was opened for them: ${notFound.join(
-          ', '
-        )}. Ask the user to pick one of their connected channels.`
-      );
-      return;
     }
-    respond('User scheduled all the posts');
+    respond(editorAnswer(saved, args.list.length, closed, notFound));
   }, [args, respond]);
 
   // Once the channel list is in (it usually is: the side panel loads it).

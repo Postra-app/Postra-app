@@ -1,4 +1,5 @@
 import {
+  brandedDraftRule,
   confirmationCardRule,
   schedulingRule,
 } from '@gitroom/nestjs-libraries/chat/agent-instructions';
@@ -40,5 +41,25 @@ describe('the confirmation card rule of the assistant', () => {
 
   it('through MCP, leaves moving and deleting to the scheduling rule', () => {
     expect(confirmationCardRule(false)).toBe('');
+  });
+});
+
+// A request for many drafts must save them, not open the composer once per
+// post and channel.
+describe('what the assistant does after createBrandedDraft', () => {
+  it('in the app chat, saves drafts with the schedule tool and keeps the composer for one post', () => {
+    const rule = brandedDraftRule(true);
+    expect(rule).toContain('integrationSchedulePostTool');
+    expect(rule).toContain('type "draft" for drafts');
+    expect(rule).toContain('all the posts in one call');
+    expect(rule).toContain('Do not open the composer for them');
+    expect(rule).toContain('Never use the composer for several posts at once');
+    expect(rule).toContain('a single post');
+  });
+
+  it('through MCP, never mentions the composer, which exists only in the app', () => {
+    const rule = brandedDraftRule(false);
+    expect(rule).toContain('type "draft" for drafts');
+    expect(rule).not.toContain('manualPosting');
   });
 });
