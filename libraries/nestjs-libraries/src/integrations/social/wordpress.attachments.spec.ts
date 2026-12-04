@@ -81,7 +81,7 @@ describe('WordPress attachments when the post is refused', () => {
       if (url.includes('/wp/v2/media/')) {
         return { json: async () => ({ deleted: true }) };
       }
-      throw new Error('rest_cannot_create');
+      throw Object.assign(new Error('rest_cannot_create'), { status: 403 });
     };
     const token = Buffer.from(
       JSON.stringify({ domain: 'https://blog.example.com', username: 'u', password: 'p' })
@@ -108,6 +108,74 @@ describe('WordPress attachments when the post is refused', () => {
     expect(deletes[0].init.headers.Authorization).toBe(
       `Basic ${Buffer.from('u:p').toString('base64')}`
     );
+  });
+
+  // A lost answer or a 5xx can follow a post WordPress did create:
+  // deleting the pictures would break the published post.
+  for (const [what, failure] of [
+    ['the connection drops', () => new TypeError('fetch failed')],
+    ['WordPress answers 502', () => Object.assign(new Error('Bad gateway'), { status: 502 })],
+  ] as const) {
+    it(`keeps the uploads when ${what} after the post was sent`, async () => {
+      const provider = new WordpressProvider();
+      const methods: string[] = [];
+      (provider as any).fetch = async (url: string, init: any) => {
+        methods.push(init.method);
+        if (url.endsWith('/wp/v2/media')) {
+          return { json: async () => ({ id: 51, source_url: 'https://blog.example.com/uploads/a.png' }) };
+        }
+        throw failure();
+      };
+      const token = Buffer.from(
+        JSON.stringify({ domain: 'https://blog.example.com', username: 'u', password: 'p' })
+      ).toString('base64');
+      await expect(
+        provider.post('id', token, [
+          {
+            id: 'p-1',
+            message: '<p>Hello</p>',
+            settings: { title: 'Hello', type: 'posts' },
+            media: [{ type: 'image', path: 'https://cdn.postra.co.uk/a.png' }],
+          } as any,
+        ], {} as any)
+      ).rejects.toThrow();
+      expect(methods).not.toContain('DELETE');
+    });
+  }
+
+  it('deletes the first upload when the second one fails, before any post was sent', async () => {
+    const provider = new WordpressProvider();
+    const calls: { url: string; init: any }[] = [];
+    let uploads = 0;
+    (provider as any).fetch = async (url: string, init: any) => {
+      calls.push({ url, init });
+      if (url.endsWith('/wp/v2/media')) {
+        uploads += 1;
+        if (uploads === 2) throw new TypeError('fetch failed');
+        return { json: async () => ({ id: 61, source_url: 'https://blog.example.com/uploads/a.png' }) };
+      }
+      return { json: async () => ({ deleted: true }) };
+    };
+    const token = Buffer.from(
+      JSON.stringify({ domain: 'https://blog.example.com', username: 'u', password: 'p' })
+    ).toString('base64');
+    await expect(
+      provider.post('id', token, [
+        {
+          id: 'p-1',
+          message: '<p>Hello</p>',
+          settings: { title: 'Hello', type: 'posts' },
+          media: [
+            { type: 'image', path: 'https://cdn.postra.co.uk/a.png' },
+            { type: 'image', path: 'https://cdn.postra.co.uk/b.png' },
+          ],
+        } as any,
+      ], {} as any)
+    ).rejects.toThrow('fetch failed');
+    expect(calls.filter((c) => c.init?.method === 'DELETE').map((c) => c.url)).toEqual([
+      'https://blog.example.com/wp-json/wp/v2/media/61?force=true',
+    ]);
+    expect(calls.some((c) => c.url.endsWith('/wp/v2/posts'))).toBe(false);
   });
 
   it('keeps the uploads when the post is published', async () => {

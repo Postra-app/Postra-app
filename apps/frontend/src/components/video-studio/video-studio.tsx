@@ -511,6 +511,9 @@ export const VideoStudio: FC<VideoStudioProps> = ({
         fileInputRef.current?.click();
         return;
       }
+      // A goal parked earlier (its file picker cancelled) gives way to the
+      // one just chosen, or the clip loaded next would jump to it.
+      setPendingGoal(null);
       if (goal === 'captions') {
         handleSwitchToCaptions();
         return;
