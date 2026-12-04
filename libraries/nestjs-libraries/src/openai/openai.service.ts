@@ -30,6 +30,7 @@ import {
   normalizeOrientation,
   sizeForOrientation,
 } from './image-orientation';
+import { aiModel } from '@gitroom/nestjs-libraries/openai/models';
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
@@ -144,9 +145,9 @@ export class OpenaiService {
     }
     // Segments with their confidence, not ready-made SRT: on a clip without
     // speech Whisper makes a line up, and only the confidence shows it.
-    const result = (await timeAiCall('whisper', 'whisper-1', () => openai.audio.transcriptions.create({
+    const result = (await timeAiCall('whisper', aiModel('transcribe'), () => openai.audio.transcriptions.create({
       file: createReadStream(audioFilePath),
-      model: 'whisper-1',
+      model: aiModel('transcribe'),
       response_format: 'verbose_json',
       timestamp_granularities: ['segment'],
       // "Auto-detect" reaches us as an empty string, and the SDK serialises
@@ -160,7 +161,7 @@ export class OpenaiService {
       recordAiUsage({
         organizationId: orgId ?? null,
         engine: 'whisper',
-        model: 'whisper-1',
+        model: aiModel('transcribe'),
         unit: 'seconds',
         inputAmount: Math.ceil(result.duration),
       });
@@ -189,7 +190,7 @@ export class OpenaiService {
     // 'dall-e-3' is retired. An upstream sync keeps re-clobbering this line; if
     // image generation breaks after a merge, check here first. gpt-image models
     // return b64 only and reject response_format.
-    const model = 'gpt-image-2';
+    const model = aiModel('image');
     let generate;
     try {
       generate = (
@@ -269,7 +270,7 @@ export class OpenaiService {
     return (
       (
         await this.parseChat('media', {
-          model: 'gpt-4.1',
+          model: aiModel('text'),
           messages: [
             {
               role: 'system',
@@ -290,7 +291,7 @@ export class OpenaiService {
     return (
       (
         await this.parseChat('video', {
-          model: 'gpt-4.1',
+          model: aiModel('text'),
           messages: [
             {
               role: 'system',
@@ -323,7 +324,7 @@ export class OpenaiService {
     const posts =
       (
         await this.parseChat('composer', {
-          model: 'gpt-4.1',
+          model: aiModel('text'),
           messages: [
             {
               role: 'system',
@@ -356,7 +357,7 @@ export class OpenaiService {
               return (
                 (
                   await this.parseChat('composer', {
-                    model: 'gpt-4.1',
+                    model: aiModel('text'),
                     messages: [
                       {
                         role: 'system',
@@ -429,7 +430,7 @@ export class OpenaiService {
       try {
         const parsed = (
           await this.parseChat('studio', {
-            model: 'gpt-4.1',
+            model: aiModel('text'),
             messages: [
               {
                 role: 'system',
@@ -498,7 +499,7 @@ ${SETTINGS_BLOCK_RULE}`,
     const purpose = AUTOCOMPLETE_PURPOSES[surface];
     const parsed = (
       await this.parseChat('autocomplete', {
-        model: 'gpt-4.1',
+        model: aiModel('text'),
         temperature: 0,
         // Room for one sentence inside the JSON; a cut-off answer parses to nothing.
         max_tokens: 80,
@@ -539,7 +540,7 @@ ${SETTINGS_BLOCK_RULE}`,
 
     const parsed = (
       await this.parseChat('agent', {
-        model: 'gpt-4.1',
+        model: aiModel('text'),
         messages: [
           {
             role: 'system',
@@ -653,7 +654,7 @@ ${SETTINGS_BLOCK_RULE}`,
       try {
         const parsed = (
           await this.parseChat('studio', {
-            model: 'gpt-4.1',
+            model: aiModel('text'),
             messages: [
               {
                 role: 'system',
@@ -740,7 +741,7 @@ ${SETTINGS_BLOCK_RULE}`,
         const parse =
           (
             await this.parseChat('video', {
-              model: 'gpt-4.1',
+              model: aiModel('text'),
               messages: [
                 {
                   role: 'system',
