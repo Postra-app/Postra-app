@@ -134,6 +134,25 @@ function LayoutContextInner(params: { children: ReactNode }) {
         return false;
       }
       if (response.status === 406) {
+        // Ending the trial is for admins: a plain member is told who can act
+        // instead of being offered a button the billing routes refuse.
+        const { message: refusal, canManageBillingUi: canEndTrial } =
+          await response
+            .clone()
+            .json()
+            .catch(
+              () => ({} as { message?: string; canManageBillingUi?: boolean })
+            );
+        if (canEndTrial === false) {
+          toaster.show(
+            `${refusal || ''} ${t(
+              'payment_required_ask_admin',
+              'Ask an admin of this organization to change the plan.'
+            )}`.trim(),
+            'warning'
+          );
+          return false;
+        }
         // The next screen shows the price and asks before charging.
         if (
           await deleteDialog(

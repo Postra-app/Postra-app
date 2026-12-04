@@ -43,3 +43,20 @@ export const noImageCredits = (org?: OrgPlan | null) => {
     402
   );
 };
+
+// A video model the trial does not include. A plain member was offered
+// "End my trial", which the billing routes refuse to anyone but an admin:
+// the answer says whether this member can act on it, as the 402s do.
+export const videoNotInTrial = (org?: OrgPlan | null) => {
+  const role = org?.users?.[0]?.role;
+  return new HttpException(
+    {
+      statusCode: 406,
+      message: 'This video is not available in trial mode',
+      ...(role
+        ? { canManageBillingUi: role === 'SUPERADMIN' || role === 'ADMIN' }
+        : {}),
+    },
+    406
+  );
+};
