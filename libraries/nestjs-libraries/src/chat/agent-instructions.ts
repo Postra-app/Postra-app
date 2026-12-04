@@ -33,8 +33,7 @@ export const confirmationCardRule = (ui: boolean): string =>
 /**
  * createBrandedDraft, then what. The composer (manualPosting) opens one
  * editor per post and channel, one after the other, and saves nothing on its
- * own: asked for "12 posts on 4 channels, as drafts", the assistant opened 48
- * editors in a row instead of saving 48 drafts (production, 2026-12-04). A
+ * own, so a request for many drafts would open an editor for each of them. A
  * request to save or schedule is carried out with integrationSchedulePostTool;
  * the composer is for one post the person wants to look at first.
  */

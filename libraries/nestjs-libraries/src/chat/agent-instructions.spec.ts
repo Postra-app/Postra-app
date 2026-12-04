@@ -44,8 +44,8 @@ describe('the confirmation card rule of the assistant', () => {
   });
 });
 
-// Production 2026-12-04: "12 posts on 4 channels, save them as drafts" opened
-// the composer for each of the 48 posts, one after the other, and saved none.
+// A request for many drafts must save them, not open the composer once per
+// post and channel.
 describe('what the assistant does after createBrandedDraft', () => {
   it('in the app chat, saves drafts with the schedule tool and keeps the composer for one post', () => {
     const rule = brandedDraftRule(true);

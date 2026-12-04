@@ -60,7 +60,7 @@ import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import useSWR from 'swr';
 import { WaitingStatus } from '@gitroom/frontend/components/ui/waiting-status';
 import { useToaster } from '@gitroom/react/toaster/toaster';
-import { editorOutcome } from './agent.editor-outcome';
+import { CHANNELS_NOT_CONNECTED, editorAnswer } from './agent.editor-outcome';
 
 // The runtime client reports a refused run as "HTTP 429: {"error": "..."}".
 // The server's own sentence is what the person should read (another chat is
@@ -561,7 +561,6 @@ export const Hooks: FC = () => {
   return null;
 };
 
-const CHANNELS_NOT_CONNECTED = 'These channels are not connected';
 
 const ChannelNotConnected: FC = () => {
   const t = useT();
@@ -695,14 +694,8 @@ const OpenModal: FC<{
 
     if (notFound.length) {
       setMissing(notFound);
-      respond(
-        `${CHANNELS_NOT_CONNECTED} to this organisation, so no editor was opened for them: ${notFound.join(
-          ', '
-        )}. Ask the user to pick one of their connected channels.`
-      );
-      return;
     }
-    respond(editorOutcome(saved, args.list.length, closed));
+    respond(editorAnswer(saved, args.list.length, closed, notFound));
   }, [args, respond]);
 
   // Once the channel list is in (it usually is: the side panel loads it).
