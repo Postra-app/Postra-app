@@ -289,6 +289,23 @@ describe('ending the trial early', () => {
     expect(await service.finishTrial('cus_new')).toEqual({ finish: true });
     expect(updateSubscription).toHaveBeenCalledWith('sub_new', expect.objectContaining({ trial_end: 'now' }));
   });
+
+  // A trial the customer cancelled still offered "End the trial now", which
+  // charged a month of a plan that then ended anyway. It is refused until the
+  // customer turns the plan back on.
+  it.each([
+    ['at the end of the trial', { cancel_at_period_end: true }],
+    ['on a date', { cancel_at: 1_800_000_000 }],
+  ])('a trial set to cancel %s is not ended or charged', async (_when, cancel) => {
+    listSubscriptions.mockResolvedValue({
+      data: [{ id: 'sub_new', status: 'trialing', default_payment_method: 'pm_1', ...cancel }],
+    });
+    retrieveCustomer.mockResolvedValue({ id: 'cus_new', invoice_settings: { default_payment_method: 'pm_1' } });
+    const { service } = build();
+
+    expect(await service.finishTrial('cus_new')).toEqual({ finish: false, reason: 'cancelled' });
+    expect(updateSubscription).not.toHaveBeenCalled();
+  });
 });
 
 // A card added in the trial keeps the plan: Stripe's portal opens straight on

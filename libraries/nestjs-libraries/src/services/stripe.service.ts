@@ -2170,6 +2170,12 @@ export class StripeService {
     if (!trialing) {
       return { finish: false, reason: 'no-trial' };
     }
+    // The customer cancelled the trial: ending it now would charge a month
+    // of a plan that then ends anyway. The plan has to be turned back on
+    // first (Billing, "Reactivate").
+    if (trialing.cancel_at_period_end || trialing.cancel_at) {
+      return { finish: false, reason: 'cancelled' };
+    }
     // A trial without a card ends cancelled, not charged: Stripe applies
     // missing_payment_method at once (measured on the sandbox, 26 Nov 2026).
     // The customer adds a card first.
