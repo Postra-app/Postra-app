@@ -27,6 +27,8 @@ const WordpressSettings: FC = () => {
 };
 export default withProvider({
   postComment: PostComment.COMMENT,
+  // One post per publish: further parts would be dropped.
+  comments: false,
   minimumCharacters: [],
   SettingsComponent: WordpressSettings,
   CustomPreviewComponent: undefined, // WordpressPreview,

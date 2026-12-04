@@ -116,3 +116,32 @@ test('a super admin sees every tile, "Soon" ones included', async ({ page }) => 
     await prisma.$disconnect();
   }
 });
+
+// The window opens only after /integrations answers, so both presses of a
+// double click landed on the button and opened two windows, one on top of
+// the other; a click on the backdrop then closed only the top one.
+test('a double click on Add Channel opens one window', async ({ page }) => {
+  const prisma = database();
+  const customer = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 0 });
+  try {
+    await signIn(page, customer);
+    await page.route('**/api/integrations', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      await route.continue();
+    });
+    await page.goto('/launches');
+    await page.getByRole('button', { name: 'Add Channel' }).first().dblclick();
+    const picker = page.getByRole('dialog').filter({ has: page.locator('.launches-provider-card') });
+    await expect(picker.first()).toBeVisible();
+    await page.waitForTimeout(1_500);
+    await expect(picker).toHaveCount(1);
+    // The button opens it again once the first window is closed.
+    await page.keyboard.press('Escape');
+    await expect(picker).toHaveCount(0);
+    await page.getByRole('button', { name: 'Add Channel' }).first().click();
+    await expect(picker).toHaveCount(1);
+  } finally {
+    await customer.remove();
+    await prisma.$disconnect();
+  }
+});

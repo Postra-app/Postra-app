@@ -9,7 +9,14 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { planLabel } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { BILLING_CREDITS_KEYS } from '@gitroom/frontend/components/billing/ai.usage.this.month';
 
-type Step = 'confirm' | 'working' | 'done' | 'already' | 'problem' | 'no-card';
+type Step =
+  | 'confirm'
+  | 'working'
+  | 'done'
+  | 'already'
+  | 'problem'
+  | 'no-card'
+  | 'cancelled';
 
 // Ending the trial charges the card. It used to happen the moment this page
 // opened with ?finishTrial=true — no price, no question, and again on every
@@ -105,6 +112,12 @@ export const FinishTrial: FC<{ close: () => void }> = (props) => {
     }
     if (result?.reason === 'no-card') {
       setStep('no-card');
+      return;
+    }
+    // Cancelled during the trial: ending it would charge a month of a plan
+    // that then ends; the plan is turned back on in Billing first.
+    if (result?.reason === 'cancelled') {
+      setStep('cancelled');
       return;
     }
     // Paid already: a second visit used to read as a failed payment.
@@ -262,6 +275,21 @@ export const FinishTrial: FC<{ close: () => void }> = (props) => {
                       {t(
                         'trial_already_ended',
                         'Your trial has already ended - your plan is active.'
+                      )}
+                    </div>
+                    <div className="flex gap-[10px] mt-[20px] phone:flex-col">
+                      <Button className="flex-1" onClick={() => props.close()}>
+                        {t('close_dialog', 'Close')}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {step === 'cancelled' && (
+                  <div className="flex flex-col">
+                    <div>
+                      {t(
+                        'trial_bar_cancelled',
+                        'Your plan is cancelled and ends with the trial.'
                       )}
                     </div>
                     <div className="flex gap-[10px] mt-[20px] phone:flex-col">

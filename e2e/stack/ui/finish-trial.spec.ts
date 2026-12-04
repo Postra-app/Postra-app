@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { database, throwawayOrg } from '../helpers';
 
 // Opening /billing?finishTrial=true ended the trial and charged the card at
 // once — no price, no question — and a reload after the payment said "We could
@@ -117,4 +118,41 @@ test('a trial without a card is asked for one before anything is charged', async
   await page.waitForURL(/portal=stub/);
   expect(portals.map((u) => new URL(u).searchParams.get('flow'))).toEqual(['card-now']);
   expect(calls).toEqual([]);
+});
+
+// A trial the customer cancelled still offered "End the trial now", which
+// charged a month of a plan that then ended anyway. The server refuses it
+// until the plan is turned back on; the window says why, and Billing no
+// longer offers the link.
+test('a cancelled trial is not ended: the window says the plan is cancelled', async ({ page }) => {
+  await routes(page, { finish: false, reason: 'cancelled' });
+  await page.goto('/billing?finishTrial=true');
+  await page.getByRole('button', { name: 'End trial and pay £29 now' }).click();
+  await expect(page.getByText('Your plan is cancelled and ends with the trial.')).toBeVisible();
+  await expect(page.getByText('We could not take the first payment yet')).toHaveCount(0);
+});
+
+test.describe(() => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test('Billing offers "End the trial now" only while the trial is not cancelled', async ({ page, context }) => {
+    const prisma = database();
+    const org = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 8, channels: 0, isTrailing: true });
+    try {
+      await context.addCookies((await org.api.storageState()).cookies);
+      await page.goto('/billing');
+      const link = page.getByRole('link', { name: 'End the trial now' });
+      await expect(link).toBeVisible({ timeout: 20_000 });
+
+      await prisma.subscription.updateMany({
+        where: { organizationId: org.orgId },
+        data: { cancelAt: new Date(Date.now() + 3 * 86_400_000) },
+      });
+      await page.reload();
+      await expect(page.getByText('Reactivate subscription')).toBeVisible({ timeout: 20_000 });
+      await expect(link).toHaveCount(0);
+    } finally {
+      await org.remove();
+      await prisma.$disconnect();
+    }
+  });
 });

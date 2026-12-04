@@ -137,7 +137,10 @@ export const stripHtmlValidation = (
   replaceBold = false,
   none = false,
   plain = false,
-  convertMentionFunction?: (idOrHandle: string, name: string) => string
+  convertMentionFunction?: (idOrHandle: string, name: string) => string,
+  // Markdown has no underline; "__text__" is bold in standard Markdown and
+  // underline only where the platform says so (Discord).
+  markdownUnderline = false
 ): string => {
   if (plain) {
     return val;
@@ -208,7 +211,7 @@ export const stripHtmlValidation = (
             return `<h3>### ${p1}</h3>\n`;
           })
           .replace(/<u>([.\s\S]*?)<\/u>/g, (match, p1) => {
-            return `<u>__${p1}__</u>`;
+            return markdownUnderline ? `<u>__${p1}__</u>` : `<u>${p1}</u>`;
           })
           .replace(/<strong>([.\s\S]*?)<\/strong>/g, (match, p1) => {
             return `<strong>**${p1}**</strong>`;

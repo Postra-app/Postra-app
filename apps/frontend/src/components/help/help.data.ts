@@ -400,7 +400,7 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
     ],
     composer: [
       'Settings tab: a title (required) and the type of content to publish (for example Posts or Pages).',
-      'Optional featured image: it is uploaded to your Media Library and set on the post.',
+      'Optional featured image: it is uploaded to your Media Library and set on the post. Pictures and videos attached to the post are uploaded there too and follow the text.',
       'The post is published straight away on your site, and Postra keeps the link to it.',
     ],
   },
@@ -422,7 +422,7 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
       'Settings tab: a title (required).',
       'The text of the post is the body of the article, in Markdown, up to 100,000 characters. Headings, bold text, lists and links are kept.',
       'Up to 4 tags, chosen from the tags on DEV.',
-      'Optional cover picture. Pictures attached to the post itself are not added to the article.',
+      'Optional cover picture. Pictures attached to the post are added below the text of the article; a video goes as a link, because DEV takes no video uploads.',
       'Optional canonical link: the address of the original, when the article was first published somewhere else.',
       'If you already have an article published under an organisation on DEV, you can pick that organisation in the Settings tab.',
       'One post is one article: first comments and threads are not available on Dev.to.',

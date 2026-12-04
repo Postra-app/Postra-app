@@ -18,6 +18,15 @@ import { string } from 'yup';
 import { instanceFetch } from '@gitroom/nestjs-libraries/integrations/instance.fetch';
 import { assertSafeInstanceUrl } from '@gitroom/nestjs-libraries/dtos/webhooks/webhook.url.validator';
 import { fetchMediaBlob } from '@gitroom/nestjs-libraries/media/fetch.media.buffer';
+import { readOrFetch } from '@gitroom/helpers/utils/read.or.fetch';
+import { fromBuffer } from '@gitroom/nestjs-libraries/upload/file.type';
+
+const escapeAttribute = (value: string) =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 
 export class WordpressProvider
   extends SocialAbstract
@@ -219,30 +228,66 @@ export class WordpressProvider
       'base64'
     );
 
-    let mediaId = '';
-    if (postDetails?.[0]?.settings?.main_image?.path) {
-      this._logger.debug('Uploading main image to WordPress');
-
-      // media.path is client-controlled — fetch it through the SSRF-guarded
-      // helper (same defence as every other publish-time media fetch, #139).
-      const blob = await fetchMediaBlob(postDetails[0].settings.main_image.path);
-      const imageBody = Buffer.from(await blob.arrayBuffer());
-
-      const mediaResponse = await (
+    // Into the site's media library, so the post does not depend on
+    // Postra's storage. media.path is client-controlled — fetch it through
+    // the SSRF-guarded helper (same defence as every other publish-time
+    // media fetch, #139).
+    // With local storage a composer attachment's path is a file on this
+    // server: read from the uploads folder, never fetched.
+    const upload = async (
+      path: string
+    ): Promise<{ id: number; source_url: string; mime_type?: string }> => {
+      const blob = path.startsWith('http')
+        ? await fetchMediaBlob(path)
+        : await (async () => {
+            const bytes = Buffer.from(await readOrFetch(path));
+            return new Blob([bytes], {
+              type: (await fromBuffer(bytes))?.mime || 'application/octet-stream',
+            });
+          })();
+      return (
         await this.fetch(`${domain}/wp-json/wp/v2/media`, {
           method: 'POST',
           headers: {
             Authorization: `Basic ${auth}`,
-            'Content-Disposition': `attachment; filename="${postDetails[0].settings.main_image.path
+            'Content-Disposition': `attachment; filename="${path
               .split('/')
               .pop()}"`,
             'Content-Type': blob.type,
           },
-          body: imageBody,
+          body: Buffer.from(await blob.arrayBuffer()),
         })
       ).json();
+    };
 
-      mediaId = mediaResponse.id;
+    let mediaId = '';
+    if (postDetails?.[0]?.settings?.main_image?.path) {
+      this._logger.debug('Uploading main image to WordPress');
+      mediaId = String(
+        (await upload(postDetails[0].settings.main_image.path)).id
+      );
+    }
+
+    // Pictures and videos added to the post in the composer follow the text
+    // as image and video blocks.
+    let attachments = '';
+    for (const item of postDetails?.[0]?.media || []) {
+      if (!item?.path) {
+        continue;
+      }
+      const uploaded = await upload(item.path);
+      // Every attachment arrives marked as an image; WordPress says what the
+      // file is.
+      attachments +=
+        item.type === 'video' || /^video\//.test(uploaded.mime_type || '')
+          ? `<figure class="wp-block-video"><video controls src="${escapeAttribute(
+              uploaded.source_url
+            )}"></video></figure>`
+          : `<figure class="wp-block-image"><img src="${escapeAttribute(
+              uploaded.source_url
+            )}" alt="${escapeAttribute(item.alt || '')}" class="wp-image-${
+              uploaded.id
+            }"/></figure>`;
     }
 
     const submit = await (
@@ -256,7 +301,7 @@ export class WordpressProvider
           method: 'POST',
           body: JSON.stringify({
             title: postDetails?.[0]?.settings?.title,
-            content: postDetails?.[0]?.message,
+            content: (postDetails?.[0]?.message || '') + attachments,
             slug: slugify(postDetails?.[0]?.settings?.title, {
               lower: true,
               strict: true,

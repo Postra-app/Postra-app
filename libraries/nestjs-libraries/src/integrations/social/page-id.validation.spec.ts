@@ -62,7 +62,7 @@ describe('page ids from the client', () => {
     });
     const urls = fetchSpy.mock.calls.map(([url]) => String(url));
     expect(urls[0]).toMatch(/^https:\/\/mybusinessbusinessinformation\.googleapis\.com\/v1\/locations\/456\?readMask=/);
-    expect(urls[1]).toBe('https://mybusinessbusinessinformation.googleapis.com/v1/locations/456/media');
+    expect(urls[1]).toBe('https://mybusiness.googleapis.com/v4/accounts/123/locations/456/media');
     expect(page.id).toBe('accounts/123/locations/456');
   });
 });

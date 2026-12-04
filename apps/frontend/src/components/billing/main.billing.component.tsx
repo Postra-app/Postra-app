@@ -824,7 +824,10 @@ export const MainBillingComponent: FC<{
           }}
         />
       )}
-      {!!user?.isTrailing && <TrialLimitsNote endTrialLink />}
+      {/* A cancelled trial is turned back on first, not ended and charged. */}
+      {!!user?.isTrailing && (
+        <TrialLimitsNote endTrialLink={!subscription?.cancelAt} />
+      )}
       {!!subscription?.subscriptionTier && (
         <AiUsageThisMonth
           tier={subscription.subscriptionTier}

@@ -4,8 +4,7 @@ import { ensureFontsLoaded } from './font-loading';
 import { ctaStyle } from './brand-colors';
 import {
   PostDesignSpec,
-  computeLayout,
-  computeDesignFontSizes,
+  layoutDesignText,
   DESIGN_TEXT_FONT,
   DESIGN_TEXTBOX_WIDTH,
 } from '@gitroom/nestjs-libraries/studio/post-design-spec';
@@ -39,8 +38,9 @@ export const renderDesignSpec = async (
   await ensureFontsLoaded([TEXT_FONT]);
 
   const { width, height } = platform;
-  const positions = computeLayout(spec.layout, width, height);
-  const fontSizes = computeDesignFontSizes(width);
+  // Measured on the text, so a two-line headline pushes the rest down
+  // (the server renders agent drafts with the same layout).
+  const { positions, fonts: fontSizes } = layoutDesignText(spec, width, height);
   const headlineFontSize = fontSizes.headline;
   const subtextFontSize = fontSizes.subtext;
   const ctaFontSize = fontSizes.cta;

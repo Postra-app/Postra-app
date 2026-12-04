@@ -9,20 +9,33 @@ export const AGENT_MAX_STEPS = 25;
  * Wall-clock ceiling of one run. Steps bound the count, not the time: a run
  * kept its slot (agent-run-slot.ts) and the process kept working for as long
  * as the steps took, and the chat ends a slow run only when the browser
- * closes the connection. Checked between steps (Mastra `stopWhen`, next to
- * `maxSteps`), so the step in flight finishes and the run ends with what it
- * has; a normal answer takes a few seconds to well under a minute.
+ * closes the connection. A normal answer takes a few seconds to well under a
+ * minute.
  */
 export const AGENT_MAX_RUN_MS = 120_000;
 
-// A stop condition for one run: true once the run is older than the ceiling.
-// Built when the run's options are resolved, which is when the run starts.
-export const agentRunDeadline = (
+/**
+ * How one run ends when it reaches a bound. The run used to stop right after
+ * the step that crossed it, and that step was a tool call: a month of drafts
+ * was saved, and the customer saw "Almost there..." turn into no answer at
+ * all. Now, past the ceiling (or at the last allowed step), the next step may
+ * not call a tool, so the model says in words what it did and what is left,
+ * and the run ends there. Built when the run's options are resolved, which is
+ * when the run starts.
+ */
+export const agentRunBudget = (
   now: () => number = Date.now,
-  limitMs = AGENT_MAX_RUN_MS
+  limitMs = AGENT_MAX_RUN_MS,
+  maxSteps = AGENT_MAX_STEPS
 ) => {
   const end = now() + limitMs;
-  return () => now() >= end;
+  return {
+    maxSteps,
+    prepareStep: ({ stepNumber }: { stepNumber: number }) =>
+      now() >= end || stepNumber >= maxSteps - 1
+        ? { toolChoice: 'none' as const }
+        : undefined,
+  };
 };
 
 /**

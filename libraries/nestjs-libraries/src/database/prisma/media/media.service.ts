@@ -1,4 +1,7 @@
-import { noImageCredits } from '@gitroom/nestjs-libraries/services/trial-limit-refusal';
+import {
+  noImageCredits,
+  videoNotInTrial,
+} from '@gitroom/nestjs-libraries/services/trial-limit-refusal';
 import { readResponseCapped } from '@gitroom/nestjs-libraries/media/fetch.media.buffer';
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { posterFor } from '@gitroom/nestjs-libraries/videos/poster/video.poster';
@@ -875,7 +878,7 @@ export class MediaService {
     }
 
     if (!video.trial && org.isTrailing) {
-      throw new HttpException('This video is not available in trial mode', 406);
+      throw videoNotInTrial(org);
     }
 
     return true;
@@ -961,7 +964,7 @@ export class MediaService {
     }
 
     if (!video.trial && org.isTrailing) {
-      throw new HttpException('This video is not available in trial mode', 406);
+      throw videoNotInTrial(org);
     }
 
     await video.instance.processAndValidate(body.customParams);

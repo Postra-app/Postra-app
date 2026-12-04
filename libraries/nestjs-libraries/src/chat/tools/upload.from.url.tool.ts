@@ -12,23 +12,20 @@ import { Readable } from 'stream';
 // interoperates with an Agent from the same undici instance.
 import { fetch } from 'undici';
 import { fromBuffer } from '@gitroom/nestjs-libraries/upload/file.type';
+import {
+  UNSUPPORTED_FILE_TYPE,
+  UPLOAD_MIME_TYPES,
+  toPostableImage,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
 import { originalNameFromUrl } from '@gitroom/nestjs-libraries/upload/original.name';
 
 // Where a file this tool cannot fetch goes instead (upstream 0992c460).
 const PRIVATE_FILES =
   'Only public http(s) URLs work: upload local or private files with the public API (POST /public/v1/upload with an API key from Settings → Developers).';
 
-// Same allow-list as the public API /upload-from-url route.
-const ALLOWED_MIME = new Set<string>([
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'image/webp',
-  'image/avif',
-  'image/bmp',
-  'image/tiff',
-  'video/mp4',
-]);
+// Same as the public API /upload-from-url route: AVIF and TIFF are turned
+// into JPEG or PNG (postable.image.ts).
+const ALLOWED_MIME = UPLOAD_MIME_TYPES;
 
 @Injectable()
 export class UploadFromUrlTool implements AgentToolInterface {
@@ -98,9 +95,17 @@ so the attachment passes the upload-domain validation. Returns the hosted media 
         } catch (err) {
           return { errors: (err as Error).message };
         }
-        const detected = await fromBuffer(buffer);
-        if (!detected || !ALLOWED_MIME.has(detected.mime)) {
-          return { errors: 'Unsupported file type.' };
+        const found = await fromBuffer(buffer);
+        if (!found || !ALLOWED_MIME.has(found.mime)) {
+          return { errors: UNSUPPORTED_FILE_TYPE };
+        }
+        let detected: { mime: string; ext: string };
+        try {
+          const postable = await toPostableImage(buffer, found.mime, found.ext);
+          buffer = postable.buffer;
+          detected = postable;
+        } catch {
+          return { errors: UNSUPPORTED_FILE_TYPE };
         }
 
         // The plan's media storage: told to the assistant as an error, like

@@ -4,8 +4,10 @@ import sharp, { type OverlayOptions, type Sharp } from 'sharp';
 import {
   PostDesignSpec,
   DesignSize,
-  computeLayout,
-  computeDesignFontSizes,
+  layoutDesignText,
+  wrapDesignText,
+  DESIGN_CHAR_WIDTH,
+  DESIGN_LINE_HEIGHT,
   DESIGN_TEXTBOX_WIDTH,
   DESIGN_TEXT_FONT,
   DesignPositionEntry,
@@ -30,7 +32,7 @@ sharp.cache(false);
 
 // Fabric renders line height at 1.16 by default; mirror it so wrapped copy
 // stacks the same server-side as it does in the browser design editor.
-const LINE_HEIGHT = 1.16;
+const LINE_HEIGHT = DESIGN_LINE_HEIGHT;
 
 // Cap concurrent sharp renders. sharp/libvips is memory-heavy and this box is
 // small (3.7 GiB + swap), so unbounded concurrent renders under peak traffic
@@ -130,8 +132,7 @@ export class DesignRenderService {
     includeGradient: boolean
   ): string {
     const { width, height } = size;
-    const pos = computeLayout(spec.layout, width, height);
-    const fonts = computeDesignFontSizes(width);
+    const { positions: pos, fonts } = layoutDesignText(spec, width, height);
 
     const parts: string[] = [];
     parts.push(
@@ -161,7 +162,7 @@ export class DesignRenderService {
         fontSize: fonts.headline,
         fontWeight: 700,
         color: spec.colors.text,
-        charWidth: 0.56,
+        charWidth: DESIGN_CHAR_WIDTH.headline,
         shadow: true,
       })
     );
@@ -171,7 +172,7 @@ export class DesignRenderService {
         fontSize: fonts.subtext,
         fontWeight: 400,
         color: spec.colors.text,
-        charWidth: 0.5,
+        charWidth: DESIGN_CHAR_WIDTH.subtext,
         opacity: 0.9,
       })
     );
@@ -182,7 +183,7 @@ export class DesignRenderService {
         fontWeight: 600,
         color: ctaStyle(spec.colors.accent).fill,
         background: ctaStyle(spec.colors.accent).backgroundColor,
-        charWidth: 0.52,
+        charWidth: DESIGN_CHAR_WIDTH.cta,
       })
     );
 
@@ -208,7 +209,7 @@ export class DesignRenderService {
     const value = (raw || '').trim();
     if (!value) return '';
 
-    const lines = wrapText(value, opts.width, opts.fontSize, opts.charWidth);
+    const lines = wrapDesignText(value, opts.width, opts.fontSize, opts.charWidth);
     const anchor = pos.originX === 'center' ? 'middle' : 'start';
     const x = Math.round(pos.left);
     const firstBaseline = pos.top + opts.fontSize * 0.9;
@@ -312,34 +313,4 @@ function escapeXml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
-}
-
-/**
- * Greedy word-wrap using an average-character-width estimate. Text in a design
- * is short (headline ≤60, subtext ≤120, cta ≤30) so an estimate wraps cleanly
- * without needing a real font metrics engine.
- */
-function wrapText(
-  text: string,
-  maxWidthPx: number,
-  fontSize: number,
-  charWidth: number
-): string[] {
-  const avgChar = fontSize * charWidth;
-  const maxChars = Math.max(1, Math.floor(maxWidthPx / avgChar));
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let current = '';
-
-  for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word;
-    if (candidate.length <= maxChars || !current) {
-      current = candidate;
-    } else {
-      lines.push(current);
-      current = word;
-    }
-  }
-  if (current) lines.push(current);
-  return lines;
 }

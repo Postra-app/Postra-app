@@ -58,18 +58,15 @@ import { readResponseCapped } from '@gitroom/nestjs-libraries/media/fetch.media.
 // dispatcher below (throws "invalid onRequestStart method"); see design-render.
 import { fetch } from 'undici';
 import { fromBuffer } from '@gitroom/nestjs-libraries/upload/file.type';
+import {
+  UNSUPPORTED_FILE_TYPE,
+  UPLOAD_MIME_TYPES,
+  toPostableImage,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
 import { isOwnMediaUrl, ownMediaHosts } from '@gitroom/helpers/utils/own.media.url';
 
-const PUBLIC_API_ALLOWED_MIME = new Set<string>([
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'image/webp',
-  'image/avif',
-  'image/bmp',
-  'image/tiff',
-  'video/mp4',
-]);
+// AVIF and TIFF are accepted and turned into JPEG or PNG (postable.image.ts).
+const PUBLIC_API_ALLOWED_MIME = UPLOAD_MIME_TYPES;
 import * as Sentry from '@sentry/nestjs';
 import {
   socialIntegrationList,
@@ -151,10 +148,17 @@ export class PublicIntegrationsController {
     }
     const detected = await fromBuffer(buffer);
     if (!detected || !PUBLIC_API_ALLOWED_MIME.has(detected.mime)) {
-      throw new HttpException({ msg: 'Unsupported file type.' }, 400);
+      throw new HttpException({ msg: UNSUPPORTED_FILE_TYPE }, 400);
     }
-    const mimetype = detected.mime;
-    const ext = detected.ext;
+    let postable: Awaited<ReturnType<typeof toPostableImage>>;
+    try {
+      postable = await toPostableImage(buffer, detected.mime, detected.ext);
+    } catch {
+      throw new HttpException({ msg: UNSUPPORTED_FILE_TYPE }, 400);
+    }
+    buffer = postable.buffer;
+    const mimetype = postable.mime;
+    const ext = postable.ext;
 
     await this._mediaService.assertStorage(org.id, buffer.length);
     const getFile = await this.storage.uploadFile({

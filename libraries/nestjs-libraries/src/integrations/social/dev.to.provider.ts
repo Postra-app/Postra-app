@@ -18,6 +18,23 @@ export const foremHeaders = (apiKey: string) => ({
   accept: 'application/vnd.forem.api-v1+json',
 });
 
+// Pictures and videos added to the post in the composer, after the text.
+// DEV takes pictures by address in Markdown; it has no video upload, so a
+// video goes as a link. The address is the public one (`url`): with local
+// storage `path` is a file on this server. Every attachment arrives marked
+// as an image, so a video is told by its file (MP4 is the one video type).
+export const markdownAttachments = (
+  media: { type?: string; path?: string; url?: string; alt?: string }[] = []
+) =>
+  media
+    .map((m) => ({ ...m, address: m?.url || m?.path }))
+    .filter((m) => m.address)
+    .map((m) =>
+      m.type === 'video' || /\.mp4(\?|$)/i.test(m.address!)
+        ? `[Video](${m.address})`
+        : `![${(m.alt || '').replace(/([\[\]\\])/g, '\\$1')}](${m.address})`
+    );
+
 // A post's paragraphs arrive one per line. Markdown reads lines that follow
 // each other as one paragraph, so they get a blank line between them. List
 // items stay together, and a fenced code block is left as it was written.
@@ -187,7 +204,12 @@ export class DevToProvider extends SocialAbstract implements SocialProvider {
         body: JSON.stringify({
           article: {
             title: settings.title,
-            body_markdown: markdownParagraphs(postDetails?.[0].message),
+            body_markdown: [
+              markdownParagraphs(postDetails?.[0].message),
+              ...markdownAttachments(postDetails?.[0].media),
+            ]
+              .filter(Boolean)
+              .join('\n\n'),
             published: true,
             ...(settings?.main_image?.path
               ? { main_image: settings?.main_image?.path }
