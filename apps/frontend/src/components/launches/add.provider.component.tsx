@@ -2,7 +2,7 @@
 
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { stashConnectCode } from '@gitroom/frontend/components/launches/helpers/connect.code';
-import React, { FC, useCallback, useMemo } from 'react';
+import React, { FC, useCallback, useMemo, useRef } from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { isFetchHandledError } from '@gitroom/helpers/utils/fetch.errors';
 import { Input } from '@gitroom/react/form/input';
@@ -43,6 +43,10 @@ export const useAddProvider = (update?: () => void, invite?: boolean) => {
   const t = useT();
   const user = useUser();
   const isMember = user?.role === 'USER';
+  // The window opens only once /integrations answers, so the second press of
+  // a double click lands on the button too and would open a second window
+  // on top of the first. One opening at a time.
+  const opening = useRef(false);
   return useCallback(async () => {
     // Adding a channel and invite links are for admins; the API refuses a
     // member with 403. Every way into the dialog (the calendar too) says so
@@ -57,6 +61,10 @@ export const useAddProvider = (update?: () => void, invite?: boolean) => {
       );
       return;
     }
+    if (opening.current) {
+      return;
+    }
+    opening.current = true;
     // Nothing awaits this handler, so an unhandled rejection here is invisible:
     // the button just stops working. Every failure has to end in a message.
     try {
@@ -99,6 +107,8 @@ export const useAddProvider = (update?: () => void, invite?: boolean) => {
         ),
         'warning'
       );
+    } finally {
+      opening.current = false;
     }
     // The role arrives after the first render; the check must see it.
   }, [isMember]);
