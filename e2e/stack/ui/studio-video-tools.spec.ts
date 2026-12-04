@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import { Download, expect, Page, test } from '@playwright/test';
 import { ALL_FORMATS, BufferSource, Input } from 'mediabunny';
 import sharp from 'sharp';
@@ -62,14 +63,12 @@ test('the goals screen opens each tool', async ({ page }) => {
       () => expect(page.getByPlaceholder('e.g. nature timelapse, city street, ocean')).toBeVisible(),
       false,
     ],
-    [
-      /^Resize for platforms/,
-      () => expect(page.getByText('Load a video first (From disk / From library) to pick formats.')).toBeVisible(),
-      false,
-    ],
+    // Resize opened on a line of text while Trim and Captions opened the
+    // picker.
+    [/^Resize for platforms/, () => expect(page.getByText('Choose a video to resize.')).toBeVisible(), true],
   ];
   for (const [card, shows, asksForClip] of cases) {
-    // Trim and captions need a clip: they open the file picker at once.
+    // Trim, captions and resize need a clip: they open the file picker at once.
     const chooser = asksForClip ? page.waitForEvent('filechooser', { timeout: 5_000 }) : null;
     await page.getByRole('button', { name: card }).click();
     await expect(goals).toBeHidden();
@@ -122,4 +121,27 @@ test('Photos → video: Cancel stops the render and leaves no clip and no upload
   await expect(page.getByRole('button', { name: 'Save to library' })).toHaveCount(0);
   expect(uploads).toEqual([]);
   expect(problems).toEqual([]);
+});
+
+// Resize with no clip parks itself until a clip is picked. With the picker
+// closed and Trim chosen from the goals instead, the clip loaded next jumped
+// to Resize.
+test('a goal chosen after a cancelled picker is the one the clip opens in', async ({ page }) => {
+  await page.goto('/studio?mode=video');
+  const goals = page.getByText('What do you want to make?', { exact: true });
+  await expect(goals).toBeVisible({ timeout: 30_000 });
+  const first = page.waitForEvent('filechooser', { timeout: 5_000 });
+  await page.getByRole('button', { name: /^Resize for platforms/ }).click();
+  await first;
+  await page.getByTitle('What do you want to make? - back to goals').click();
+  await expect(goals).toBeVisible();
+  const second = page.waitForEvent('filechooser', { timeout: 5_000 });
+  await page.getByRole('button', { name: /^Trim a video/ }).click();
+  await (await second).setFiles({
+    name: 'tone.webm',
+    mimeType: 'video/webm',
+    buffer: readFileSync(`${__dirname}/fixtures/tone-two-seconds.webm`),
+  });
+  await expect(page.getByText(/^End: [12]\.\d\ds$/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Export 4 formats', exact: true })).toBeHidden();
 });

@@ -42,6 +42,7 @@ import { TypedSearchAttributes } from '@temporalio/common';
 import {
   organizationId,
 } from '@gitroom/nestjs-libraries/temporal/temporal.search.attribute';
+import { aiModel } from '@gitroom/nestjs-libraries/openai/models';
 const parser = new Parser();
 
 interface PlatformContent {
@@ -87,7 +88,7 @@ const model = new ChatOpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
   // gpt-4.1-mini: ~5x cheaper than gpt-4.1 with negligible quality drop for
   // short social captions generated from an article (no complex reasoning).
-  model: 'gpt-4.1-mini',
+  model: aiModel('textLight'),
   temperature: 0.7,
   // A hung OpenAI call otherwise pins the Temporal activity until its
   // startToClose timeout (same 90s/2-retries budget as OpenaiService).
@@ -980,7 +981,7 @@ export class AutopostService {
               new AiUsageCallbackHandler({
                 organizationId: getPost.organizationId,
                 engine: 'autopost',
-                model: 'gpt-4.1-mini',
+                model: aiModel('textLight'),
               }),
             ],
           }

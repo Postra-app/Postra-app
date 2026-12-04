@@ -234,6 +234,7 @@ export class WordpressProvider
     // media fetch, #139).
     // With local storage a composer attachment's path is a file on this
     // server: read from the uploads folder, never fetched.
+    const uploadedIds: number[] = [];
     const upload = async (
       path: string
     ): Promise<{ id: number; source_url: string; mime_type?: string }> => {
@@ -245,7 +246,7 @@ export class WordpressProvider
               type: (await fromBuffer(bytes))?.mime || 'application/octet-stream',
             });
           })();
-      return (
+      const uploaded = await (
         await this.fetch(`${domain}/wp-json/wp/v2/media`, {
           method: 'POST',
           headers: {
@@ -258,8 +259,53 @@ export class WordpressProvider
           body: Buffer.from(await blob.arrayBuffer()),
         })
       ).json();
+      if (uploaded?.id) {
+        uploadedIds.push(uploaded.id);
+      }
+      return uploaded;
     };
 
+    let submitting = false;
+    try {
+      return await this.publish(domain, auth, postDetails, upload, () => {
+        submitting = true;
+      });
+    } catch (err) {
+      // A failed publish must not leave its files in the site's media
+      // library: each retry would add another copy. Only when the post is
+      // known not to exist: the failure came before the post was sent, or
+      // WordPress answered it with a 4xx. A lost connection or a 5xx may
+      // follow a post that was created, and deleting its pictures would
+      // break it. Attachments cannot be trashed, so the REST API needs
+      // force=true. Best effort: the publish error is the one to report.
+      const status = (err as { status?: unknown })?.status;
+      const refused =
+        !submitting ||
+        (typeof status === 'number' && status >= 400 && status < 500);
+      if (!refused) {
+        throw err;
+      }
+      await Promise.allSettled(
+        uploadedIds.map((mediaId) =>
+          this.fetch(`${domain}/wp-json/wp/v2/media/${mediaId}?force=true`, {
+            method: 'DELETE',
+            headers: { Authorization: `Basic ${auth}` },
+          })
+        )
+      );
+      throw err;
+    }
+  }
+
+  private async publish(
+    domain: string,
+    auth: string,
+    postDetails: PostDetails<WordpressDto>[],
+    upload: (
+      path: string
+    ) => Promise<{ id: number; source_url: string; mime_type?: string }>,
+    submitting: () => void
+  ): Promise<PostResponse[]> {
     let mediaId = '';
     if (postDetails?.[0]?.settings?.main_image?.path) {
       this._logger.debug('Uploading main image to WordPress');
@@ -290,6 +336,7 @@ export class WordpressProvider
             }"/></figure>`;
     }
 
+    submitting();
     const submit = await (
       await this.fetch(
         `${domain}/wp-json/wp/v2/${postDetails?.[0]?.settings?.type}`,

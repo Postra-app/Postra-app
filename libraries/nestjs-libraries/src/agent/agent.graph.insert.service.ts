@@ -8,10 +8,11 @@ import { agentCategories } from '@gitroom/nestjs-libraries/agent/agent.categorie
 import { z } from 'zod';
 import { agentTopics } from '@gitroom/nestjs-libraries/agent/agent.topics';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
+import { aiModel } from '@gitroom/nestjs-libraries/openai/models';
 
 const model = new ChatOpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
-  model: 'gpt-4o-2024-08-06',
+  model: aiModel('structured'),
   temperature: 0,
   // Bound the external call like the sibling graphs — the SDK default is a
   // 10-minute open await.
@@ -145,7 +146,7 @@ You are an assistant that get a social media post and extract the hook, the hook
             // posts" pool. There is no organization to bill it to.
             organizationId: null,
             engine: 'insert-graph',
-            model: 'gpt-4o-2024-08-06',
+            model: aiModel('structured'),
           }),
         ],
       }

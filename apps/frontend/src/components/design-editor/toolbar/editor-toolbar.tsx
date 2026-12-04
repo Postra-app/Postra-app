@@ -125,6 +125,9 @@ const TOOLS: {
   { key: 'layers', icon: 'layers', labelKey: 'tool_layers', fallback: 'Layers' },
 ];
 
+/** Width of the crop frame's dashed outline, in canvas units. */
+const CROP_FRAME_STROKE = 2;
+
 export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
   const {
     activeTool,
@@ -253,13 +256,17 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
       return;
     }
     const start = initialCropRect(readCroppable(img));
+    // Fabric puts left/top on the outer edge of the outline, which is centred
+    // on the frame's line: shift by half of it so the line sits on `start`.
     const frame = new fabric.Rect({
       ...start,
+      left: start.left - CROP_FRAME_STROKE / 2,
+      top: start.top - CROP_FRAME_STROKE / 2,
       originX: 'left',
       originY: 'top',
       fill: 'rgba(56,189,248,0.12)',
       stroke: '#38bdf8',
-      strokeWidth: 2,
+      strokeWidth: CROP_FRAME_STROKE,
       strokeUniform: true,
       strokeDashArray: [6, 4],
       hasRotatingPoint: false,
@@ -279,12 +286,16 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
     const frame = cropFrameRef.current;
     const img = cropTargetRef.current;
     if (!c || !frame || !img) return;
-    const rect = frame.getBoundingRect();
+    // The crop is what lies inside the frame's line. getBoundingRect() adds
+    // the outline (1 px each side), which kept 2 px too much.
+    const center = frame.getCenterPoint();
+    const width = frame.width * (frame.scaleX || 1);
+    const height = frame.height * (frame.scaleY || 1);
     const next = cropFromRect(readCroppable(img), {
-      left: rect.left,
-      top: rect.top,
-      width: rect.width,
-      height: rect.height,
+      left: center.x - width / 2,
+      top: center.y - height / 2,
+      width,
+      height,
     });
     img.set({ cropX: next.cropX, cropY: next.cropY, width: next.width, height: next.height });
     img.setXY(new fabric.Point(next.left, next.top), 'left', 'top');

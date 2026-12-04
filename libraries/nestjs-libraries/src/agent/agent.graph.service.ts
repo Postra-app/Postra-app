@@ -22,6 +22,7 @@ import { GeneratorDto } from '@gitroom/nestjs-libraries/dtos/generator/generator
 import { BrandKitService } from '@gitroom/nestjs-libraries/database/prisma/brand-kit/brand-kit.service';
 import { buildBrandContext } from '@gitroom/nestjs-libraries/openai/brand-prompt';
 import { languageRule } from '@gitroom/nestjs-libraries/openai/language-rule';
+import { aiModel } from '@gitroom/nestjs-libraries/openai/models';
 
 const tools = !process.env.TAVILY_API_KEY
   ? []
@@ -34,7 +35,7 @@ const toolNode = new ToolNode(tools as unknown as ConstructorParameters<typeof T
 
 const model = new ChatOpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
-  model: 'gpt-4.1',
+  model: aiModel('text'),
   temperature: 0.7,
   // A hung OpenAI call otherwise pins the streaming /posts/generator response
   // forever (same 90s/2-retries budget as OpenaiService).
@@ -509,7 +510,7 @@ export class AgentGraphService {
           new AiUsageCallbackHandler({
             organizationId: orgId,
             engine: 'generate-posts',
-            model: 'gpt-4.1',
+            model: aiModel('text'),
           }),
         ],
       }

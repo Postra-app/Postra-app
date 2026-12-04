@@ -22,10 +22,11 @@ import {
   heuristicSpec,
   pipelineFor,
 } from '@gitroom/nestjs-libraries/studio/retouch-spec';
+import { aiModel } from '@gitroom/nestjs-libraries/openai/models';
 
 // Cheapest vision model on the key; the photo goes in at 512 px with
 // detail "low", so one decision is a few hundred input tokens.
-const MODEL_VISION = 'gpt-4.1-mini';
+const MODEL_VISION = aiModel('visionLight');
 const LIMIT_INPUT_PIXELS = 30_000_000;
 // The working and output size: the longest edge, same cap as the web uploader
 // (MAX_IMAGE_EDGE in new.uploader.tsx). Measured on the production t3.medium:

@@ -125,6 +125,22 @@ test.describe('text', () => {
       await s.clean();
     });
   }
+
+  // A held arrow repeats many times a second; like moving an object with a
+  // held arrow it is one undo step, while separate presses stay separate
+  // steps.
+  test('Holding an arrow on a slider is one Ctrl+Z', async ({ page }) => {
+    const s = await studio(page);
+    await s.addText();
+    const before = Number(await prop(page, 'textbox', 'charSpacing'));
+    await page.getByRole('slider', { name: 'Letter spacing', exact: true }).focus();
+    for (let i = 0; i < 8; i += 1) await page.keyboard.down('ArrowRight');
+    await page.keyboard.up('ArrowRight');
+    await expect.poll(async () => Number(await prop(page, 'textbox', 'charSpacing'))).toBeGreaterThan(before);
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect.poll(async () => Number(await prop(page, 'textbox', 'charSpacing'))).toBe(before);
+    await s.clean();
+  });
 });
 
 test.describe('shape', () => {

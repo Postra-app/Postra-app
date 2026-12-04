@@ -17,6 +17,7 @@ import {
   applyPatch,
   validatePatchAgainstSpec,
 } from './studio-spec';
+import { aiModel } from '@gitroom/nestjs-libraries/openai/models';
 
 /**
  * The two languages the composer offers. Mapped here rather than passed
@@ -169,9 +170,9 @@ export interface SemanticSearchResult {
   score: number;
 }
 
-const MODEL_GPT = 'gpt-4.1';
-const MODEL_VISION = 'gpt-4o';
-const MODEL_EMBED = 'text-embedding-3-small';
+const MODEL_GPT = aiModel('text');
+const MODEL_VISION = aiModel('vision');
+const MODEL_EMBED = aiModel('embed');
 
 @Injectable()
 export class StudioAiService {
