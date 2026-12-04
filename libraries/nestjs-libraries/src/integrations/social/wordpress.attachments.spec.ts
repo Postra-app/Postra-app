@@ -64,6 +64,77 @@ describe('WordPress attachments', () => {
   });
 });
 
+// A publish that fails after the uploads left the pictures in the site's
+// media library, and every retry added another copy. The uploads of a failed
+// publish are deleted again (attachments cannot be trashed, so force=true).
+describe('WordPress attachments when the post is refused', () => {
+  it('deletes the files it uploaded and still reports the failure', async () => {
+    const provider = new WordpressProvider();
+    const calls: { url: string; init: any }[] = [];
+    let id = 30;
+    (provider as any).fetch = async (url: string, init: any) => {
+      calls.push({ url, init });
+      if (url.endsWith('/wp/v2/media')) {
+        id += 1;
+        return { json: async () => ({ id, source_url: `https://blog.example.com/uploads/${id}.png` }) };
+      }
+      if (url.includes('/wp/v2/media/')) {
+        return { json: async () => ({ deleted: true }) };
+      }
+      throw new Error('rest_cannot_create');
+    };
+    const token = Buffer.from(
+      JSON.stringify({ domain: 'https://blog.example.com', username: 'u', password: 'p' })
+    ).toString('base64');
+    await expect(
+      provider.post('id', token, [
+        {
+          id: 'p-1',
+          message: '<p>Hello</p>',
+          settings: {
+            title: 'Hello',
+            type: 'posts',
+            main_image: { id: 'm', path: 'https://cdn.postra.co.uk/cover.png' },
+          },
+          media: [{ type: 'image', path: 'https://cdn.postra.co.uk/a.png' }],
+        } as any,
+      ], {} as any)
+    ).rejects.toThrow('rest_cannot_create');
+    const deletes = calls.filter((c) => c.init?.method === 'DELETE');
+    expect(deletes.map((c) => c.url).sort()).toEqual([
+      'https://blog.example.com/wp-json/wp/v2/media/31?force=true',
+      'https://blog.example.com/wp-json/wp/v2/media/32?force=true',
+    ]);
+    expect(deletes[0].init.headers.Authorization).toBe(
+      `Basic ${Buffer.from('u:p').toString('base64')}`
+    );
+  });
+
+  it('keeps the uploads when the post is published', async () => {
+    const provider = new WordpressProvider();
+    const methods: string[] = [];
+    (provider as any).fetch = async (url: string, init: any) => {
+      methods.push(init.method);
+      if (url.endsWith('/wp/v2/media')) {
+        return { json: async () => ({ id: 41, source_url: 'https://blog.example.com/uploads/a.png' }) };
+      }
+      return { json: async () => ({ id: 99, link: 'https://blog.example.com/hello' }) };
+    };
+    const token = Buffer.from(
+      JSON.stringify({ domain: 'https://blog.example.com', username: 'u', password: 'p' })
+    ).toString('base64');
+    await provider.post('id', token, [
+      {
+        id: 'p-1',
+        message: '<p>Hello</p>',
+        settings: { title: 'Hello', type: 'posts' },
+        media: [{ type: 'image', path: 'https://cdn.postra.co.uk/a.png' }],
+      } as any,
+    ], {} as any);
+    expect(methods).not.toContain('DELETE');
+  });
+});
+
 // What publishing really hands the provider (PostsService.updateMedia): every
 // attachment marked as an image, and with local storage `path` a file on
 // this server, which the SSRF-guarded fetch refuses.
