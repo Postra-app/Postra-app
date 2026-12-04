@@ -28,15 +28,12 @@ test.describe('in its own organisation', () => {
 
     await page.getByRole('button', { name: 'Crop by hand' }).click();
     await expect(page.getByText('Drag the frame over the part you want to keep, then apply.')).toBeVisible();
-    // The frame starts on the middle 80 % of the photo (512x384 from 64,48);
-    // its 2 px outline counts as inside.
+    // The frame starts on the middle 80 % of the photo (512x384 from 64,48)
+    // and keeps exactly that: its 2 px outline is drawn on the line, not
+    // added to the crop (it kept 514x386).
     await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
     await expect.poll(async () => (await cropWindow(page))?.width).toBeLessThan(640);
-    const kept = (await cropWindow(page))!;
-    expect(Math.abs(Number(kept.cropX) - 64)).toBeLessThanOrEqual(2);
-    expect(Math.abs(Number(kept.cropY) - 48)).toBeLessThanOrEqual(2);
-    expect(Math.abs(Number(kept.width) - 512)).toBeLessThanOrEqual(2);
-    expect(Math.abs(Number(kept.height) - 384)).toBeLessThanOrEqual(2);
+    expect(await cropWindow(page)).toEqual({ cropX: 64, cropY: 48, width: 512, height: 384 });
     await expect(page.getByRole('button', { name: 'Crop by hand' })).toBeVisible();
     // The frame was a helper; it is not part of the design.
     expect(((await design(page))?.canvas.objects ?? []).map((o) => o.type.toLowerCase())).toEqual(['image']);
