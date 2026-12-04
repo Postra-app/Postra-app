@@ -40,7 +40,7 @@ describe('InstagramProvider.publishContainer', () => {
     await expect(publish(p)).resolves.toBe('media-42');
     expect(calls.filter((u) => u.includes('user-token'))).toHaveLength(2);
     // The app's Graph version, not an expired one.
-    expect(calls.slice(1).every((u) => u.includes(`/${META_GRAPH_API_VERSION}/`))).toBe(true);
+    expect(calls.every((u) => u.includes(`/${META_GRAPH_API_VERSION}/`))).toBe(true);
   });
 
   it('takes the media with this caption, not a post published in between', async () => {
