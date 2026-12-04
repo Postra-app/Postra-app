@@ -130,6 +130,105 @@ export const DESIGN_TEXTBOX_WIDTH = {
   cta: 0.5,
 } as const;
 
+/** Line height of design text, the same as Fabric's Textbox default. */
+export const DESIGN_LINE_HEIGHT = 1.16;
+
+/** Average character width, as a share of the font size, per text block. */
+export const DESIGN_CHAR_WIDTH = {
+  headline: 0.56,
+  subtext: 0.5,
+  cta: 0.52,
+} as const;
+
+/**
+ * Greedy word-wrap using an average-character-width estimate. Text in a design
+ * is short (headline ≤60, subtext ≤120, cta ≤30) so an estimate wraps cleanly
+ * without needing a real font metrics engine.
+ */
+export const wrapDesignText = (
+  text: string,
+  maxWidthPx: number,
+  fontSize: number,
+  charWidth: number
+): string[] => {
+  const avgChar = fontSize * charWidth;
+  const maxChars = Math.max(1, Math.floor(maxWidthPx / avgChar));
+  const words = (text || '').trim().split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let current = '';
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length <= maxChars || !current) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+};
+
+/**
+ * Where the headline, subtext and call to action go, measured on the text
+ * itself. The layout table gives each block a fixed top, which holds only
+ * while every block is one line: a two-line headline ran into the subtext and
+ * the button ("Quality Beats / Quantity" over "Try Postra today" on a 16:9
+ * draft). Each block now starts below the one before it; a stack that would
+ * run off the bottom moves up, and one that still does not fit gets smaller
+ * type.
+ */
+export const layoutDesignText = (
+  spec: Pick<PostDesignSpec, 'layout' | 'headline' | 'subtext' | 'cta'>,
+  width: number,
+  height: number
+): { positions: DesignLayoutPositions; fonts: DesignFontSizes } => {
+  const base = computeLayout(spec.layout, width, height);
+  const full = computeDesignFontSizes(width);
+  const gap = height * 0.025;
+  const bottomLimit = height * 0.95;
+  const topLimit = height * 0.04;
+  const blocks = ['headline', 'subtext', 'cta'] as const;
+
+  let fitted: { positions: DesignLayoutPositions; fonts: DesignFontSizes } | undefined;
+  for (let scale = 1; scale >= 0.5 - 1e-9; scale -= 0.05) {
+    const fonts: DesignFontSizes = {
+      headline: Math.round(full.headline * scale),
+      subtext: Math.round(full.subtext * scale),
+      cta: Math.round(full.cta * scale),
+    };
+    const tops: Record<(typeof blocks)[number], number> = {
+      headline: 0,
+      subtext: 0,
+      cta: 0,
+    };
+    let previousBottom = -Infinity;
+    for (const block of blocks) {
+      const lines = Math.max(
+        1,
+        wrapDesignText(
+          spec[block],
+          width * DESIGN_TEXTBOX_WIDTH[block],
+          fonts[block],
+          DESIGN_CHAR_WIDTH[block]
+        ).length
+      );
+      // The button's box reaches half a padding above and below its text.
+      const pad = block === 'cta' ? fonts.cta * 0.6 : 0;
+      const top = Math.max(base[block].top, previousBottom + gap + pad / 2);
+      tops[block] = top;
+      previousBottom = top + lines * fonts[block] * DESIGN_LINE_HEIGHT + pad / 2;
+    }
+    const shift = Math.max(0, previousBottom - bottomLimit);
+    const positions = Object.fromEntries(
+      blocks.map((b) => [b, { ...base[b], top: tops[b] - shift }])
+    ) as unknown as DesignLayoutPositions;
+    fitted = { positions, fonts };
+    if (tops.headline - shift >= topLimit) break;
+  }
+  return fitted!;
+};
+
 export interface DesignSize {
   width: number;
   height: number;
