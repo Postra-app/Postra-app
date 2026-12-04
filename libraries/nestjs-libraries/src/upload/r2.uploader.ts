@@ -19,16 +19,14 @@ import { fromBuffer } from '@gitroom/nestjs-libraries/upload/file.type';
 
 const logger = new Logger('R2Uploader');
 
+// Postable types only: AVIF and TIFF go through upload-simple, which turns
+// them into JPEG or PNG; a multipart upload is stored as it is assembled.
 const ALLOWED_EXT_TO_MIME: Record<string, string> = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
   '.gif': 'image/gif',
   '.webp': 'image/webp',
-  '.avif': 'image/avif',
-  '.bmp': 'image/bmp',
-  '.tif': 'image/tiff',
-  '.tiff': 'image/tiff',
   '.mp4': 'video/mp4',
 };
 

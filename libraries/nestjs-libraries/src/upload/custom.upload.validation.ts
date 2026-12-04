@@ -4,17 +4,14 @@ import {
   PipeTransform,
 } from '@nestjs/common';
 import { fromBuffer } from '@gitroom/nestjs-libraries/upload/file.type';
+import {
+  UNSUPPORTED_FILE_TYPE,
+  UPLOAD_MIME_TYPES,
+  toPostableImage,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
 
-const ALLOWED_MIME_TYPES = new Set<string>([
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'image/webp',
-  'image/avif',
-  'image/bmp',
-  'image/tiff',
-  'video/mp4',
-]);
+// AVIF and TIFF are accepted and turned into JPEG or PNG (postable.image.ts).
+const ALLOWED_MIME_TYPES = UPLOAD_MIME_TYPES;
 
 @Injectable()
 export class CustomFileValidationPipe implements PipeTransform {
@@ -34,7 +31,7 @@ export class CustomFileValidationPipe implements PipeTransform {
 
     const detected = await fromBuffer(value.buffer);
     if (!detected || !ALLOWED_MIME_TYPES.has(detected.mime)) {
-      throw new BadRequestException('Unsupported file type.');
+      throw new BadRequestException(UNSUPPORTED_FILE_TYPE);
     }
 
     const maxSize = this.getMaxSize(detected.mime);
@@ -44,12 +41,21 @@ export class CustomFileValidationPipe implements PipeTransform {
       );
     }
 
-    value.mimetype = detected.mime;
+    const postable = await toPostableImage(
+      value.buffer,
+      detected.mime,
+      detected.ext
+    ).catch(() => {
+      throw new BadRequestException(UNSUPPORTED_FILE_TYPE);
+    });
+    value.buffer = postable.buffer;
+    value.size = postable.buffer.length;
+    value.mimetype = postable.mime;
     const safeBase = (value.originalname || 'upload')
       .replace(/\.[^./\\]*$/, '')
       .replace(/[\\/]/g, '_')
       .slice(0, 100) || 'upload';
-    value.originalname = `${safeBase}.${detected.ext}`;
+    value.originalname = `${safeBase}.${postable.ext}`;
 
     return value;
   }
