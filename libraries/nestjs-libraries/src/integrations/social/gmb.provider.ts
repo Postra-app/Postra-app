@@ -274,33 +274,10 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
               const locationId = location.name.replace('locations/', '');
               const fullResourceName = `${accountName}/locations/${locationId}`;
 
-              // Get profile photo if available
-              let photoUrl = '';
-              try {
-                const mediaResponse = await fetch(
-                  `https://mybusinessbusinessinformation.googleapis.com/v1/${location.name}/media`,
-                  {
-                    headers: {
-                      Authorization: `Bearer ${accessToken}`,
-                    },
-                  }
-                );
-                const mediaData = await mediaResponse.json();
-                if (mediaData.mediaItems && mediaData.mediaItems.length > 0) {
-                  const profilePhoto = mediaData.mediaItems.find(
-                    (m: any) =>
-                      m.mediaFormat === 'PHOTO' &&
-                      m.locationAssociation?.category === 'PROFILE'
-                  );
-                  if (profilePhoto?.googleUrl) {
-                    photoUrl = profilePhoto.googleUrl;
-                  } else if (mediaData.mediaItems[0]?.googleUrl) {
-                    photoUrl = mediaData.mediaItems[0].googleUrl;
-                  }
-                }
-              } catch {
-                // Ignore media fetch errors
-              }
+              const photoUrl = await this.profilePhoto(
+                accessToken,
+                fullResourceName
+              );
 
               allLocations.push({
                 // id is the full resource path for the v4 API: accounts/{accountId}/locations/{locationId}
@@ -326,6 +303,40 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
     return allLocations;
   }
 
+  // The location's profile photo for the channel picture. Media are listed
+  // only by the v4 API (accounts.locations.media.list); the Business
+  // Information API v1 has no media resource, so the v1 address used before
+  // answered 404 and every channel was added without a picture.
+  // https://developers.google.com/my-business/reference/rest/v4/accounts.locations.media/list
+  async profilePhoto(accessToken: string, location: string): Promise<string> {
+    try {
+      const response = await fetch(
+        `https://mybusiness.googleapis.com/v4/${location}/media`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      if (!response.ok) {
+        return '';
+      }
+      const { mediaItems = [] } = (await response.json()) as {
+        mediaItems?: Array<{
+          mediaFormat?: string;
+          googleUrl?: string;
+          locationAssociation?: { category?: string };
+        }>;
+      };
+      const photos = mediaItems.filter(
+        (m) => m.mediaFormat === 'PHOTO' && m.googleUrl
+      );
+      // LOGO is the deprecated alias of PROFILE.
+      const profile = photos.find((m) =>
+        ['PROFILE', 'LOGO'].includes(m.locationAssociation?.category || '')
+      );
+      return (profile || photos[0])?.googleUrl || '';
+    } catch {
+      return '';
+    }
+  }
+
   async fetchPageInformation(
     accessToken: string,
     data: { id: string; accountName: string; locationName: string }
@@ -348,33 +359,7 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
     );
     const locationData = await locationResponse.json();
 
-    // Try to get profile photo
-    let photoUrl = '';
-    try {
-      const mediaResponse = await fetch(
-        `https://mybusinessbusinessinformation.googleapis.com/v1/${locationName}/media`,
-        {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-        }
-      );
-      const mediaData = await mediaResponse.json();
-      if (mediaData.mediaItems && mediaData.mediaItems.length > 0) {
-        const profilePhoto = mediaData.mediaItems.find(
-          (m: any) =>
-            m.mediaFormat === 'PHOTO' &&
-            m.locationAssociation?.category === 'PROFILE'
-        );
-        if (profilePhoto?.googleUrl) {
-          photoUrl = profilePhoto.googleUrl;
-        } else if (mediaData.mediaItems[0]?.googleUrl) {
-          photoUrl = mediaData.mediaItems[0].googleUrl;
-        }
-      }
-    } catch {
-      // Ignore media fetch errors
-    }
+    const photoUrl = await this.profilePhoto(accessToken, id);
 
     return {
       // Return the full resource path as id (for v4 Local Posts API)
