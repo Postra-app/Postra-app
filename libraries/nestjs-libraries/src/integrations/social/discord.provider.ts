@@ -22,6 +22,8 @@ export class DiscordProvider extends SocialAbstract implements SocialProvider {
   name = 'Discord';
   isBetweenSteps = false;
   editor = 'markdown' as const;
+  // Discord's Markdown reads "__text__" as underline.
+  markdownUnderline = true;
   scopes = ['identify', 'guilds'];
   maxLength() {
     return 1980;

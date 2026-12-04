@@ -255,6 +255,8 @@ export interface SocialProvider
     | { none: true }
   >;
   mentionFormat?(idOrHandle: string, name: string): string;
+  // A Markdown platform that reads "__text__" as underline, not bold.
+  markdownUnderline?: boolean;
   fetchPageInformation?(
     accessToken: string,
     data: any

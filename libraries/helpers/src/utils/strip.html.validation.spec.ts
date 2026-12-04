@@ -56,3 +56,18 @@ describe('stripHtmlValidation paragraphs with attributes', () => {
     expect(stripHtmlValidation('normal', '<pre>a  b</pre>')).toBe('<pre>a  b</pre>');
   });
 });
+
+// Markdown has no underline: "__text__" is bold on DEV and Whop, so an
+// underlined word came out bold. It stays plain text there; Discord, whose
+// Markdown reads "__text__" as underline, keeps it.
+describe('underline in Markdown', () => {
+  it('is plain text in standard Markdown', () => {
+    expect(stripHtmlValidation('markdown', '<p>An <u>underlined</u> word</p>')).toBe('An underlined word\n');
+  });
+
+  it('is __text__ where the platform reads it as underline', () => {
+    expect(
+      stripHtmlValidation('markdown', '<p>An <u>underlined</u> word</p>', true, false, false, undefined, true)
+    ).toBe('An __underlined__ word\n');
+  });
+});
