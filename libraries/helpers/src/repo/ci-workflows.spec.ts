@@ -217,10 +217,9 @@ describe('CI workflows', () => {
     const docker = readFileSync(join(root, 'Dockerfile.dev'), 'utf8');
     const images = [...docker.matchAll(/^FROM node:(\S+)/gm)].map((m) => m[1]);
     expect(images.length).toBeGreaterThanOrEqual(2);
+    // A prefix, not a pattern: the version is compared as plain text.
     for (const image of images) {
-      expect(image).toMatch(
-        new RegExp(`^${pkg.volta.node.replace(/\./g, '\\.')}-`)
-      );
+      expect(`${image.split('-')[0]}-`).toBe(`${pkg.volta.node}-`);
     }
   });
 
