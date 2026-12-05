@@ -164,7 +164,7 @@ services:
     container_name: spotlight
     ports:
       - 8969:8969/tcp
-    image: ghcr.io/getsentry/spotlight:4.12.1
+    image: ghcr.io/getsentry/spotlight:4.12.2
     networks:
       - postra-network
 
