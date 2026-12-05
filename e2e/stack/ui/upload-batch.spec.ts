@@ -52,12 +52,10 @@ const paste = async (page: Page, names: string[]) => {
 const nameOf = (route: Route) => route.request().postDataBuffer()?.toString('latin1') ?? '';
 
 // Uppy's own log lines that these scenarios cause on purpose: the failed
-// request this test makes, and its thumbnail queue noticing a finished file
-// was taken out of the uploader.
+// request this test makes. (Its thumbnail queue used to log "file was
+// removed before a thumbnail could be generated" too, now that it is off.)
 const expectedNoise = (problem: string) =>
-  problem.startsWith('500 POST') ||
-  problem.includes('This looks like a network error') ||
-  problem.includes('[ThumbnailGenerator] file was removed');
+  problem.startsWith('500 POST') || problem.includes('This looks like a network error');
 
 test('one file failing keeps the rest of the batch, with a warning', async ({ page }) => {
   test.setTimeout(60_000);
@@ -154,6 +152,34 @@ test('a file dropped on the Media page while another is uploading is saved too',
   await expect(page.getByText(fast, { exact: true })).toBeVisible();
   await expect(page.getByText('Upload current in progress', { exact: false })).toHaveCount(0);
   expect(problems.filter((p) => !expectedNoise(p))).toEqual([]);
+});
+
+// The progress bar is Uppy's Dashboard with its file list hidden, so a
+// thumbnail it drew was never seen. Drawing one still cost the browser a
+// decode of every image, and when the upload finished first, removing the
+// file left it in the thumbnail queue: Uppy logged "file was removed before
+// a thumbnail could be generated", which failed the paste test below at
+// random (Dependabot PR #606, 5 Dec 2026).
+test('the progress bar draws no thumbnails nobody sees', async ({ page }) => {
+  const problems = watchForErrors(page);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/media/upload-server', async (route) => {
+    await held;
+    return route.continue();
+  });
+
+  await openComposer(page, 'bluesky', `[stack ui] no thumbnails ${Date.now()}`);
+  await drop(page, [`thumb-${Date.now()}.png`]);
+
+  // The file sits in the uploader while its upload is held.
+  await expect(page.locator('.uppy-Dashboard-Item')).toHaveCount(1, { timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  await expect(page.locator('.uppy-Dashboard-Item-previewImg')).toHaveCount(0);
+
+  release();
+  await expect(attached(page)).toHaveCount(1, { timeout: 15_000 });
+  expect(problems).toEqual([]);
 });
 
 // react-dropzone 19.2 added paste-to-upload on its root, which wraps the

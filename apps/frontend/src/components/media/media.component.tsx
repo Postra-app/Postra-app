@@ -530,6 +530,10 @@ export const MediaBox: FC<{
               hidePauseResumeButton={true}
               hideCancelButton={true}
               hideProgressAfterFinish={true}
+              // Only the progress bar shows (the file list is hidden in global.scss),
+              // so drawing thumbnails was wasted work that raced with removing a
+              // finished file.
+              disableThumbnailGenerator={true}
             />
             <UploadCancelButton uppy={uppy} />
           </div>
