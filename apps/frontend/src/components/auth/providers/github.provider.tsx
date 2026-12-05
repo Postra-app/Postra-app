@@ -12,7 +12,7 @@ export const GithubProvider = () => {
   return (
     <div
       onClick={gotoLogin}
-      className="flex h-[52px] cursor-pointer items-center justify-center gap-[8px] rounded-[14px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(241,245,249,0.92))] px-[16px] text-customColor16 shadow-[0_16px_32px_rgba(15,23,42,0.14)] transition-all hover:-translate-y-[1px] hover:shadow-[0_20px_38px_rgba(15,23,42,0.18)]"
+      className="flex h-[52px] cursor-pointer items-center justify-center gap-[8px] rounded-[14px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(241,245,249,0.92))] px-[16px] text-customColor16 shadow-[0_16px_32px_rgba(15,23,42,0.14)] transition-all hover:-translate-y-px hover:shadow-[0_20px_38px_rgba(15,23,42,0.18)]"
     >
       <div>
         <svg
@@ -28,7 +28,7 @@ export const GithubProvider = () => {
           />
         </svg>
       </div>
-      <div className="font-[600]">{t('sign_in_with_github', 'Sign in with GitHub')}</div>
+      <div className="font-semibold">{t('sign_in_with_github', 'Sign in with GitHub')}</div>
     </div>
   );
 };

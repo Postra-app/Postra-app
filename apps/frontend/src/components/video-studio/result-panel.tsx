@@ -136,8 +136,8 @@ export const ResultPanel: FC<ResultPanelProps> = ({
               onClick={() => setSelectedKey(r.key)}
               className={
                 r.key === selected.key
-                  ? 'text-[11px] px-2 h-[26px] rounded bg-forth text-white'
-                  : 'text-[11px] px-2 h-[26px] rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors'
+                  ? 'text-[11px] px-2 h-[26px] rounded-sm bg-forth text-white'
+                  : 'text-[11px] px-2 h-[26px] rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors'
               }
             >
               {r.label}
@@ -159,7 +159,7 @@ export const ResultPanel: FC<ResultPanelProps> = ({
           key={selected.key}
           src={previewUrl}
           controls
-          className="w-auto max-w-full max-h-[220px] mx-auto rounded border border-newBorder bg-black"
+          className="w-auto max-w-full max-h-[220px] mx-auto rounded-sm border border-newBorder bg-black"
         />
       )}
 
@@ -167,7 +167,7 @@ export const ResultPanel: FC<ResultPanelProps> = ({
         <Button
           loading={uploading}
           onClick={() => run('post')}
-          className="!h-[30px] !text-xs"
+          className="h-[30px]! text-xs!"
         >
           {t('clip_text_use_in_post', 'Use in post')}
         </Button>
@@ -175,7 +175,7 @@ export const ResultPanel: FC<ResultPanelProps> = ({
           type="button"
           onClick={() => run('library')}
           disabled={uploading}
-          className="text-xs px-3 h-[30px] rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-50"
+          className="text-xs px-3 h-[30px] rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-50"
         >
           {t('save_to_library_btn', 'Save to library')}
         </button>

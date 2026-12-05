@@ -122,7 +122,7 @@ export const AdminAuditComponent = () => {
 
   return (
     <div className="flex flex-col gap-[20px] text-newTextColor">
-      <h2 className="text-[20px] font-[600]">{t('admin_audit', 'Audit')}</h2>
+      <h2 className="text-[20px] font-semibold">{t('admin_audit', 'Audit')}</h2>
 
       <div className="flex flex-wrap items-end gap-[12px]">
         <label className="flex flex-col gap-[6px] text-[13px]">
@@ -166,7 +166,7 @@ export const AdminAuditComponent = () => {
         {(action || from || to) && (
           <button
             type="button"
-            className="px-[14px] h-[38px] rounded-[10px] text-[13px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] cursor-pointer transition-colors"
+            className="px-[14px] h-[38px] rounded-[10px] text-[13px] border border-white/10 bg-white/3 hover:bg-white/[0.06] cursor-pointer transition-colors"
             onClick={() => {
               setAction('');
               setFrom('');
@@ -183,23 +183,23 @@ export const AdminAuditComponent = () => {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="text-left border-b border-white/10 bg-white/[0.03]">
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <tr className="text-left border-b border-white/10 bg-white/3">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_audit_when', 'When')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_audit_action', 'Action')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_audit_actor', 'Actor')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_audit_target', 'Target')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_organization', 'Organization')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_audit_from_where', 'From')}
                 </th>
                 <th className="p-[12px]" />
@@ -238,13 +238,13 @@ export const AdminAuditComponent = () => {
               )}
               {data?.items.map((item) => (
                 <Fragment key={item.id}>
-                  <tr className="border-b border-white/5 hover:bg-white/[0.03] transition-colors">
+                  <tr className="border-b border-white/5 hover:bg-white/3 transition-colors">
                     <td className="p-[12px] text-[13px] text-newTextColor/70 whitespace-nowrap">
                       {new Date(item.createdAt).toLocaleString()}
                     </td>
                     <td className="p-[12px] text-[13px]">
                       <span
-                        className={`inline-block px-[8px] py-[2px] rounded-[6px] text-[11px] font-[500] border ${actionTone(
+                        className={`inline-block px-[8px] py-[2px] rounded-[6px] text-[11px] font-medium border ${actionTone(
                           item.action
                         )}`}
                       >
@@ -270,7 +270,7 @@ export const AdminAuditComponent = () => {
                             current === item.id ? null : item.id
                           )
                         }
-                        className="px-[10px] h-[30px] rounded-[8px] text-[12px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] cursor-pointer transition-colors"
+                        className="px-[10px] h-[30px] rounded-[8px] text-[12px] border border-white/10 bg-white/3 hover:bg-white/[0.06] cursor-pointer transition-colors"
                       >
                         {expanded === item.id
                           ? t('admin_audit_hide', 'Hide')
@@ -279,7 +279,7 @@ export const AdminAuditComponent = () => {
                     </td>
                   </tr>
                   {expanded === item.id && (
-                    <tr className="border-b border-white/5 bg-white/[0.02]">
+                    <tr className="border-b border-white/5 bg-white/2">
                       <td colSpan={7} className="p-[12px]">
                         <div className="flex flex-col gap-[8px] text-[12px]">
                           <div className="text-newTextColor/60 break-all">
@@ -314,7 +314,7 @@ export const AdminAuditComponent = () => {
               type="button"
               disabled={page <= 0}
               onClick={() => setPage((p) => p - 1)}
-              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/3 hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               {t('admin_prev', 'Prev')}
             </button>
@@ -322,7 +322,7 @@ export const AdminAuditComponent = () => {
               type="button"
               disabled={page >= totalPages - 1}
               onClick={() => setPage((p) => p + 1)}
-              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/3 hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               {t('admin_next', 'Next')}
             </button>

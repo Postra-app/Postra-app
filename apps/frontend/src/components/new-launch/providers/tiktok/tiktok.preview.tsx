@@ -16,7 +16,7 @@ const TikTokItem: FC<{ icon: ReactNode; num: string }> = ({ icon, num }) => {
       <div className="w-[29px] h-[29px] rounded-full bg-bgTiktokItem flex justify-center items-center text-bgTiktokItemIcon">
         {icon}
       </div>
-      <div className="text-[8px] font-[700] text-bgTiktokItemIcon">{num}</div>
+      <div className="text-[8px] font-bold text-bgTiktokItemIcon">{num}</div>
     </div>
   );
 };
@@ -68,7 +68,7 @@ export const TiktokPreview: FC<{
     .filter(Boolean);
 
   return (
-    <div className="p-[15px] absolute left-0 top-0 w-full h-full flex flex-col items-center gap-[10px] bg-white/[0.03]">
+    <div className="p-[15px] absolute left-0 top-0 w-full h-full flex flex-col items-center gap-[10px] bg-white/3">
       <div className="flex flex-1 min-h-0 justify-center">
         <div
           className="relative h-full aspect-[calc(9/16)]"
@@ -104,18 +104,18 @@ export const TiktokPreview: FC<{
             })}
             className="h-full w-full bg-black rounded-[3px] overflow-hidden"
           />
-          <div className="absolute pointer-events-none inset-x-0 bottom-0 rounded-b-[3px] px-[12px] pt-[48px] pb-[25px] bg-gradient-to-t from-black/80 via-black/50 to-transparent text-white flex flex-col">
-            <div className="text-[14px] font-[500]">@{integration?.name}</div>
+          <div className="absolute pointer-events-none inset-x-0 bottom-0 rounded-b-[3px] px-[12px] pt-[48px] pb-[25px] bg-linear-to-t from-black/80 via-black/50 to-transparent text-white flex flex-col">
+            <div className="text-[14px] font-medium">@{integration?.name}</div>
             <div
               ref={captionRef}
               dir="auto"
               data-testid="tiktok-preview-caption"
-              className="text-[13px] font-[400] whitespace-pre-line line-clamp-2 w-full"
+              className="text-[13px] font-normal whitespace-pre-line line-clamp-2 w-full"
               dangerouslySetInnerHTML={{
                 __html: sanitizePostContent(renderContent?.[0]?.text),
               }}
             />
-            {clipped && <div className="text-[13px] font-[600]">more</div>}
+            {clipped && <div className="text-[13px] font-semibold">more</div>}
           </div>
         </div>
         <div className="flex flex-col justify-end gap-[10px] ml-[18px]">
@@ -123,9 +123,9 @@ export const TiktokPreview: FC<{
             <img
               src={integration?.picture || '/no-picture.jpg'}
               alt="social"
-              className="rounded-full z-[2] w-[29px] h-[29px]"
+              className="rounded-full z-2 w-[29px] h-[29px]"
             />
-            <div className="absolute left-[50%] -translate-x-[50%] bottom-0 translate-y-[50%] z-[1]">
+            <div className="absolute left-[50%] translate-x-[-50%] bottom-0 translate-y-[50%] z-1">
               <svg
                 width="13"
                 height="13"
@@ -213,7 +213,7 @@ export const TiktokPreview: FC<{
             <img
               src={integration?.picture || '/no-picture.jpg'}
               alt="social"
-              className="rounded-full relative z-[2] w-[29px] h-[29px]"
+              className="rounded-full relative z-2 w-[29px] h-[29px]"
             />
           </div>
         </div>
@@ -231,10 +231,10 @@ export const TiktokPreview: FC<{
                 className="rounded-full w-[24px] h-[24px] shrink-0"
               />
               <div className="min-w-0 text-[12px]">
-                <div className="font-[600] opacity-70">
+                <div className="font-semibold opacity-70">
                   @{integration?.name}
                 </div>
-                <div dir="auto" className="whitespace-pre-line break-words">
+                <div dir="auto" className="whitespace-pre-line wrap-break-word">
                   {text}
                 </div>
               </div>

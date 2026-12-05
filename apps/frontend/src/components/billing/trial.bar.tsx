@@ -39,7 +39,7 @@ export const TrialBarView: FC<{
       data-testid="trial-bar"
       className="flex flex-wrap items-center gap-x-[18px] gap-y-[6px] px-[16px] py-[8px] mb-[8px] rounded-[12px] bg-[#618DFF]/15 border border-[#618DFF]/40 text-[14px]"
     >
-      <span className="font-[700]">
+      <span className="font-bold">
         {days > 1
           ? t('trial_bar_days_left', 'Free trial: {{days}} days left', { days })
           : t('trial_bar_ends_today', 'Free trial: ends today')}
@@ -79,7 +79,7 @@ export const TrialBarView: FC<{
           {canAddCard && (
             <a
               href={billingHref}
-              className="h-[32px] px-[12px] rounded-[8px] bg-[#618DFF] text-white font-[600] inline-flex items-center"
+              className="h-[32px] px-[12px] rounded-[8px] bg-[#618DFF] text-white font-semibold inline-flex items-center"
             >
               {t('trial_bar_reactivate', 'Reactivate in Billing')}
             </a>
@@ -96,7 +96,7 @@ export const TrialBarView: FC<{
         <button
           type="button"
           onClick={onAddCard}
-          className="h-[32px] px-[12px] rounded-[8px] bg-[#618DFF] text-white font-[600]"
+          className="h-[32px] px-[12px] rounded-[8px] bg-[#618DFF] text-white font-semibold"
         >
           {t('trial_bar_add_card', 'Add a card to keep your plan')}
         </button>

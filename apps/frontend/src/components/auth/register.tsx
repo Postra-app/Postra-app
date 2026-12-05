@@ -185,7 +185,7 @@ function RegistrationClosed() {
   const t = useT();
   return (
     <div className="flex flex-1 flex-col">
-      <h1 className="cursor-pointer text-start text-[40px] font-[700] tracking-[-0.04em] text-white">
+      <h1 className="cursor-pointer text-start text-[40px] font-bold tracking-[-0.04em] text-white">
         {t('registration_closed_title', 'Sign-ups are closed')}
       </h1>
       <p className="mt-[8px] text-[15px] text-textColor/58">
@@ -348,7 +348,7 @@ export function RegisterAfter({
       <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="flex flex-col flex-1">
           <div>
-            <h1 className="cursor-pointer text-start text-[40px] font-[700] tracking-[-0.04em] text-white">
+            <h1 className="cursor-pointer text-start text-[40px] font-bold tracking-[-0.04em] text-white">
               {isAfterProvider
                 ? t('sign_up_one_more_step', 'One more step')
                 : t('sign_up', 'Sign Up')}
@@ -403,7 +403,7 @@ export function RegisterAfter({
                 {offersTrial && (
                   <p
                     data-testid="register-trial-note"
-                    className="mt-[6px] text-[15px] font-[600] text-textColor"
+                    className="mt-[6px] text-[15px] font-semibold text-textColor"
                   >
                     {t(
                       'auth_register_trial_note',
@@ -416,7 +416,7 @@ export function RegisterAfter({
             )}
           </div>
           {!isAfterProvider && (
-            <div className="mb-[12px] mt-[28px] text-[12px] font-[600] uppercase tracking-[0.08em] text-textColor/55">
+            <div className="mb-[12px] mt-[28px] text-[12px] font-semibold uppercase tracking-[0.08em] text-textColor/55">
               {t('continue_with', 'Continue With')}
             </div>
           )}
@@ -435,11 +435,11 @@ export function RegisterAfter({
               ))}
             {!isAfterProvider && (
               <div className="h-[20px] mb-[24px] mt-[24px] relative">
-                <div className="absolute top-[50%] h-[1px] w-full -translate-y-[50%] bg-white/10" />
+                <div className="absolute top-[50%] h-px w-full translate-y-[-50%] bg-white/10" />
                 <div
-                  className={`absolute z-[1] justify-center items-center w-full start-0 -top-[4px] flex`}
+                  className={`absolute z-1 justify-center items-center w-full inset-s-0 top-[-4px] flex`}
                 >
-                  <div className="rounded-full border border-white/8 bg-[rgba(15,23,42,0.92)] px-[16px] py-[4px] text-[11px] font-[700] uppercase tracking-[0.08em] text-textColor/52">
+                  <div className="rounded-full border border-white/8 bg-[rgba(15,23,42,0.92)] px-[16px] py-[4px] text-[11px] font-bold uppercase tracking-[0.08em] text-textColor/52">
                     {t('or', 'OR')}
                   </div>
                 </div>
@@ -470,7 +470,7 @@ export function RegisterAfter({
                       placeholder={t('label_password', 'Password')}
                     />
                     {passwordValue && (
-                      <div className="-mt-[6px] mb-[14px] flex flex-col gap-[6px]">
+                      <div className="mt-[-6px] mb-[14px] flex flex-col gap-[6px]">
                         <div className="flex gap-[4px]">
                           {[0, 1, 2, 3].map((i) => (
                             <div
@@ -486,7 +486,7 @@ export function RegisterAfter({
                           ))}
                         </div>
                         <span
-                          className="text-[11px] font-[600]"
+                          className="text-[11px] font-semibold"
                           style={{ color: strengthMeta.color }}
                         >
                           {strengthMeta.label}
@@ -506,7 +506,7 @@ export function RegisterAfter({
               </div>
               <div
                 className={clsx(
-                  'rounded-[14px] border border-white/8 bg-white/[0.025] px-[14px] py-[12px] text-[12px] text-textColor/68'
+                  'rounded-[14px] border border-white/8 bg-white/2.5 px-[14px] py-[12px] text-[12px] text-textColor/68'
                 )}
               >
                 <div className="flex items-start gap-[10px]">
@@ -556,7 +556,7 @@ export function RegisterAfter({
                 <div className="w-full flex">
                   <Button
                     type="submit"
-                    className="flex-1 rounded-[12px] !h-[52px]"
+                    className="flex-1 rounded-[12px] h-[52px]!"
                     loading={loading}
                   >
                     {t('create_account', 'Create Account')}

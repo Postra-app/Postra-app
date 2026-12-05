@@ -175,7 +175,7 @@ export const Component: FC<{
             ? 'pb-[50px] min-w-full min-h-full'
             : 'w-full h-full',
           'fixed flex left-0 top-0 bg-popup transition-all animate-fadeIn overflow-y-auto text-newTextColor',
-          !isLast && '!overflow-hidden'
+          !isLast && 'overflow-hidden!'
         )}
       >
         <div className={clsx(modal.fullScreen && 'flex', 'relative flex-1')}>
@@ -281,7 +281,7 @@ export const Component: FC<{
                 : { 'aria-label': 'Dialog' })}
               className={clsx(
                 !modal.removeLayout && 'gap-[40px] p-[32px]',
-                'bg-[rgba(15,23,42,0.92)] backdrop-blur-xl border border-white/10 mx-auto flex flex-col w-fit rounded-[24px] relative animate-modalIn phone:!min-w-0 phone:!w-full phone:!max-w-full',
+                'bg-[rgba(15,23,42,0.92)] backdrop-blur-xl border border-white/10 mx-auto flex flex-col w-fit rounded-[24px] relative animate-modalIn phone:min-w-0! phone:w-full! phone:max-w-full!',
                 // The plain windows (language, sign out, confirmations,
                 // "Payment required") take the light theme's panel; windows
                 // that style their own panel keep it.
@@ -300,14 +300,14 @@ export const Component: FC<{
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center">
-                <div id={titleId} className="text-[24px] font-[600] flex-1">
+                <div id={titleId} className="text-[24px] font-semibold flex-1">
                   {modal.title}
                 </div>
                 {typeof modal.withCloseButton === 'undefined' ||
                 modal.withCloseButton ? (
                   <div className="cursor-pointer">
                     <button
-                      className="outline-none absolute end-[20px] top-[20px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
+                      className="outline-hidden absolute inset-e-[20px] top-[20px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
                       type="button"
                       aria-label="Close"
                       onClick={closeModalFunction}
@@ -447,7 +447,7 @@ export const DecisionModal: FC<{
       <div>{description}</div>
       <div className="flex gap-[12px] mt-[16px]">
         <Button
-          className={destructive ? '!bg-red-700 hover:!bg-red-600' : undefined}
+          className={destructive ? 'bg-red-700! hover:bg-red-600!' : undefined}
           onClick={() => {
             resolution(true);
             closeCurrent();

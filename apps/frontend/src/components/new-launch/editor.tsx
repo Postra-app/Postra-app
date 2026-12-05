@@ -408,7 +408,7 @@ export const EditorWrapper: FC<{
               key={reason}
               className="mb-[12px] flex flex-col gap-[4px] rounded-[12px] border border-[#a78bfa]/40 bg-[#a78bfa]/10 px-[16px] py-[12px]"
             >
-              <div className="text-[14px] font-[600]">
+              <div className="text-[14px] font-semibold">
                 {t(
                   'comments_not_published_on',
                   "Comments won't be published on:"
@@ -423,21 +423,21 @@ export const EditorWrapper: FC<{
         })}
       {isCreateSet && current !== 'global' && (
         <>
-          <div className="text-center absolute w-full h-full left-0 top-0 items-center justify-center flex z-[101] flex-col gap-[16px]">
+          <div className="text-center absolute w-full h-full left-0 top-0 items-center justify-center flex z-101 flex-col gap-[16px]">
             <div>
-              <div className="w-[54px] h-[54px] rounded-full absolute z-[101] flex justify-center items-center">
+              <div className="w-[54px] h-[54px] rounded-full absolute z-101 flex justify-center items-center">
                 <LockIcon />
               </div>
               <div className="w-[54px] h-[54px] rounded-full bg-newSettings opacity-80" />
             </div>
-            <div className="text-[14px] font-[600] text-white">
+            <div className="text-[14px] font-semibold text-white">
               {t(
                 'cant_edit_networks_when_creating_set',
                 "You can't edit networks when creating a set"
               )}
             </div>
           </div>
-          <div className="absolute w-full h-full left-0 top-0 bg-newBackdrop opacity-60 z-[100] rounded-[12px]" />
+          <div className="absolute w-full h-full left-0 top-0 bg-newBackdrop opacity-60 z-100 rounded-[12px]" />
         </>
       )}
       {!canEdit && !isCreateSet && (
@@ -447,15 +447,15 @@ export const EditorWrapper: FC<{
               setLoaded(false);
               addRemoveInternal(current);
             }}
-            className="text-center absolute w-full h-full p-[20px] left-0 top-0 items-center justify-center flex z-[101] flex-col gap-[16px]"
+            className="text-center absolute w-full h-full p-[20px] left-0 top-0 items-center justify-center flex z-101 flex-col gap-[16px]"
           >
             <div>
-              <div className="w-[54px] h-[54px] rounded-full absolute z-[101] flex justify-center items-center">
+              <div className="w-[54px] h-[54px] rounded-full absolute z-101 flex justify-center items-center">
                 <LockIcon />
               </div>
               <div className="w-[54px] h-[54px] rounded-full bg-newSettings opacity-80" />
             </div>
-            <div className="text-[14px] font-[600] text-white">
+            <div className="text-[14px] font-semibold text-white">
               {t(
                 'click_to_exit_global_editing',
                 'Click this button to exit global editing and customize the post for this channel'
@@ -472,7 +472,7 @@ export const EditorWrapper: FC<{
               </button>
             </div>
           </div>
-          <div className="absolute w-full h-full left-0 top-0 bg-newBackdrop opacity-60 z-[100] rounded-[12px]" />
+          <div className="absolute w-full h-full left-0 top-0 bg-newBackdrop opacity-60 z-100 rounded-[12px]" />
         </>
       )}
       {(items ?? []).map((g, index) => (
@@ -536,7 +536,7 @@ export const EditorWrapper: FC<{
                           >
                             <div className="flex gap-[6px] items-center">
                               <div className="w-[8px] h-[8px] rounded-full bg-[#a78bfa]" />
-                              <div className="text-[14px] font-[600]">
+                              <div className="text-[14px] font-semibold">
                                 {t(
                                   'editing_a_specific_network',
                                   'Editing a Specific Network'
@@ -547,7 +547,7 @@ export const EditorWrapper: FC<{
                               <div>
                                 <ResetIcon />
                               </div>
-                              <div className="text-[13px] font-[600]">
+                              <div className="text-[13px] font-semibold">
                                 {t('back_to_global', 'Back to global')}
                               </div>
                             </div>
@@ -589,7 +589,7 @@ export const EditorWrapper: FC<{
               chips down the right-hand side. These belong under the post they
               act on, on one line. */}
           {canEdit && (
-            <div className="flex flex-wrap items-start gap-x-4 gap-y-1 px-[12px] -mt-[12px]">
+            <div className="flex flex-wrap items-start gap-x-4 gap-y-1 px-[12px] mt-[-12px]">
               <AiAssistRibbon
                 content={g.content}
                 platform={
@@ -791,13 +791,13 @@ export const Editor: FC<{
           <div {...getRootProps()} className="flex flex-1 flex-col">
             <div
               className={clsx(
-                'absolute left-0 top-0 w-full h-full bg-black/70 z-[300] transition-all items-center justify-center flex text-white text-sm',
+                'absolute left-0 top-0 w-full h-full bg-black/70 z-300 transition-all items-center justify-center flex text-white text-sm',
                 !isDragActive ? 'pointer-events-none opacity-0' : 'opacity-100'
               )}
             >
               {t('drop_files_here_to_upload', 'Drop your files here to upload')}
             </div>
-            <div className="px-[10px] pt-[10px] bg-newBgColorInner rounded-t-[6px] relative z-[99]">
+            <div className="px-[10px] pt-[10px] bg-newBgColorInner rounded-t-[6px] relative z-99">
               <OnlyEditor
                 value={props.value}
                 editorType={editorType}
@@ -827,7 +827,7 @@ export const Editor: FC<{
                   hidePauseResumeButton={true}
                   hideCancelButton={true}
                   hideProgressAfterFinish={true}
-                  // Only the progress bar shows (the file list is hidden in global.scss),
+                  // Only the progress bar shows (the file list is hidden in global.css),
                   // so drawing thumbnails was wasted work that raced with removing a
                   // finished file.
                   disableThumbnailGenerator={true}
@@ -908,7 +908,7 @@ export const Editor: FC<{
                       <div className="relative">
                         <div
                           className={clsx(
-                            'absolute z-[500] -start-[50px] phone:fixed phone:!start-[50%] phone:-translate-x-[50%] phone:!top-auto phone:!bottom-[80px]',
+                            'absolute z-500 inset-s-[-50px] phone:fixed phone:inset-s-[50%]! phone:translate-x-[-50%] phone:top-auto! phone:bottom-[80px]!',
                             num === 0 && allValues?.length > 1
                               ? 'top-[35px]'
                               : 'bottom-[35px]'

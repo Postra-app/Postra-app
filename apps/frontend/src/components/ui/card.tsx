@@ -19,9 +19,9 @@ export const Card: FC<
   <div
     {...props}
     className={clsx(
-      'bg-white/[0.03] border border-white/10 rounded-[16px] backdrop-blur-[8px]',
+      'bg-white/3 border border-white/10 rounded-[16px] backdrop-blur-sm',
       interactive &&
-        'transition-all duration-150 hover:border-[rgba(56,189,248,0.4)] hover:bg-white/[0.06] hover:-translate-y-[1px]',
+        'transition-all duration-150 hover:border-[rgba(56,189,248,0.4)] hover:bg-white/[0.06] hover:-translate-y-px',
       className
     )}
   />

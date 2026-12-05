@@ -26,7 +26,7 @@ const safeNext = (next: string | null) =>
   next && /^\/admin(\/|\?|$)/.test(next) ? next : '/admin/stats';
 
 const inputClass =
-  'h-[42px] px-[12px] rounded-[10px] bg-white/[0.06] border border-white/[0.12] text-newTextColor text-[16px] tracking-[0.12em] outline-none focus:border-[#38bdf8]/60 w-[220px]';
+  'h-[42px] px-[12px] rounded-[10px] bg-white/[0.06] border border-white/[0.12] text-newTextColor text-[16px] tracking-[0.12em] outline-hidden focus:border-[#38bdf8]/60 w-[220px]';
 
 export const TwoFactorComponent = () => {
   const t = useT();
@@ -120,7 +120,7 @@ export const TwoFactorComponent = () => {
   return (
     <div className="flex-1 flex items-start justify-center p-[24px]">
       <Card className="w-full max-w-[520px] p-[28px] flex flex-col gap-[18px]">
-        <h2 className="text-[18px] font-[600] text-newTextColor">
+        <h2 className="text-[18px] font-semibold text-newTextColor">
           {t('two_factor_title', 'Two-step verification')}
         </h2>
 

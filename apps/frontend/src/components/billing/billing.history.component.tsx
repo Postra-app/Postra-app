@@ -217,7 +217,7 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
       )}
     >
       <div className="flex items-center gap-[12px] mobile:flex-col mobile:items-stretch">
-        <div className="flex-1 text-[20px] font-[600]">
+        <div className="flex-1 text-[20px] font-semibold">
           {!modal && t('billing_history', 'Billing History')}
         </div>
         <div className="flex items-center gap-[8px] mobile:flex-wrap">
@@ -232,7 +232,7 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="absolute start-[12px] top-1/2 -translate-y-1/2 text-textItemBlur pointer-events-none"
+              className="absolute inset-s-[12px] top-1/2 -translate-y-1/2 text-textItemBlur pointer-events-none"
             >
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20L16.5 16.5" />
@@ -245,7 +245,7 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
                 setVisible(PAGE_SIZE);
               }}
               placeholder={t('billing_search', 'Search...')}
-              className="w-full h-[42px] ps-[38px] pe-[12px] rounded-[8px] bg-newBgColorInner border border-newTableBorder text-[14px] outline-none focus:border-[#612BD3]"
+              className="w-full h-[42px] ps-[38px] pe-[12px] rounded-[8px] bg-newBgColorInner border border-newTableBorder text-[14px] outline-hidden focus:border-[#612BD3]"
             />
           </div>
           <div className="mobile:flex-1">
@@ -275,7 +275,7 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
             type="button"
             onClick={exportCsv}
             disabled={!filtered.length}
-            className="h-[42px] px-[16px] rounded-[8px] border border-newTableBorder bg-newBgColorInner flex items-center gap-[8px] text-[14px] font-[500] hover:bg-boxHover transition-colors disabled:opacity-50 disabled:pointer-events-none"
+            className="h-[42px] px-[16px] rounded-[8px] border border-newTableBorder bg-newBgColorInner flex items-center gap-[8px] text-[14px] font-medium hover:bg-boxHover transition-colors disabled:opacity-50 disabled:pointer-events-none"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -347,7 +347,7 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
               )}
             >
               <div className="flex flex-col min-w-0 mobile:col-start-1 mobile:row-start-1">
-                <div className="text-[15px] font-[500] truncate">
+                <div className="text-[15px] font-medium truncate">
                   {row.plan}
                 </div>
                 {(!!row.periodLabel || !!row.number) && (
@@ -356,7 +356,7 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
                   </div>
                 )}
               </div>
-              <div className="font-[500] mobile:col-start-2 mobile:row-start-1 mobile:text-end">
+              <div className="font-medium mobile:col-start-2 mobile:row-start-1 mobile:text-end">
                 {row.amountLabel}
               </div>
               <div className="mobile:col-start-1 mobile:row-start-2 mobile:text-[13px] mobile:text-textItemBlur">
@@ -373,7 +373,7 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
               </div>
               <div
                 className={clsx(
-                  'flex items-center gap-[8px] font-[500] mobile:col-start-2 mobile:row-start-2 mobile:justify-end',
+                  'flex items-center gap-[8px] font-medium mobile:col-start-2 mobile:row-start-2 mobile:justify-end',
                   row.statusInfo.color
                 )}
               >
@@ -438,7 +438,7 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
         <button
           type="button"
           onClick={() => setVisible((current) => current + PAGE_SIZE)}
-          className="self-center h-[36px] px-[16px] rounded-[8px] text-[14px] font-[500] text-textItemBlur hover:text-newTextColor hover:bg-boxHover transition-colors"
+          className="self-center h-[36px] px-[16px] rounded-[8px] text-[14px] font-medium text-textItemBlur hover:text-newTextColor hover:bg-boxHover transition-colors"
         >
           {t('show_more', '+ Show more')}
         </button>

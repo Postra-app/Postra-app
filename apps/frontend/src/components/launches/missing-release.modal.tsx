@@ -46,7 +46,7 @@ export const MissingReleaseModal: FC<{
         closeOnEscape: true,
         withCloseButton: true,
         classNames: {
-          modal: 'w-[100%] max-w-[1400px]',
+          modal: 'w-full max-w-[1400px]',
         },
         children: <StatisticsModal postId={postId} />,
         size: '80%',

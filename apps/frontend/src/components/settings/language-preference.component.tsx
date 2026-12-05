@@ -46,7 +46,7 @@ const LanguagePreferenceComponent = () => {
 
   return (
     <Card className="my-[16px] p-[24px] flex flex-col gap-[24px]">
-      <div className="text-[15px] font-[600]">
+      <div className="text-[15px] font-semibold">
         {t('language_settings', 'Language')}
       </div>
       <div className="flex items-center justify-between gap-[24px]">

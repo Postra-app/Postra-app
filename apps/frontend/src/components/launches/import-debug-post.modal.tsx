@@ -156,18 +156,18 @@ export const ImportDebugPostModal: FC<{ close: () => void }> = ({ close }) => {
       {parsed && (
         <div className="flex flex-col gap-[12px]">
           <div className="flex flex-col gap-[8px] p-[12px] rounded-[8px] bg-input border border-tableBorder">
-            <div className="text-[13px] font-[600] text-textColor">
+            <div className="text-[13px] font-semibold text-textColor">
               {t('debug_info', 'Debug Info')}
             </div>
             <div className="text-[12px] text-textColor/70 flex flex-col gap-[4px] min-w-0 break-all">
               <div>
-                <span className="font-[500]">
+                <span className="font-medium">
                   {t('provider', 'Provider')}:
                 </span>{' '}
                 {parsed._debug.providerIdentifier} ({parsed._debug.providerName})
               </div>
               <div>
-                <span className="font-[500]">
+                <span className="font-medium">
                   {t('state', 'State')}:
                 </span>{' '}
                 <span className={parsed._debug.state === 'ERROR' ? 'text-red-500' : ''}>
@@ -176,7 +176,7 @@ export const ImportDebugPostModal: FC<{ close: () => void }> = ({ close }) => {
               </div>
               {parsed._debug.error && (
                 <div>
-                  <span className="font-[500]">
+                  <span className="font-medium">
                     {t('error', 'Error')}:
                   </span>{' '}
                   <span className="text-red-400">{parsed._debug.error}</span>
@@ -184,7 +184,7 @@ export const ImportDebugPostModal: FC<{ close: () => void }> = ({ close }) => {
               )}
               {parsed._debug.errors?.length > 0 && (
                 <div className="mt-[4px]">
-                  <span className="font-[500]">
+                  <span className="font-medium">
                     {t('error_details', 'Error Details')}:
                   </span>
                   <div className="mt-[4px] max-h-[100px] overflow-y-auto bg-newBgColor p-[8px] rounded-[4px] text-[11px] font-mono break-all whitespace-pre-wrap">
@@ -197,7 +197,7 @@ export const ImportDebugPostModal: FC<{ close: () => void }> = ({ close }) => {
                 </div>
               )}
               <div>
-                <span className="font-[500]">
+                <span className="font-medium">
                   {t('original_date', 'Original Date')}:
                 </span>{' '}
                 {new Date(parsed._debug.originalPublishDate).toLocaleString()}
@@ -208,10 +208,10 @@ export const ImportDebugPostModal: FC<{ close: () => void }> = ({ close }) => {
           <div className="flex flex-col gap-[8px]">
             <div
               id="import-debug-integration-label"
-              className="text-[13px] font-[600] text-textColor"
+              className="text-[13px] font-semibold text-textColor"
             >
               {t('select_local_integration', 'Select Local Integration')}
-              <span className="text-[12px] font-[400] text-textColor/60 ml-[8px]">
+              <span className="text-[12px] font-normal text-textColor/60 ml-[8px]">
                 ({parsed._debug.providerIdentifier})
               </span>
             </div>

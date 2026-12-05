@@ -42,7 +42,7 @@ export const GoogleProvider = () => {
       disabled={busy}
       aria-busy={busy || undefined}
       aria-label={t('continue_with_google', 'Continue with Google')}
-      className="disabled:opacity-60 flex h-[52px] flex-1 cursor-pointer items-center justify-center gap-[10px] rounded-[14px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(241,245,249,0.92))] text-[#0E0E0E] shadow-[0_16px_32px_rgba(15,23,42,0.14)] transition-all hover:-translate-y-[1px] hover:shadow-[0_20px_38px_rgba(15,23,42,0.18)]"
+      className="disabled:opacity-60 flex h-[52px] flex-1 cursor-pointer items-center justify-center gap-[10px] rounded-[14px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(241,245,249,0.92))] text-[#0E0E0E] shadow-[0_16px_32px_rgba(15,23,42,0.14)] transition-all hover:-translate-y-px hover:shadow-[0_20px_38px_rgba(15,23,42,0.18)]"
     >
       <div>
         <svg
@@ -69,7 +69,7 @@ export const GoogleProvider = () => {
           />
         </svg>
       </div>
-      <div className="block xs:hidden font-[600]">{t('google', 'Google')}</div>
+      <div className="block xs:hidden font-semibold">{t('google', 'Google')}</div>
     </button>
   );
 };

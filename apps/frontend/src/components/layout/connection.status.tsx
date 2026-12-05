@@ -76,7 +76,7 @@ export const ConnectionStatus = () => {
       role="status"
       aria-live="polite"
       className={clsx(
-        'animate-fadeIn fixed bottom-[24px] start-[50%] -translate-x-[50%] z-[901]',
+        'animate-fadeIn fixed bottom-[24px] inset-s-[50%] translate-x-[-50%] z-901',
         'flex items-center gap-[10px] rounded-[8px] bg-customColor8 px-[16px] py-[10px]',
         'text-[14px] text-textColor',
         offline ? 'shadow-yellowToast' : 'shadow-greenToast'

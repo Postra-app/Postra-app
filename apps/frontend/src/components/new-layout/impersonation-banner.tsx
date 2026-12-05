@@ -34,7 +34,7 @@ export const ImpersonationBanner: FC<{ email?: string }> = ({ email }) => {
     <div
       role="status"
       aria-live="polite"
-      className="sticky top-0 z-[200] flex items-center justify-center gap-[12px] bg-amber-400 text-black text-[13px] font-[600] px-[16px] py-[8px] rounded-[10px] mb-[8px]"
+      className="sticky top-0 z-200 flex items-center justify-center gap-[12px] bg-amber-400 text-black text-[13px] font-semibold px-[16px] py-[8px] rounded-[10px] mb-[8px]"
     >
       <span>
         {t('admin_impersonating_as', 'Impersonating')}

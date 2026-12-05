@@ -410,7 +410,7 @@ const ConfirmActionCard: FC<{
               disabled={state === 'working'}
               onClick={() => act('approve')}
               className={
-                'h-[32px] px-[14px] rounded-[6px] text-[13px] font-[600] disabled:opacity-50 ' +
+                'h-[32px] px-[14px] rounded-[6px] text-[13px] font-semibold disabled:opacity-50 ' +
                 (destructive
                   ? 'bg-red-500 text-white hover:bg-red-600'
                   : 'bg-[#38bdf8] text-[#06222e] hover:bg-[#7dd3fc]')
@@ -629,7 +629,7 @@ const OpenModal: FC<{
           fullScreen: true,
           title: ``,
           classNames: {
-            modal: 'w-[100%] max-w-[1400px] text-textColor',
+            modal: 'w-full max-w-[1400px] text-textColor',
           },
           children: (
             <ExistingDataContextProvider

@@ -53,7 +53,7 @@ export const Textarea: FC<
       <textarea
         {...(disableForm ? {} : form.register(props.name))}
         className={clsx(
-          'bg-input min-h-[150px] p-[16px] outline-none border-fifth border rounded-[4px] text-inputText placeholder-inputText',
+          'bg-input min-h-[150px] p-[16px] outline-hidden border-fifth border rounded-[4px] text-inputText placeholder-inputText',
           className
         )}
         {...rest}

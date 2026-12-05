@@ -19,7 +19,7 @@ export const NoMediaPreview: FC<{ video?: boolean; className?: string }> = ({
     <div
       data-preview="no-media"
       className={clsx(
-        'w-full aspect-[calc(16/9)] flex flex-col items-center justify-center gap-[8px] text-[14px] font-[500]',
+        'w-full aspect-[calc(16/9)] flex flex-col items-center justify-center gap-[8px] text-[14px] font-medium',
         className
       )}
       style={{

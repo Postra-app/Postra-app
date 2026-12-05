@@ -335,7 +335,7 @@ export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady }) => {
       <button
         onClick={() => fileRef.current?.click()}
         disabled={busy || images.length >= MAX_IMAGES}
-        className="text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50"
+        className="text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50"
       >
         {t('slideshow_add', 'Add photos')} ({images.length}/{MAX_IMAGES})
       </button>
@@ -343,7 +343,7 @@ export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady }) => {
         type="button"
         onClick={pickFromLibrary}
         disabled={busy || images.length >= MAX_IMAGES}
-        className="text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50"
+        className="text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50"
       >
         {t('video_source_library', 'From library')}
       </button>
@@ -355,7 +355,7 @@ export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady }) => {
               <img
                 src={p.url}
                 alt=""
-                className="w-16 h-16 object-cover rounded border border-newBorder"
+                className="w-16 h-16 object-cover rounded-sm border border-newBorder"
               />
               <button
                 onClick={() => removeImage(p.id)}
@@ -396,7 +396,7 @@ export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady }) => {
               setFormat(VIDEO_FORMATS.find((f) => f.key === e.target.value) ?? VIDEO_FORMATS[0])
             }
             disabled={busy}
-            className="text-xs px-2 py-1.5 rounded bg-newColColor border border-newBorder text-textColor focus:outline-none focus:border-forth disabled:opacity-50"
+            className="text-xs px-2 py-1.5 rounded-sm bg-newColColor border border-newBorder text-textColor focus:outline-hidden focus:border-forth disabled:opacity-50"
           >
             {VIDEO_FORMATS.map((f) => (
               <option key={f.key} value={f.key}>
@@ -413,7 +413,7 @@ export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady }) => {
             value={secondsPer}
             onChange={(e) => setSecondsPer(Number(e.target.value))}
             disabled={busy}
-            className="text-xs px-2 py-1.5 rounded bg-newColColor border border-newBorder text-textColor focus:outline-none focus:border-forth disabled:opacity-50"
+            className="text-xs px-2 py-1.5 rounded-sm bg-newColColor border border-newBorder text-textColor focus:outline-hidden focus:border-forth disabled:opacity-50"
           >
             {[1.5, 2, 2.5, 3, 4].map((s) => (
               <option key={s} value={s}>
@@ -431,7 +431,7 @@ export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady }) => {
         onChange={(e) => setText(e.target.value)}
         disabled={busy}
         placeholder={t('slideshow_text', 'Text (leave empty = no text)')}
-        className="text-xs px-2 py-2 rounded bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 focus:outline-none focus:border-forth disabled:opacity-50"
+        className="text-xs px-2 py-2 rounded-sm bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 focus:outline-hidden focus:border-forth disabled:opacity-50"
       />
       <div className="flex gap-1.5 flex-wrap">
         {PRESETS.map((p) => {
@@ -441,7 +441,7 @@ export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady }) => {
               key={p.key}
               onClick={() => setText(label)}
               disabled={busy}
-              className="text-[11px] px-2 py-1 rounded bg-newColColor hover:bg-white/[0.08] text-textColor/80 transition-colors disabled:opacity-50"
+              className="text-[11px] px-2 py-1 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor/80 transition-colors disabled:opacity-50"
             >
               {label}
             </button>

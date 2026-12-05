@@ -172,7 +172,7 @@ export const AiRefinePanel: FC<Props> = ({ canvas }) => {
             key={q.key}
             disabled={busy}
             onClick={() => run(t(q.key, q.fallback))}
-            className="text-[11px] px-2 py-1 rounded bg-newColColor hover:bg-white/[0.08] text-textColor/80 transition-colors disabled:opacity-40"
+            className="text-[11px] px-2 py-1 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor/80 transition-colors disabled:opacity-40"
           >
             {t(q.key, q.fallback)}
           </button>
@@ -188,13 +188,13 @@ export const AiRefinePanel: FC<Props> = ({ canvas }) => {
         )}
         rows={3}
         disabled={busy}
-        className="text-xs p-2 rounded bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 resize-none focus:outline-none focus:border-forth disabled:opacity-50"
+        className="text-xs p-2 rounded-sm bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 resize-none focus:outline-hidden focus:border-forth disabled:opacity-50"
       />
 
       <Button
         loading={busy}
         onClick={() => run(instruction)}
-        className="!h-[32px] !text-xs"
+        className="h-[32px]! text-xs!"
       >
         {busy
           ? t('refine_running', 'Refining…')
@@ -208,8 +208,8 @@ export const AiRefinePanel: FC<Props> = ({ canvas }) => {
               key={i}
               className={
                 m.role === 'user'
-                  ? 'text-[11px] px-2 py-1 rounded bg-forth/15 border border-forth/30 text-textColor/90'
-                  : 'text-[11px] px-2 py-1 rounded bg-newColColor/60 text-textColor/70'
+                  ? 'text-[11px] px-2 py-1 rounded-sm bg-forth/15 border border-forth/30 text-textColor/90'
+                  : 'text-[11px] px-2 py-1 rounded-sm bg-newColColor/60 text-textColor/70'
               }
             >
               <span className="opacity-60 mr-1">

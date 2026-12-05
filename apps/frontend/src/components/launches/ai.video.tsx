@@ -218,7 +218,7 @@ export const Modal: FC<{
                 <div className="mt-[10px] flex w-full justify-center items-center gap-[10px]">
                   <div className="flex-1 flex">
                     <Button
-                      className="!flex-1"
+                      className="flex-1!"
                       onClick={() => setPosition('vertical')}
                       secondary={position === 'horizontal'}
                     >
@@ -227,7 +227,7 @@ export const Modal: FC<{
                   </div>
                   <div className="flex-1 flex mt-[10px]">
                     <Button
-                      className="!flex-1"
+                      className="flex-1!"
                       onClick={() => setPosition('horizontal')}
                       secondary={position === 'vertical'}
                     >
@@ -381,7 +381,7 @@ export const AiVideo: FC<{
         )}
       >
         {loading && (
-          <div className="absolute start-[50%] -translate-x-[50%]">
+          <div className="absolute inset-s-[50%] translate-x-[-50%]">
             <Loading height={30} width={30} type="spin" color="#fff" />
           </div>
         )}
@@ -415,7 +415,7 @@ export const AiVideo: FC<{
               </defs>
             </svg>
           </div>
-          <div className="text-[10px] font-[600] block whitespace-nowrap">
+          <div className="text-[10px] font-semibold block whitespace-nowrap">
             {t('ai_video', 'AI Video')}
           </div>
         </div>

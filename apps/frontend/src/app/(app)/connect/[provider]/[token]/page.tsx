@@ -56,7 +56,7 @@ export default async function ConnectInvitePage(props: {
           <div className="text-[12px] uppercase tracking-[0.08em] text-customColor18">
             Postra
           </div>
-          <h1 className="text-[20px] font-[600]">
+          <h1 className="text-[20px] font-semibold">
             {invite?.organization
               ? t(
                   'connect_invite_title_from',

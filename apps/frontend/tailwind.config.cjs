@@ -4,33 +4,11 @@ module.exports = {
   content: ['./src/**/*.{ts,tsx,html}', '../../libraries/**/*.{ts,tsx,html}'],
   theme: {
     extend: {
-      // Tailwind 3 only generates colour-opacity modifiers on its own scale
-      // (steps of 5). Off-scale ones used across the app — text-textColor/78,
-      // border-white/8, … (73 uses in 17 files) — emitted no CSS at all: the
-      // channel menu's items fell back to the body's grey, about 1.9:1 on the
-      // dark panel. Adding the values makes every one of them real.
-      opacity: {
-        4: '0.04',
-        6: '0.06',
-        8: '0.08',
-        12: '0.12',
-        52: '0.52',
-        58: '0.58',
-        62: '0.62',
-        64: '0.64',
-        66: '0.66',
-        68: '0.68',
-        72: '0.72',
-        78: '0.78',
-        82: '0.82',
-        92: '0.92',
-      },
       colors: {
         primary: 'var(--color-primary)',
         secondary: 'var(--color-secondary)',
-        // channel form of the same colour (--new-btn-text is the hex twin):
-        // a hex behind a var cannot take a Tailwind opacity modifier, so
-        // every text-textColor/NN in the app emitted no rule at all
+        // channel form of the same colour (--new-btn-text is the hex twin);
+        // Tailwind 3 needed it for text-textColor/NN to emit any rule
         textColor: 'rgb(var(--new-textColor) / <alpha-value>)',
         third: 'var(--color-third)',
         forth: 'var(--color-forth)',
@@ -284,48 +262,10 @@ module.exports = {
           },
         },
       }),
-      screens: {
-        mobile: {
-          raw: '(max-width: 1025px)',
-        },
-        tablet: {
-          raw: '(max-width: 1300px)',
-        },
-        iconBreak: {
-          raw: '(max-width: 1560px)',
-        },
-        maxMedia: {
-          raw: '(max-width: 1400px)',
-        },
-        minCustom: {
-          raw: '(min-height: 800px)',
-        },
-        custom: {
-          raw: '(max-height: 800px)',
-        },
-        xs: {
-          max: '401px',
-        },
-        // Phone = below `md` (768px), matching the app shell. This is a custom
-        // screen rather than the built-in `max-md:` because the `raw` screens
-        // above stop Tailwind generating `max-*` variants at all; `phone:` is
-        // the working equivalent of `max-md:`.
-        phone: {
-          max: '767px',
-        },
-        // Below this the admin panel cannot be used: the sidebar is a fixed
-        // 230px with no way to collapse it, and the narrowest table still
-        // needs ~810px. At 390px that left 92px of content, clipped rather
-        // than scrollable.
-        adminNarrow: {
-          max: '899px',
-        },
-      },
     },
   },
   plugins: [
     require('tailwind-scrollbar'),
-    require('tailwindcss-rtl'),
     function ({ addVariant }) {
       addVariant('child', '& > *');
       addVariant('child-hover', '& > *:hover');

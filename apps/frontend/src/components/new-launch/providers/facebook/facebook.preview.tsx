@@ -100,12 +100,12 @@ export const FacebookPreview: FC<{
           <img
             src={integration?.picture || '/no-picture.jpg'}
             alt="social"
-            className="rounded-full relative z-[2] w-[36px] h-[36px]"
+            className="rounded-full relative z-2 w-[36px] h-[36px]"
           />
         </div>
         <div className="flex flex-col leading-[18px]">
-          <div className="text-[14px] font-[500]">{integration?.name}</div>
-          <div className="text-[12px] font-[400] text-[#A3A3A3] flex gap-[4px] items-center">
+          <div className="text-[14px] font-medium">{integration?.name}</div>
+          <div className="text-[12px] font-normal text-[#A3A3A3] flex gap-[4px] items-center">
             <span>30m •</span>
             <span>
               <svg
@@ -125,13 +125,13 @@ export const FacebookPreview: FC<{
         </div>
       </div>
       <div dir="auto"
-        className="text-[14px] font-[400] whitespace-pre-line"
+        className="text-[14px] font-normal whitespace-pre-line"
         dangerouslySetInnerHTML={{
           __html: sanitizePostContent(renderContent?.[0]?.text),
         }}
       />
       {!!renderContent?.[0]?.images?.length && (
-        <div className="h-[280px] -mx-[15px] overflow-hidden flex">
+        <div className="h-[280px] mx-[-15px] overflow-hidden flex">
           {renderContent?.[0]?.images.map((image, index) => (
             <a
               key={`image_${index}`}
@@ -144,7 +144,7 @@ export const FacebookPreview: FC<{
           ))}
         </div>
       )}
-      <div className="flex text-textLinkedin text-[12px] font-[400] items-center">
+      <div className="flex text-textLinkedin text-[12px] font-normal items-center">
         <div className="flex flex-1 gap-[10px] items-center">
           <Icons />
           <div className="">You & 12 other</div>
@@ -153,7 +153,7 @@ export const FacebookPreview: FC<{
           <div>20 Comments</div>
         </div>
       </div>
-      <div className="pt-[8px] flex text-[14px] font-[700] px-[32px] justify-between border-t border-borderLinkedin text-textLinkedin">
+      <div className="pt-[8px] flex text-[14px] font-bold px-[32px] justify-between border-t border-borderLinkedin text-textLinkedin">
         <div className="flex gap-[4px] items-center">
           <svg
             width="24"
@@ -222,7 +222,7 @@ export const FacebookPreview: FC<{
       {renderContent.length > 1 && (
         <>
           <div className="flex items-center">
-            <div className="text-[14px] font-[700]">Most relevant</div>
+            <div className="text-[14px] font-bold">Most relevant</div>
             <div>
               <svg
                 width="20"
@@ -245,26 +245,26 @@ export const FacebookPreview: FC<{
                   <img
                     src={integration?.picture || '/no-picture.jpg'}
                     alt="social"
-                    className="rounded-full relative z-[2] h-[34px] w-[34px]"
+                    className="rounded-full relative z-2 h-[34px] w-[34px]"
                   />
                 </div>
                 <div className="flex flex-col gap-[6px] min-w-[150px]">
                   <div className="flex flex-col gap-[4px] bg-bgCommentFacebook py-[8px] px-[12px] rounded-[12px]">
                     <div className="flex flex-col">
                       <div className="flex items-center gap-[6px]">
-                        <div className="text-[13px] font-[500]">
+                        <div className="text-[13px] font-medium">
                           {integration?.name}
                         </div>
                       </div>
                     </div>
                     <div dir="auto"
-                      className="whitespace-pre-line text-[14px] font-[400]"
+                      className="whitespace-pre-line text-[14px] font-normal"
                       dangerouslySetInnerHTML={{
                         __html: sanitizePostContent(value.text),
                       }}
                     />
                     {!!value.images?.length && (
-                      <div className="h-[100px] mt-[12px] -mx-[15px] overflow-hidden flex">
+                      <div className="h-[100px] mt-[12px] mx-[-15px] overflow-hidden flex">
                         {value.images.map((image, index) => (
                           <a
                             key={`image_${index}`}
@@ -281,11 +281,11 @@ export const FacebookPreview: FC<{
                       </div>
                     )}
                   </div>
-                  <div className="flex font-[400] text-[12px] text-textLinkedin items-center">
+                  <div className="flex font-normal text-[12px] text-textLinkedin items-center">
                     <div className="flex gap-[16px] flex-1">
-                      <div className="font-[700]">9h</div>
-                      <div className="font-[700]">Like</div>
-                      <div className="font-[700]">Reply</div>
+                      <div className="font-bold">9h</div>
+                      <div className="font-bold">Like</div>
+                      <div className="font-bold">Reply</div>
                     </div>
                     <div className="flex gap-[4px]">
                       <div>2</div>

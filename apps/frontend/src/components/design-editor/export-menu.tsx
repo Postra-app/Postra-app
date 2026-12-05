@@ -50,9 +50,9 @@ export const ExportMenu: FC<{ label: string; items: ExportMenuItem[] }> = ({
         aria-haspopup="menu"
         aria-expanded={open}
         className={clsx(
-          'h-8 px-3 text-xs rounded flex items-center gap-1.5 transition-colors',
+          'h-8 px-3 text-xs rounded-sm flex items-center gap-1.5 transition-colors',
           open
-            ? 'bg-white/[0.10] text-textColor'
+            ? 'bg-white/10 text-textColor'
             : 'bg-newColColor text-textColor hover:bg-white/[0.08]'
         )}
       >
@@ -64,7 +64,7 @@ export const ExportMenu: FC<{ label: string; items: ExportMenuItem[] }> = ({
       {open && (
         <div
           role="menu"
-          className="absolute end-0 top-[calc(100%+6px)] z-[40] min-w-[232px] rounded-[10px] border border-newBorder bg-[rgba(15,23,42,0.97)] backdrop-blur-xl shadow-[0_24px_80px_rgba(2,6,23,0.45)] p-1"
+          className="absolute inset-e-0 top-[calc(100%+6px)] z-40 min-w-[232px] rounded-[10px] border border-newBorder bg-[rgba(15,23,42,0.97)] backdrop-blur-xl shadow-[0_24px_80px_rgba(2,6,23,0.45)] p-1"
         >
           {items.map((item) => (
             <button
@@ -77,7 +77,7 @@ export const ExportMenu: FC<{ label: string; items: ExportMenuItem[] }> = ({
               }}
               className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-[6px] text-start text-textColor hover:bg-white/[0.08] disabled:opacity-50 transition-colors"
             >
-              <span className="mt-[1px] shrink-0">
+              <span className="mt-px shrink-0">
                 <StudioIcon name={item.icon} size={15} />
               </span>
               <span className="flex flex-col">

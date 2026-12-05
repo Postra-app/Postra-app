@@ -22,7 +22,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onClose }) => {
       </style>
       <div className="flex flex-1 bg-[rgba(15,23,42,0.92)] backdrop-blur-xl rounded-[20px] flex-col relative">
         <button
-          className="outline-none absolute end-[20px] top-[20px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
+          className="outline-hidden absolute inset-e-[20px] top-[20px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
           type="button"
           // Through onClose, which also takes `?onboarding=true` out of the
           // address: closed with the cross, the window came back on refresh.
@@ -127,7 +127,7 @@ const OnboardingStep1: FC<{ onNext: () => void; onSkip: () => void }> = ({
                   />
                   <SafeImage
                     src={`/icons/platforms/${integration.identifier}.png`}
-                    className="rounded-full absolute -bottom-[3px] -end-[3px] border border-fifth"
+                    className="rounded-full absolute bottom-[-3px] inset-e-[-3px] border border-fifth"
                     alt={integration.identifier}
                     width={14}
                     height={14}
@@ -159,7 +159,7 @@ const OnboardingStep1: FC<{ onNext: () => void; onSkip: () => void }> = ({
       <div className="flex justify-end pt-[24px] mt-[8px]">
         <button
           onClick={onNext}
-          className="group flex items-center gap-[12px] bg-gradient-to-r from-[#38bdf8] to-[#a78bfa] hover:from-[#0ea5e9] hover:to-[#c4b5fd] text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-sky-500/25 hover:shadow-sky-500/40"
+          className="group flex items-center gap-[12px] bg-linear-to-r from-[#38bdf8] to-[#a78bfa] hover:from-[#0ea5e9] hover:to-[#c4b5fd] text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-sky-500/25 hover:shadow-sky-500/40"
         >
           {sortedIntegrations.length > 0
             ? t('continue', 'Continue')

@@ -5,7 +5,7 @@ import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 // render shows a branded spinner instead of a blank screen.
 export default function AppLoading() {
   return (
-    <div className="min-h-[100vh] w-full flex items-center justify-center">
+    <div className="min-h-screen w-full flex items-center justify-center">
       <LoadingComponent />
     </div>
   );

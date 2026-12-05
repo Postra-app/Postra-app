@@ -220,14 +220,14 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({ source = null, onR
         <button
           onClick={() => fileRef.current?.click()}
           disabled={busy || importing}
-          className="flex-1 text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50"
+          className="flex-1 text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50"
         >
           {t('video_source_disk', 'From disk')}
         </button>
         <button
           onClick={() => setShowLibrary(true)}
           disabled={busy || importing}
-          className="flex-1 text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50"
+          className="flex-1 text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50"
         >
           {t('video_source_library', 'From library')}
         </button>
@@ -257,7 +257,7 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({ source = null, onR
         disabled={busy}
         rows={2}
         placeholder={t('clip_text_placeholder', 'Text on video')}
-        className="text-xs px-2 py-2 rounded bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 focus:outline-none focus:border-forth disabled:opacity-50 resize-none"
+        className="text-xs px-2 py-2 rounded-sm bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 focus:outline-hidden focus:border-forth disabled:opacity-50 resize-none"
       />
 
       {/* Position */}
@@ -271,7 +271,7 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({ source = null, onR
               disabled={busy}
               className={`flex-1 text-xs px-2 py-1.5 rounded transition-colors disabled:opacity-50 ${
                 position === p.key
-                  ? 'bg-newAccent text-[#06222e] font-[600]'
+                  ? 'bg-newAccent text-[#06222e] font-semibold'
                   : 'bg-newColColor text-textColor hover:bg-white/[0.08]'
               }`}
             >
@@ -322,7 +322,7 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({ source = null, onR
                 disabled={busy}
                 className={`flex-1 text-xs px-2 py-1.5 rounded transition-colors disabled:opacity-50 ${
                   scale === s.scale
-                    ? 'bg-newAccent text-[#06222e] font-[600]'
+                    ? 'bg-newAccent text-[#06222e] font-semibold'
                     : 'bg-newColColor text-textColor hover:bg-white/[0.08]'
                 }`}
               >
@@ -340,7 +340,7 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({ source = null, onR
           value={effectiveFontLabel}
           onChange={(e) => setFontLabel(e.target.value)}
           disabled={busy}
-          className="text-xs px-2 py-1.5 rounded bg-newColColor border border-newBorder text-textColor focus:outline-none focus:border-forth disabled:opacity-50"
+          className="text-xs px-2 py-1.5 rounded-sm bg-newColColor border border-newBorder text-textColor focus:outline-hidden focus:border-forth disabled:opacity-50"
         >
           {STUDIO_FONTS.map((font) => (
             <option key={font.key} value={font.label} style={{ fontFamily: font.family }}>
@@ -391,7 +391,7 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({ source = null, onR
 
       {/* Fills VideoStudio's relative content area, like the trim/library flow. */}
       {showLibrary && (
-        <div className="absolute inset-0 z-[20]">
+        <div className="absolute inset-0 z-20">
           <VideoLibraryPicker
             onPick={loadFromLibrary}
             onClose={() => setShowLibrary(false)}

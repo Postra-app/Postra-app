@@ -65,12 +65,12 @@ const ProfileComponent = () => {
   }, [name, bio, picture, fetch, toaster, t, mutate]);
 
   const input =
-    'h-[38px] px-[12px] rounded-[10px] bg-white/[0.06] border border-white/[0.12] text-newTextColor text-[13.5px] outline-none focus:border-[#38bdf8]';
+    'h-[38px] px-[12px] rounded-[10px] bg-white/[0.06] border border-white/[0.12] text-newTextColor text-[13.5px] outline-hidden focus:border-[#38bdf8]';
 
   return (
     <Card className="my-[16px] p-[24px] flex flex-col gap-[16px]">
       <div className="flex flex-col gap-[4px]">
-        <div className="text-[15px] font-[600] text-newTextColor">{t('profile', 'Profile')}</div>
+        <div className="text-[15px] font-semibold text-newTextColor">{t('profile', 'Profile')}</div>
         <div className="text-[13px] text-newTextColor/70 max-w-[560px]">
           {t('profile_description', 'Your name and picture.')}
         </div>

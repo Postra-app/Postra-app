@@ -102,7 +102,7 @@ export const ShortcutsSheet: FC<{ open: boolean; onClose: () => void }> = ({
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-100 flex items-center justify-center bg-black/70 backdrop-blur-xs"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -115,7 +115,7 @@ export const ShortcutsSheet: FC<{ open: boolean; onClose: () => void }> = ({
         <div className="flex items-start justify-between gap-4 mb-4">
           <h2
             id="studio-shortcuts-title"
-            className="text-[18px] font-[600] text-textColor"
+            className="text-[18px] font-semibold text-textColor"
           >
             {t('shortcuts_title', 'Keyboard shortcuts')}
           </h2>
@@ -141,7 +141,7 @@ export const ShortcutsSheet: FC<{ open: boolean; onClose: () => void }> = ({
                   className="flex items-center justify-between gap-4 text-[13px] text-textColor"
                 >
                   <span>{t(row.labelKey, row.fallback)}</span>
-                  <kbd className="shrink-0 px-2 py-1 rounded bg-newColColor text-[12px] text-textColor/80 border border-newBorder">
+                  <kbd className="shrink-0 px-2 py-1 rounded-sm bg-newColColor text-[12px] text-textColor/80 border border-newBorder">
                     {row.keys}
                   </kbd>
                 </div>

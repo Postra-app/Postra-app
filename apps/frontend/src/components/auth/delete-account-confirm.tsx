@@ -61,7 +61,7 @@ export function DeleteAccountConfirm({ token }: { token: string }) {
 
   return (
     <div className="flex flex-col gap-[16px] w-full">
-      <h1 className="text-start text-[32px] font-[700] tracking-[-0.04em] text-white">
+      <h1 className="text-start text-[32px] font-bold tracking-[-0.04em] text-white">
         {state === 'done'
           ? t('account_deleted', 'Your account has been deleted')
           : t('delete_account_confirm_title', 'Delete your Postra account?')}
@@ -88,7 +88,7 @@ export function DeleteAccountConfirm({ token }: { token: string }) {
           ) : null}
           <Button
             variant="danger"
-            className="rounded-[12px] !h-[52px]"
+            className="rounded-[12px] h-[52px]!"
             loading={state === 'deleting'}
             onClick={confirm}
             data-testid="delete-account-confirm"

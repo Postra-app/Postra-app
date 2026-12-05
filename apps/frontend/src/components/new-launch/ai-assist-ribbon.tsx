@@ -265,7 +265,7 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
           key={a.key}
           onClick={() => run(a.key)}
           disabled={!!busy}
-          className="text-[11px] px-2 py-1 rounded bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
+          className="text-[11px] px-2 py-1 rounded-sm bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
         >
           {busy === a.key
             ? t('ai_edit_running', 'Rewriting…')
@@ -276,7 +276,7 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
       <button
         onClick={suggest}
         disabled={!!busy}
-        className="text-[11px] px-2 py-1 rounded bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
+        className="text-[11px] px-2 py-1 rounded-sm bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
       >
         {busy === 'hashtags'
           ? t('ai_hashtags_running', 'Finding hashtags…')
@@ -288,7 +288,7 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
       <button
         onClick={() => setLanguages((open) => !open)}
         disabled={!!busy}
-        className="text-[11px] px-2 py-1 rounded bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
+        className="text-[11px] px-2 py-1 rounded-sm bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
       >
         {busy === 'translate'
           ? t('ai_translate_running', 'Translating…')
@@ -301,14 +301,14 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
             <button
               key={language.code}
               onClick={() => run('translate', language.code)}
-              className="text-[11px] px-2 py-1 rounded bg-newAccent text-[#06222e] font-[600] hover:bg-forth transition-colors"
+              className="text-[11px] px-2 py-1 rounded-sm bg-newAccent text-[#06222e] font-semibold hover:bg-forth transition-colors"
             >
               {language.label}
             </button>
           ))}
           <button
             onClick={() => setLanguages(false)}
-            className="text-[11px] px-2 py-1 rounded text-newTextColor/60 hover:text-newTextColor transition-colors"
+            className="text-[11px] px-2 py-1 rounded-sm text-newTextColor/60 hover:text-newTextColor transition-colors"
           >
             {t('dismiss', 'Dismiss')}
           </button>
@@ -318,9 +318,9 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
       {/* The rewrite, before it touches the post: what changed, then Apply.
           Restore puts back the text that was written by hand. */}
       {variant && (
-        <div className="basis-full mt-1 rounded border border-newBorder bg-newColColor/60 p-2 text-[11px]">
+        <div className="basis-full mt-1 rounded-sm border border-newBorder bg-newColColor/60 p-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="font-[600] text-newTextColor/90">
+            <span className="font-semibold text-newTextColor/90">
               {isApplied
                 ? t('ai_preview_applied', 'Applied')
                 : t('ai_preview_title', 'Preview')}
@@ -361,9 +361,9 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
                   key={mode}
                   onClick={() => setView(mode)}
                   className={clsx(
-                    'px-1.5 py-0.5 rounded transition-colors',
+                    'px-1.5 py-0.5 rounded-sm transition-colors',
                     view === mode
-                      ? 'bg-newAccent text-[#06222e] font-[600]'
+                      ? 'bg-newAccent text-[#06222e] font-semibold'
                       : 'text-newTextColor/60 hover:text-newTextColor'
                   )}
                 >
@@ -382,9 +382,9 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
                   <span
                     key={i}
                     className={clsx(
-                      segment.kind === 'add' && 'bg-emerald-500/25 rounded-sm',
+                      segment.kind === 'add' && 'bg-emerald-500/25 rounded-xs',
                       segment.kind === 'del' &&
-                        'bg-rose-500/25 line-through rounded-sm text-newTextColor/60'
+                        'bg-rose-500/25 line-through rounded-xs text-newTextColor/60'
                     )}
                   >
                     {segment.text}
@@ -397,7 +397,7 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
               <button
                 onClick={apply}
                 disabled={!!busy}
-                className="px-2 py-1 rounded bg-newAccent text-[#06222e] font-[600] hover:bg-forth transition-colors disabled:opacity-50"
+                className="px-2 py-1 rounded-sm bg-newAccent text-[#06222e] font-semibold hover:bg-forth transition-colors disabled:opacity-50"
               >
                 {t('ai_preview_apply', 'Apply')}
               </button>
@@ -408,7 +408,7 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
                 run(variant.action, variant.language, variant.from)
               }
               disabled={!!busy}
-              className="px-2 py-1 rounded bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
+              className="px-2 py-1 rounded-sm bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
             >
               {busy
                 ? t('ai_edit_running', 'Rewriting…')
@@ -419,7 +419,7 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
               <button
                 onClick={restore}
                 disabled={!!busy}
-                className="px-2 py-1 rounded bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
+                className="px-2 py-1 rounded-sm bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
               >
                 {t('ai_preview_restore', 'Restore original')}
               </button>
@@ -427,7 +427,7 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
 
             <button
               onClick={close}
-              className="px-2 py-1 rounded text-newTextColor/60 hover:text-newTextColor transition-colors"
+              className="px-2 py-1 rounded-sm text-newTextColor/60 hover:text-newTextColor transition-colors"
             >
               {t('dismiss', 'Dismiss')}
             </button>
@@ -463,9 +463,9 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
                   })
                 }
                 className={
-                  'text-[11px] px-2 py-1 rounded transition-colors ' +
+                  'text-[11px] px-2 py-1 rounded-sm transition-colors ' +
                   (on
-                    ? 'bg-newAccent text-[#06222e] font-[600]'
+                    ? 'bg-newAccent text-[#06222e] font-semibold'
                     : 'bg-newColColor text-newTextColor/70 hover:bg-white/[0.08]')
                 }
               >
@@ -477,14 +477,14 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
             <button
               onClick={addPicked}
               disabled={!picked.size}
-              className="text-[11px] px-2 py-1 rounded underline text-newTextColor/80 hover:text-newTextColor disabled:opacity-50"
+              className="text-[11px] px-2 py-1 rounded-sm underline text-newTextColor/80 hover:text-newTextColor disabled:opacity-50"
             >
               {t('ai_hashtags_add', 'Add to post')}
             </button>
           )}
           <button
             onClick={() => setTags(null)}
-            className="text-[11px] px-2 py-1 rounded text-newTextColor/60 hover:text-newTextColor transition-colors"
+            className="text-[11px] px-2 py-1 rounded-sm text-newTextColor/60 hover:text-newTextColor transition-colors"
           >
             {t('dismiss', 'Dismiss')}
           </button>

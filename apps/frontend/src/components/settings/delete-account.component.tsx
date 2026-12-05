@@ -76,7 +76,7 @@ const DeleteAccountComponent = () => {
 
   return (
     <Card className="my-[16px] p-[24px] flex flex-col gap-[16px] border border-[rgba(248,113,113,0.4)]">
-      <div className="text-[15px] font-[600] text-[#fca5a5]">
+      <div className="text-[15px] font-semibold text-[#fca5a5]">
         {t('danger_zone', 'Danger zone')}
       </div>
       <div className="text-[13px] text-newTextColor/70 max-w-[560px]">
@@ -111,7 +111,7 @@ const DeleteAccountComponent = () => {
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               placeholder={CONFIRM_WORD}
-              className="h-[38px] px-[12px] rounded-[10px] bg-white/[0.06] border border-white/[0.12] text-newTextColor text-[13.5px] outline-none focus:border-[rgba(248,113,113,0.5)]"
+              className="h-[38px] px-[12px] rounded-[10px] bg-white/[0.06] border border-white/[0.12] text-newTextColor text-[13.5px] outline-hidden focus:border-[rgba(248,113,113,0.5)]"
             />
           </div>
           {hasPassword ? (
@@ -125,7 +125,7 @@ const DeleteAccountComponent = () => {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-[38px] px-[12px] rounded-[10px] bg-white/[0.06] border border-white/[0.12] text-newTextColor text-[13.5px] outline-none focus:border-[rgba(248,113,113,0.5)]"
+                className="h-[38px] px-[12px] rounded-[10px] bg-white/[0.06] border border-white/[0.12] text-newTextColor text-[13.5px] outline-hidden focus:border-[rgba(248,113,113,0.5)]"
               />
               <div className="text-[12px] text-newTextColor/55">
                 {t(

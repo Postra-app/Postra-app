@@ -237,9 +237,9 @@ export const ImageFiltersPanel: FC<Props> = ({ canvas }) => {
                 key={p.key}
                 onClick={() => applyPreset(p.key)}
                 className={clsx(
-                  'flex flex-col items-center gap-1 p-1 rounded transition-colors',
+                  'flex flex-col items-center gap-1 p-1 rounded-sm transition-colors',
                   state.preset === p.key
-                    ? 'bg-newAccent text-[#06222e] font-[600]'
+                    ? 'bg-newAccent text-[#06222e] font-semibold'
                     : 'bg-newColColor hover:bg-white/[0.08] text-textColor'
                 )}
               >
@@ -282,7 +282,7 @@ export const ImageFiltersPanel: FC<Props> = ({ canvas }) => {
 
           <button
             onClick={() => applyPreset('original')}
-            className="text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
+            className="text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
           >
             {t('filter_reset', 'Reset filters')}
           </button>

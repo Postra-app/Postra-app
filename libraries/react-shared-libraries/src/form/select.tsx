@@ -61,7 +61,7 @@ export const Select: FC<
         ref={ref}
         {...(disableForm ? {} : form.register(props.name, extraForm))}
         className={clsx(
-          'h-[42px] bg-newBgColorInner px-[16px] outline-none border-newTableBorder border rounded-[8px] text-[14px]',
+          'h-[42px] bg-newBgColorInner px-[16px] outline-hidden border-newTableBorder border rounded-[8px] text-[14px]',
           className
         )}
         {...rest}

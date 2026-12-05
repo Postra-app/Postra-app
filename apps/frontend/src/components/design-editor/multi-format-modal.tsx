@@ -180,7 +180,7 @@ export const MultiFormatModal: FC<MultiFormatModalProps> = ({
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-100 flex items-center justify-center bg-black/70 backdrop-blur-xs"
       onClick={() => !uploading && onClose()}
       role="dialog"
       aria-modal="true"
@@ -247,7 +247,7 @@ export const MultiFormatModal: FC<MultiFormatModalProps> = ({
                     <button
                       onClick={() => handleDownloadOne(r)}
                       disabled={uploading}
-                      className="text-xs px-2 py-1 rounded bg-forth text-textColor hover:bg-newColColor disabled:opacity-30 whitespace-nowrap"
+                      className="text-xs px-2 py-1 rounded-sm bg-forth text-textColor hover:bg-newColColor disabled:opacity-30 whitespace-nowrap"
                     >
                       {t('multi_format_download_one', 'Download')}
                     </button>
@@ -263,7 +263,7 @@ export const MultiFormatModal: FC<MultiFormatModalProps> = ({
             <button
               onClick={onClose}
               disabled={uploading}
-              className="text-sm px-4 py-2 rounded bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30"
+              className="text-sm px-4 py-2 rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30"
             >
               {t('multi_format_cancel', 'Cancel')}
             </button>
@@ -276,7 +276,7 @@ export const MultiFormatModal: FC<MultiFormatModalProps> = ({
               <button
                 onClick={handleDownloadZip}
                 disabled={uploading}
-                className="text-sm px-4 py-2 rounded bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30"
+                className="text-sm px-4 py-2 rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30"
               >
                 {t('multi_format_download_zip', 'Download all (ZIP)')}
               </button>
@@ -284,7 +284,7 @@ export const MultiFormatModal: FC<MultiFormatModalProps> = ({
                 <Button
                   loading={uploading}
                   onClick={handleAddAllToPost}
-                  className="!h-[36px] !text-sm"
+                  className="h-[36px]! text-sm!"
                 >
                   {t('multi_format_add_to_post', 'Add all to post')}
                 </Button>

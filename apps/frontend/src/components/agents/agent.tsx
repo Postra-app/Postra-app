@@ -108,14 +108,14 @@ export const AgentList: FC<{ onChange: (arr: any[]) => void }> = ({
         collapseMenu === '1' ? 'group sidebar w-[100px]' : 'w-[280px]'
       )}
     >
-      <div tabIndex={0} className="absolute top-0 start-0 w-full h-full phone:static phone:h-auto phone:max-h-[40vh] p-[20px] overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-transparent">
+      <div tabIndex={0} className="absolute top-0 inset-s-0 w-full h-full phone:static phone:h-auto phone:max-h-[40vh] p-[20px] overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-transparent">
         <div className="flex items-center">
-          <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500] mb-[15px]">
+          <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-medium mb-[15px]">
             {t('select_channels', 'Select Channels')}
           </h2>
           <div
             onClick={() => setCollapseMenu(collapseMenu === '1' ? '0' : '1')}
-            className="-mt-3 group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
+            className="-mt-3 group-[.sidebar]:rotate-180 group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -142,7 +142,7 @@ export const AgentList: FC<{ onChange: (arr: any[]) => void }> = ({
               className={clsx(
                 'flex gap-[12px] items-center group/profile justify-center rounded-[12px] px-[10px] py-[8px] cursor-pointer transition-all duration-200',
                 selected.some((p) => p.id === integration.id)
-                  ? 'agent-side-item-selected bg-white/[0.05] border border-white/10 shadow-[0_8px_30px_rgba(2,6,23,0.25)]'
+                  ? 'agent-side-item-selected bg-white/5 border border-white/10 shadow-[0_8px_30px_rgba(2,6,23,0.25)]'
                   : 'agent-side-item opacity-35 border border-transparent hover:opacity-100 hover:bg-white/[0.04] hover:border-white/8'
               )}
             >
@@ -153,14 +153,14 @@ export const AgentList: FC<{ onChange: (arr: any[]) => void }> = ({
                 )}
               >
                 {(integration.inBetweenSteps || integration.refreshNeeded) && (
-                  <div className="absolute start-0 top-0 w-[39px] h-[46px] cursor-pointer">
-                    <div className="bg-red-500 w-[15px] h-[15px] rounded-full start-0 -top-[5px] absolute z-[200] text-[10px] flex justify-center items-center">
+                  <div className="absolute inset-s-0 top-0 w-[39px] h-[46px] cursor-pointer">
+                    <div className="bg-red-500 w-[15px] h-[15px] rounded-full inset-s-0 top-[-5px] absolute z-200 text-[10px] flex justify-center items-center">
                       !
                     </div>
-                    <div className="bg-primary/60 w-[39px] h-[46px] start-0 top-0 absolute rounded-full z-[199]" />
+                    <div className="bg-primary/60 w-[39px] h-[46px] inset-s-0 top-0 absolute rounded-full z-199" />
                   </div>
                 )}
-                <div className="h-full w-[4px] -ms-[12px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
+                <div className="h-full w-[4px] ms-[-12px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
                   <SVGLine />
                 </div>
                 <ImageWithFallback
@@ -173,7 +173,7 @@ export const AgentList: FC<{ onChange: (arr: any[]) => void }> = ({
                 />
                 <SafeImage
                   src={`/icons/platforms/${integration.identifier}.png`}
-                  className="rounded-[8px] absolute z-10 bottom-[5px] -end-[5px] border border-fifth"
+                  className="rounded-[8px] absolute z-10 bottom-[5px] inset-e-[-5px] border border-fifth"
                   alt={integration.identifier}
                   width={18.41}
                   height={18.41}
@@ -236,11 +236,11 @@ const Threads: FC = () => {
         'w-[280px]'
       )}
     >
-      <div tabIndex={0} className="absolute top-0 start-0 w-full h-full phone:static phone:h-auto phone:max-h-[40vh] p-[20px] overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-transparent">
+      <div tabIndex={0} className="absolute top-0 inset-s-0 w-full h-full phone:static phone:h-auto phone:max-h-[40vh] p-[20px] overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-transparent">
         <div className="mb-[15px] justify-center flex group-[.sidebar]:pb-[15px]">
           <Link
             href={`/agents?new=1`}
-            className="whitespace-nowrap flex-1 pt-[12px] pb-[14px] ps-[16px] pe-[20px] group-[.sidebar]:p-0 min-h-[44px] max-h-[44px] rounded-[12px] bg-[linear-gradient(135deg,#38bdf8,#a78bfa)] text-slate-950 shadow-[0_16px_40px_rgba(56,189,248,0.28)] flex justify-center items-center gap-[5px] outline-none font-[700]"
+            className="whitespace-nowrap flex-1 pt-[12px] pb-[14px] ps-[16px] pe-[20px] group-[.sidebar]:p-0 min-h-[44px] max-h-[44px] rounded-[12px] bg-[linear-gradient(135deg,#38bdf8,#a78bfa)] text-slate-950 shadow-[0_16px_40px_rgba(56,189,248,0.28)] flex justify-center items-center gap-[5px] outline-hidden font-bold"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -263,7 +263,7 @@ const Threads: FC = () => {
             </div>
           </Link>
         </div>
-        <div className="flex flex-col gap-[1px]">
+        <div className="flex flex-col gap-px">
           {data?.threads?.map((p: AgentThread) => (
             <AgentThreadItem
               key={p.id}
@@ -271,7 +271,7 @@ const Threads: FC = () => {
               active={p.id === id}
               onSaved={() => mutate()}
               className={clsx(
-                'overflow-ellipsis overflow-hidden whitespace-nowrap px-[12px] py-[10px] rounded-[12px] cursor-pointer border transition-all duration-200',
+                'text-ellipsis overflow-hidden whitespace-nowrap px-[12px] py-[10px] rounded-[12px] cursor-pointer border transition-all duration-200',
                 p.id === id
                   ? 'agent-thread-selected bg-white/[0.06] border-sky-300/15 text-textColor shadow-[0_10px_28px_rgba(2,6,23,0.24)]'
                   : 'agent-thread-item border-transparent text-textColor/75 hover:text-textColor hover:bg-white/[0.04] hover:border-white/8'

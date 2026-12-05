@@ -161,7 +161,7 @@ const FirstStep: FC = (props) => {
           askClose: true,
           fullScreen: true,
           classNames: {
-            modal: 'w-[100%] max-w-[1400px] text-textColor',
+            modal: 'w-full max-w-[1400px] text-textColor',
           },
           children: (
             <AddEditModal
@@ -253,7 +253,7 @@ const FirstStep: FC = (props) => {
                   )}
                 </Select>
                 {offersThreads && String(format).startsWith('thread') && (
-                  <div className="text-[12px] text-newTextColor/70 -mt-[6px] mb-[6px]">
+                  <div className="text-[12px] text-newTextColor/70 mt-[-6px] mb-[6px]">
                     {t(
                       'generator_thread_platforms',
                       'Threads: X, Threads, Bluesky, Mastodon'

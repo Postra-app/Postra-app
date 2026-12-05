@@ -4,7 +4,7 @@ import { MediaBox } from '@gitroom/frontend/components/media/media.component';
 
 export const MediaLayoutComponent = () => {
   return (
-    <div className="bg-white/[0.03] p-[20px] flex flex-1 flex-col gap-[15px] transition-all">
+    <div className="bg-white/3 p-[20px] flex flex-1 flex-col gap-[15px] transition-all">
       <MediaBox setMedia={() => {}} closeModal={() => {}} standalone={true} />
     </div>
   );

@@ -61,7 +61,7 @@ const MetricComponent = () => {
   );
   return (
     <Card className="my-[16px] p-[24px] flex flex-col gap-[24px]">
-      <div className="text-[15px] font-[600]">
+      <div className="text-[15px] font-semibold">
         {t('date_metrics', 'Time format')}
       </div>
       <Select name="metric" disableForm={true} label="" aria-label={t('date_metrics', 'Time format')} onChange={changeMetric} value={currentMetric ? 'US' : 'GLOBAL'}>
@@ -75,7 +75,7 @@ const MetricComponent = () => {
         ))}
       </Select>
 
-      <div className="text-[15px] font-[600]">
+      <div className="text-[15px] font-semibold">
         {t('timezone', 'Timezone')}
       </div>
       <Select

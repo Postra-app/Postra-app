@@ -79,12 +79,12 @@ export const VideoLibraryPicker: FC<VideoLibraryPickerProps> = ({
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t('video_library_search', 'Search…')}
           disabled={busy}
-          className="flex-1 text-xs px-2 py-1 rounded bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 focus:outline-none focus:border-forth disabled:opacity-50"
+          className="flex-1 text-xs px-2 py-1 rounded-sm bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 focus:outline-hidden focus:border-forth disabled:opacity-50"
         />
         <button
           onClick={onClose}
           disabled={busy}
-          className="text-xs px-3 py-1 rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-50"
+          className="text-xs px-3 py-1 rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-50"
         >
           {t('close', 'Close')}
         </button>
@@ -96,7 +96,7 @@ export const VideoLibraryPicker: FC<VideoLibraryPickerProps> = ({
             {[...new Array(6)].map((_, i) => (
               <div
                 key={i}
-                className="aspect-video rounded bg-newColColor animate-pulse"
+                className="aspect-video rounded-sm bg-newColColor animate-pulse"
               />
             ))}
           </div>
@@ -117,7 +117,7 @@ export const VideoLibraryPicker: FC<VideoLibraryPickerProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => onPick({ id: media.id, path: media.path })}
-                className="group relative aspect-video rounded overflow-hidden border border-newBorder hover:border-newAccent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="group relative aspect-video rounded-sm overflow-hidden border border-newBorder hover:border-newAccent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 title={t('video_library_edit', 'Edit this clip')}
               >
                 <VideoFrame url={mediaDirectory.set(media.path)} poster={media.thumbnail || media.poster} />
@@ -135,7 +135,7 @@ export const VideoLibraryPicker: FC<VideoLibraryPickerProps> = ({
           <button
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             disabled={busy || page === 0}
-            className="text-xs px-3 py-1 rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-40"
+            className="text-xs px-3 py-1 rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-40"
           >
             ‹ {t('previous', 'Previous')}
           </button>
@@ -145,7 +145,7 @@ export const VideoLibraryPicker: FC<VideoLibraryPickerProps> = ({
           <button
             onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}
             disabled={busy || page >= pages - 1}
-            className="text-xs px-3 py-1 rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-40"
+            className="text-xs px-3 py-1 rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-40"
           >
             {t('next', 'Next')} ›
           </button>

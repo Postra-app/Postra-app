@@ -10,7 +10,7 @@ export const FormatBar: FC = () => {
   const t = useT();
 
   return (
-    <div className="flex items-center gap-2 px-4 py-2 border-t border-newBorder bg-white/[0.03]">
+    <div className="flex items-center gap-2 px-4 py-2 border-t border-newBorder bg-white/3">
       <span className="text-[11px] text-textColor/60 uppercase tracking-wide mr-2">
         {t('format', 'Format')}:
       </span>
@@ -20,9 +20,9 @@ export const FormatBar: FC = () => {
             key={size.key}
             onClick={() => setPlatform(size)}
             className={clsx(
-              'px-2 py-1 text-[11px] rounded transition-colors',
+              'px-2 py-1 text-[11px] rounded-sm transition-colors',
               platform.key === size.key
-                ? 'bg-newAccent text-[#06222e] font-[600]'
+                ? 'bg-newAccent text-[#06222e] font-semibold'
                 : 'bg-newColColor text-textColor hover:bg-white/[0.08]'
             )}
           >

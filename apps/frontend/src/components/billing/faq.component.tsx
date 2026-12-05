@@ -107,14 +107,14 @@ export const FAQSection: FC<{
       <div
         className={clsx(
           'transition-all duration-500 overflow-hidden',
-          !show ? 'max-h-[0]' : 'max-h-[500px]'
+          !show ? 'max-h-0' : 'max-h-[500px]'
         )}
       >
         <div
           onClick={(e) => {
             e.stopPropagation();
           }}
-          className={`mt-[16px] w-full text-wrap font-[400] text-[16px] text-newTextColor/70 select-text max-w-[450px]`}
+          className={`mt-[16px] w-full text-wrap font-normal text-[16px] text-newTextColor/70 select-text max-w-[450px]`}
           dangerouslySetInnerHTML={{
             __html: sanitizePostContent(description),
           }}

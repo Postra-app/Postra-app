@@ -221,7 +221,7 @@ export const TagsComponentInner: FC<{
     <div
       ref={ref}
       className={clsx(
-        'border rounded-[8px] justify-center flex items-center relative h-[44px] text-[15px] font-[600] select-none',
+        'border rounded-[8px] justify-center flex items-center relative h-[44px] text-[15px] font-semibold select-none',
         isOpen ? 'border-[#38bdf8]' : 'border-newTextColor/10'
       )}
     >
@@ -241,7 +241,7 @@ export const TagsComponentInner: FC<{
                 className="h-full flex justify-center items-center px-[8px] rounded-[4px]"
                 style={{ backgroundColor: tagValue[0].color }}
               >
-                <span className="text-shadow-tags text-[#fff]">
+                <span className="text-shadow-tags text-white">
                   {tagValue[0].name}
                 </span>
               </div>
@@ -254,7 +254,7 @@ export const TagsComponentInner: FC<{
         </div>
       </div>
       {isOpen && (
-        <div className="z-[300] absolute start-0 bottom-[100%] w-[240px] bg-[rgba(15,23,42,0.92)] backdrop-blur-xl p-[12px] menu-shadow -translate-y-[10px] flex flex-col">
+        <div className="z-300 absolute inset-s-0 bottom-full w-[240px] bg-[rgba(15,23,42,0.92)] backdrop-blur-xl p-[12px] menu-shadow translate-y-[-10px] flex flex-col">
           {(data?.tags || []).map((p: any) => (
             <div
               onClick={() => {
@@ -277,7 +277,7 @@ export const TagsComponentInner: FC<{
                 });
               }}
               key={p.name}
-              className="min-h-[40px] py-[8px] px-[20px] -mx-[12px] flex gap-[8px] items-center group"
+              className="min-h-[40px] py-[8px] px-[20px] mx-[-12px] flex gap-[8px] items-center group"
             >
               <Check
                 onChange={() => {}}
@@ -285,7 +285,7 @@ export const TagsComponentInner: FC<{
               />
               <div className="h-full flex items-center flex-1 break-all">
                 <span
-                  className="text-[#fff] px-[8px] rounded-[8px] text-shadow-tags"
+                  className="text-white px-[8px] rounded-[8px] text-shadow-tags"
                   style={{ backgroundColor: p.color }}
                 >
                   {p.name}
@@ -316,7 +316,7 @@ export const TagsComponentInner: FC<{
               {!tagValue.find((a) => a.id === p.id) && (
                 <div
                   onClick={(e) => deleteTag(p, e)}
-                  className="transition-opacity cursor-pointer text-red-500 text-[14px] font-[600]"
+                  className="transition-opacity cursor-pointer text-red-500 text-[14px] font-semibold"
                 >
                   ×
                 </div>
@@ -330,7 +330,7 @@ export const TagsComponentInner: FC<{
             <div>
               <PlusIcon />
             </div>
-            <div className="text-[13px] font-[600]">
+            <div className="text-[13px] font-semibold">
               {t('add_new_tag', 'Add New Tag')}
             </div>
           </div>
@@ -348,7 +348,7 @@ const Check: FC<{ value: boolean; onChange: (value: boolean) => void }> = ({
     <div
       onClick={() => onChange(!value)}
       className={clsx(
-        'text-[10px] font-[500] text-center flex border border-btnSimple rounded-[6px] min-w-[20px] min-h-[20px] w-[20px] h-[20px] justify-center items-center',
+        'text-[10px] font-medium text-center flex border border-btnSimple rounded-[6px] min-w-[20px] min-h-[20px] w-[20px] h-[20px] justify-center items-center',
         value && 'bg-[#38bdf8]'
       )}
     >
@@ -526,19 +526,19 @@ export const TagsComponentA: FC<{
             );
             return (
               <div
-                className={`min-w-[50px] float-left ms-[4px] p-[3px] rounded-sm relative`}
+                className={`min-w-[50px] float-left ms-[4px] p-[3px] rounded-xs relative`}
                 style={{
                   backgroundColor: findTag?.color,
                 }}
               >
                 <div
-                  className="absolute -top-[5px] start-[10px] text-[12px] text-red-600 bg-white px-[3px] rounded-full"
+                  className="absolute top-[-5px] inset-s-[10px] text-[12px] text-red-600 bg-white px-[3px] rounded-full"
                   onClick={edit(findTag)}
                 >
                   {t('edit', 'Edit')}
                 </div>
                 <div
-                  className="absolute -top-[5px] -start-[5px] text-[12px] text-red-600 bg-white px-[3px] rounded-full"
+                  className="absolute top-[-5px] inset-s-[-5px] text-[12px] text-red-600 bg-white px-[3px] rounded-full"
                   onClick={() => onDelete(findIndex)}
                 >
                   X

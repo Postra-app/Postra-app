@@ -108,7 +108,7 @@ const ShortlinkPreferenceComponent = () => {
 
   return (
     <Card className="my-[16px] p-[24px] flex flex-col gap-[24px]">
-      <div className="text-[15px] font-[600]">
+      <div className="text-[15px] font-semibold">
         {t('shortlink_settings', 'Short link settings')}
       </div>
       <div className="flex items-center justify-between gap-[24px]">

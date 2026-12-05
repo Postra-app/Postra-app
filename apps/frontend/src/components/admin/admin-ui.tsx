@@ -10,9 +10,9 @@ const variantClass: Record<Variant, string> = {
   // B — solid cyan (chosen)
   primary: 'bg-[#38bdf8] text-[#06222e] hover:brightness-110',
   secondary:
-    'bg-white/[0.06] border border-white/[0.12] text-newTextColor hover:bg-white/[0.10]',
+    'bg-white/[0.06] border border-white/[0.12] text-newTextColor hover:bg-white/10',
   ghost:
-    'bg-transparent border border-white/[0.12] text-newTextColor/60 hover:text-newTextColor hover:bg-white/[0.05]',
+    'bg-transparent border border-white/[0.12] text-newTextColor/60 hover:text-newTextColor hover:bg-white/5',
   danger:
     'bg-[rgba(248,113,113,0.14)] border border-[rgba(248,113,113,0.4)] text-[#fca5a5] hover:bg-[rgba(248,113,113,0.22)]',
 };
@@ -46,7 +46,7 @@ export const AdminButton: FC<
       disabled={props.disabled || busy}
       aria-busy={busy || undefined}
       className={clsx(
-        'inline-flex items-center justify-center gap-[7px] rounded-[10px] px-[18px] h-[38px] text-[13.5px] font-[600] cursor-pointer transition-all duration-150 whitespace-nowrap',
+        'inline-flex items-center justify-center gap-[7px] rounded-[10px] px-[18px] h-[38px] text-[13.5px] font-semibold cursor-pointer transition-all duration-150 whitespace-nowrap',
         variantClass[v],
         // /60 rather than /40: the disabled label measured 2.23:1 against the
         // panel background, well under the 4.5:1 floor.
@@ -164,13 +164,13 @@ const unknownTierBadgeColor = 'bg-red-500/20 text-red-400 border-red-500/30';
 
 export const tierBadgeClass = (tier?: string | null) =>
   clsx(
-    'inline-block px-[8px] py-[2px] rounded-[6px] text-[11px] font-[500] border',
+    'inline-block px-[8px] py-[2px] rounded-[6px] text-[11px] font-medium border',
     tierBadgeColors[tierLabel(tier)] ?? unknownTierBadgeColor
   );
 
 /** Shared control styles — rounded glass, accent focus. */
 export const adminInput =
-  'bg-white/[0.04] h-[38px] border border-white/[0.12] rounded-[10px] px-[12px] text-[14px] text-newTextColor placeholder:text-newTextColor/70 outline-none focus:border-[rgba(56,189,248,0.5)] transition-colors';
+  'bg-white/[0.04] h-[38px] border border-white/[0.12] rounded-[10px] px-[12px] text-[14px] text-newTextColor placeholder:text-newTextColor/70 outline-hidden focus:border-[rgba(56,189,248,0.5)] transition-colors';
 
 export const adminSelect = `${adminInput} cursor-pointer`;
 
@@ -183,8 +183,8 @@ export const adminSegment = (active: boolean) =>
   clsx(
     'h-[32px] px-[14px] rounded-[10px] text-[13px] border cursor-pointer whitespace-nowrap transition-colors',
     active
-      ? 'bg-[rgba(56,189,248,0.16)] border-[rgba(56,189,248,0.5)] text-[#7dd3fc] font-[600]'
-      : 'bg-white/[0.03] text-newTextColor/70 border-white/10 hover:border-white/25 hover:text-newTextColor'
+      ? 'bg-[rgba(56,189,248,0.16)] border-[rgba(56,189,248,0.5)] text-[#7dd3fc] font-semibold'
+      : 'bg-white/3 text-newTextColor/70 border-white/10 hover:border-white/25 hover:text-newTextColor'
   );
 
 /**
@@ -237,7 +237,7 @@ const channelStateBadgeColors: Record<string, string> = {
 
 export const channelStateBadgeClass = (state: string) =>
   clsx(
-    'inline-block px-[8px] py-[2px] rounded-[6px] text-[11px] font-[500] border whitespace-nowrap',
+    'inline-block px-[8px] py-[2px] rounded-[6px] text-[11px] font-medium border whitespace-nowrap',
     channelStateBadgeColors[state] ??
       'bg-red-500/20 text-red-400 border-red-500/30'
   );

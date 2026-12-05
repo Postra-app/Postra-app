@@ -619,7 +619,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
   ];
 
   return (
-    <div className="flex flex-col h-full bg-white/[0.03] rounded-lg overflow-hidden">
+    <div className="flex flex-col h-full bg-white/3 rounded-lg overflow-hidden">
       <div className="shrink-0 flex items-center justify-between px-4 py-2 border-b border-newBorder">
         <div className="flex gap-2 flex-wrap">
           <button
@@ -627,7 +627,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
             title={t('video_goals_back', 'What do you want to make? - back to goals')}
             className={`text-xs px-2 py-1 rounded transition-colors ${
               showGoals
-                ? 'bg-newAccent text-[#06222e] font-[600]'
+                ? 'bg-newAccent text-[#06222e] font-semibold'
                 : 'bg-newColColor text-textColor hover:bg-white/[0.08]'
             }`}
           >
@@ -657,7 +657,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
               disabled={isUploading || isConverting}
               className={`text-xs px-3 py-1 rounded transition-colors ${
                 activeTab === tDef.key && !showGoals
-                  ? 'bg-newAccent text-[#06222e] font-[600]'
+                  ? 'bg-newAccent text-[#06222e] font-semibold'
                   : 'bg-newColColor text-textColor hover:bg-white/[0.08]'
               } disabled:opacity-40`}
             >
@@ -692,13 +692,13 @@ export const VideoStudio: FC<VideoStudioProps> = ({
             <>
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="text-xs px-3 py-1 rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
+                className="text-xs px-3 py-1 rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
               >
                 {t('video_source_disk', 'From disk')}
               </button>
               <button
                 onClick={() => setShowLibrary(true)}
-                className="text-xs px-3 py-1 rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
+                className="text-xs px-3 py-1 rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
               >
                 {t('video_source_library', 'From library')}
               </button>
@@ -733,7 +733,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
           </Button>
           <button
             onClick={() => setDelivered(null)}
-            className="px-3 py-1 rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
+            className="px-3 py-1 rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
           >
             {t('video_result_stay', 'Keep working')}
           </button>
@@ -742,7 +742,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
 
       <div className="flex-1 overflow-auto relative">
         {showLibrary && (
-          <div className="absolute inset-0 z-[20]">
+          <div className="absolute inset-0 z-20">
             <VideoLibraryPicker
               onPick={loadFromLibrary}
               onClose={() => setShowLibrary(false)}
@@ -871,14 +871,14 @@ export const VideoStudio: FC<VideoStudioProps> = ({
             <button
               onClick={handleSaveToLibrary}
               disabled={isUploading}
-              className="text-xs px-3 h-[28px] rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-50"
+              className="text-xs px-3 h-[28px] rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-50"
             >
               <StudioIcon name="save" size={14} className="inline-block me-1" />{isUploading ? t('saving', 'Saving…') : t('save_to_library_btn', 'Save to library')}
             </button>
             <Button
               loading={isUploading}
               onClick={handleUseInPost}
-              className="!h-[28px] !text-xs"
+              className="h-[28px]! text-xs!"
             >
               {t('video_use_in_post', 'Use in post')}
             </Button>

@@ -191,7 +191,7 @@ const SignInMethodsComponent = () => {
       data-testid="sign-in-methods"
     >
       <div className="flex flex-col gap-[4px]">
-        <div className="text-[15px] font-[600]">
+        <div className="text-[15px] font-semibold">
           {t('sign_in_methods', 'Sign-in methods')}
         </div>
         <div className="text-[13px] text-newTextColor/70 max-w-[560px]">

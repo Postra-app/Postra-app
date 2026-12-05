@@ -46,8 +46,8 @@ export const ProblemEffectComponent = () => {
   return (
     <div className="relative mt-[24px] h-[440px] w-full max-w-[900px] overflow-hidden">
       <div className="absolute inset-0 overflow-hidden px-[12px] xl:px-[24px]">
-        <div className="pointer-events-none absolute left-0 top-0 z-[100] h-[140px] w-full bg-[linear-gradient(180deg,rgba(10,14,26,0.96),rgba(10,14,26,0))]" />
-        <div className="pointer-events-none absolute bottom-0 left-0 z-[100] h-[140px] w-full bg-[linear-gradient(0deg,rgba(10,14,26,0.96),rgba(10,14,26,0))]" />
+        <div className="pointer-events-none absolute left-0 top-0 z-100 h-[140px] w-full bg-[linear-gradient(180deg,rgba(10,14,26,0.96),rgba(10,14,26,0))]" />
+        <div className="pointer-events-none absolute bottom-0 left-0 z-100 h-[140px] w-full bg-[linear-gradient(0deg,rgba(10,14,26,0.96),rgba(10,14,26,0))]" />
         <div className="flex justify-center gap-[12px]">
           <div className="flex flex-1 flex-col gap-[12px] animate-marqueeUp">
             {[1, 2].flatMap((p) =>

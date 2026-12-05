@@ -1227,7 +1227,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
   return (
     <div
       ref={rootRef}
-      className="studio-root dark flex flex-col h-full min-h-0 bg-white/[0.03] rounded-lg overflow-hidden"
+      className="studio-root dark flex flex-col h-full min-h-0 bg-white/3 rounded-lg overflow-hidden"
     >
       <div className="flex flex-1 min-h-0">
         <EditorToolbar canvas={fabricRef} />
@@ -1267,7 +1267,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
               <button
                 onClick={handleUndo}
                 disabled={!canUndo}
-                className="h-8 px-3 text-sm rounded bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30 transition-colors"
+                className="h-8 px-3 text-sm rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30 transition-colors"
                 title={t('undo_tooltip', 'Undo (Ctrl+Z)')}
               >
                 <StudioIcon name="undo" size={16} />
@@ -1275,14 +1275,14 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
               <button
                 onClick={handleRedo}
                 disabled={!canRedo}
-                className="h-8 px-3 text-sm rounded bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30 transition-colors"
+                className="h-8 px-3 text-sm rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30 transition-colors"
                 title={t('redo_tooltip', 'Redo (Ctrl+Shift+Z)')}
               >
                 <StudioIcon name="redo" size={16} />
               </button>
               <button
                 onClick={handleDelete}
-                className="h-8 px-3 text-sm rounded bg-newColColor text-textColor hover:bg-red-500 hover:text-white transition-colors"
+                className="h-8 px-3 text-sm rounded-sm bg-newColColor text-textColor hover:bg-red-500 hover:text-white transition-colors"
                 title={t('delete_tooltip', 'Delete selected object (Delete)')}
               >
                 <StudioIcon name="delete" size={16} />
@@ -1290,7 +1290,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
               {/* The shortcuts only help someone who knows they exist. */}
               <button
                 onClick={() => setShortcutsOpen(true)}
-                className="h-8 px-3 text-sm rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
+                className="h-8 px-3 text-sm rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
                 title={t('shortcuts_tooltip', 'Keyboard shortcuts (?)')}
                 aria-label={t('shortcuts_tooltip', 'Keyboard shortcuts (?)')}
               >
@@ -1345,7 +1345,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
               <Button
                 loading={exporting}
                 onClick={handleExport}
-                className="!h-[32px] !text-xs"
+                className="h-[32px]! text-xs!"
               >
                 {carouselSlideCount > 1
                   ? t('use_carousel_in_post', 'Export {n} slides').replace(
@@ -1361,7 +1361,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
             ref={viewportRef}
             className="flex-1 min-h-0 flex items-center justify-center bg-black/30 overflow-auto p-4"
           >
-            <div className="shadow-2xl rounded-sm shrink-0">
+            <div className="shadow-2xl rounded-xs shrink-0">
               <canvas ref={canvasRef} />
             </div>
           </div>
@@ -1369,7 +1369,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
           <div className="shrink-0 flex items-center justify-end gap-1 px-4 py-1.5 border-t border-newBorder">
             <button
               onClick={() => zoomTo((manualZoomRef.current ?? zoomLabel) / 1.2)}
-              className="h-7 w-7 rounded text-textColor/70 hover:bg-white/[0.08] hover:text-textColor transition-colors"
+              className="h-7 w-7 rounded-sm text-textColor/70 hover:bg-white/[0.08] hover:text-textColor transition-colors"
               title={t('zoom_out', 'Zoom out')}
               aria-label={t('zoom_out', 'Zoom out')}
             >
@@ -1380,7 +1380,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
             </span>
             <button
               onClick={() => zoomTo((manualZoomRef.current ?? zoomLabel) * 1.2)}
-              className="h-7 w-7 rounded text-textColor/70 hover:bg-white/[0.08] hover:text-textColor transition-colors"
+              className="h-7 w-7 rounded-sm text-textColor/70 hover:bg-white/[0.08] hover:text-textColor transition-colors"
               title={t('zoom_in', 'Zoom in')}
               aria-label={t('zoom_in', 'Zoom in')}
             >
@@ -1389,7 +1389,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
             <button
               onClick={() => zoomTo(null)}
               className={clsx(
-                'h-7 px-2 rounded text-[11px] transition-colors',
+                'h-7 px-2 rounded-sm text-[11px] transition-colors',
                 manualZoom === null
                   ? 'text-textColor/70'
                   : 'text-textColor hover:bg-white/[0.08]'
@@ -1400,7 +1400,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
             </button>
             <button
               onClick={() => zoomTo(1)}
-              className="h-7 px-2 rounded text-[11px] text-textColor/70 hover:bg-white/[0.08] hover:text-textColor transition-colors"
+              className="h-7 px-2 rounded-sm text-[11px] text-textColor/70 hover:bg-white/[0.08] hover:text-textColor transition-colors"
               title={t('zoom_100_hint', 'Show the design at its real size')}
             >
               100%

@@ -75,9 +75,9 @@ const SummaryCard: FC<{ label: string; value: number }> = ({
   label,
   value,
 }) => (
-  <div className="border border-newTableBorder rounded-[8px] p-[16px] bg-white/[0.03]">
+  <div className="border border-newTableBorder rounded-[8px] p-[16px] bg-white/3">
     <div className="text-[12px] opacity-70">{label}</div>
-    <div className="text-[28px] font-[600]">{value.toLocaleString()}</div>
+    <div className="text-[28px] font-semibold">{value.toLocaleString()}</div>
   </div>
 );
 
@@ -86,7 +86,7 @@ const PerSocialTable: FC<{ title: string; block: StatsBlock }> = ({
   block,
 }) => (
   <div className="border border-newTableBorder rounded-[8px] overflow-hidden">
-    <div className="grid grid-cols-[1fr_120px] gap-[12px] px-[12px] py-[10px] bg-white/[0.03] text-[12px] uppercase opacity-70 border-b border-newTableBorder">
+    <div className="grid grid-cols-[1fr_120px] gap-[12px] px-[12px] py-[10px] bg-white/3 text-[12px] uppercase opacity-70 border-b border-newTableBorder">
       <div>{title}</div>
       <div className="text-right">Count</div>
     </div>
@@ -133,7 +133,7 @@ export const AdminStatsComponent: FC = () => {
   return (
     <div className="flex flex-col gap-[16px] text-textColor">
       <div className="flex items-center justify-between">
-        <h2 className="text-[20px] font-[600]">Admin Stats</h2>
+        <h2 className="text-[20px] font-semibold">Admin Stats</h2>
         {/* The range that was asked for. Rendering data.to instead showed the
             server's 23:59:59 UTC read back in local time, i.e. tomorrow. */}
         <div className="text-[13px] opacity-70">
@@ -157,7 +157,7 @@ export const AdminStatsComponent: FC = () => {
         })}
       </div>
 
-      <div className="flex flex-wrap gap-[12px] items-end bg-white/[0.03] border border-newTableBorder rounded-[8px] p-[12px]">
+      <div className="flex flex-wrap gap-[12px] items-end bg-white/3 border border-newTableBorder rounded-[8px] p-[12px]">
         {/* label/htmlFor pairs: these were bare divs, so both date fields
             reached a screen reader with no name at all. */}
         <div className="flex flex-col gap-[6px]">

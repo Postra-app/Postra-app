@@ -178,7 +178,7 @@ export const AdminAnnouncementsComponent = () => {
 
   return (
     <div className="flex flex-col gap-[20px] max-w-[640px]">
-      <h2 className="text-[20px] font-[600]">
+      <h2 className="text-[20px] font-semibold">
         {t('admin_announcements', 'Announcements')}
       </h2>
 
@@ -196,7 +196,7 @@ export const AdminAnnouncementsComponent = () => {
           {t('admin_announcement_description', 'Description')}
         </label>
         <textarea
-          className="bg-input border border-tableBorder rounded-[8px] p-[10px] text-newTextColor min-h-[120px] outline-none resize-y"
+          className="bg-input border border-tableBorder rounded-[8px] p-[10px] text-newTextColor min-h-[120px] outline-hidden resize-y"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder={t(
@@ -225,7 +225,7 @@ export const AdminAnnouncementsComponent = () => {
               role="radio"
               aria-checked={color === opt.value}
               onClick={() => setColor(opt.value)}
-              className={`flex-1 text-center py-[8px] rounded-[8px] text-[13px] font-[500] cursor-pointer transition-colors ${
+              className={`flex-1 text-center py-[8px] rounded-[8px] text-[13px] font-medium cursor-pointer transition-colors ${
                 color === opt.value
                   ? `${opt.selected} ring-2 ring-white/70`
                   : opt.idle
@@ -277,7 +277,7 @@ export const AdminAnnouncementsComponent = () => {
       </div>
 
       <div className="flex flex-col gap-[10px] mt-[10px]">
-        <h3 className="text-[15px] font-[600]">
+        <h3 className="text-[15px] font-semibold">
           {t('admin_existing_announcements', 'Existing announcements')}
         </h3>
         {isLoading && (
@@ -314,22 +314,22 @@ export const AdminAnnouncementsComponent = () => {
         {announcements?.map((a) => (
           <div
             key={a.id}
-            className="flex items-start gap-[12px] rounded-[8px] border border-white/10 bg-white/[0.03] p-[12px]"
+            className="flex items-start gap-[12px] rounded-[8px] border border-white/10 bg-white/3 p-[12px]"
           >
             <div className="flex flex-col gap-[4px] flex-1 min-w-0">
               <div className="flex items-center gap-[8px]">
                 <span
-                  className={`inline-block px-[8px] py-[2px] rounded-[6px] text-[11px] font-[500] border ${
+                  className={`inline-block px-[8px] py-[2px] rounded-[6px] text-[11px] font-medium border ${
                     colorBadges[a.color] ?? colorBadges.INFO
                   }`}
                 >
                   {a.color}
                 </span>
-                <span className="text-[14px] font-[500] truncate">
+                <span className="text-[14px] font-medium truncate">
                   {a.title}
                 </span>
               </div>
-              <span className="text-[13px] text-newTextColor/60 break-words">
+              <span className="text-[13px] text-newTextColor/60 wrap-break-word">
                 {a.description}
               </span>
               <span className="text-[11px] text-newTextColor/70">
@@ -363,7 +363,7 @@ export const AdminAnnouncementsComponent = () => {
                 type="button"
                 disabled={page <= 0}
                 onClick={() => setPage((p) => p - 1)}
-                className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/3 hover:bg-white/[0.06] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 {t('admin_prev', 'Prev')}
               </button>
@@ -371,7 +371,7 @@ export const AdminAnnouncementsComponent = () => {
                 type="button"
                 disabled={page >= totalPages - 1}
                 onClick={() => setPage((p) => p + 1)}
-                className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/3 hover:bg-white/[0.06] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 {t('admin_next', 'Next')}
               </button>

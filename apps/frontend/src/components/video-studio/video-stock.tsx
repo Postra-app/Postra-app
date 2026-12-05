@@ -188,12 +188,12 @@ export const VideoStock: FC<VideoStockProps> = ({ onImported }) => {
           {...selectAll}
           aria-label={t('video_stock_search', 'Search')}
           placeholder={t('video_stock_search_ph', 'e.g. nature timelapse, city street, ocean')}
-          className="flex-1 text-xs px-2 py-1 rounded bg-newColColor border border-newBorder text-textColor focus:outline-none focus:border-forth"
+          className="flex-1 text-xs px-2 py-1 rounded-sm bg-newColColor border border-newBorder text-textColor focus:outline-hidden focus:border-forth"
         />
         <Button
           loading={isSearching}
           onClick={handleSearch}
-          className="!h-[28px] !text-xs"
+          className="h-[28px]! text-xs!"
         >
           {t('video_stock_search', 'Search')}
         </Button>
@@ -213,12 +213,12 @@ export const VideoStock: FC<VideoStockProps> = ({ onImported }) => {
           return (
             <div
               key={v.id}
-              className="flex flex-col gap-1 p-2 rounded border border-newBorder bg-newColColor hover:border-newAccent/60 transition-colors"
+              className="flex flex-col gap-1 p-2 rounded-sm border border-newBorder bg-newColColor hover:border-newAccent/60 transition-colors"
             >
               <button
                 type="button"
                 onClick={() => setPreviewId(previewId === v.id ? null : v.id)}
-                className="relative w-full aspect-video bg-black rounded overflow-hidden"
+                className="relative w-full aspect-video bg-black rounded-sm overflow-hidden"
                 title={t('video_stock_preview', 'Preview')}
               >
                 {previewId === v.id && preview?.url ? (
@@ -262,7 +262,7 @@ export const VideoStock: FC<VideoStockProps> = ({ onImported }) => {
                 <Button
                   loading={isImporting}
                   onClick={() => handleImport(v)}
-                  className="!h-[24px] !text-[11px] !px-2"
+                  className="h-[24px]! text-[11px]! px-2!"
                 >
                   {isImporting
                     ? t('video_stock_importing', 'Downloading…')

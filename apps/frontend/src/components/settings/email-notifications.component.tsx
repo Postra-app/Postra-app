@@ -134,7 +134,7 @@ const EmailNotificationsComponent = () => {
 
   return (
     <Card className="my-[16px] p-[24px] flex flex-col gap-[24px]">
-      <div className="text-[15px] font-[600]">
+      <div className="text-[15px] font-semibold">
         {t('email_notifications', 'Email notifications')}
       </div>
       <div className="flex items-center justify-between">

@@ -5,7 +5,7 @@ import { connection } from 'next/server';
 // layouts (route groups), this convention (gated by experimental.globalNotFound
 // in next.config.js) is the only way to render a branded catch-all. It bypasses
 // normal rendering, so it must return a full HTML document and carry its own
-// styles — we keep them inline and minimal rather than pulling in global.scss.
+// styles — we keep them inline and minimal rather than pulling in global.css.
 export const metadata: Metadata = {
   title: 'Page not found - Postra',
   description: 'The page you are looking for does not exist.',

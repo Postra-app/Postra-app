@@ -417,7 +417,7 @@ export const MediaComponentInner: FC<{
                   setAltBusy(false);
                 }
               }}
-              className="text-[12px] px-2 py-1 rounded bg-newColColor text-newTextColor/80 hover:bg-white/[0.08] transition-colors disabled:opacity-50"
+              className="text-[12px] px-2 py-1 rounded-sm bg-newColColor text-newTextColor/80 hover:bg-white/[0.08] transition-colors disabled:opacity-50"
             >
               {altBusy
                 ? t('alt_text_running', 'Looking at the image…')
@@ -434,7 +434,7 @@ export const MediaComponentInner: FC<{
             'alt_text_placeholder',
             'Describe the image/video content...'
           )}
-          className="w-full px-3 py-2 bg-fifth border border-tableBorder rounded-lg text-textColor placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-forth focus:border-transparent"
+          className="w-full px-3 py-2 bg-fifth border border-tableBorder rounded-lg text-textColor placeholder-gray-400 focus:outline-hidden focus:ring-2 focus:ring-forth focus:border-transparent"
         />
       </div>
       {hasExtension(media?.path, 'mp4') && (
@@ -530,7 +530,7 @@ export const MediaComponentInner: FC<{
       )}
 
       {!isEditingThumbnail && (
-        <div className="flex space-x-2 !mt-[20px]">
+        <div className="flex space-x-2 mt-[20px]!">
           <button
             disabled={loading}
             onClick={onClose}

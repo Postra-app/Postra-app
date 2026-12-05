@@ -821,7 +821,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
   const hasPanel = true;
 
   return (
-    <div className="flex h-full min-h-0 bg-white/[0.03] border-r border-newBorder shrink-0">
+    <div className="flex h-full min-h-0 bg-white/3 border-r border-newBorder shrink-0">
       {/* Icons only, 56px: with a label under every icon the rail needed 100px
           and eleven tools still ran past the bottom of a laptop window, so the
           last one - Layers - could only be reached by scrolling the rail. The
@@ -898,7 +898,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
             <select
               value={findFontByFamily(defaultFontFamily).family}
               onChange={(e) => applyFontToSelection(e.target.value)}
-              className="text-xs px-2 py-1.5 rounded bg-newColColor text-textColor border border-newBorder focus:outline-none focus:border-forth"
+              className="text-xs px-2 py-1.5 rounded-sm bg-newColColor text-textColor border border-newBorder focus:outline-hidden focus:border-forth"
             >
               {STUDIO_FONTS.map((font) => (
                 <option
@@ -912,7 +912,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
             </select>
             <button
               onClick={() => void addText()}
-              className="text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
+              className="text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
             >
               + {t('text_add', 'Add text')}
             </button>
@@ -935,7 +935,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
                 <button
                   key={shape.type}
                   onClick={() => addShape(shape.type)}
-                  className="aspect-square rounded bg-newColColor hover:bg-white/[0.08] flex items-center justify-center text-textColor text-base transition-colors"
+                  className="aspect-square rounded-sm bg-newColColor hover:bg-white/[0.08] flex items-center justify-center text-textColor text-base transition-colors"
                   title={t(shape.titleKey, shape.fallback)}
                   aria-label={t(shape.titleKey, shape.fallback)}
                 >
@@ -954,7 +954,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
             <button
               onClick={() => fileRef.current?.click()}
               disabled={uploading}
-              className="text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50 disabled:cursor-wait"
+              className="text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50 disabled:cursor-wait"
             >
               {uploading
                 ? t('uploading', 'Uploading…')
@@ -975,7 +975,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
             <button
               onClick={removeImageBackground}
               disabled={removingBg}
-              className="flex items-center gap-2 text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50 disabled:cursor-wait"
+              className="flex items-center gap-2 text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50 disabled:cursor-wait"
             >
               <StudioIcon name="eraser" size={16} />
               {removingBg
@@ -989,7 +989,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
                 'crop_smart_hint',
                 'Crops the photo to the current format (bottom bar), keeping the most detailed part of the picture in frame'
               )}
-              className="flex items-center gap-2 text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
+              className="flex items-center gap-2 text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
             >
               <StudioIcon name="crop" size={16} />
               {t('crop_smart', 'Smart crop to platform')}
@@ -1000,13 +1000,13 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
             {!cropping ? (
               <button
                 onClick={startCrop}
-                className="flex items-center gap-2 text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
+                className="flex items-center gap-2 text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
               >
                 <StudioIcon name="crop" size={16} />
                 {t('crop_manual', 'Crop by hand')}
               </button>
             ) : (
-              <div className="flex flex-col gap-1.5 p-2 rounded bg-white/[0.04] border border-newBorder">
+              <div className="flex flex-col gap-1.5 p-2 rounded-sm bg-white/[0.04] border border-newBorder">
                 <span className="text-[12px] text-textColor/75 leading-snug">
                   {t(
                     'crop_manual_hint',
@@ -1016,13 +1016,13 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
                 <div className="flex gap-1.5">
                   <button
                     onClick={applyCrop}
-                    className="flex-1 text-xs px-3 py-2 rounded bg-newAccent text-[#06222e] font-[600] hover:brightness-110 transition-all"
+                    className="flex-1 text-xs px-3 py-2 rounded-sm bg-newAccent text-[#06222e] font-semibold hover:brightness-110 transition-all"
                   >
                     {t('crop_manual_apply', 'Apply crop')}
                   </button>
                   <button
                     onClick={clearCropFrame}
-                    className="text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
+                    className="text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
                   >
                     {t('cancel', 'Cancel')}
                   </button>
@@ -1033,7 +1033,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
             <button
               onClick={undoCrop}
               title={t('crop_reset_hint', 'Show the whole photo again')}
-              className="flex items-center gap-2 text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
+              className="flex items-center gap-2 text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
             >
               <StudioIcon name="undo" size={16} />
               {t('crop_reset', 'Reset crop')}
@@ -1045,7 +1045,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
                 'image_replace_hint',
                 'Swap the picture without touching the layout - the new one fills the same frame'
               )}
-              className="flex items-center gap-2 text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
+              className="flex items-center gap-2 text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
             >
               <StudioIcon name="images" size={16} />
               {t('image_replace', 'Replace image')}
@@ -1072,7 +1072,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
 
             <button
               onClick={() => setTool('stock')}
-              className="flex items-center gap-2 text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors text-left"
+              className="flex items-center gap-2 text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors text-left"
             >
               <StudioIcon name="stock" size={16} />
               {t('image_stock_jump', 'Browse free stock photos')}
@@ -1123,7 +1123,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
             {!hasSelection && (
               <button
                 onClick={applyGradientBackground}
-                className="flex items-center gap-2 text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
+                className="flex items-center gap-2 text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
                 title={t(
                   'background_gradient_hint',
                   'Fades the background colour into a darker shade of itself'
@@ -1137,7 +1137,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
               type="color"
               value={bgColor}
               onChange={(e) => applyColor(e.target.value)}
-              className="w-full h-7 rounded cursor-pointer border-0 bg-transparent"
+              className="w-full h-7 rounded-sm cursor-pointer border-0 bg-transparent"
               aria-label={t('background_custom', 'Custom color')}
             />
           </div>

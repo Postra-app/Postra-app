@@ -228,7 +228,7 @@ const Info: FC<{
       </div>
       <div>
         <Textarea
-          className="bg-white/[0.03]"
+          className="bg-white/3"
           label={t('feedback_optional', 'Feedback (optional)')}
           name="feedback"
           disableForm={true}

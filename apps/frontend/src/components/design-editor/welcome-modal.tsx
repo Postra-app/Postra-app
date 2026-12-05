@@ -74,7 +74,7 @@ export const WelcomeModal: FC = () => {
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-100 flex items-center justify-center bg-black/70 backdrop-blur-xs"
       onClick={close}
       role="dialog"
       aria-modal="true"

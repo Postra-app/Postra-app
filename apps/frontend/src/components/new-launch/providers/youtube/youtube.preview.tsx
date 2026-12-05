@@ -63,15 +63,15 @@ export const YoutubePreview: FC<{
             <img
               src={integration?.picture || '/no-picture.jpg'}
               alt="social"
-              className="rounded-full z-[2] w-[40px] h-[40px]"
+              className="rounded-full z-2 w-[40px] h-[40px]"
             />
           </div>
           <div className="flex flex-col">
-            <div className="text-[14px] font-[500]">{integration?.name}</div>
-            <div className="text-[10px] font-[400]">16.7M subscribers</div>
+            <div className="text-[14px] font-medium">{integration?.name}</div>
+            <div className="text-[10px] font-normal">16.7M subscribers</div>
           </div>
           <div>
-            <div className="h-[32px] text-[12px] text-newBgColor font-[500] px-[14px] flex justify-center items-center bg-youtubeButton rounded-[16px]">
+            <div className="h-[32px] text-[12px] text-newBgColor font-medium px-[14px] flex justify-center items-center bg-youtubeButton rounded-[16px]">
               Subscribe
             </div>
           </div>
@@ -92,7 +92,7 @@ export const YoutubePreview: FC<{
               />
             </svg>
             <div className="mr-[14px]">205K</div>
-            <div className="h-[20px] w-[1px] bg-[#A0A0A0] mr-[12px]" />
+            <div className="h-[20px] w-px bg-[#A0A0A0] mr-[12px]" />
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="16"
@@ -137,7 +137,7 @@ export const YoutubePreview: FC<{
         </div>
       </div>
       <div dir="auto"
-        className="bg-youtubeBgAction rounded-[12px] p-[12px] text-[12px] font-[400] whitespace-pre-line"
+        className="bg-youtubeBgAction rounded-[12px] p-[12px] text-[12px] font-normal whitespace-pre-line"
         dangerouslySetInnerHTML={{ __html: sanitizePostContent(renderContent?.[0]?.text) }}
       />
     </div>

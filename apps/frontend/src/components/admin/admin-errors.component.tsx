@@ -87,13 +87,13 @@ const ErrorDetailsModal: FC<{ row: ErrorRow }> = ({ row }) => {
   }, [parsedMessage, parsedBody, detail, toaster]);
 
   return (
-    <div className="rounded-[12px] border border-white/10 bg-white/[0.03] px-[16px] pb-[16px] relative w-full max-h-[80vh] overflow-auto">
-      <div className="sticky top-0 bg-white/[0.03] py-[16px] flex items-center justify-between gap-[12px] z-10 border-b border-newTableBorder mb-[12px]">
-        <div className="text-[16px] font-[600]">Error Details</div>
+    <div className="rounded-[12px] border border-white/10 bg-white/3 px-[16px] pb-[16px] relative w-full max-h-[80vh] overflow-auto">
+      <div className="sticky top-0 bg-white/3 py-[16px] flex items-center justify-between gap-[12px] z-10 border-b border-newTableBorder mb-[12px]">
+        <div className="text-[16px] font-semibold">Error Details</div>
         <div className="flex gap-[8px] items-center">
           <Button onClick={copyAll}>Copy Debug Code</Button>
           <button
-            className="outline-none w-[28px] h-[28px] flex items-center justify-center hover:bg-tableBorder cursor-pointer rounded"
+            className="outline-hidden w-[28px] h-[28px] flex items-center justify-center hover:bg-tableBorder cursor-pointer rounded-sm"
             type="button"
             onClick={() => modal.closeAll()}
           >
@@ -146,15 +146,15 @@ const ErrorDetailsModal: FC<{ row: ErrorRow }> = ({ row }) => {
         </div>
       </div>
 
-      <div className="text-[13px] font-[600] mb-[6px]">message</div>
-      <pre className="text-[12px] bg-white/[0.05] p-[12px] rounded-[8px] overflow-auto max-h-[40vh] whitespace-pre-wrap break-all">
+      <div className="text-[13px] font-semibold mb-[6px]">message</div>
+      <pre className="text-[12px] bg-white/5 p-[12px] rounded-[8px] overflow-auto max-h-[40vh] whitespace-pre-wrap break-all">
         {typeof parsedMessage === 'string'
           ? parsedMessage
           : JSON.stringify(parsedMessage, null, 2)}
       </pre>
 
-      <div className="text-[13px] font-[600] mb-[6px] mt-[12px]">body</div>
-      <pre className="text-[12px] bg-white/[0.05] p-[12px] rounded-[8px] overflow-auto max-h-[40vh] whitespace-pre-wrap break-all">
+      <div className="text-[13px] font-semibold mb-[6px] mt-[12px]">body</div>
+      <pre className="text-[12px] bg-white/5 p-[12px] rounded-[8px] overflow-auto max-h-[40vh] whitespace-pre-wrap break-all">
         {detailError
           ? 'Failed to load the full error.'
           : !detail
@@ -251,7 +251,7 @@ export const AdminErrorsComponent: FC = () => {
         closeOnClickOutside: true,
         withCloseButton: false,
         classNames: {
-          modal: 'w-[100%] max-w-[1100px] text-textColor',
+          modal: 'w-full max-w-[1100px] text-textColor',
         },
         children: <ErrorDetailsModal row={row} />,
       });
@@ -289,7 +289,7 @@ export const AdminErrorsComponent: FC = () => {
   return (
     <div className="flex flex-col gap-[16px] text-textColor">
       <div className="flex items-center justify-between flex-wrap gap-[8px]">
-        <h2 className="text-[20px] font-[600]">Errors</h2>
+        <h2 className="text-[20px] font-semibold">Errors</h2>
         <div className="flex items-center gap-[12px]">
           <div className="text-[13px] opacity-70">
             {data
@@ -314,7 +314,7 @@ export const AdminErrorsComponent: FC = () => {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-[12px] items-end bg-white/[0.03] border border-newTableBorder rounded-[8px] p-[12px]">
+      <div className="flex flex-wrap gap-[12px] items-end bg-white/3 border border-newTableBorder rounded-[8px] p-[12px]">
         {/* A caption in a <label>, so the select is named "Platform" and not
             just "combo box" (axe select-name). */}
         <label className="flex flex-col gap-[6px]">
@@ -404,7 +404,7 @@ export const AdminErrorsComponent: FC = () => {
               inner wrapper so the header and rows stay aligned while
               scrolling. */}
           <div className="min-w-[810px]">
-            <div className="grid grid-cols-[170px_120px_220px_1fr_220px] gap-[12px] px-[12px] py-[10px] bg-white/[0.03] text-[12px] uppercase opacity-70 border-b border-newTableBorder">
+            <div className="grid grid-cols-[170px_120px_220px_1fr_220px] gap-[12px] px-[12px] py-[10px] bg-white/3 text-[12px] uppercase opacity-70 border-b border-newTableBorder">
             <div>Created</div>
             <div>Platform</div>
             <div>User / Org</div>
@@ -434,7 +434,7 @@ export const AdminErrorsComponent: FC = () => {
                   <span
                     className={
                       isUnknown
-                        ? 'text-red-400 font-[600]'
+                        ? 'text-red-400 font-semibold'
                         : 'opacity-90'
                     }
                   >

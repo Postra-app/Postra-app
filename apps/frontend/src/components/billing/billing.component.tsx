@@ -40,7 +40,7 @@ export const BillingComponent = () => {
         className="mx-auto max-w-[520px] text-center flex flex-col gap-[8px] py-[40px]"
         data-testid="billing-members-only"
       >
-        <div className="text-[18px] font-[600]">
+        <div className="text-[18px] font-semibold">
           {t('billing_admins_only_title', 'Plans are managed by an admin')}
         </div>
         <div className="text-newTextColor/70">
@@ -61,7 +61,7 @@ export const BillingComponent = () => {
         role="alert"
         className="mx-auto max-w-[520px] text-center flex flex-col items-center gap-[12px] py-[40px]"
       >
-        <div className="text-[18px] font-[600]">
+        <div className="text-[18px] font-semibold">
           {t('billing_load_failed_title', 'We could not load your plan')}
         </div>
         <div className="text-newTextColor/70">

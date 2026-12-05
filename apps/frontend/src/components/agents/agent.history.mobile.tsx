@@ -63,15 +63,15 @@ export const AgentHistoryMobile: FC = () => {
 
       {open &&
         createPortal(
-          <div className="fixed inset-0 z-[600] flex flex-col justify-end">
+          <div className="fixed inset-0 z-600 flex flex-col justify-end">
           <style>{`.js-bottom-nav { display: none !important; }`}</style>
           <div
-            className="absolute inset-0 bg-[rgba(2,6,23,0.7)] backdrop-blur-sm animate-fadeIn"
+            className="absolute inset-0 bg-[rgba(2,6,23,0.7)] backdrop-blur-xs animate-fadeIn"
             onClick={close}
           />
           <div className="relative w-full max-h-[72vh] flex flex-col rounded-t-[20px] border-t border-white/10 bg-[rgba(15,23,42,0.96)] backdrop-blur-xl shadow-[0_-20px_60px_rgba(2,6,23,0.6)] pb-[env(safe-area-inset-bottom)]">
             <div className="flex items-center px-[20px] pt-[16px] pb-[12px] border-b border-white/10">
-              <div className="flex-1 text-[18px] font-[600]">
+              <div className="flex-1 text-[18px] font-semibold">
                 {t('chat_history', 'Chat history')}
               </div>
               <button
@@ -87,7 +87,7 @@ export const AgentHistoryMobile: FC = () => {
               <Link
                 href="/agents?new=1"
                 onClick={close}
-                className="shrink-0 flex items-center justify-center gap-[6px] min-h-[44px] rounded-[12px] bg-[linear-gradient(135deg,#38bdf8,#a78bfa)] text-slate-950 font-[700] text-[15px]"
+                className="shrink-0 flex items-center justify-center gap-[6px] min-h-[44px] rounded-[12px] bg-[linear-gradient(135deg,#38bdf8,#a78bfa)] text-slate-950 font-bold text-[15px]"
               >
                 + {t('start_a_new_chat', 'New chat')}
               </Link>

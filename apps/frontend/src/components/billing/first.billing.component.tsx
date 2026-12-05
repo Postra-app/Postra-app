@@ -197,7 +197,7 @@ export const FirstBillingComponent = () => {
     }
     return (
       <>
-        <div className="text-[46px] font-[600] leading-[110%] tablet:text-[36px] mobile:!text-[30px] whitespace-pre-line text-balance">
+        <div className="text-[46px] font-semibold leading-[110%] tablet:text-[36px] mobile:text-[30px]! whitespace-pre-line text-balance">
           {t('billing_headline_start', 'Create a month of content')}{' '}
           <span className="text-[#a78bfa]">
             {t('billing_headline_end', 'in one afternoon')}
@@ -207,7 +207,7 @@ export const FirstBillingComponent = () => {
         <WelcomeVideo />
 
         {trialOffered && (
-          <div className="flex mt-[32px] mb-[10px] gap-[15px] tablet:mt-[32px] tablet:mb-[32px] text-[16px] font-[500] mobile:flex-col">
+          <div className="flex mt-[32px] mb-[10px] gap-[15px] tablet:mt-[32px] tablet:mb-[32px] text-[16px] font-medium mobile:flex-col">
             <div className="flex gap-[8px]">
               <div>
                 <CheckIconComponent />
@@ -242,7 +242,7 @@ export const FirstBillingComponent = () => {
 
   return (
     <div className="blurMe flex flex-1 flex-col pb-[60px] mobile:pb-[100px]">
-      <div className="h-[92px] px-[80px] tablet:px-[32px] mobile:!px-[16px] py-[20px] flex border-b border-newColColor">
+      <div className="h-[92px] px-[80px] tablet:px-[32px] mobile:px-[16px]! py-[20px] flex border-b border-newColColor">
         <div className="flex-1 flex items-center text-textColor">
           <LogoTextComponent />
         </div>
@@ -253,9 +253,9 @@ export const FirstBillingComponent = () => {
             <div className="hover:text-newTextColor">
               <ModeComponent />
             </div>
-            <div className="w-[1px] h-[20px] bg-blockSeparator" />
+            <div className="w-px h-[20px] bg-blockSeparator" />
             <LanguageComponent />
-            <div className="w-[1px] h-[20px] bg-blockSeparator" />
+            <div className="w-px h-[20px] bg-blockSeparator" />
             <AttachToFeedbackIcon />
             {/* Developer SDK/CLI/MCP surface hidden until @postra/node ships */}
             {/*<NotificationComponent />*/}
@@ -267,14 +267,14 @@ export const FirstBillingComponent = () => {
           </div>
         </div>
       </div>
-      <div className="flex px-[80px] tablet:px-[32px] mobile:!px-[16px] flex-1 flex-row tablet:flex-none tablet:flex-col-reverse">
+      <div className="flex px-[80px] tablet:px-[32px] mobile:px-[16px]! flex-1 flex-row tablet:flex-none tablet:flex-col-reverse">
         <div className="flex-1 py-[40px] tablet:pt-[80px] flex flex-col pe-[40px] tablet:pe-0">
           <div className="block tablet:hidden">
             <JoinOver />
           </div>
           {!showCheckout ? (
             <div className="mt-[24px] p-[24px] rounded-[20px] border-[1.5px] border-newColColor text-[16px]">
-              <div className="font-[600]">
+              <div className="font-semibold">
                 {t(
                   'billing_trial_no_card_here',
                   'Pick a plan on the right and start your free trial. No card is needed, so nothing is charged when the trial ends.'
@@ -292,14 +292,14 @@ export const FirstBillingComponent = () => {
               </button>
             </div>
           ) : stripeFailed ? (
-            <div className="mt-[24px] p-[24px] rounded-[20px] border-[1.5px] border-newColColor text-[16px] font-[500]">
+            <div className="mt-[24px] p-[24px] rounded-[20px] border-[1.5px] border-newColColor text-[16px] font-medium">
               {t(
                 'billing_stripe_load_failed',
                 'The payment form could not be loaded. Please disable ad blockers or privacy extensions for this page and reload.'
               )}
             </div>
           ) : checkoutError ? (
-            <div className="mt-[24px] p-[24px] rounded-[20px] border-[1.5px] border-newColColor text-[16px] font-[500]">
+            <div className="mt-[24px] p-[24px] rounded-[20px] border-[1.5px] border-newColColor text-[16px] font-medium">
               {checkoutError === 'subscribed'
                 ? t(
                     'billing_already_subscribed',
@@ -338,13 +338,13 @@ export const FirstBillingComponent = () => {
             </div>
           </div>
         </div>
-        <div className="flex flex-col ps-[40px] tablet:!ps-[0] border-l border-newColColor py-[40px] mobile:!pt-[24px] tablet:border-none tablet:pb-0">
+        <div className="flex flex-col ps-[40px] tablet:ps-0! border-l border-newColColor py-[40px] mobile:pt-[24px]! tablet:border-none tablet:pb-0">
           <div className="top-[20px] sticky">
             <div className="hidden tablet:block">
               <JoinOver />
             </div>
             <div className="flex mb-[24px] mobile:flex-col">
-              <div className="flex-1 text-[24px] font-[700]">
+              <div className="flex-1 text-[24px] font-bold">
                 {t('billing_choose_plan', 'Choose a Plan')}
               </div>
               <div className="h-[44px] px-[6px] mobile:px-0 flex items-center justify-center mobile:justify-start gap-[12px] border border-newColColor rounded-[16px] select-none">
@@ -354,7 +354,7 @@ export const FirstBillingComponent = () => {
                   type="button"
                   aria-pressed={period === 'MONTHLY'}
                   className={clsx(
-                    'h-[32px] mobile:flex-1 rounded-[6px] text-[16px] px-[12px] flex justify-center items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#618DFF]',
+                    'h-[32px] mobile:flex-1 rounded-[6px] text-[16px] px-[12px] flex justify-center items-center focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[#618DFF]',
                     period === 'MONTHLY'
                       ? 'bg-boxFocused text-textItemFocused'
                       : 'cursor-pointer'
@@ -367,7 +367,7 @@ export const FirstBillingComponent = () => {
                   type="button"
                   aria-pressed={period === 'YEARLY'}
                   className={clsx(
-                    'gap-[10px] h-[32px] mobile:flex-1 rounded-[6px] text-[16px] px-[12px] flex justify-center items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#618DFF]',
+                    'gap-[10px] h-[32px] mobile:flex-1 rounded-[6px] text-[16px] px-[12px] flex justify-center items-center focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[#618DFF]',
                     period === 'YEARLY'
                       ? 'bg-boxFocused text-textItemFocused'
                       : 'cursor-pointer'
@@ -381,7 +381,7 @@ export const FirstBillingComponent = () => {
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-[8px] mobile:!grid-cols-2 tablet:grid-cols-4">
+            <div className="grid grid-cols-2 gap-[8px] mobile:grid-cols-2! tablet:grid-cols-4">
               {price.map(
                 ([key, value]) => (
                   <button
@@ -390,17 +390,17 @@ export const FirstBillingComponent = () => {
                     onClick={() => setTier(key)}
                     key={key}
                     className={clsx(
-                      'text-start cursor-pointer select-none w-[266px] h-[138px] tablet:w-full tablet:h-[124px] p-[24px] tablet:p-[15px] rounded-[20px] flex flex-col focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#618DFF]',
+                      'text-start cursor-pointer select-none w-[266px] h-[138px] tablet:w-full tablet:h-[124px] p-[24px] tablet:p-[15px] rounded-[20px] flex flex-col focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[#618DFF]',
                       key === tier
                         ? 'border-[1.5px] border-[#618DFF]'
                         : 'border-[1.5px] border-newColColor'
                     )}
                   >
-                    <div className="text-[20px] mobile:text-[18px] font-[500]">
+                    <div className="text-[20px] mobile:text-[18px] font-medium">
                       {planLabel(key)}
                     </div>
-                    <div className="text-[24px] mobile:text-[18px] font-[400]">
-                      <span className="text-[44px] mobile:text-[30px] font-[600]">
+                    <div className="text-[24px] mobile:text-[18px] font-normal">
+                      <span className="text-[44px] mobile:text-[30px] font-semibold">
                         £
                         {
                           value[
@@ -432,7 +432,7 @@ export const FirstBillingComponent = () => {
               <StartTrialButton onStart={startTrial} loading={starting} />
             )}
             <div className="flex flex-col mt-[54px] gap-[24px] tablet:mt-[40px]">
-              <div className="text-[24px] font-[700]">
+              <div className="text-[24px] font-bold">
                 {t('billing_features', 'Features')}
               </div>
               <BillingFeatures tier={tier} />

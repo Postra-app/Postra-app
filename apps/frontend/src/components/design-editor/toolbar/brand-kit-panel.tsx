@@ -242,7 +242,7 @@ export const BrandKitPanel: FC = () => {
           <button
             onClick={pickColorsFromLogo}
             disabled={pickingColors}
-            className="text-xs px-3 py-2 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50 disabled:cursor-wait text-left"
+            className="text-xs px-3 py-2 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50 disabled:cursor-wait text-left"
           >
             {pickingColors
               ? t('brand_colors_reading', 'Reading your logo…')
@@ -274,7 +274,7 @@ export const BrandKitPanel: FC = () => {
         <select
           value={kit.font}
           onChange={(e) => update('font', e.target.value)}
-          className="text-xs px-2 py-1.5 rounded bg-newColColor border border-newBorder text-textColor focus:outline-none focus:border-forth"
+          className="text-xs px-2 py-1.5 rounded-sm bg-newColColor border border-newBorder text-textColor focus:outline-hidden focus:border-forth"
         >
           {STUDIO_FONTS.map((font) => (
             <option
@@ -293,7 +293,7 @@ export const BrandKitPanel: FC = () => {
         <select
           value={kit.tone}
           onChange={(e) => update('tone', e.target.value)}
-          className="text-xs px-2 py-1 rounded bg-newColColor border border-newBorder text-textColor focus:outline-none focus:border-forth"
+          className="text-xs px-2 py-1 rounded-sm bg-newColColor border border-newBorder text-textColor focus:outline-hidden focus:border-forth"
         >
           {TONES.map((tone) => (
             <option key={tone} value={tone}>
@@ -310,11 +310,11 @@ export const BrandKitPanel: FC = () => {
             <img
               src={kit.logoPath}
               alt={t('brand_logo_alt', 'Brand logo')}
-              className="w-12 h-12 object-contain rounded bg-black/30 p-1"
+              className="w-12 h-12 object-contain rounded-sm bg-black/30 p-1"
             />
             <Button
               onClick={() => update('logoPath', null)}
-              className="!h-[28px] !text-[11px]"
+              className="h-[28px]! text-[11px]!"
               secondary={true}
             >
               {t('remove', 'Remove')}
@@ -325,7 +325,7 @@ export const BrandKitPanel: FC = () => {
             <Button
               loading={uploading}
               onClick={() => fileRef.current?.click()}
-              className="!h-[30px] !text-xs"
+              className="h-[30px]! text-xs!"
               secondary={true}
             >
               {uploading
@@ -382,7 +382,7 @@ const ColorRow: FC<{
       type="text"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-20 min-w-0 text-xs px-2 py-1 rounded bg-newColColor border border-newBorder text-textColor focus:outline-none focus:border-forth font-mono"
+      className="w-20 min-w-0 text-xs px-2 py-1 rounded-sm bg-newColColor border border-newBorder text-textColor focus:outline-hidden focus:border-forth font-mono"
     />
     <div className="flex-1 min-w-0 flex flex-col text-right">
       <span className="text-[11px] text-textColor/80">{label}</span>

@@ -80,7 +80,7 @@ const AnalyticsCard: FC<{
       <div
         className={`
           flex flex-col h-full
-          bg-white/[0.03]
+          bg-white/3
           border border-white/10
           rounded-[16px]
           overflow-hidden
@@ -142,7 +142,7 @@ const EmptyState: FC<{ onRefresh: () => void }> = ({ onRefresh }) => {
   const t = useT();
 
   return (
-    <div className="col-span-full flex flex-col items-center justify-center py-[48px] px-[24px] bg-white/[0.03] border border-white/10 rounded-[16px]">
+    <div className="col-span-full flex flex-col items-center justify-center py-[48px] px-[24px] bg-white/3 border border-white/10 rounded-[16px]">
       <div className="w-[48px] h-[48px] mb-[16px] rounded-full bg-[#38bdf8]/10 flex items-center justify-center">
         <svg
           width="24"

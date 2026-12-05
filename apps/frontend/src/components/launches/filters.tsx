@@ -295,10 +295,10 @@ export const Filters = () => {
   }, [calendar]);
 
   return (
-    <div className="launches-filters text-textColor flex flex-col md:flex-row gap-[10px] items-center select-none rounded-[18px] border border-white/10 bg-white/[0.03] px-[12px] py-[10px] shadow-[0_18px_60px_rgba(2,6,23,0.2)] backdrop-blur-xl">
+    <div className="launches-filters text-textColor flex flex-col md:flex-row gap-[10px] items-center select-none rounded-[18px] border border-white/10 bg-white/3 px-[12px] py-[10px] shadow-[0_18px_60px_rgba(2,6,23,0.2)] backdrop-blur-xl">
       {!isListView && (
-        <div className="flex flex-grow flex-row phone:flex-col phone:w-full phone:items-stretch items-center gap-[10px]">
-          <div className="launches-control-surface phone:w-full h-[42px] border border-white/10 bg-[rgba(15,23,42,0.78)] gap-[1px] flex items-center rounded-[12px] overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="flex grow flex-row phone:flex-col phone:w-full phone:items-stretch items-center gap-[10px]">
+          <div className="launches-control-surface phone:w-full h-[42px] border border-white/10 bg-[rgba(15,23,42,0.78)] gap-px flex items-center rounded-[12px] overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
             <button
               type="button"
               onClick={previous}
@@ -322,7 +322,7 @@ export const Filters = () => {
               </svg>
             </button>
             <div className="min-w-[220px] phone:min-w-0 phone:flex-1 text-center bg-transparent h-full flex items-center justify-center">
-              <div className="py-[3px] px-[9px] rounded-[5px] transition-all text-[14px] font-[600] tracking-[-0.02em]">
+              <div className="py-[3px] px-[9px] rounded-[5px] transition-all text-[14px] font-semibold tracking-[-0.02em]">
                 {getDisplayText()}
               </div>
             </div>
@@ -349,12 +349,12 @@ export const Filters = () => {
               </svg>
             </button>
           </div>
-          <div className="flex-1 text-[14px] font-[500]">
+          <div className="flex-1 text-[14px] font-medium">
             <div className="text-center flex h-[42px]">
               <button
                 type="button"
                 onClick={setToday}
-                className="launches-control-surface hover:text-textColor hover:bg-white/[0.08] py-[3px] px-[14px] flex justify-center items-center rounded-[12px] transition-all cursor-pointer text-[14px] bg-[rgba(15,23,42,0.78)] border border-white/10 h-[42px] font-[600]"
+                className="launches-control-surface hover:text-textColor hover:bg-white/[0.08] py-[3px] px-[14px] flex justify-center items-center rounded-[12px] transition-all cursor-pointer text-[14px] bg-[rgba(15,23,42,0.78)] border border-white/10 h-[42px] font-semibold"
               >
                 {t('today', 'Today')}
               </button>
@@ -363,8 +363,8 @@ export const Filters = () => {
         </div>
       )}
       {isListView && (
-        <div className="flex flex-grow flex-row phone:flex-col phone:w-full phone:items-stretch items-center gap-[10px]">
-          <div className="launches-control-surface phone:w-full h-[42px] border border-white/10 bg-[rgba(15,23,42,0.78)] gap-[1px] flex items-center rounded-[12px] overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="flex grow flex-row phone:flex-col phone:w-full phone:items-stretch items-center gap-[10px]">
+          <div className="launches-control-surface phone:w-full h-[42px] border border-white/10 bg-[rgba(15,23,42,0.78)] gap-px flex items-center rounded-[12px] overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
             <button
               type="button"
               onClick={previousPage}
@@ -394,7 +394,7 @@ export const Filters = () => {
               </svg>
             </button>
             <div className="min-w-[220px] phone:min-w-0 phone:flex-1 text-center bg-transparent h-full flex items-center justify-center">
-              <div className="py-[3px] px-[9px] rounded-[5px] transition-all text-[14px] font-[600] tracking-[-0.02em]">
+              <div className="py-[3px] px-[9px] rounded-[5px] transition-all text-[14px] font-semibold tracking-[-0.02em]">
                 {t('page', 'Page')} {calendar.listPage + 1} {t('of', 'of')} {Math.max(1, calendar.listTotalPages)}
               </div>
             </div>
@@ -427,7 +427,7 @@ export const Filters = () => {
               </svg>
             </button>
           </div>
-          <div className="flex flex-row phone:flex-wrap phone:justify-center phone:w-full p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-[500]">
+          <div className="flex flex-row phone:flex-wrap phone:justify-center phone:w-full p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-medium">
             {listStateOptions.map((option) => (
               <button
                 type="button"
@@ -455,7 +455,7 @@ export const Filters = () => {
       />
       <SelectChannels />
       {!isListView && (
-        <div className="launches-toggle-surface flex flex-row p-[4px] border border-white/10 bg-[rgba(15,23,42,0.74)] rounded-[12px] text-[14px] font-[500] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="launches-toggle-surface flex flex-row p-[4px] border border-white/10 bg-[rgba(15,23,42,0.74)] rounded-[12px] text-[14px] font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
           <button
             type="button"
             aria-pressed={calendar.display === 'day'}
@@ -497,7 +497,7 @@ export const Filters = () => {
           </button>
         </div>
       )}
-      <div className="launches-toggle-surface phone:hidden flex flex-row p-[4px] border border-white/10 bg-[rgba(15,23,42,0.74)] rounded-[12px] text-[14px] font-[500] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+      <div className="launches-toggle-surface phone:hidden flex flex-row p-[4px] border border-white/10 bg-[rgba(15,23,42,0.74)] rounded-[12px] text-[14px] font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <button
           type="button"
           onClick={setCalendarView}

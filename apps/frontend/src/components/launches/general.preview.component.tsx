@@ -64,13 +64,13 @@ export const GeneralPreviewComponent: FC<{
                       : integration?.picture || '/no-picture.jpg'
                   }
                   alt="x"
-                  className="rounded-full relative z-[2]"
+                  className="rounded-full relative z-2"
                 />
 
                 {current !== 'global' && (
                   <SafeImage
                     src={`/icons/platforms/${integration?.identifier}.png`}
-                    className="min-w-[20px] min-h-[20px] rounded-full absolute z-10 -bottom-[5px] -end-[5px] border border-fifth"
+                    className="min-w-[20px] min-h-[20px] rounded-full absolute z-10 bottom-[-5px] inset-e-[-5px] border border-fifth"
                     alt={integration.identifier}
                     width={20}
                     height={20}
@@ -78,15 +78,15 @@ export const GeneralPreviewComponent: FC<{
                 )}
               </div>
               {index !== topValue.length - 1 && (
-                <div className="flex-1 w-[2px] h-[calc(100%-10px)] bg-customColor25 absolute top-[10px] z-[1]" />
+                <div className="flex-1 w-[2px] h-[calc(100%-10px)] bg-customColor25 absolute top-[10px] z-1" />
               )}
             </div>
             <div className="flex-1 flex flex-col gap-[4px]">
               <div className="flex">
-                <div className="h-[22px] text-[15px] font-[700]">
+                <div className="h-[22px] text-[15px] font-bold">
                   {current === 'global' ? 'Global Edit' : integration?.name}
                 </div>
-                <div className="text-[15px] text-customColor26 mt-[1px] ms-[2px]">
+                <div className="text-[15px] text-customColor26 mt-px ms-[2px]">
                   <svg
                     viewBox="0 0 22 22"
                     aria-label="Verified account"
@@ -99,7 +99,7 @@ export const GeneralPreviewComponent: FC<{
                     </g>
                   </svg>
                 </div>
-                <div className="text-[15px] font-[400] text-customColor27 ms-[4px]">
+                <div className="text-[15px] font-normal text-customColor27 ms-[4px]">
                   {current === 'global'
                     ? ''
                     : integration?.display || '@username'}
@@ -109,7 +109,7 @@ export const GeneralPreviewComponent: FC<{
                 // pre-wrap keeps the post's line breaks and still wraps; plain `pre`
                 // ran a long link off the panel.
                 className={clsx(
-                  'whitespace-pre-wrap [overflow-wrap:anywhere]',
+                  'whitespace-pre-wrap wrap-anywhere',
                   'preview'
                 )}
                 dangerouslySetInnerHTML={{

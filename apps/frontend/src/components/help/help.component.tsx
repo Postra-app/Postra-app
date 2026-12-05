@@ -51,7 +51,7 @@ const Section: FC<{
   const t = useT();
   return (
     <div id={id} className="flex flex-col gap-[16px]">
-      <h2 className="text-[20px] font-[600]">{title}</h2>
+      <h2 className="text-[20px] font-semibold">{title}</h2>
       {children}
       {guide && (
         <a
@@ -115,13 +115,13 @@ export const HelpComponent = () => {
 
   return (
     <>
-      <div className="bg-white/[0.03] p-[20px] flex flex-col gap-[12px] w-[260px] phone:w-full">
-        <h2 className="text-[20px] font-[500]">{t('help', 'Help')}</h2>
+      <div className="bg-white/3 p-[20px] flex flex-col gap-[12px] w-[260px] phone:w-full">
+        <h2 className="text-[20px] font-medium">{t('help', 'Help')}</h2>
         <a
           href={GUIDE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="h-[36px] px-[12px] rounded-[8px] bg-[#38bdf8] text-[#06222e] text-[14px] font-[600] flex items-center justify-center hover:opacity-90"
+          className="h-[36px] px-[12px] rounded-[8px] bg-[#38bdf8] text-[#06222e] text-[14px] font-semibold flex items-center justify-center hover:opacity-90"
         >
           {t('help_user_guide', 'User guide')}
         </a>
@@ -129,7 +129,7 @@ export const HelpComponent = () => {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder={t('help_filter_ph', 'Filter topics…')}
-          className="h-[36px] px-[10px] rounded-[8px] bg-white/[0.03] border border-newColColor text-[13px] outline-none focus:border-[#38bdf8]"
+          className="h-[36px] px-[10px] rounded-[8px] bg-white/3 border border-newColColor text-[13px] outline-hidden focus:border-[#38bdf8]"
         />
         {query ? (
           <div className="flex flex-col gap-[4px]" data-testid="help-results">
@@ -142,7 +142,7 @@ export const HelpComponent = () => {
               <a
                 key={hit.anchor}
                 href={`#${hit.anchor}`}
-                className="flex flex-col py-[6px] px-[8px] rounded-[8px] hover:bg-white/[0.05] transition-colors"
+                className="flex flex-col py-[6px] px-[8px] rounded-[8px] hover:bg-white/5 transition-colors"
               >
                 <span className="text-[14px]">{hit.title}</span>
                 {!!hit.section && hit.section !== hit.title && (
@@ -159,7 +159,7 @@ export const HelpComponent = () => {
               <div key={item.id} className="flex flex-col">
                 <a
                   href={`#${item.id}`}
-                  className="py-[6px] px-[8px] rounded-[8px] text-[14px] hover:bg-white/[0.05] transition-colors"
+                  className="py-[6px] px-[8px] rounded-[8px] text-[14px] hover:bg-white/5 transition-colors"
                 >
                   {item.label}
                 </a>
@@ -169,7 +169,7 @@ export const HelpComponent = () => {
                       <a
                         key={channel.identifier}
                         href={`#channel-${channel.identifier}`}
-                        className="flex items-center gap-[8px] py-[4px] px-[8px] rounded-[8px] text-[13px] text-newTextColor/70 hover:bg-white/[0.05] hover:text-newTextColor transition-colors"
+                        className="flex items-center gap-[8px] py-[4px] px-[8px] rounded-[8px] text-[13px] text-newTextColor/70 hover:bg-white/5 hover:text-newTextColor transition-colors"
                       >
                         <img
                           src={`/icons/platforms/${channel.identifier}.png`}
@@ -186,7 +186,7 @@ export const HelpComponent = () => {
           </div>
         )}
       </div>
-      <div className="bg-white/[0.03] flex-1 flex flex-col p-[20px] gap-[40px]">
+      <div className="bg-white/3 flex-1 flex flex-col p-[20px] gap-[40px]">
         <Section
           id="getting-started"
           guide="first-post"
@@ -209,7 +209,7 @@ export const HelpComponent = () => {
               <div
                 key={channel.identifier}
                 id={`channel-${channel.identifier}`}
-                className="flex flex-col gap-[12px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
+                className="flex flex-col gap-[12px] rounded-[12px] border border-white/10 bg-white/2 p-[16px]"
               >
                 <div className="flex items-center gap-[12px] phone:flex-wrap">
                   <img
@@ -217,7 +217,7 @@ export const HelpComponent = () => {
                     alt={channel.name}
                     className="w-[32px] h-[32px] rounded-[8px]"
                   />
-                  <div className="flex-1 text-[16px] font-[600]">
+                  <div className="flex-1 text-[16px] font-semibold">
                     {channel.name}
                   </div>
                   <div className="text-[11px] px-[10px] py-[3px] rounded-full border border-sky-300/25 text-sky-300 whitespace-nowrap">
@@ -242,7 +242,7 @@ export const HelpComponent = () => {
                 )}
                 {!!channel.composer?.length && (
                   <div className="flex flex-col gap-[6px]">
-                    <div className="text-[13px] font-[600] text-newTextColor/80">
+                    <div className="text-[13px] font-semibold text-newTextColor/80">
                       {t('help_in_the_composer', 'In the composer')}
                     </div>
                     <ul className="flex flex-col gap-[6px] text-[13px] text-newTextColor/70 list-disc ps-[20px]">
@@ -263,9 +263,9 @@ export const HelpComponent = () => {
               <div
                 key={tab.id}
                 id={`tab-${tab.id}`}
-                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
+                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/2 p-[16px]"
               >
-                <div className="text-[16px] font-[600]">{tab.name}</div>
+                <div className="text-[16px] font-semibold">{tab.name}</div>
                 {tab.description ? (
                   <div className="text-[14px] text-newTextColor/70">
                     {tab.description}
@@ -285,10 +285,10 @@ export const HelpComponent = () => {
               <div
                 key={plug.name}
                 id={`plug-${i}`}
-                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
+                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/2 p-[16px]"
               >
                 <div className="flex items-center gap-[12px] phone:flex-wrap">
-                  <div className="flex-1 text-[16px] font-[600]">{plug.name}</div>
+                  <div className="flex-1 text-[16px] font-semibold">{plug.name}</div>
                   <div className="text-[11px] px-[10px] py-[3px] rounded-full border border-sky-300/25 text-sky-300 whitespace-nowrap">
                     {plug.channels}
                   </div>
@@ -300,7 +300,7 @@ export const HelpComponent = () => {
             ))}
           </div>
           <div id="plugs-setup" className="flex flex-col gap-[8px]">
-            <div className="text-[16px] font-[600]">
+            <div className="text-[16px] font-semibold">
               {t('help_plugs_setup', 'Set up a plug')}
             </div>
             <ol className="flex flex-col gap-[6px] list-decimal ps-[20px] text-[14px] text-newTextColor/80">
@@ -332,9 +332,9 @@ export const HelpComponent = () => {
               <div
                 key={tool.name}
                 id={`studio-tool-${i}`}
-                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
+                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/2 p-[16px]"
               >
-                <div className="text-[16px] font-[600]">{tool.name}</div>
+                <div className="text-[16px] font-semibold">{tool.name}</div>
                 <div className="text-[14px] text-newTextColor/70">
                   {tool.description}
                 </div>
@@ -359,9 +359,9 @@ export const HelpComponent = () => {
               <div
                 key={tool.name}
                 id={`video-tool-${i}`}
-                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
+                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/2 p-[16px]"
               >
-                <div className="text-[16px] font-[600]">{tool.name}</div>
+                <div className="text-[16px] font-semibold">{tool.name}</div>
                 <div className="text-[14px] text-newTextColor/70">
                   {tool.description}
                 </div>
@@ -381,7 +381,7 @@ export const HelpComponent = () => {
               'An automatic retouch for your own photos, like the light pass a photographer gives every frame: pick how far to go and Postra does the rest.'
             )}
           </div>
-          <div className="text-[16px] font-[600]">
+          <div className="text-[16px] font-semibold">
             {t('help_photos_steps_title', 'How to use it, step by step')}
           </div>
           <ol className="flex flex-col gap-[8px] list-decimal ps-[20px] text-[14px] text-newTextColor/80">
@@ -389,16 +389,16 @@ export const HelpComponent = () => {
               <li key={step}>{step}</li>
             ))}
           </ol>
-          <div className="text-[16px] font-[600]">
+          <div className="text-[16px] font-semibold">
             {t('help_photos_about_title', 'Good to know')}
           </div>
           <div className="flex flex-col gap-[12px]">
             {photoGuide.about.map((tool) => (
               <div
                 key={tool.name}
-                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
+                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/2 p-[16px]"
               >
-                <div className="text-[16px] font-[600]">{tool.name}</div>
+                <div className="text-[16px] font-semibold">{tool.name}</div>
                 <div className="text-[14px] text-newTextColor/70">
                   {tool.description}
                 </div>
@@ -418,9 +418,9 @@ export const HelpComponent = () => {
           ).map(([key, title, items]) => (
             <div
               key={key}
-              className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
+              className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/2 p-[16px]"
             >
-              <div className="text-[16px] font-[600]">{t(key, title)}</div>
+              <div className="text-[16px] font-semibold">{t(key, title)}</div>
               <ul className="list-disc ps-[20px] flex flex-col gap-[4px] text-[14px] text-newTextColor/70">
                 {items.map((item) => (
                   <li key={item}>{item}</li>
@@ -443,10 +443,10 @@ export const HelpComponent = () => {
               <div
                 key={section.name}
                 id={`setting-${i}`}
-                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
+                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/2 p-[16px]"
               >
                 <div className="flex items-center gap-[12px] phone:flex-wrap">
-                  <div className="flex-1 text-[16px] font-[600]">
+                  <div className="flex-1 text-[16px] font-semibold">
                     {section.name}
                   </div>
                   <div className="text-[11px] px-[10px] py-[3px] rounded-full border border-white/15 text-newTextColor/70 whitespace-nowrap">
@@ -471,9 +471,9 @@ export const HelpComponent = () => {
               <div
                 key={item.question}
                 id={`faq-${i}`}
-                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/[0.02] p-[16px]"
+                className="flex flex-col gap-[8px] rounded-[12px] border border-white/10 bg-white/2 p-[16px]"
               >
-                <div className="text-[16px] font-[600]">{item.question}</div>
+                <div className="text-[16px] font-semibold">{item.question}</div>
                 {item.answer ? (
                   <div className="text-[14px] text-newTextColor/70">
                     {item.answer}

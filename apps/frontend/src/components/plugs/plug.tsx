@@ -49,7 +49,7 @@ export const TextArea: FC<{
         placeholder={props.placeHolder}
         value={value}
         className={clsx(
-          '!min-h-40 !max-h-80 p-[24px] overflow-hidden bg-customColor2 outline-none rounded-[4px] border-fifth border'
+          'min-h-40! max-h-80! p-[24px] overflow-hidden bg-customColor2 outline-hidden rounded-[4px] border-fifth border'
         )}
         onChange={(e) => {
           onChange({

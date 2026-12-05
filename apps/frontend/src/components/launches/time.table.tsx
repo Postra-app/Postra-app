@@ -181,7 +181,7 @@ export const TimeTable: FC<{
           <button
             type="button"
             onClick={addHour}
-            className="flex h-[42px] items-center gap-[6px] rounded-[12px] bg-[linear-gradient(135deg,#38bdf8,#a78bfa)] px-[16px] text-[14px] font-semibold text-[#0a0e1a] shadow-[0_16px_32px_rgba(56,189,248,0.18)] transition-all hover:-translate-y-[1px] hover:shadow-[0_20px_36px_rgba(56,189,248,0.24)]"
+            className="flex h-[42px] items-center gap-[6px] rounded-[12px] bg-[linear-gradient(135deg,#38bdf8,#a78bfa)] px-[16px] text-[14px] font-semibold text-[#0a0e1a] shadow-[0_16px_32px_rgba(56,189,248,0.18)] transition-all hover:-translate-y-px hover:shadow-[0_20px_36px_rgba(56,189,248,0.24)]"
           >
             <PlusIcon size={14} />
             {t('add', 'Add')}
@@ -191,7 +191,7 @@ export const TimeTable: FC<{
 
       {/* Time Slots List */}
       <div className="mt-[20px]">
-        <div className="mb-[12px] text-[12px] font-[600] uppercase tracking-[0.08em] text-textColor/55">
+        <div className="mb-[12px] text-[12px] font-semibold uppercase tracking-[0.08em] text-textColor/55">
           {t('scheduled_times', 'Scheduled Times')} ({times.length})
         </div>
 

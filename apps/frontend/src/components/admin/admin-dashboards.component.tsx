@@ -32,7 +32,7 @@ interface AppMetrics {
 
 const Sparkline: FC<{ points: [number, number][] }> = ({ points }) => {
   if (points.length < 2) {
-    return <div className="h-[46px] mt-[10px] rounded-[8px] bg-gradient-to-b from-[rgba(56,189,248,0.10)] to-transparent" />;
+    return <div className="h-[46px] mt-[10px] rounded-[8px] bg-linear-to-b from-[rgba(56,189,248,0.10)] to-transparent" />;
   }
   const vals = points.map((p) => p[1]);
   const min = Math.min(...vals);
@@ -59,7 +59,7 @@ const MetricCard: FC<{
   subClass?: string;
   spark?: [number, number][];
 }> = ({ label, value, sub, subClass, spark }) => (
-  <div className="bg-white/[0.03] border border-white/10 rounded-[16px] p-[16px]">
+  <div className="bg-white/3 border border-white/10 rounded-[16px] p-[16px]">
     <div className="text-[12px] text-newTextColor/60">{label}</div>
     <div className="text-[20px] font-[650] mt-[4px]">{value}</div>
     {sub && <div className={`text-[11px] mt-[2px] ${subClass ?? 'text-newTextColor/70'}`}>{sub}</div>}
@@ -153,7 +153,7 @@ const AppMetricsSection: FC = () => {
 
 const Section: FC<{ title: string; hint?: string }> = ({ title, hint }) => (
   <div className="flex items-baseline gap-[9px] mt-[26px] mb-[2px]">
-    <span className="text-[13px] font-[600] text-newTextColor">{title}</span>
+    <span className="text-[13px] font-semibold text-newTextColor">{title}</span>
     {hint && <span className="text-[11.5px] text-newTextColor/50">{hint}</span>}
   </div>
 );
@@ -181,10 +181,10 @@ export const AdminDashboardsComponent: FC = () => {
             href={l.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex flex-col gap-[6px] bg-white/[0.03] border border-white/10 rounded-[16px] p-[16px] backdrop-blur-[8px] transition-all duration-150 hover:border-[rgba(56,189,248,0.4)] hover:bg-white/[0.06] hover:-translate-y-[1px]"
+            className="group flex flex-col gap-[6px] bg-white/3 border border-white/10 rounded-[16px] p-[16px] backdrop-blur-sm transition-all duration-150 hover:border-[rgba(56,189,248,0.4)] hover:bg-white/[0.06] hover:-translate-y-px"
           >
             <div className="flex items-center justify-between">
-              <span className="font-[600] text-[14px]">{l.name}</span>
+              <span className="font-semibold text-[14px]">{l.name}</span>
               <span className="text-[#38bdf8] text-[12px]">↗</span>
             </div>
             <span className="text-newTextColor/55 text-[12px]">{l.desc}</span>
@@ -201,7 +201,7 @@ export const AdminDashboardsComponent: FC = () => {
 
       {/* Live uptime — embedded status page */}
       <Section title={t('admin_dashboards_uptime', 'Live uptime')} hint={t('admin_dashboards_uptime_hint', '- built-in status.postra.co.uk')} />
-      <div className="bg-white/[0.03] border border-white/10 rounded-[16px] overflow-hidden backdrop-blur-[8px]">
+      <div className="bg-white/3 border border-white/10 rounded-[16px] overflow-hidden backdrop-blur-sm">
         <iframe
           src="https://status.postra.co.uk"
           title="Postra status"

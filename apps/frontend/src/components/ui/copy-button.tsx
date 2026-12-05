@@ -34,7 +34,7 @@ export const CopyButton = ({
       type="button"
       onClick={onClick}
       className={clsx(
-        'cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-[600] flex items-center gap-[6px]',
+        'cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-semibold flex items-center gap-[6px]',
         className
       )}
     >

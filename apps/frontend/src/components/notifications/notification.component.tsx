@@ -36,7 +36,7 @@ export const ShowNotification: FC<{
     >
       {/* Plain text: content can quote user text (post titles), so it is
           never parsed as HTML. */}
-      <div className="break-words">{notificationParts(notification.content)}</div>
+      <div className="wrap-break-word">{notificationParts(notification.content)}</div>
       <div
         className="text-[11px] mt-[4px] opacity-60 font-normal"
         title={isWithin24h ? fullDate : undefined}
@@ -65,7 +65,7 @@ export const NotificationOpenComponent = () => {
       id="notification-popup"
       // 420px anchored to the bell started 61px off the left edge of a 390px
       // phone; there it spans the screen instead.
-      className="opacity-0 animate-normalFadeDown mt-[10px] absolute w-[420px] phone:fixed phone:w-auto phone:start-[16px] phone:end-[16px] phone:top-[56px] min-h-[200px] top-[100%] end-0 bg-third text-textColor rounded-[16px] flex flex-col border border-tableBorder z-[600]"
+      className="opacity-0 animate-normalFadeDown mt-[10px] absolute w-[420px] phone:fixed phone:w-auto phone:inset-s-[16px] phone:inset-e-[16px] phone:top-[56px] min-h-[200px] top-full inset-e-0 bg-third text-textColor rounded-[16px] flex flex-col border border-tableBorder z-600"
     >
       <div
         className={`p-[16px] border-b border-tableBorder font-bold`}

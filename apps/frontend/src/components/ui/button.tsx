@@ -9,9 +9,9 @@ const variantClass: Record<Variant, string> = {
   // solid cyan — primary CTA (admin design language)
   primary: 'bg-[#38bdf8] text-[#06222e] hover:brightness-110',
   secondary:
-    'bg-white/[0.06] border border-white/[0.12] text-newTextColor hover:bg-white/[0.10]',
+    'bg-white/[0.06] border border-white/[0.12] text-newTextColor hover:bg-white/10',
   ghost:
-    'bg-transparent border border-white/[0.12] text-newTextColor/60 hover:text-newTextColor hover:bg-white/[0.05]',
+    'bg-transparent border border-white/[0.12] text-newTextColor/60 hover:text-newTextColor hover:bg-white/5',
   danger:
     'bg-[rgba(248,113,113,0.14)] border border-[rgba(248,113,113,0.4)] text-[#fca5a5] hover:bg-[rgba(248,113,113,0.22)]',
 };
@@ -22,7 +22,7 @@ export const buttonClass = (
   size: 'sm' | 'md' = 'md'
 ) =>
   clsx(
-    'inline-flex items-center justify-center gap-[7px] rounded-[10px] font-[600] cursor-pointer transition-all duration-150 whitespace-nowrap',
+    'inline-flex items-center justify-center gap-[7px] rounded-[10px] font-semibold cursor-pointer transition-all duration-150 whitespace-nowrap',
     size === 'sm'
       ? 'h-[30px] px-[12px] text-[12px]'
       : 'h-[38px] px-[18px] text-[13.5px]',

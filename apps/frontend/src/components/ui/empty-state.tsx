@@ -24,7 +24,7 @@ export const EmptyState: FC<{
     )}
   >
     {icon ? <div className="mb-[2px] text-white/30">{icon}</div> : null}
-    <div className="text-[18px] font-[600] text-newTextColor">{title}</div>
+    <div className="text-[18px] font-semibold text-newTextColor">{title}</div>
     {description ? (
       <div className="max-w-[380px] text-[14px] text-newTextColor/55">
         {description}

@@ -306,7 +306,7 @@ export const ComposerChat: FC = () => {
       <button
         type="button"
         onClick={undo}
-        className="text-[12px] px-2.5 py-1 rounded bg-newColColor hover:bg-white/[0.08] text-newTextColor/90 transition-colors"
+        className="text-[12px] px-2.5 py-1 rounded-sm bg-newColColor hover:bg-white/[0.08] text-newTextColor/90 transition-colors"
       >
         {t('assistant_undo', 'Undo')}
       </button>
@@ -314,7 +314,7 @@ export const ComposerChat: FC = () => {
       <button
         type="button"
         onClick={() => apply(key, value())}
-        className="text-[12px] px-2.5 py-1 rounded bg-newAccent text-[#06222e] font-[600] hover:bg-forth transition-colors"
+        className="text-[12px] px-2.5 py-1 rounded-sm bg-newAccent text-[#06222e] font-semibold hover:bg-forth transition-colors"
       >
         {label}
       </button>
@@ -323,15 +323,15 @@ export const ComposerChat: FC = () => {
   // On a phone the bottom of the composer is three rows of its own buttons;
   // the free spot is the end of the tags row above them.
   return (
-    <div className="composer-chat absolute bottom-[10px] end-[10px] phone:bottom-[176px] phone:end-[8px] z-[250] flex flex-col items-end gap-[10px] pointer-events-none">
+    <div className="composer-chat absolute bottom-[10px] inset-e-[10px] phone:bottom-[176px] phone:inset-e-[8px] z-250 flex flex-col items-end gap-[10px] pointer-events-none">
       {open && (
         <section
           role="dialog"
           aria-label={t('assistant_title', '✨ AI Assistant')}
-          className="pointer-events-auto w-[380px] max-w-[calc(100vw-16px)] h-[520px] max-h-[calc(100vh-220px)] mb-[34px] phone:mb-0 phone:fixed phone:inset-[8px] phone:w-auto phone:max-w-none phone:h-auto phone:max-h-none phone:z-[260] flex flex-col rounded-[16px] border border-newBorder bg-newBgColor shadow-2xl overflow-hidden text-newTextColor"
+          className="pointer-events-auto w-[380px] max-w-[calc(100vw-16px)] h-[520px] max-h-[calc(100vh-220px)] mb-[34px] phone:mb-0 phone:fixed phone:inset-[8px] phone:w-auto phone:max-w-none phone:h-auto phone:max-h-none phone:z-260 flex flex-col rounded-[16px] border border-newBorder bg-newBgColor shadow-2xl overflow-hidden text-newTextColor"
         >
           <header className="flex items-center gap-2 h-[48px] px-[14px] border-b border-newBorder shrink-0">
-            <h2 className="flex-1 text-[14px] font-[600]">
+            <h2 className="flex-1 text-[14px] font-semibold">
               {t('assistant_title', '✨ AI Assistant')}
             </h2>
             {messages.length > 0 && (
@@ -375,7 +375,7 @@ export const ComposerChat: FC = () => {
               message.role === 'user' ? (
                 <div
                   key={message.id}
-                  className="self-end max-w-[92%] rounded-[12px] rounded-se-[4px] bg-newAccent/90 text-[#06222e] px-[12px] py-[8px] whitespace-pre-wrap break-words"
+                  className="self-end max-w-[92%] rounded-[12px] rounded-se-[4px] bg-newAccent/90 text-[#06222e] px-[12px] py-[8px] whitespace-pre-wrap wrap-break-word"
                 >
                   {message.content}
                 </div>
@@ -387,7 +387,7 @@ export const ComposerChat: FC = () => {
                   {message.content && (
                     <div
                       className={clsx(
-                        'rounded-[12px] rounded-ss-[4px] px-[12px] py-[8px] whitespace-pre-wrap break-words',
+                        'rounded-[12px] rounded-ss-[4px] px-[12px] py-[8px] whitespace-pre-wrap wrap-break-word',
                         message.error
                           ? 'bg-rose-500/15 border border-rose-500/40'
                           : 'bg-newColColor'
@@ -402,7 +402,7 @@ export const ComposerChat: FC = () => {
                       data-testid="assistant-draft"
                       className="self-stretch rounded-[12px] border border-newBorder bg-black/20 px-[12px] py-[10px] flex flex-col gap-[8px]"
                     >
-                      <div className="whitespace-pre-wrap break-words">
+                      <div className="whitespace-pre-wrap wrap-break-word">
                         {post}
                       </div>
                       <div className="flex items-center gap-2">
@@ -457,12 +457,12 @@ export const ComposerChat: FC = () => {
                 'assistant_placeholder',
                 'Write a post about…'
               )}
-              className="flex-1 resize-none rounded-[10px] bg-newColColor border border-newBorder px-[10px] py-[8px] text-[13px] outline-none focus:border-newAccent placeholder:text-newTextColor/40"
+              className="flex-1 resize-none rounded-[10px] bg-newColColor border border-newBorder px-[10px] py-[8px] text-[13px] outline-hidden focus:border-newAccent placeholder:text-newTextColor/40"
             />
             <button
               type="submit"
               disabled={busy || !draft.trim()}
-              className="h-[36px] px-[14px] rounded-[10px] bg-newAccent text-[#06222e] text-[13px] font-[600] hover:bg-forth transition-colors disabled:opacity-50"
+              className="h-[36px] px-[14px] rounded-[10px] bg-newAccent text-[#06222e] text-[13px] font-semibold hover:bg-forth transition-colors disabled:opacity-50"
             >
               {t('assistant_send', 'Send')}
             </button>
