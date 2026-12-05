@@ -4,6 +4,7 @@ import {
   setUserTimezone,
   toPickerDay,
   toPickerTime,
+  fromPicker,
 } from './set.timezone';
 import { slotDate } from '../launches/day-view.slots';
 
@@ -63,10 +64,14 @@ describe('dates in the timezone of the account', () => {
   it('pickers get the wall clock of the account', () => {
     setUserTimezone('Asia/Tokyo');
     const post = fromUtc('2026-11-04T15:30:00Z');
-    const day = toPickerDay(post);
-    const time = toPickerTime(post);
-    expect([day.getMonth(), day.getDate()]).toEqual([10, 5]);
-    expect([time.getHours(), time.getMinutes()]).toEqual([0, 30]);
+    expect(toPickerDay(post)).toBe('2026-11-05');
+    expect(toPickerTime(post)).toBe('00:30');
+  });
+
+  it('a day and time from the pickers are the account wall clock', () => {
+    setUserTimezone('Asia/Tokyo');
+    expect(fromPicker('2026-11-05', '00:30').utc().format()).toBe('2026-11-04T15:30:00Z');
+    expect(fromPicker('2026-11-05', '00:30:15').second()).toBe(15);
   });
 
   // An account on UTC, a machine in London: 01:30 on 29 March exists for the
@@ -79,9 +84,9 @@ describe('dates in the timezone of the account', () => {
       setUserTimezone('UTC');
       const post = fromUtc('2026-03-29T01:30:00Z');
       expect(post.format('YYYY-MM-DD HH:mm')).toBe('2026-03-29 01:30');
-      const time = toPickerTime(post);
-      expect([time.getHours(), time.getMinutes()]).toEqual([1, 30]);
-      expect(toPickerDay(post).getDate()).toBe(29);
+      expect(toPickerTime(post)).toBe('01:30');
+      expect(toPickerDay(post)).toBe('2026-03-29');
+      expect(fromPicker('2026-03-29', '01:30').utc().format()).toBe('2026-03-29T01:30:00Z');
     } finally {
       process.env.TZ = machine;
     }

@@ -13,7 +13,6 @@ import {
   FLAGS_URL,
   getCountryCodeForFlag,
 } from '@gitroom/frontend/components/layout/flag.code';
-import { List, Box, Group, Text } from '@mantine/core';
 import React, { useCallback } from 'react';
 
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -75,9 +74,14 @@ export const ChangeLanguageComponent = () => {
               }}
               title={language}
             />
-            <Text weight={language === currentLanguage ? 'bold' : 'normal'}>
+            <span
+              className={clsx(
+                'text-[16px] leading-[1.55]',
+                language === currentLanguage ? 'font-bold' : 'font-normal'
+              )}
+            >
               {getLanguageName(language)}
-            </Text>
+            </span>
           </button>
         ))}
       </div>

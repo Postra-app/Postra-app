@@ -1,12 +1,12 @@
 import { FC, useCallback, useEffect, useState } from 'react';
 import dayjs from 'dayjs';
-import { Calendar, TimeInput } from '@mantine/dates';
+import { DatePicker as MantineDatePicker, TimePicker } from '@mantine/dates';
 import { useClickOutside } from '@mantine/hooks';
 import { Button } from '@gitroom/frontend/components/ui/button';
 import { isUSCitizen } from './isuscitizen.utils';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
-  newDayjs,
+  fromPicker,
   toPickerDay,
   toPickerTime,
 } from '@gitroom/frontend/components/layout/set.timezone';
@@ -38,19 +38,22 @@ export const DatePicker: FC<{
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [open]);
-  // The pickers give machine-local dates, so their wall clock is read with
-  // plain dayjs and then placed in the user's timezone.
-  const changeDate = useCallback(
-    (type: 'date' | 'time') => (day: Date) => {
-      onChange(
-        newDayjs(
-          type === 'time'
-            ? date.format('YYYY-MM-DD') + ' ' + dayjs(day).format('HH:mm:ss')
-            : dayjs(day).format('YYYY-MM-DD') + ' ' + date.format('HH:mm:ss')
-        )
-      );
+  // The pickers speak wall-clock strings ('YYYY-MM-DD', 'HH:mm'), read and
+  // written in the user's timezone: no machine-local Date in between.
+  const changeDay = useCallback(
+    (day: string | null) => {
+      if (!day) return;
+      onChange(fromPicker(day, date.format('HH:mm:ss')));
     },
-    [date]
+    [date, onChange]
+  );
+  const changeTime = useCallback(
+    (time: string) => {
+      // Called once every shown field is filled; '' while one is empty.
+      if (!time) return;
+      onChange(fromPicker(toPickerDay(date), time));
+    },
+    [date, onChange]
   );
   return (
     <div
@@ -80,38 +83,27 @@ export const DatePicker: FC<{
           aria-label={t('publish_date', 'Publish date')}
           className="animate-fadeIn absolute bottom-[100%] mb-[16px] start-[50%] -translate-x-[50%] phone:fixed phone:!bottom-[88px] phone:!mb-0 bg-sixth border border-tableBorder text-textColor rounded-[16px] z-[300] p-[16px] flex flex-col"
         >
-          <Calendar
-            onChange={changeDate('date')}
+          <MantineDatePicker
             value={toPickerDay(date)}
-            dayClassName={(date, modifiers) => {
-              if (modifiers.weekend) {
-                return '!text-customColor28';
-              }
-              if (modifiers.outside) {
-                return '!text-gray';
-              }
-              if (modifiers.selected) {
-                return '!text-white !bg-seventh !outline-none';
-              }
-              return '!text-textColor';
-            }}
+            defaultDate={toPickerDay(date)}
+            onChange={changeDay}
             classNames={{
-              day: 'hover:bg-seventh',
+              day: 'hover:bg-seventh !text-textColor [&[data-weekend]:not([data-selected])]:!text-customColor28 [&[data-outside]:not([data-selected])]:!text-gray data-[selected]:!text-white data-[selected]:!bg-seventh data-[selected]:!outline-none',
               calendarHeaderControl: 'text-textColor hover:bg-third',
-              calendarHeaderLevel: 'text-textColor hover:bg-third', // cell: 'child:!text-textColor'
+              calendarHeaderLevel: 'text-textColor hover:bg-third',
             }}
           />
-          <TimeInput
-            onChange={changeDate('time')}
+          <TimePicker
+            value={toPickerTime(date)}
+            onChange={changeTime}
             // Same 12/24 h as the date shown above it (upstream 80d527b4).
-            format={isUSCitizen() ? '12' : '24'}
+            format={isUSCitizen() ? '12h' : '24h'}
             label={t('pick_time', 'Pick time')}
             classNames={{
               label: 'text-textColor py-[12px]',
               input:
                 'bg-sixth h-[40px] border border-tableBorder text-textColor rounded-[4px] outline-none',
             }}
-            defaultValue={toPickerTime(date)}
           />
           <Button className="mt-[12px]" onClick={changeShow}>
             {t('close', 'Close')}

@@ -339,16 +339,18 @@ export const fromUtc = (config?: ConfigType) =>
     ? zoned(dayjs.utc(config).valueOf(), userTimezone)
     : dayjs.utc(config).local();
 
-// Mantine's pickers only take native dates in the machine's timezone. Built
-// from the account's wall clock as it is, a time in the hour the machine
-// skips at its own clock change (01:30 on the last Sunday of March in
-// London) would come back an hour later. So the day goes as noon of that day
-// and the time on a day no timezone changes its clock (1 January).
-export const toPickerDay = (date: Dayjs) =>
-  new Date(date.year(), date.month(), date.date(), 12);
+// The pickers (Mantine 9) take the account's wall clock as strings. Mantine
+// 5 only took native dates in the machine's timezone, so a time in the hour
+// the machine skips at its own clock change (01:30 on the last Sunday of
+// March in London) came back an hour later; a string has no such hour.
+export const toPickerDay = (date: Dayjs) => date.format('YYYY-MM-DD');
 
-export const toPickerTime = (date: Dayjs) =>
-  new Date(2000, 0, 1, date.hour(), date.minute(), date.second());
+export const toPickerTime = (date: Dayjs) => date.format('HH:mm');
+
+// A day ('YYYY-MM-DD') and a time ('HH:mm' or 'HH:mm:ss') from the pickers,
+// as a moment in the account's timezone.
+export const fromPicker = (day: string, time: string) =>
+  newDayjs(`${day} ${time.length === 5 ? `${time}:00` : time}`);
 
 // The account's timezone as this page loaded it. Another one arriving later
 // (changed in another tab or on another device) means everything already on
