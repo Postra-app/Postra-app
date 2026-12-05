@@ -8,7 +8,7 @@ const nextConfig = {
   agentRules: false,
   experimental: {
     proxyTimeout: 90_000,
-    optimizePackageImports: ['@mantine/core', '@mantine/hooks', '@mantine/dates', '@mantine/modals', 'lodash', 'dayjs'],
+    optimizePackageImports: ['@mantine/core', '@mantine/hooks', '@mantine/dates', 'lodash', 'dayjs'],
     // We have multiple root layouts (route groups, no shared app/layout.tsx),
     // so a plain app/not-found.tsx can't compose a global 404. This enables the
     // app/global-not-found.tsx convention for truly-unmatched URLs.

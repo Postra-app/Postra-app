@@ -243,6 +243,13 @@ describe('Help names only what the app has', () => {
     // public.component.tsx: "Remote servers (ChatGPT, Claude)" sign in by OAuth.
     const mcp = FAQ_ITEMS.find((f) => /AI assistant \(MCP\)/.test(f.question))!.answer;
     expect(mcp).toContain('ChatGPT and Claude');
+    // The directory versions (ChatGPT plugin, Claude directory) need no
+    // configuration and can move or delete a post; only the full server
+    // cannot. Help said "Through MCP the assistant does not move or delete
+    // posts" for all of them.
+    expect(mcp).toContain('install Postra from the ChatGPT plugin directory or the Claude directory');
+    expect(mcp).toContain('it can move or delete a post');
+    expect(mcp).not.toContain('Through MCP the assistant does not move or delete posts');
     expect(en.remote_servers ?? 'Remote servers (ChatGPT, Claude)').toContain('Remote servers');
   });
 

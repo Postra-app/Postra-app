@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
-import { expect, test } from '@playwright/test';
-import { database, throwawayOrg } from '../helpers';
+import { expect, request as pwRequest, test } from '@playwright/test';
+import { BACKEND_URL, database, throwawayOrg } from '../helpers';
 
 // Opening an invitation link added the signed-in person at once,
 // so any site could send them into its organisation, as whichever account the
@@ -41,6 +41,81 @@ test('an invitation link asks before joining, and joins on "Join"', async ({ pag
   } finally {
     await agency.remove();
     await person.remove();
+    await prisma.$disconnect();
+  }
+});
+
+test('a mailed invitation opened in another account says it was sent to another address', async ({ page }) => {
+  // It said "expired, already used, or you are already a member", so the
+  // person did not know to sign out; and the join went through
+  // for any account the mail reached.
+  const prisma = database();
+  const agency = await throwawayOrg(prisma, { tier: 'ULTIMATE', totalChannels: 5, channels: 0 });
+  const someoneElse = await throwawayOrg(prisma, { tier: 'ULTIMATE', totalChannels: 5, channels: 0 });
+  try {
+    await page.context().addCookies((await someoneElse.api.storageState()).cookies);
+    const res = await agency.api.post('/settings/team', {
+      data: { email: `invited-${Date.now()}@example.com`, role: 'USER', sendEmail: true },
+    });
+    expect(res.status(), await res.text()).toBe(201);
+    const invite = new URL((await res.json()).url, 'https://x').searchParams.get('org')!;
+
+    await page.goto(`/?org=${encodeURIComponent(invite)}`);
+    await expect(page).toHaveURL(/\/join\?org=/);
+    await expect(
+      page.getByText(
+        'This invitation was sent to a different email address. Sign out, then open the link again to accept it.'
+      )
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Join', exact: true })).toHaveCount(0);
+
+    // Refused by the server too, not only hidden on the page.
+    const joined = await someoneElse.api.post('/user/join-org', { data: { org: invite } });
+    expect(await joined.json()).toEqual({ id: null, reason: 'other_email' });
+    expect(await prisma.userOrganization.count({ where: { organizationId: agency.orgId } })).toBe(1);
+  } finally {
+    await agency.remove();
+    await someoneElse.remove();
+    await prisma.$disconnect();
+  }
+});
+
+test('a mailed invitation forwarded to someone who signs up does not take them in', async () => {
+  // The join page checked the address, but signing up with the invitation
+  // in the browser joined at once, at any address.
+  const prisma = database();
+  const agency = await throwawayOrg(prisma, { tier: 'ULTIMATE', totalChannels: 5, channels: 0 });
+  const stranger = `forwarded-${process.pid}-${Date.now()}@example.com`;
+  const api = await pwRequest.newContext({
+    baseURL: BACKEND_URL,
+    extraHTTPHeaders: {
+      'x-forwarded-for': `198.18.${randomInt(250)}.${randomInt(250) + 1}`,
+    },
+  });
+  try {
+    const res = await agency.api.post('/settings/team', {
+      data: { email: `invited-${Date.now()}@example.com`, role: 'USER', sendEmail: true },
+    });
+    expect(res.status(), await res.text()).toBe(201);
+    const invite = new URL((await res.json()).url, 'https://x').searchParams.get('org')!;
+
+    const registered = await api.post('/auth/register', {
+      headers: { cookie: `org=${invite}` },
+      data: { provider: 'LOCAL', email: stranger, password: 'Stack-tests-T-1', company: 'Stack stranger', termsAccepted: true },
+    });
+    expect(registered.status(), await registered.text()).toBeLessThan(300);
+    // The account is made; the agency still has only its owner.
+    await prisma.user.findFirstOrThrow({ where: { email: stranger } });
+    expect(await prisma.userOrganization.count({ where: { organizationId: agency.orgId } })).toBe(1);
+  } finally {
+    await api.dispose();
+    const user = await prisma.user.findFirst({ where: { email: stranger } });
+    if (user) {
+      const orgs = await prisma.userOrganization.findMany({ where: { userId: user.id } });
+      await prisma.organization.deleteMany({ where: { id: { in: orgs.map((o) => o.organizationId) } } });
+      await prisma.user.deleteMany({ where: { id: user.id } });
+    }
+    await agency.remove();
     await prisma.$disconnect();
   }
 });

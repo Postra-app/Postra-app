@@ -9,6 +9,20 @@ export const viewport: Viewport = {
   maximumScale: 5,
   themeColor: '#0a0e1a',
 };
+// Mantine 9, layered (@layer mantine), so unlayered rules (Tailwind,
+// global.scss) win over it. Only what the date picker and the customer
+// autocomplete use; the first three are required, in this order
+// (https://mantine.dev/styles/css-files-list/).
+import '@mantine/core/styles/baseline.layer.css';
+import '@mantine/core/styles/default-css-variables.layer.css';
+import '@mantine/core/styles/global.layer.css';
+import '@mantine/core/styles/UnstyledButton.layer.css';
+import '@mantine/core/styles/VisuallyHidden.layer.css';
+import '@mantine/core/styles/Popover.layer.css';
+import '@mantine/core/styles/ScrollArea.layer.css';
+import '@mantine/core/styles/Input.layer.css';
+import '@mantine/core/styles/Combobox.layer.css';
+import '@mantine/dates/styles.layer.css';
 import '../global.scss';
 import 'react-tooltip/dist/react-tooltip.css';
 import LayoutContext from '@gitroom/frontend/components/layout/layout.context';
@@ -30,6 +44,7 @@ import { ChangeDirClient } from '@gitroom/frontend/components/new-layout/change.
 import { GlobalErrorLogger } from '@gitroom/frontend/components/layout/global-error-logger.client';
 import { SwrProvider } from '@gitroom/frontend/components/layout/swr.provider';
 import { ConnectionStatus } from '@gitroom/frontend/components/layout/connection.status';
+import { PostraMantineProvider } from '@gitroom/frontend/components/layout/mantine.provider';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const language = await requestLanguage();
@@ -121,11 +136,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               gtmId={process.env.NEXT_PUBLIC_GTM_ID}
               nonce={nonce}
             />
-            <LayoutContext>
-              <UtmSaver />
-              <ConnectionStatus />
-              <SwrProvider>{children}</SwrProvider>
-            </LayoutContext>
+            <PostraMantineProvider>
+              <LayoutContext>
+                <UtmSaver />
+                <ConnectionStatus />
+                <SwrProvider>{children}</SwrProvider>
+              </LayoutContext>
+            </PostraMantineProvider>
           </SentryComponent>
         </VariableContextComponent>
       </body>

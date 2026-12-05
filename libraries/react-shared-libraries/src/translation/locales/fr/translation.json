@@ -1694,6 +1694,7 @@
   "back_to_calendar": "Retour au calendrier",
   "invitation_no_seats": "Cet espace de travail n'a plus de place libre dans son forfait. Demandez à son propriétaire de libérer une place ou de passer à un forfait supérieur, puis rouvrez l'invitation.",
   "invitation_invalid": "Cette invitation a expiré, a déjà été utilisée, ou vous êtes déjà membre.",
+  "invitation_other_email": "Cette invitation a été envoyée à une autre adresse e-mail. Déconnectez-vous, puis ouvrez à nouveau le lien pour l'accepter.",
   "join_organization_title": "Rejoindre {{organization}} ?",
   "join_as_admin": "Vous avez été invité en tant qu'administrateur.",
   "join_as_member": "Vous avez été invité en tant que membre de l'équipe.",

@@ -60,7 +60,7 @@ export const CustomerModal: FC<{
               'bg-[rgba(15,23,42,0.82)] border border-white/10 text-textColor rounded-[12px] focus:border-[#38bdf8]/45',
             dropdown:
               'rounded-[14px] border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.96),rgba(10,14,26,0.98))] shadow-[0_24px_60px_rgba(2,6,23,0.4)] backdrop-blur-xl',
-            item:
+            option:
               'text-textColor hover:bg-white/6',
           }}
           label={t('select_customer_label', 'Select Customer')}

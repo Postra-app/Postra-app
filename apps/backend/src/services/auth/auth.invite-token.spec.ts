@@ -110,4 +110,31 @@ describe('invitation tokens', () => {
       jest.useRealTimers();
     }
   });
+
+  // A mailed invitation opened in a browser signed in to another account said
+  // "expired, already used, or you are already a member", and
+  // anyone the mail was forwarded to could join with it.
+  describe('who an invitation is for', () => {
+    const mailed = async (email: string, sendEmail: boolean) => {
+      const org = new OrganizationService({} as any, { sendEmail: jest.fn() } as any);
+      const { url } = await org.inviteTeamMember('org-1', { email, role: 'USER', sendEmail });
+      return service().getOrgFromCookie(new URL(url).searchParams.get('org')!) as any;
+    };
+
+    it('a mailed invitation is for the address it was mailed to, in any case', async () => {
+      const invite = await mailed('New@Example.com', true);
+      expect(service().invitationIsForAnotherAddress(invite, 'someone@example.com')).toBe(true);
+      expect(service().invitationIsForAnotherAddress(invite, 'new@example.com ')).toBe(false);
+    });
+
+    it('a copied link is for whoever it is given to', async () => {
+      expect(
+        service().invitationIsForAnotherAddress(await mailed('', false), 'someone@example.com')
+      ).toBe(false);
+      // An address typed before the box was unticked is not where the link went.
+      expect(
+        service().invitationIsForAnotherAddress(await mailed('new@example.com', false), 'someone@example.com')
+      ).toBe(false);
+    });
+  });
 });

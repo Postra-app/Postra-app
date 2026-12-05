@@ -262,8 +262,9 @@ export async function proxy(request: NextRequest) {
       );
       redirect.cookies.set('org', org, {
         ...orgCookieOptions,
-        // As long as the invitation link itself (1 hour,
-        // organization.service.ts), so a slower sign-up keeps it.
+        // An hour to sign in or sign up. The link itself works for 7 days
+        // (TEAM_INVITE_VALID_DAYS) and sets the cookie again when it is
+        // opened again.
         expires: new Date(Date.now() + 60 * 60 * 1000),
       });
       return redirect;

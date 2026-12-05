@@ -1694,6 +1694,7 @@
   "back_to_calendar": "Zurück zum Kalender",
   "invitation_no_seats": "Dieser Workspace hat in seinem Tarif keine freien Plätze. Bitten Sie den Inhaber, einen Platz freizugeben oder den Tarif zu erweitern, und öffnen Sie die Einladung dann erneut.",
   "invitation_invalid": "Diese Einladung ist abgelaufen, wurde bereits verwendet, oder Sie sind bereits Mitglied.",
+  "invitation_other_email": "Diese Einladung wurde an eine andere E-Mail-Adresse gesendet. Melden Sie sich ab und öffnen Sie den Link erneut, um sie anzunehmen.",
   "join_organization_title": "{{organization}} beitreten?",
   "join_as_admin": "Sie wurden als Admin eingeladen.",
   "join_as_member": "Sie wurden als Teammitglied eingeladen.",
