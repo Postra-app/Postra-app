@@ -32,7 +32,7 @@ export const LinkedinPageItem: FC<{ name: string; picture?: string }> = ({
         ) : (
           <div
             aria-hidden="true"
-            className="w-full aspect-square flex items-center justify-center rounded-[8px] bg-btnSimple text-[32px] font-[600]"
+            className="w-full aspect-square flex items-center justify-center rounded-[8px] bg-btnSimple text-[32px] font-semibold"
           >
             {name.trim().charAt(0).toLocaleUpperCase() || '?'}
           </div>

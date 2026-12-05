@@ -146,10 +146,10 @@ const McpSection = ({
   const maskedRemoteUrl = remoteUrl;
 
   return (
-    <div className="bg-white/[0.03] backdrop-blur-[8px] rounded-[16px] border border-white/10 overflow-hidden">
-      <div className="bg-white/[0.03] px-[20px] py-[14px] border-b border-white/10 flex items-start justify-between gap-[12px]">
+    <div className="bg-white/3 backdrop-blur-sm rounded-[16px] border border-white/10 overflow-hidden">
+      <div className="bg-white/3 px-[20px] py-[14px] border-b border-white/10 flex items-start justify-between gap-[12px]">
         <div>
-          <div className="text-[15px] font-[600]">
+          <div className="text-[15px] font-semibold">
             {t('mcp_client_configuration', 'MCP Client Configuration')}
           </div>
           <div className="text-[13px] text-newTextColor/55 mt-[2px]">
@@ -162,7 +162,7 @@ const McpSection = ({
       </div>
       <div className="p-[20px] flex flex-col gap-[16px]">
         <div className="flex flex-col gap-[6px]">
-          <div className="text-[13px] font-[600] text-newTextColor/55">
+          <div className="text-[13px] font-semibold text-newTextColor/55">
             {t('auth_method', 'Authentication')}
           </div>
           <div className="flex gap-[6px]">
@@ -171,7 +171,7 @@ const McpSection = ({
                 key={m}
                 type="button"
                 className={clsx(
-                  'cursor-pointer px-[14px] h-[36px] text-[13px] font-[500] rounded-[8px] transition-colors',
+                  'cursor-pointer px-[14px] h-[36px] text-[13px] font-medium rounded-[8px] transition-colors',
                   method === m
                     ? 'bg-[rgba(56,189,248,0.16)] text-[#7dd3fc]'
                     : 'bg-btnSimple text-newTextColor/55 hover:bg-boxHover hover:text-textColor'
@@ -187,7 +187,7 @@ const McpSection = ({
         </div>
         {method === 'header' && (
           <div className="flex flex-col gap-[6px]">
-            <div className="text-[13px] font-[600] text-newTextColor/55">
+            <div className="text-[13px] font-semibold text-newTextColor/55">
               {t('mcp_client', 'Client')}
             </div>
             <div className="flex flex-wrap gap-[6px]">
@@ -196,7 +196,7 @@ const McpSection = ({
                   key={client}
                   type="button"
                   className={clsx(
-                    'cursor-pointer px-[14px] h-[36px] text-[13px] font-[500] rounded-[8px] transition-colors',
+                    'cursor-pointer px-[14px] h-[36px] text-[13px] font-medium rounded-[8px] transition-colors',
                     activeClient === client
                       ? 'bg-[rgba(56,189,248,0.16)] text-[#7dd3fc]'
                       : 'bg-btnSimple text-newTextColor/55 hover:bg-boxHover hover:text-textColor'
@@ -210,7 +210,7 @@ const McpSection = ({
           </div>
         )}
         <div className="flex flex-col gap-[8px]">
-          <div className="text-[12px] text-newTextColor/55 font-[500]">
+          <div className="text-[12px] text-newTextColor/55 font-medium">
             {method === 'header'
               ? hint
               : t(
@@ -218,7 +218,7 @@ const McpSection = ({
                   'Add this address as a custom connector in ChatGPT or Claude. They will ask you to sign in to Postra and approve the assistant. No API key is needed.'
                 )}
           </div>
-          <pre className="bg-white/[0.03] border border-white/10 rounded-[8px] p-[16px] text-[13px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.6]">
+          <pre className="bg-white/3 border border-white/10 rounded-[8px] p-[16px] text-[13px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.6]">
             {method === 'header' ? maskedConfig : maskedRemoteUrl}
           </pre>
           <div className="flex gap-[8px]">
@@ -226,7 +226,7 @@ const McpSection = ({
               <button
                 type="button"
                 onClick={() => setRevealed(!revealed)}
-                className="cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-[600] flex items-center gap-[6px]"
+                className="cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-semibold flex items-center gap-[6px]"
               >
                 <svg
                   width="14"
@@ -279,10 +279,10 @@ const SdkSection = ({ apiKey }: { apiKey: string }) => {
     `import Postra from '@postra/node';\n\nconst postra = new Postra('${key}');\nconst channels = await postra.integrations();`;
 
   return (
-    <div className="bg-white/[0.03] backdrop-blur-[8px] rounded-[16px] border border-white/10 overflow-hidden">
-      <div className="bg-white/[0.03] px-[20px] py-[14px] border-b border-white/10 flex items-start justify-between gap-[12px]">
+    <div className="bg-white/3 backdrop-blur-sm rounded-[16px] border border-white/10 overflow-hidden">
+      <div className="bg-white/3 px-[20px] py-[14px] border-b border-white/10 flex items-start justify-between gap-[12px]">
         <div>
-          <div className="text-[15px] font-[600]">
+          <div className="text-[15px] font-semibold">
             {t('node_sdk', 'Node.js SDK')}
           </div>
           <div className="text-[13px] text-newTextColor/55 mt-[2px]">
@@ -294,7 +294,7 @@ const SdkSection = ({ apiKey }: { apiKey: string }) => {
         </div>
         <div className="flex gap-[6px] shrink-0 pt-[2px]">
           <a
-            className="cursor-pointer px-[16px] h-[36px] bg-[#38bdf8] hover:brightness-110 text-[#06222e] transition-colors rounded-[8px] text-[13px] font-[600] flex items-center gap-[6px]"
+            className="cursor-pointer px-[16px] h-[36px] bg-[#38bdf8] hover:brightness-110 text-[#06222e] transition-colors rounded-[8px] text-[13px] font-semibold flex items-center gap-[6px]"
             href="https://www.npmjs.com/package/@postra/node"
             target="_blank"
             rel="noopener noreferrer"
@@ -319,18 +319,18 @@ const SdkSection = ({ apiKey }: { apiKey: string }) => {
       </div>
       <div className="p-[20px] flex flex-col gap-[16px]">
         <div className="flex flex-col gap-[6px]">
-          <div className="text-[13px] font-[600] text-newTextColor/55">
+          <div className="text-[13px] font-semibold text-newTextColor/55">
             1. {t('install_the_sdk', 'Install')}
           </div>
-          <pre className="bg-white/[0.03] border border-white/10 rounded-[8px] p-[16px] text-[13px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.6]">
+          <pre className="bg-white/3 border border-white/10 rounded-[8px] p-[16px] text-[13px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.6]">
             {install}
           </pre>
         </div>
         <div className="flex flex-col gap-[6px]">
-          <div className="text-[13px] font-[600] text-newTextColor/55">
+          <div className="text-[13px] font-semibold text-newTextColor/55">
             2. {t('use_your_api_key', 'Use your API key')}
           </div>
-          <pre className="bg-white/[0.03] border border-white/10 rounded-[8px] p-[16px] text-[13px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.6]">
+          <pre className="bg-white/3 border border-white/10 rounded-[8px] p-[16px] text-[13px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.6]">
             {usage(revealed ? apiKey : '*'.repeat(apiKey.length))}
           </pre>
         </div>
@@ -338,7 +338,7 @@ const SdkSection = ({ apiKey }: { apiKey: string }) => {
           <button
             type="button"
             onClick={() => setRevealed(!revealed)}
-            className="cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-[600] flex items-center gap-[6px]"
+            className="cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-semibold flex items-center gap-[6px]"
           >
             {revealed ? t('hide', 'Hide') : t('reveal', 'Reveal')}
           </button>
@@ -411,10 +411,10 @@ const PublicApiContent = () => {
           'and you will receive a pos_ prefixed token that works with the API, the SDK and MCP - just like an API Key.'
         )}
       </div>
-      <div className="bg-white/[0.03] backdrop-blur-[8px] rounded-[16px] border border-white/10 overflow-hidden">
-        <div className="bg-white/[0.03] px-[20px] py-[14px] border-b border-white/10 flex items-start justify-between gap-[12px]">
+      <div className="bg-white/3 backdrop-blur-sm rounded-[16px] border border-white/10 overflow-hidden">
+        <div className="bg-white/3 px-[20px] py-[14px] border-b border-white/10 flex items-start justify-between gap-[12px]">
           <div>
-            <div className="text-[15px] font-[600]">
+            <div className="text-[15px] font-semibold">
               {t('api_key', 'API Key')}
             </div>
             <div className="text-[13px] text-newTextColor/55 mt-[2px]">
@@ -426,13 +426,13 @@ const PublicApiContent = () => {
           </div>
         </div>
         <div className="p-[20px] flex flex-col gap-[16px]">
-          <div className="bg-white/[0.03] border border-white/10 rounded-[8px] px-[16px] h-[44px] flex items-center overflow-hidden">
+          <div className="bg-white/3 border border-white/10 rounded-[8px] px-[16px] h-[44px] flex items-center overflow-hidden">
             <code className="text-[14px] flex-1 truncate">
               {reveal ? (
                 user.publicApi
               ) : (
                 <span className="flex items-center">
-                  <span className="blur-sm select-none">
+                  <span className="blur-xs select-none">
                     {user.publicApi.slice(0, -5)}
                   </span>
                   <span>{user.publicApi.slice(-5)}</span>
@@ -444,7 +444,7 @@ const PublicApiContent = () => {
             <button
               type="button"
               onClick={() => setReveal(!reveal)}
-              className="cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-[600] flex items-center gap-[6px]"
+              className="cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-semibold flex items-center gap-[6px]"
             >
               <svg
                 width="14"
@@ -475,7 +475,7 @@ const PublicApiContent = () => {
             <button
               type="button"
               onClick={rotateKey}
-              className="cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-[600] flex items-center gap-[6px]"
+              className="cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-semibold flex items-center gap-[6px]"
             >
               <svg
                 width="14"
@@ -502,7 +502,7 @@ const PublicApiContent = () => {
               onClick={() =>
                 window.open(`${frontEndUrl}/modal/dark/all`, '_blank')
               }
-              className="cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-[600] flex items-center gap-[6px]"
+              className="cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-semibold flex items-center gap-[6px]"
             >
               <svg
                 width="14"
@@ -543,7 +543,7 @@ export const PublicComponent = () => {
             key={tab}
             type="button"
             className={clsx(
-              'cursor-pointer px-[20px] h-[44px] text-[15px] font-[600] rounded-[8px] transition-colors',
+              'cursor-pointer px-[20px] h-[44px] text-[15px] font-semibold rounded-[8px] transition-colors',
               subTab === tab
                 ? 'bg-[rgba(56,189,248,0.16)] text-[#7dd3fc]'
                 : 'bg-btnSimple text-newTextColor/55 hover:bg-boxHover hover:text-textColor'

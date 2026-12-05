@@ -45,7 +45,7 @@ export const VideoFrame: FC<{
           — the standard "how long is this" affordance, visible at a glance
           without opening any settings. */}
       {!controls && duration !== null && (
-        <div className="absolute bottom-[4px] end-[4px] px-[5px] py-[1px] rounded-[4px] bg-black/70 text-white text-[10px] leading-[14px] font-[500] pointer-events-none">
+        <div className="absolute bottom-[4px] inset-e-[4px] px-[5px] py-px rounded-[4px] bg-black/70 text-white text-[10px] leading-[14px] font-medium pointer-events-none">
           {formatSeconds(duration)}
         </div>
       )}

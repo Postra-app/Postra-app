@@ -333,7 +333,7 @@ export const TemplatesPanel: FC<TemplatesPanelProps> = ({ canvas }) => {
           'template_search_placeholder',
           'Search templates (e.g. "holiday promo")'
         )}
-        className="text-xs px-2 py-1.5 rounded bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 focus:outline-none focus:border-forth"
+        className="text-xs px-2 py-1.5 rounded-sm bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 focus:outline-hidden focus:border-forth"
       />
       {!searchHits && myTemplates.length > 0 && (
         <div className="flex flex-col gap-1.5">
@@ -348,7 +348,7 @@ export const TemplatesPanel: FC<TemplatesPanelProps> = ({ canvas }) => {
                   onClick={() => applyMyTemplate(m.id)}
                   disabled={!!applyingId}
                   title={t('my_template_apply_hint', 'Apply this template (replaces the canvas - undo with Ctrl+Z)')}
-                  className="w-full rounded overflow-hidden border border-newBorder/60 hover:border-forth transition-colors disabled:opacity-50 bg-newColColor"
+                  className="w-full rounded-sm overflow-hidden border border-newBorder/60 hover:border-forth transition-colors disabled:opacity-50 bg-newColColor"
                 >
                   <img
                     src={m.path}
@@ -358,7 +358,7 @@ export const TemplatesPanel: FC<TemplatesPanelProps> = ({ canvas }) => {
                   />
                 </button>
                 {applyingId === m.id && (
-                  <span className="absolute inset-0 flex items-center justify-center text-[11px] bg-black/50 text-white rounded">
+                  <span className="absolute inset-0 flex items-center justify-center text-[11px] bg-black/50 text-white rounded-sm">
                     {t('template_applying', 'Applying…')}
                   </span>
                 )}
@@ -382,9 +382,9 @@ export const TemplatesPanel: FC<TemplatesPanelProps> = ({ canvas }) => {
               key={c.key}
               onClick={() => setCategory(c.key)}
               className={clsx(
-                'flex items-center gap-1 text-[11px] px-2 py-1 rounded transition-colors',
+                'flex items-center gap-1 text-[11px] px-2 py-1 rounded-sm transition-colors',
                 category === c.key
-                  ? 'bg-newAccent text-[#06222e] font-[600]'
+                  ? 'bg-newAccent text-[#06222e] font-semibold'
                   : 'bg-newColColor text-textColor/70 hover:text-textColor'
               )}
               title={t(c.labelKey, c.fallback)}
@@ -400,7 +400,7 @@ export const TemplatesPanel: FC<TemplatesPanelProps> = ({ canvas }) => {
       {searching && (
         <div className="grid grid-cols-2 gap-1.5" aria-label={t('template_searching', 'Searching…')} role="status">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="aspect-[4/5] w-full" />
+            <Skeleton key={i} className="aspect-4/5 w-full" />
           ))}
         </div>
       )}
@@ -424,7 +424,7 @@ export const TemplatesPanel: FC<TemplatesPanelProps> = ({ canvas }) => {
               key={tpl.key}
               onClick={() => handleApply(tpl.key)}
               title={isPl ? tpl.descriptionPl : tpl.description}
-              className="text-left rounded overflow-hidden bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors border border-newBorder/60 hover:border-forth"
+              className="text-left rounded-sm overflow-hidden bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors border border-newBorder/60 hover:border-forth"
             >
               {thumb ? (
                 <img

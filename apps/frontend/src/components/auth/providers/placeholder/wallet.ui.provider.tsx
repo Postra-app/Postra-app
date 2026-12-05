@@ -23,7 +23,7 @@ export const WalletUiProvider: FC = () => {
           fill="#0E0E0E"
         />
       </svg>
-      <div className="block xs:hidden font-[600]">Wallet</div>
+      <div className="block xs:hidden font-semibold">Wallet</div>
     </div>
   );
 };

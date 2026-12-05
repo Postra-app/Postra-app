@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default async function LoginRequiredPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <h1 className="text-start text-[40px] font-[700] tracking-[-0.04em] text-white">
+      <h1 className="text-start text-[40px] font-bold tracking-[-0.04em] text-white">
         Sign in required
       </h1>
       <p className="mt-[8px] text-[15px] text-textColor/58">

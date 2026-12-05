@@ -232,7 +232,7 @@ export const PhotoRetouch: FC<Props> = ({
     <div className="flex flex-col h-full w-full bg-newBgColorInner text-textColor">
       <div className="flex flex-wrap items-start gap-[16px] p-[16px] border-b border-newBorder">
         <div className="flex flex-col gap-[4px] min-w-[240px] flex-1">
-          <div className="text-[16px] font-[600]">{t('retouch_title', 'Photo retouch')}</div>
+          <div className="text-[16px] font-semibold">{t('retouch_title', 'Photo retouch')}</div>
           <div className="text-[12px] text-textColor/60">
             {t(
               'retouch_intro',
@@ -253,7 +253,7 @@ export const PhotoRetouch: FC<Props> = ({
             type="button"
             onClick={() => run()}
             disabled={running || !items.length}
-            className="h-9 px-4 text-sm rounded-lg bg-newAccent text-[#06222e] font-[600] disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-9 px-4 text-sm rounded-lg bg-newAccent text-[#06222e] font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {running
               ? t('retouch_working', 'Retouching...')
@@ -281,7 +281,7 @@ export const PhotoRetouch: FC<Props> = ({
                 : 'border-newBorder bg-newColColor hover:bg-white/[0.08]'
             )}
           >
-            <span className="text-sm font-[600]">{l.label}</span>
+            <span className="text-sm font-semibold">{l.label}</span>
             <span className="text-[11px] text-textColor/60 leading-snug">{l.hint}</span>
           </button>
         ))}
@@ -300,7 +300,7 @@ export const PhotoRetouch: FC<Props> = ({
             <button
               type="button"
               onClick={pickFromLibrary}
-              className="h-9 px-4 text-sm rounded-lg bg-newAccent text-[#06222e] font-[600]"
+              className="h-9 px-4 text-sm rounded-lg bg-newAccent text-[#06222e] font-semibold"
             >
               {t('retouch_add_photos', 'Add photos')}
             </button>
@@ -317,7 +317,7 @@ export const PhotoRetouch: FC<Props> = ({
                   data-status={item.status}
                 >
                   <div
-                    className="relative aspect-[4/3] bg-black/40 select-none"
+                    className="relative aspect-4/3 bg-black/40 select-none"
                     onPointerDown={() => item.result && setCompare(item.key)}
                     onPointerUp={() => setCompare(null)}
                     onPointerLeave={() => setCompare(null)}
@@ -327,14 +327,14 @@ export const PhotoRetouch: FC<Props> = ({
                     <img src={showing} alt="" className="w-full h-full object-contain" draggable={false} />
                     <div className="absolute top-[6px] left-[6px] flex gap-[4px]">
                       {item.status === 'working' && (
-                        <span className="px-[6px] py-[2px] rounded bg-black/70 text-white text-[10px] animate-pulse">
+                        <span className="px-[6px] py-[2px] rounded-sm bg-black/70 text-white text-[10px] animate-pulse">
                           {t('retouch_status_working', 'Retouching')}
                         </span>
                       )}
                       {item.status === 'done' && (
                         <span
                           data-testid="retouch-level-badge"
-                          className="px-[6px] py-[2px] rounded bg-newAccent text-[#06222e] text-[10px] font-[600]"
+                          className="px-[6px] py-[2px] rounded-sm bg-newAccent text-[#06222e] text-[10px] font-semibold"
                         >
                           {compare === item.key
                             ? t('retouch_status_original', 'Original')
@@ -342,7 +342,7 @@ export const PhotoRetouch: FC<Props> = ({
                         </span>
                       )}
                       {item.status === 'error' && (
-                        <span className="px-[6px] py-[2px] rounded bg-red-600 text-white text-[10px]">
+                        <span className="px-[6px] py-[2px] rounded-sm bg-red-600 text-white text-[10px]">
                           {t('retouch_status_failed', 'Failed')}
                         </span>
                       )}
@@ -369,7 +369,7 @@ export const PhotoRetouch: FC<Props> = ({
                         value={item.level}
                         disabled={running}
                         onChange={(e) => run(item, e.target.value as RetouchLevel)}
-                        className="h-7 text-[11px] rounded border border-newBorder bg-newBgColorInner px-[4px]"
+                        className="h-7 text-[11px] rounded-sm border border-newBorder bg-newBgColorInner px-[4px]"
                       >
                         {levels.map((l) => (
                           <option key={l.key} value={l.key}>
@@ -382,7 +382,7 @@ export const PhotoRetouch: FC<Props> = ({
                           type="button"
                           disabled={running}
                           onClick={() => run(item, item.level)}
-                          className="h-7 px-[8px] text-[11px] rounded border border-newBorder hover:bg-white/[0.08] disabled:opacity-50"
+                          className="h-7 px-[8px] text-[11px] rounded-sm border border-newBorder hover:bg-white/[0.08] disabled:opacity-50"
                         >
                           {t('retouch_again', 'Retouch again')}
                         </button>
@@ -391,7 +391,7 @@ export const PhotoRetouch: FC<Props> = ({
                         type="button"
                         disabled={running}
                         onClick={() => setItems((c) => c.filter((i) => i.key !== item.key))}
-                        className="h-7 px-[8px] text-[11px] rounded border border-newBorder hover:bg-white/[0.08] disabled:opacity-50 ms-auto"
+                        className="h-7 px-[8px] text-[11px] rounded-sm border border-newBorder hover:bg-white/[0.08] disabled:opacity-50 ms-auto"
                         aria-label={t('retouch_remove', 'Remove from this batch')}
                         title={t('retouch_remove', 'Remove from this batch')}
                       >
@@ -417,7 +417,7 @@ export const PhotoRetouch: FC<Props> = ({
             type="button"
             onClick={useInPost}
             disabled={!done.length || running}
-            className="ms-auto h-9 px-4 text-sm rounded-lg bg-newAccent text-[#06222e] font-[600] disabled:opacity-50 disabled:cursor-not-allowed"
+            className="ms-auto h-9 px-4 text-sm rounded-lg bg-newAccent text-[#06222e] font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t('retouch_use_in_post', 'Use in post')}
           </button>

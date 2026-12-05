@@ -96,9 +96,9 @@ const AlignIcon: FC<{ align: 'left' | 'center' | 'right' }> = ({ align }) => (
       align === 'right' && 'items-end'
     )}
   >
-    <span className="h-[2px] w-full bg-current rounded" />
-    <span className="h-[2px] w-2.5 bg-current rounded" />
-    <span className="h-[2px] w-full bg-current rounded" />
+    <span className="h-[2px] w-full bg-current rounded-sm" />
+    <span className="h-[2px] w-2.5 bg-current rounded-sm" />
+    <span className="h-[2px] w-full bg-current rounded-sm" />
   </span>
 );
 
@@ -343,9 +343,9 @@ export const PropertyInspector: FC<Props> = ({ canvas }) => {
       aria-label={label}
       aria-pressed={active}
       className={clsx(
-        'flex-1 px-2 py-1.5 rounded text-xs transition-colors',
+        'flex-1 px-2 py-1.5 rounded-sm text-xs transition-colors',
         active
-          ? 'bg-newAccent text-[#06222e] font-[600]'
+          ? 'bg-newAccent text-[#06222e] font-semibold'
           : 'bg-newColColor hover:bg-white/[0.08] text-textColor'
       )}
     >
@@ -369,7 +369,7 @@ export const PropertyInspector: FC<Props> = ({ canvas }) => {
               value={findFontByFamily(text.fontFamily).family}
               onChange={(e) => void applyFont(e.target.value)}
               aria-label={t('font', 'Font')}
-              className="text-xs px-2 py-1.5 rounded bg-newColColor text-textColor border border-newBorder focus:outline-none focus:border-forth"
+              className="text-xs px-2 py-1.5 rounded-sm bg-newColColor text-textColor border border-newBorder focus:outline-hidden focus:border-forth"
             >
               {STUDIO_FONTS.map((font) => (
                 <option key={font.key} value={font.family} style={{ fontFamily: font.family }}>
@@ -405,7 +405,7 @@ export const PropertyInspector: FC<Props> = ({ canvas }) => {
                 value={fontSize}
                 onChange={(v) => applyToTexts({ fontSize: v })}
                 onCommit={commit}
-                className="w-14 text-xs px-1.5 py-1 rounded bg-newColColor text-textColor border border-newBorder focus:outline-none focus:border-forth tabular-nums"
+                className="w-14 text-xs px-1.5 py-1 rounded-sm bg-newColColor text-textColor border border-newBorder focus:outline-hidden focus:border-forth tabular-nums"
                 aria-label={t('props_font_size', 'Font size')}
               />
             </div>
@@ -522,7 +522,7 @@ export const PropertyInspector: FC<Props> = ({ canvas }) => {
                 value={textOutlineColor}
                 onChange={(e) => applyToTexts({ stroke: e.target.value })}
                 onBlur={commit}
-                className="w-8 h-7 rounded cursor-pointer border-0 bg-transparent"
+                className="w-8 h-7 rounded-sm cursor-pointer border-0 bg-transparent"
                 aria-label={t('props_text_outline_color', 'Outline colour')}
               />
             </div>
@@ -563,7 +563,7 @@ export const PropertyInspector: FC<Props> = ({ canvas }) => {
                   applyToTexts({ textBackgroundColor: e.target.value })
                 }
                 onBlur={commit}
-                className="w-8 h-7 rounded cursor-pointer border-0 bg-transparent"
+                className="w-8 h-7 rounded-sm cursor-pointer border-0 bg-transparent"
                 aria-label={t('props_text_highlight_color', 'Highlight colour')}
               />
             )}
@@ -595,7 +595,7 @@ export const PropertyInspector: FC<Props> = ({ canvas }) => {
               value={strokeColor}
               onChange={(e) => applyToShapes({ stroke: e.target.value })}
               onBlur={commit}
-              className="w-8 h-7 rounded cursor-pointer border-0 bg-transparent"
+              className="w-8 h-7 rounded-sm cursor-pointer border-0 bg-transparent"
               aria-label={t('props_stroke_color', 'Outline colour')}
             />
           </div>
@@ -671,7 +671,7 @@ export const PropertyInspector: FC<Props> = ({ canvas }) => {
                 max={field.max}
                 onChange={field.onChange}
                 onCommit={commit}
-                className="w-full text-xs px-1.5 py-1 rounded bg-newColColor text-textColor border border-newBorder focus:outline-none focus:border-forth tabular-nums"
+                className="w-full text-xs px-1.5 py-1 rounded-sm bg-newColColor text-textColor border border-newBorder focus:outline-hidden focus:border-forth tabular-nums"
                 aria-label={field.label}
               />
             </label>
@@ -748,7 +748,7 @@ export const PropertyInspector: FC<Props> = ({ canvas }) => {
             value={angle}
             onChange={applyRotation}
             onCommit={commit}
-            className="w-14 text-xs px-1.5 py-1 rounded bg-newColColor text-textColor border border-newBorder focus:outline-none focus:border-forth tabular-nums"
+            className="w-14 text-xs px-1.5 py-1 rounded-sm bg-newColColor text-textColor border border-newBorder focus:outline-hidden focus:border-forth tabular-nums"
             aria-label={t('props_rotation', 'Rotation')}
           />
         </div>

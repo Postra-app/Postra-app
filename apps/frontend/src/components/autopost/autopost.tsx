@@ -115,7 +115,7 @@ const AutopostFeeds: FC = () => {
           'Auto Post publishes new items from your RSS feeds to your social media'
         )}
       </div>
-      <div className="my-[16px] mt-[16px] bg-white/[0.03] border-white/10 items-center border rounded-[16px] p-[24px] flex gap-[24px]">
+      <div className="my-[16px] mt-[16px] bg-white/3 border-white/10 items-center border rounded-[16px] p-[24px] flex gap-[24px]">
         <div className="flex flex-col w-full">
           {isLoading ? (
             <div className="flex justify-center py-[16px]">
@@ -123,7 +123,7 @@ const AutopostFeeds: FC = () => {
             </div>
           ) : !access.included && !data?.length ? (
             <div className="flex flex-col gap-[12px] py-[8px]">
-              <div className="text-[18px] font-[600]">
+              <div className="text-[18px] font-semibold">
                 {t('autopost_upsell_title', 'Turn your blog into social posts')}
               </div>
               <div className="text-newTextColor/70 max-w-[640px]">
@@ -485,7 +485,7 @@ export const AddOrEditWebhook: FC<{
                   surface="post"
                   disableBranding={true}
                   className={clsx(
-                    '!min-h-40 !max-h-80 p-2 overflow-x-hidden scrollbar scrollbar-thumb-[#38bdf8] bg-white/[0.03] outline-none mb-[16px] border-white/10 border rounded-[16px]'
+                    'min-h-40! max-h-80! p-2 overflow-x-hidden scrollbar scrollbar-thumb-[#38bdf8] bg-white/3 outline-hidden mb-[16px] border-white/10 border rounded-[16px]'
                   )}
                   value={content}
                   onChange={(e) => {
@@ -513,7 +513,7 @@ export const AddOrEditWebhook: FC<{
                   )}
                 </div>
                 <textarea
-                  className="w-full min-h-24 max-h-60 p-2 overflow-x-hidden scrollbar scrollbar-thumb-[#38bdf8] bg-white/[0.03] outline-none mb-[16px] border-white/10 border rounded-[16px] text-[14px]"
+                  className="w-full min-h-24 max-h-60 p-2 overflow-x-hidden scrollbar scrollbar-thumb-[#38bdf8] bg-white/3 outline-hidden mb-[16px] border-white/10 border rounded-[16px] text-[14px]"
                   placeholder={t(
                     'autopost_extra_context_placeholder',
                     'e.g. fitness brand - add one actionable gym tip; end with a question'

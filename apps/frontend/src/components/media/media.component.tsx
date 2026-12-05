@@ -129,7 +129,7 @@ export const Pagination: FC<{
     <ul className="flex flex-row flex-wrap items-center gap-1 justify-center mt-[15px]">
       <li className={clsx(current === 0 && 'opacity-20 pointer-events-none')}>
         <div
-          className="cursor-pointer inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 h-10 px-4 py-2 gap-1 ps-2.5 text-gray-400 hover:text-white border-[#1F1F1F] hover:bg-forth"
+          className="cursor-pointer inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 h-10 px-4 py-2 gap-1 ps-2.5 text-gray-400 hover:text-white border-[#1F1F1F] hover:bg-forth"
           aria-label={t('previous_page', 'Previous page')}
           onClick={() => setPage(current - 1)}
         >
@@ -148,9 +148,9 @@ export const Pagination: FC<{
               aria-current="page"
               onClick={() => setPage(item - 1)}
               className={clsx(
-                'cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 border hover:bg-forth h-10 w-10 hover:text-white border-white/10',
+                'cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 border hover:bg-forth h-10 w-10 hover:text-white border-white/10',
                 current === item - 1
-                  ? 'bg-forth !text-white'
+                  ? 'bg-forth text-white!'
                   : 'text-textColor hover:text-white'
               )}
             >
@@ -165,7 +165,7 @@ export const Pagination: FC<{
         )}
       >
         <a
-          className="text-textColor hover:text-white group cursor-pointer inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 h-10 px-4 py-2 gap-1 pe-2.5 text-gray-400 border-[#1F1F1F] hover:bg-forth"
+          className="text-textColor hover:text-white group cursor-pointer inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 h-10 px-4 py-2 gap-1 pe-2.5 text-gray-400 border-[#1F1F1F] hover:bg-forth"
           aria-label={t('next_page', 'Next page')}
           onClick={() => setPage(current + 1)}
         >
@@ -466,7 +466,7 @@ export const MediaBox: FC<{
         className="relative cursor-pointer bg-btnSimple changeColor flex gap-[8px] h-[44px] px-[18px] justify-center items-center rounded-[8px]"
       >
         {loading ? (
-          <div className="absolute left-[50%] top-[50%] -translate-y-[50%] -translate-x-[50%]">
+          <div className="absolute left-[50%] top-[50%] translate-y-[-50%] translate-x-[-50%]">
             <div className="animate-spin h-[20px] w-[20px] border-4 border-white border-t-transparent rounded-full" />
           </div>
         ) : (
@@ -495,7 +495,7 @@ export const MediaBox: FC<{
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('search_media_by_name', 'Search by file name')}
-              className="w-full h-[44px] px-[14px] rounded-[8px] bg-white/[0.03] border border-newColColor text-[14px] outline-none focus:border-[#38bdf8]"
+              className="w-full h-[44px] px-[14px] rounded-[8px] bg-white/3 border border-newColColor text-[14px] outline-hidden focus:border-[#38bdf8]"
             />
           </div>
           <input
@@ -519,7 +519,7 @@ export const MediaBox: FC<{
           <MediaStorageBar version={data} />
         </div>
         <div className="w-full pointer-events-none relative mt-[5px] mb-[5px]">
-          <div className="w-full h-[46px] overflow-hidden absolute left-0 bg-white/[0.03] uppyChange">
+          <div className="w-full h-[46px] overflow-hidden absolute left-0 bg-white/3 uppyChange">
             <Dashboard
               height={46}
               uppy={uppy}
@@ -530,6 +530,10 @@ export const MediaBox: FC<{
               hidePauseResumeButton={true}
               hideCancelButton={true}
               hideProgressAfterFinish={true}
+              // Only the progress bar shows (the file list is hidden in global.css),
+              // so drawing thumbnails was wasted work that raced with removing a
+              // finished file.
+              disableThumbnailGenerator={true}
             />
             <UploadCancelButton uppy={uppy} />
           </div>
@@ -546,7 +550,7 @@ export const MediaBox: FC<{
           <div
             tabIndex={0}
             className={clsx(
-              'absolute -left-[3px] -top-[3px] withp3 h-full overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner',
+              'absolute left-[-3px] top-[-3px] withp3 h-full overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner',
               !isLoading &&
                 !data?.results?.length &&
                 'flex justify-center items-center gap-[20px] flex-col'
@@ -555,7 +559,7 @@ export const MediaBox: FC<{
             {!isLoading && !data?.results?.length && (
               <>
                 <img alt="" src="/1.webp" className="w-full max-w-[320px] h-auto" />
-                <div className="text-[20px] font-[600]">
+                <div className="text-[20px] font-semibold">
                   {debouncedSearch
                     ? t(
                         'no_media_match_search',
@@ -620,7 +624,7 @@ export const MediaBox: FC<{
                 >
                   <div
                     className={clsx(
-                      'w-full aspect-square rounded-[6px] border-[4px] relative',
+                      'w-full aspect-square rounded-[6px] border-4 relative',
                       !!selected.find((p) => p.id === media.id)
                         ? 'border-[#38bdf8]'
                         : 'border-transparent'
@@ -639,11 +643,11 @@ export const MediaBox: FC<{
                         // name; `name` is the stored one ("7YUbYjKf9w.jpg").
                         aria-label={media.originalName || media.name || t('media', 'Media')}
                         onClick={addRemoveSelected(media)}
-                        className="absolute inset-0 z-[10] rounded-[2px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-newAccent"
+                        className="absolute inset-0 z-10 rounded-[2px] cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-newAccent"
                       />
                     )}
                     {!!selected.find((p: any) => p.id === media.id) ? (
-                      <div className="text-white flex z-[101] justify-center items-center text-[14px] font-[500] w-[24px] h-[24px] rounded-full bg-[#38bdf8] absolute -bottom-[10px] -end-[10px]">
+                      <div className="text-white flex z-101 justify-center items-center text-[14px] font-medium w-[24px] h-[24px] rounded-full bg-[#38bdf8] absolute bottom-[-10px] inset-e-[-10px]">
                         {selected.findIndex((z: any) => z.id === media.id) + 1}
                       </div>
                     ) : (
@@ -654,7 +658,7 @@ export const MediaBox: FC<{
                         type="button"
                         aria-label={t('delete', 'Delete')}
                         onClick={deleteImage(media)}
-                        className="hidden z-[100] group-hover:flex group-focus-within:flex phone:flex items-center justify-center w-[24px] h-[24px] absolute -top-[8px] -end-[8px]"
+                        className="hidden z-100 group-hover:flex group-focus-within:flex phone:flex items-center justify-center w-[24px] h-[24px] absolute top-[-8px] inset-e-[-8px]"
                       >
                         <DeleteCircleIcon className="cursor-pointer" />
                       </button>
@@ -669,7 +673,7 @@ export const MediaBox: FC<{
                           e.stopPropagation();
                           router.push(`/studio?mediaId=${media.id}`);
                         }}
-                        className="absolute z-[100] bottom-[4px] left-[4px] hidden group-hover:flex items-center gap-[4px] px-[6px] py-[3px] rounded-[4px] bg-black/70 text-white text-[10px] hover:bg-black/90 transition-colors"
+                        className="absolute z-100 bottom-[4px] left-[4px] hidden group-hover:flex items-center gap-[4px] px-[6px] py-[3px] rounded-[4px] bg-black/70 text-white text-[10px] hover:bg-black/90 transition-colors"
                       >
                         <StudioIcon size={11} />
                         {t('edit_in_studio', 'Edit in Studio')}
@@ -682,7 +686,7 @@ export const MediaBox: FC<{
                           e.stopPropagation();
                           router.push(`/studio?mode=photo&mediaId=${media.id}`);
                         }}
-                        className="absolute z-[100] bottom-[4px] right-[4px] hidden group-hover:flex items-center gap-[4px] px-[6px] py-[3px] rounded-[4px] bg-black/70 text-white text-[10px] hover:bg-black/90 transition-colors"
+                        className="absolute z-100 bottom-[4px] right-[4px] hidden group-hover:flex items-center gap-[4px] px-[6px] py-[3px] rounded-[4px] bg-black/70 text-white text-[10px] hover:bg-black/90 transition-colors"
                       >
                         {t('retouch_in_studio', 'Retouch')}
                       </button>
@@ -694,10 +698,10 @@ export const MediaBox: FC<{
                           moves to the top corner. */}
                       <div
                         className={clsx(
-                          'absolute z-[20]',
+                          'absolute z-20',
                           standalone
-                            ? 'left-[50%] top-[50%] -translate-x-[50%] -translate-y-[50%]'
-                            : 'top-[4px] start-[4px]'
+                            ? 'left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%]'
+                            : 'top-[4px] inset-s-[4px]'
                         )}
                       >
                         <button
@@ -847,7 +851,7 @@ const TilePreview: FC<{ children: React.ReactNode }> = ({ children }) => {
           <div
             aria-hidden="true"
             style={{ top: place.top, left: place.left }}
-            className="pointer-events-none fixed z-[1000] rounded-[12px] border border-white/15 bg-[#0b1222] p-[6px] shadow-[0_20px_50px_rgba(2,6,23,0.6)]"
+            className="pointer-events-none fixed z-1000 rounded-[12px] border border-white/15 bg-[#0b1222] p-[6px] shadow-[0_20px_50px_rgba(2,6,23,0.6)]"
           >
             {children}
           </div>,
@@ -860,7 +864,7 @@ const TilePreview: FC<{ children: React.ReactNode }> = ({ children }) => {
 const TileHint: FC<{ text: string }> = ({ text }) => (
   <span
     aria-hidden="true"
-    className="pointer-events-none absolute top-[calc(100%+6px)] start-1/2 -translate-x-1/2 z-[310] hidden group-hover/btn:block group-focus-visible/btn:block whitespace-nowrap rounded-[6px] bg-[#0b1222] border border-white/15 px-[8px] py-[4px] text-[12px] font-[500] text-white shadow-lg"
+    className="pointer-events-none absolute top-[calc(100%+6px)] inset-s-1/2 -translate-x-1/2 z-310 hidden group-hover/btn:block group-focus-visible/btn:block whitespace-nowrap rounded-[6px] bg-[#0b1222] border border-white/15 px-[8px] py-[4px] text-[12px] font-medium text-white shadow-lg"
   >
     {text}
   </span>
@@ -1046,10 +1050,10 @@ export const MultiMediaComponent: FC<{
               {currentMedia.map((media, index) => (
                   <div key={media.id} className="group/tile cursor-pointer rounded-[6px] w-[64px] h-[64px] border-2 border-tableBorder relative flex transition-all">
                     <span
-                      className="z-[20] dragging absolute -start-[6px] -top-[6px] cursor-move group/btn"
+                      className="z-20 dragging absolute inset-s-[-6px] top-[-6px] cursor-move group/btn"
                       title={t('drag_to_reorder', 'Drag to reorder')}
                     >
-                      <DragHandleIcon className="pe-[1px] pb-[3px]" />
+                      <DragHandleIcon className="pe-px pb-[3px]" />
                       <TileHint text={t('drag_to_reorder', 'Drag to reorder')} />
                     </span>
 
@@ -1087,7 +1091,7 @@ export const MultiMediaComponent: FC<{
                             ),
                           });
                         }}
-                        className="absolute top-[50%] left-[50%] -translate-x-[50%] -translate-y-[50%] bg-black/80 rounded-[8px] px-[6px] py-[2px] text-[11px] font-[700] tracking-wide text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity z-[9] group/btn"
+                        className="absolute top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] bg-black/80 rounded-[8px] px-[6px] py-[2px] text-[11px] font-bold tracking-wide text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity z-9 group/btn"
                       >
                         {/* "ALT" says what is behind it; a cog said nothing. */}
                         {t('alt_chip', 'ALT')}
@@ -1149,7 +1153,7 @@ export const MultiMediaComponent: FC<{
                             ),
                           });
                         }}
-                        className="absolute -end-[6px] -bottom-[6px] z-[20] w-[20px] h-[20px] rounded-full bg-newAccent text-[#06222e] text-[11px] flex items-center justify-center hover:bg-forth group/btn"
+                        className="absolute inset-e-[-6px] bottom-[-6px] z-20 w-[20px] h-[20px] rounded-full bg-newAccent text-[#06222e] text-[11px] flex items-center justify-center hover:bg-forth group/btn"
                         aria-label={t('design_media_edit_hint', 'Edit design - open in Studio')}
                       >
                         ✏
@@ -1203,7 +1207,7 @@ export const MultiMediaComponent: FC<{
                             ),
                           });
                         }}
-                        className="absolute -start-[6px] -bottom-[6px] z-[20] w-[20px] h-[20px] rounded-full bg-newAccent text-[#06222e] text-[11px] flex items-center justify-center hover:bg-forth group/btn"
+                        className="absolute inset-s-[-6px] bottom-[-6px] z-20 w-[20px] h-[20px] rounded-full bg-newAccent text-[#06222e] text-[11px] flex items-center justify-center hover:bg-forth group/btn"
                         aria-label={t('retouch_media_hint', 'Retouch photo - open in Studio')}
                       >
                         ✦
@@ -1215,7 +1219,7 @@ export const MultiMediaComponent: FC<{
                       type="button"
                       onClick={clearMedia(index)}
                       aria-label={t('remove_from_post', 'Remove from post')}
-                      className="absolute -end-[6px] -top-[6px] z-[20] rounded-full bg-white group/btn"
+                      className="absolute inset-e-[-6px] top-[-6px] z-20 rounded-full bg-white group/btn"
                     >
                       <CloseCircleIcon />
                       <TileHint text={t('remove_from_post', 'Remove from post')} />
@@ -1274,7 +1278,7 @@ export const MultiMediaComponent: FC<{
                     <div>
                       <StudioIcon />
                     </div>
-                    <div className="text-[10px] font-[600] block">
+                    <div className="text-[10px] font-semibold block">
                       {t('studio', 'Studio')}
                     </div>
                   </div>
@@ -1290,7 +1294,7 @@ export const MultiMediaComponent: FC<{
                   <div>
                     <InsertMediaIcon />
                   </div>
-                  <div className="text-[10px] font-[600] maxMedia:hidden block">
+                  <div className="text-[10px] font-semibold maxMedia:hidden block">
                     {t('insert_media', 'Insert Media')}
                   </div>
                 </div>

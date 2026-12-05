@@ -187,7 +187,7 @@ const StripeInputs: FC<{
   return (
     <>
       {/*<div>*/}
-      {/*  <h4 className="mb-[32px] text-[24px] font-[700]">*/}
+      {/*  <h4 className="mb-[32px] text-[24px] font-bold">*/}
       {/*    {checkout.type === 'loading'*/}
       {/*      ? ''*/}
       {/*      : t('billing_billing_address', 'Billing Address')}*/}
@@ -195,7 +195,7 @@ const StripeInputs: FC<{
       {/*  <BillingAddressElement />*/}
       {/*</div>*/}
       <div>
-        <h4 className="mb-[32px] text-[24px] font-[700]">
+        <h4 className="mb-[32px] text-[24px] font-bold">
           {checkout.type === 'loading' ? '' : t('billing_payment', 'Payment')}
         </h4>
         <PaymentElement
@@ -215,7 +215,7 @@ const StripeInputs: FC<{
         )}
         {ready && <SubmitBar loading={loading} consent={consent} />}
         {checkout.type === 'loading' ? null : (
-          <div className="mt-[24px] text-[16px] font-[600] flex gap-[4px] items-center">
+          <div className="mt-[24px] text-[16px] font-semibold flex gap-[4px] items-center">
             <div>
               {t('billing_powered_by_stripe', 'Secure payments processed by')}
             </div>
@@ -271,24 +271,24 @@ const PriceBreakdown: FC = () => {
 
   return (
     <div className="mt-[40px]">
-      <h4 className="mb-[16px] text-[24px] font-[700]">
+      <h4 className="mb-[16px] text-[24px] font-bold">
         {t('billing_order_summary', 'Order Summary')}
       </h4>
       <div className="rounded-[16px] border border-newColColor p-[20px] flex flex-col gap-[12px]">
         {/* Plan */}
         <div className="flex justify-between items-center">
           <div className="flex flex-col">
-            <span className="font-[600] text-textColor">{planName}</span>
+            <span className="font-semibold text-textColor">{planName}</span>
             <span className="text-[13px] text-textColor/60">
               {billingInterval}
             </span>
           </div>
-          <span className="font-[500] text-textColor">{unitAmount}</span>
+          <span className="font-medium text-textColor">{unitAmount}</span>
         </div>
 
         {/* Discount */}
         {discountDisplay && (
-          <div className="flex justify-between items-center font-[600]">
+          <div className="flex justify-between items-center font-semibold">
             <div className="flex items-center gap-[6px]">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -304,13 +304,13 @@ const PriceBreakdown: FC = () => {
                 <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
                 <line x1="7" y1="7" x2="7.01" y2="7" />
               </svg>
-              <span className="font-[500]">
+              <span className="font-medium">
                 {discountDisplay.displayName || discountDisplay.promotionCode}
                 {discountDisplay.percentOff &&
                   ` (${discountDisplay.percentOff}% off)`}
               </span>
             </div>
-            <span className="font-[500]">
+            <span className="font-medium">
               {discountDisplay.amount !== '£0.00'
                 ? `-${discountDisplay.amount}`
                 : t('billing_applied', 'Applied')}
@@ -323,10 +323,10 @@ const PriceBreakdown: FC = () => {
 
         {/* Due today */}
         <div className="flex justify-between items-center">
-          <span className="font-[600] text-textColor">
+          <span className="font-semibold text-textColor">
             {t('billing_due_today', 'Due today')}
           </span>
-          <span className="font-[700] text-[18px] text-textColor">
+          <span className="font-bold text-[18px] text-textColor">
             {dueToday}
           </span>
         </div>
@@ -447,7 +447,7 @@ const AppliedCouponDisplay: FC<{
               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
               <polyline points="22 4 12 14.01 9 11.01" />
             </svg>
-            <span className="font-[600] text-[#a78bfa]">{appliedCode}</span>
+            <span className="font-semibold text-[#a78bfa]">{appliedCode}</span>
             <span className="text-[14px] text-textColor/70">
               {t('billing_discount_applied', 'applied')}
               {discountDisplay && ` (${discountDisplay})`}
@@ -458,7 +458,7 @@ const AppliedCouponDisplay: FC<{
           type="button"
           onClick={onRemove}
           disabled={isApplying}
-          className="text-[14px] text-textColor/50 hover:text-textColor font-[500] disabled:opacity-50"
+          className="text-[14px] text-textColor/50 hover:text-textColor font-medium disabled:opacity-50"
         >
           {t('billing_remove', 'Remove')}
         </button>
@@ -580,7 +580,7 @@ export const CouponInput: FC<{ autoApplyCoupon?: string }> = ({
         <button
           type="button"
           onClick={() => setShowInput(true)}
-          className="text-[16px] text-textColor/60 hover:text-textColor font-[500] flex items-center gap-[8px] transition-colors"
+          className="text-[16px] text-textColor/60 hover:text-textColor font-medium flex items-center gap-[8px] transition-colors"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -605,7 +605,7 @@ export const CouponInput: FC<{ autoApplyCoupon?: string }> = ({
   return (
     <div className="mt-[40px]">
       <div className="flex items-center gap-[12px] mb-[12px]">
-        <h4 className="text-[18px] font-[600] text-textColor">
+        <h4 className="text-[18px] font-semibold text-textColor">
           {t('billing_discount_coupon', 'Discount Coupon')}
         </h4>
         <button
@@ -627,7 +627,7 @@ export const CouponInput: FC<{ autoApplyCoupon?: string }> = ({
           placeholder={t('billing_enter_coupon_code', 'Enter coupon code')}
           disabled={isApplying}
           autoFocus
-          className="flex-1 h-[44px] px-[16px] rounded-[8px] border border-newColColor bg-newBgColor text-textColor placeholder:text-textColor/50 focus:outline-none focus:border-boxFocused disabled:opacity-50"
+          className="flex-1 h-[44px] px-[16px] rounded-[8px] border border-newColColor bg-newBgColor text-textColor placeholder:text-textColor/50 focus:outline-hidden focus:border-boxFocused disabled:opacity-50"
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -643,7 +643,7 @@ export const CouponInput: FC<{ autoApplyCoupon?: string }> = ({
           type="button"
           onClick={() => handleApplyCoupon()}
           disabled={isApplying || !couponCode.trim()}
-          className="h-[44px] px-[24px] rounded-[8px] bg-boxFocused text-textItemFocused font-[600] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          className="h-[44px] px-[24px] rounded-[8px] bg-boxFocused text-textItemFocused font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
         >
           {isApplying
             ? t('billing_applying', 'Applying...')
@@ -661,7 +661,7 @@ const ConsentCheckbox: FC<{
   const t = useT();
   return (
     // mb clears the fixed SubmitBar so the (legally required) consent stays visible
-    <label className="mt-[40px] mb-[120px] flex gap-[12px] items-start cursor-pointer text-[14px] text-textColor/80 leading-[1.5]">
+    <label className="mt-[40px] mb-[120px] flex gap-[12px] items-start cursor-pointer text-[14px] text-textColor/80 leading-normal">
       <input
         type="checkbox"
         checked={consent}
@@ -701,8 +701,8 @@ const SubmitBar: FC<{ loading: boolean; consent: boolean }> = ({
   }
 
   return (
-    <div className="animate-fadeIn min-h-[92px] mobile:h-auto fixed bottom-0 w-full px-[12px] pb-[12px] left-0 bg-newBgColor z-[100]">
-      <div className="w-full min-h-full border-t border-white/10 bg-white/[0.03] backdrop-blur-xl px-[24px] mobile:!px-[16px] py-[12px] flex flex-wrap mobile:flex-col gap-[16px] justify-between items-center font-[400] text-[14px] text-[#A3A3A3] mobile:py-[16px]">
+    <div className="animate-fadeIn min-h-[92px] mobile:h-auto fixed bottom-0 w-full px-[12px] pb-[12px] left-0 bg-newBgColor z-100">
+      <div className="w-full min-h-full border-t border-white/10 bg-white/3 backdrop-blur-xl px-[24px] mobile:px-[16px]! py-[12px] flex flex-wrap mobile:flex-col gap-[16px] justify-between items-center font-normal text-[14px] text-[#A3A3A3] mobile:py-[16px]">
         <div>
           <Button
             className="h-[42px] rounded-[10px] mobile:w-full"

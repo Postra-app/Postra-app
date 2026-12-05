@@ -48,7 +48,7 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
       <div className="hover:text-newTextColor">
         <div className="group text-[12px] relative">
           {asOpenSelect && (
-            <div className="bg-btnPrimary !flex !relative max-w-[500px] mx-auto py-[12px] px-[12px]">Select Organization</div>
+            <div className="bg-btnPrimary flex! relative! max-w-[500px] mx-auto py-[12px] px-[12px]">Select Organization</div>
           )}
           {!asOpenSelect && (
             <div
@@ -74,8 +74,8 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
           {data?.length > 1 && (
             <div
               className={clsx(
-                'hidden py-[12px] px-[12px] group-hover:flex absolute top-[100%] end-0 bg-third border-tableBorder border gap-[12px] cursor-pointer flex-col',
-                asOpenSelect ? '!flex !relative max-w-[500px] mx-auto mb-[10px]' : '',
+                'hidden py-[12px] px-[12px] group-hover:flex absolute top-full inset-e-0 bg-third border-tableBorder border gap-[12px] cursor-pointer flex-col',
+                asOpenSelect ? 'flex! relative! max-w-[500px] mx-auto mb-[10px]' : '',
               )}
             >
               {data?.map((org: { name: string; id: string }) => (
@@ -87,7 +87,7 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
           )}
         </div>
       </div>
-      {!asOpenSelect && <div className="w-[1px] h-[20px] bg-blockSeparator" />}
+      {!asOpenSelect && <div className="w-px h-[20px] bg-blockSeparator" />}
     </>
   );
 };

@@ -599,7 +599,7 @@ export const AdminUsersComponent = () => {
 
   return (
     <div className="flex flex-col gap-[20px]">
-      <h2 className="text-[20px] font-[600]">
+      <h2 className="text-[20px] font-semibold">
         {t('admin_users', 'Users')}
       </h2>
 
@@ -630,26 +630,26 @@ export const AdminUsersComponent = () => {
       <div className="rounded-[8px] border border-white/10 overflow-hidden overflow-x-auto">
         <table className="w-full min-w-[810px]">
           <thead>
-            <tr className="text-left border-b border-white/10 bg-white/[0.03]">
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+            <tr className="text-left border-b border-white/10 bg-white/3">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_email', 'Email')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_name', 'Name')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_activated', 'Activated')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_organizations', 'Organizations')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_created', 'Created')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_last_online', 'Last online')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60" />
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60" />
             </tr>
           </thead>
           <tbody>
@@ -686,19 +686,19 @@ export const AdminUsersComponent = () => {
             {data?.items.map((u) => (
               <tr
                 key={u.id}
-                className="border-b border-white/5 hover:bg-white/[0.03] transition-colors"
+                className="border-b border-white/5 hover:bg-white/3 transition-colors"
               >
                 <td className="p-[12px] text-[13px]">
                   {u.email}
                   {u.isSuperAdmin && (
-                    <span className="ms-[6px] px-[6px] py-[1px] rounded-[6px] text-[10px] font-[600] bg-[rgba(167,139,250,0.15)] text-[#a78bfa] border border-[rgba(167,139,250,0.3)]">
+                    <span className="ms-[6px] px-[6px] py-px rounded-[6px] text-[10px] font-semibold bg-[rgba(167,139,250,0.15)] text-[#a78bfa] border border-[rgba(167,139,250,0.3)]">
                       ADMIN
                     </span>
                   )}
                   {u.suspendedAt && (
                     <span
                       title={u.suspendedReason || undefined}
-                      className="ms-[6px] px-[6px] py-[1px] rounded-[6px] text-[10px] font-[600] bg-[rgba(248,113,113,0.15)] text-[#f87171] border border-[rgba(248,113,113,0.3)]"
+                      className="ms-[6px] px-[6px] py-px rounded-[6px] text-[10px] font-semibold bg-[rgba(248,113,113,0.15)] text-[#f87171] border border-[rgba(248,113,113,0.3)]"
                     >
                       SUSPENDED
                     </span>
@@ -721,7 +721,7 @@ export const AdminUsersComponent = () => {
                     {u.organizations.map((o) => (
                       <span
                         key={o.id}
-                        className="inline-flex items-center gap-[6px] px-[8px] py-[2px] rounded-[6px] text-[11px] border border-white/10 bg-white/[0.03]"
+                        className="inline-flex items-center gap-[6px] px-[8px] py-[2px] rounded-[6px] text-[11px] border border-white/10 bg-white/3"
                       >
                         {o.organization.name}
                         <span className="text-newTextColor/70">
@@ -829,7 +829,7 @@ export const AdminUsersComponent = () => {
                           key={`billing-${o.id}`}
                           type="button"
                           onClick={openBilling(o)}
-                          className="px-[12px] h-[30px] rounded-[8px] text-[12px] border border-white/15 bg-white/[0.03] text-newTextColor/80 hover:bg-white/[0.07] cursor-pointer transition-colors"
+                          className="px-[12px] h-[30px] rounded-[8px] text-[12px] border border-white/15 bg-white/3 text-newTextColor/80 hover:bg-white/[0.07] cursor-pointer transition-colors"
                         >
                           {u.organizations.length > 1
                             ? `${t('admin_billing', 'Billing')} · ${
@@ -899,7 +899,7 @@ export const AdminUsersComponent = () => {
               type="button"
               disabled={page <= 0}
               onClick={() => setPage((p) => p - 1)}
-              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/3 hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               {t('admin_prev', 'Prev')}
             </button>
@@ -907,7 +907,7 @@ export const AdminUsersComponent = () => {
               type="button"
               disabled={page >= totalPages - 1}
               onClick={() => setPage((p) => p + 1)}
-              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/3 hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               {t('admin_next', 'Next')}
             </button>

@@ -1,15 +1,138 @@
-@use './colors.scss';
-@use '@uppy/core/dist/style.css' as uppyCore;
-@use '@uppy/dashboard/dist/style.css' as uppyDashboard;
+/* Layer order: layers.css, imported first by the layouts. */
+@layer theme, base, mantine, components, utilities;
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import './colors.css' layer(base);
+/*
+ * Uppy in the components layer, beside the Tailwind 3 rules kept below, so
+ * that between them specificity decides, as it did when all were unlayered:
+ * Uppy's own classes win over the element rules. The dashboard file opens
+ * with @charset "UTF-8"; inlined here it is no longer first, so the build
+ * drops it with a warning. Harmless: the bundle is UTF-8 as a whole.
+ */
+@import '@uppy/core/dist/style.css' layer(components);
+@import '@uppy/dashboard/dist/style.css' layer(components);
 
-// The browser draws its own parts (scrollbars, date pickers, form controls)
-// in the page's colour scheme: without one, Safari drew them light on the
-// dark theme, white scrollbar tracks beside the composer. ModeComponent puts
-// `dark` or `light` on <body>; dark is the theme before it runs.
+@import 'tailwindcss';
+
+@config '../../tailwind.config.cjs';
+
+/*
+ * Tailwind 3 gave `text-xs` … `text-4xl` a line height in rem; Tailwind 4
+ * gives a ratio. A child with its own size (`text-[13px]` inside `text-sm`)
+ * inherits the line height, so the ratio made every such line taller. The
+ * rem values keep the layout as it was.
+ */
+@theme {
+  /*
+   * tailwind.config.cjs sets `gray` to one colour, which in Tailwind 3
+   * replaced the whole gray scale: text-gray-500 and the rest generated
+   * nothing. Tailwind 4 keeps the scale beside it, and those classes would
+   * start to colour text that has always inherited its colour.
+   */
+  --color-gray-*: initial;
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+}
+
+/*
+ * Our own breakpoints. Tailwind 4 screens are min-width only, so the
+ * max-width and height ones are variants. They come after the built-in
+ * `sm:` … `2xl:`, so they win over them, as they did in Tailwind 3.
+ * `phone:` is below `md` (768px), the same as `max-md:`; `adminNarrow:` is
+ * where the admin panel stops fitting (230px sidebar + ~810px table).
+ */
+@custom-variant mobile (@media (max-width: 1025px));
+@custom-variant tablet (@media (max-width: 1300px));
+@custom-variant iconBreak (@media (max-width: 1560px));
+@custom-variant maxMedia (@media (max-width: 1400px));
+@custom-variant minCustom (@media (min-height: 800px));
+@custom-variant custom (@media (max-height: 800px));
+@custom-variant xs (@media (max-width: 401px));
+@custom-variant phone (@media (max-width: 767px));
+@custom-variant adminNarrow (@media (max-width: 899px));
+
+/*
+ * Table cells and list options keep the browser's padding, which Tailwind 3
+ * left alone and Tailwind 4 clears; in the base layer, so Mantine's cells
+ * keep theirs. A cell's 1px is the table's default cellpadding, not the
+ * browser stylesheet, so `revert` would not bring it back.
+ */
+@layer base {
+  th,
+  td {
+    padding: 1px;
+  }
+  option {
+    padding: revert;
+  }
+}
+
+/*
+ * What Tailwind 3's reset did and Tailwind 4's no longer does, kept so the
+ * app looks and behaves as before (tailwindcss.com/docs/upgrade-guide). In
+ * the components layer, above Mantine, as the unlayered reset was:
+ * - body line height: Mantine sets 1.55 on body in its layer; Tailwind 3 put
+ *   `inherit` back, so body keeps the 1.5 set on html;
+ * - form controls take the font and colour of their parent, keep their
+ *   text as written and have no margin or padding of their own (Mantine's
+ *   date picker and time field included);
+ * - buttons show the pointer;
+ * - placeholders are gray-400, not half the text colour.
+ */
+@layer components {
+  body {
+    line-height: inherit;
+  }
+  button,
+  input,
+  optgroup,
+  select,
+  textarea {
+    font-family: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    font-size: 100%;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+  }
+  button,
+  select {
+    text-transform: none;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: #9ca3af;
+  }
+}
+
+/*
+ * Our own rules below stay outside any layer, as they were with Tailwind 3:
+ * many of them override CSS that libraries inject without a layer (tiptap,
+ * SweetAlert2, react-tooltip, CopilotKit), and a layered rule would lose to
+ * it. The cost: an unlayered rule also wins over a utility class on the same
+ * element, so a rule here must not set what a utility sets on that element.
+ */
+
+/*
+ * The browser draws its own parts (scrollbars, date pickers, form controls)
+ * in the page's colour scheme: without one, Safari drew them light on the
+ * dark theme, white scrollbar tracks beside the composer. ModeComponent puts
+ * `dark` or `light` on <body>; dark is the theme before it runs.
+ */
 :root {
   color-scheme: dark;
 }
@@ -55,7 +178,6 @@
 }
 
 body {
-  color: var(--new-btn-text);
   min-height: 100vh;
   position: relative;
   transition:
@@ -278,24 +400,24 @@ body::before {
 }
 
 .swal2-modal {
-  @apply bg-primary #{!important};
-  @apply border-b-[2px] border-b-sixth;
+  @apply bg-primary!;
+  @apply border-b-2 border-b-sixth;
 }
 
 .swal2-modal * {
-  @apply text-textColor #{!important};
+  @apply text-textColor!;
 }
 
 .swal2-icon {
-  @apply text-textColor bg-primary #{!important};
+  @apply text-textColor! bg-primary!;
 }
 
 .swal2-cancel {
-  @apply text-white #{!important};
+  @apply text-white!;
 }
 .swal2-confirm {
-  @apply bg-customColor50 #{!important};
-  @apply text-white #{!important};
+  @apply bg-customColor50!;
+  @apply text-white!;
 }
 
 .w-md-editor-text {
@@ -482,7 +604,7 @@ body::before {
 /*    display: none;*/
 /*}*/
 .w-md-editor {
-  @apply bg-input #{!important};
+  @apply bg-input!;
   border: 0 !important;
   box-shadow: none !important;
   border-radius: 8px !important;
@@ -491,7 +613,7 @@ body::before {
 }
 
 .w-md-editor-toolbar {
-  @apply bg-input border-fifth #{!important};
+  @apply bg-input! border-fifth!;
   height: 40px !important;
   min-height: 40px !important;
   padding: 0 8px !important;
@@ -529,34 +651,13 @@ body::before {
   --copilot-kit-response-button-background-color: #1a1f2e;
   --copilot-kit-response-button-color: #ffffff;
 }
-//
-//.copilotKitButtonIconOpen:after {
-//  @apply text-textColor;
-//  content: '';
-//  display: block;
-//  position: relative;
-//  z-index: 1;
-//  object-fit: contain;
-//  background: url('/magic.svg') no-repeat center center / contain;
-//  width: 30px;
-//  height: 30px;
-//}
-//
-//.copilotKitPopup {
-//  right: -2rem !important;
-//  bottom: 2rem !important;
-//}
-//
-//.copilotKitWindow {
-//  /*right: -5rem !important;*/
-//}
 
 .trz {
   transform: translateZ(0);
 }
 
 .uppy-FileInput-container {
-  @apply cursor-pointer font-[500] flex justify-center items-center gap-[4px] text-[12px] rounded-[4px] w-[107px] h-[25px] text-textColor border-[2px];
+  @apply cursor-pointer font-medium flex justify-center items-center gap-[4px] text-[12px] rounded-[4px] w-[107px] h-[25px] text-textColor border-2;
   @apply bg-customColor3 border-customColor21;
 }
 
@@ -709,9 +810,11 @@ div div .set-font-family {
   margin: 0;
 }
 
-// The assistant's button in the corner of the composer. It glows with a
-// shadow and never grows: a ring that scaled past the edge of the composer
-// made scrollbars come and go with every beat, and the page breathed with it.
+/*
+ * The assistant's button in the corner of the composer. It glows with a
+ * shadow and never grows: a ring that scaled past the edge of the composer
+ * made scrollbars come and go with every beat, and the page breathed with it.
+ */
 .composer-chat-button {
   background: linear-gradient(135deg, #38bdf8 0%, #6366f1 58%, #a78bfa 100%);
   border: 1px solid rgba(255, 255, 255, 0.28);
@@ -788,7 +891,6 @@ html[dir='rtl'] .lbox {
 html[dir='rtl'] [dir='ltr'] {
   direction: rtl !important;
 }
-//
 .uppy-Dashboard-AddFiles {
   display: none !important;
 }
@@ -811,17 +913,9 @@ html[dir='rtl'] [dir='ltr'] {
 .bigWrap .uppy-StatusBar {
   height: 32px !important;
 }
-.uppy-StatusBar {
-  //@apply bg-customColor55;
-}
-//
-//.uppy-Dashboard-inner {
-//  height: 70px !important;
-//}
 .uppy-Dashboard-files {
   display: none;
 }
-//
 .uppy-DashboardContent-bar {
   display: none !important;
 }
@@ -832,21 +926,18 @@ html[dir='rtl'] [dir='ltr'] {
 
 .uppy-StatusBar-content {
 }
-//
-//.uppy-StatusBar-content {
-//  padding: 0 !important;
-//}
-//
 
 .ProseMirror {
   font-family: Arial;
 }
 
-// A link with UTM parameters is one unbreakable word; without this it pushed
-// the whole composer sideways. The attribute is there for weight:
-// tiptap injects its own `.ProseMirror { overflow-wrap: break-word }` at runtime,
-// after this stylesheet, and a plain `.ProseMirror` rule lost to it on
-// production.
+/*
+ * A link with UTM parameters is one unbreakable word; without this it pushed
+ * the whole composer sideways. The attribute is there for weight:
+ * tiptap injects its own `.ProseMirror { overflow-wrap: break-word }` at runtime,
+ * after this stylesheet, and a plain `.ProseMirror` rule lost to it on
+ * production.
+ */
 .ProseMirror[contenteditable] {
   overflow-wrap: anywhere;
 }
@@ -1290,8 +1381,10 @@ body.light .agent {
   max-width: calc(100% / 6);
 }
 
-// Na mobile (poniżej `md`) 6 kolumn miniatur jest za ciasne i nachodzą na
-// siebie — schodzimy do 3 kolumn. Desktop (>=768px) bez zmian.
+/*
+ * Below `md`, six columns of thumbnails are too tight and overlap: three
+ * columns on phones. Desktop (>= 768px) is unchanged.
+ */
 @media (max-width: 767px) {
   .w8-max {
     width: calc(100% / 3);

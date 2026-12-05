@@ -110,7 +110,7 @@ const ActivateSignIn = ({
   return (
     <FormProvider {...form}>
       <form onSubmit={signIn} data-testid="activate-sign-in">
-        <h1 className="mb-4 text-start text-[40px] font-[700] tracking-[-0.04em] text-white">
+        <h1 className="mb-4 text-start text-[40px] font-bold tracking-[-0.04em] text-white">
           {t('activate_sign_in_title', 'Email confirmed')}
         </h1>
         <p className="mb-6 text-[15px] text-textColor/58">
@@ -146,7 +146,7 @@ const ActivateSignIn = ({
         <div className="mt-6 flex">
           <Button
             type="submit"
-            className="flex-1 rounded-[12px] !h-[52px]"
+            className="flex-1 rounded-[12px] h-[52px]!"
             loading={loading}
           >
             {t('sign_in_1', 'Sign in')}
@@ -243,7 +243,7 @@ export const AfterActivate = () => {
       {showLoader ? (
         <LoadingComponent />
       ) : (
-        <div className="rounded-[16px] border border-white/8 bg-white/[0.03] p-[18px] text-textColor/78">
+        <div className="rounded-[16px] border border-white/8 bg-white/3 p-[18px] text-textColor/78">
           {failed
             ? t(
                 'activation_link_invalid',

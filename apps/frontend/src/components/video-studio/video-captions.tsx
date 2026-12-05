@@ -249,7 +249,7 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
           value={language}
           onChange={(e) => setLanguage(e.target.value)}
           disabled={isGenerating || isBurning}
-          className="text-xs px-2 py-1 rounded bg-newColColor border border-newBorder text-textColor"
+          className="text-xs px-2 py-1 rounded-sm bg-newColColor border border-newBorder text-textColor"
         >
           <option value="pl">Polski</option>
           <option value="en">English</option>
@@ -262,7 +262,7 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
           loading={isGenerating}
           onClick={handleGenerate}
           disabled={!mediaId}
-          className="!h-[28px] !text-xs"
+          className="h-[28px]! text-xs!"
         >
           {t('video_captions_generate', 'Generate captions')}
         </Button>
@@ -276,7 +276,7 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
         )}
         rows={12}
         disabled={isGenerating || isBurning}
-        className="text-[11px] font-mono p-2 rounded bg-newColColor border border-newBorder text-textColor resize-none focus:outline-none focus:border-forth disabled:opacity-50 leading-relaxed"
+        className="text-[11px] font-mono p-2 rounded-sm bg-newColColor border border-newBorder text-textColor resize-none focus:outline-hidden focus:border-forth disabled:opacity-50 leading-relaxed"
       />
       <div className="flex justify-between items-center">
         <div className="text-[11px] text-textColor/65">
@@ -290,7 +290,7 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
               onClick={job.cancel}
               disabled={job.cancelling}
               secondary={true}
-              className="!h-[28px] !text-xs"
+              className="h-[28px]! text-xs!"
             >
               {job.cancelling
                 ? t('video_cancelling', 'Cancelling…')
@@ -301,7 +301,7 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
             loading={isBurning}
             onClick={handleBurn}
             disabled={!srt.trim() || (!source && !mediaId)}
-            className="!h-[28px] !text-xs"
+            className="h-[28px]! text-xs!"
           >
             {isBurning && source
               ? `${t('video_captions_burning', 'Burning…')} ${burnProgress}%`
@@ -327,8 +327,8 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
                 disabled={isBurning}
                 className={
                   captionScale === option.value
-                    ? 'text-[11px] px-2 h-[24px] rounded bg-forth text-white'
-                    : 'text-[11px] px-2 h-[24px] rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-50'
+                    ? 'text-[11px] px-2 h-[24px] rounded-sm bg-forth text-white'
+                    : 'text-[11px] px-2 h-[24px] rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-50'
                 }
               >
                 {option.label}

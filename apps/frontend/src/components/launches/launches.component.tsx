@@ -173,8 +173,8 @@ export const MenuGroupComponent: FC<
       ref={drop}
     >
       {collectedProps.isOver && (
-        <div className="absolute start-0 top-0 w-full h-full pointer-events-none">
-          <div className="w-full h-full start-0 top-0 relative">
+        <div className="absolute inset-s-0 top-0 w-full h-full pointer-events-none">
+          <div className="w-full h-full inset-s-0 top-0 relative">
             <div className="bg-white/30 w-full h-full p-[8px] box-content rounded-md" />
           </div>
         </div>
@@ -268,7 +268,7 @@ export const MenuComponent: FC<
           }
         : {})}
       className={clsx(
-        'flex gap-[12px] items-center border border-transparent bg-white/[0.03] hover:bg-white/[0.05] hover:border-sky-300/15 group/profile transition-all rounded-[14px] px-[10px] py-[8px]',
+        'flex gap-[12px] items-center border border-transparent bg-white/3 hover:bg-white/5 hover:border-sky-300/15 group/profile transition-all rounded-[14px] px-[10px] py-[8px]',
         integration.refreshNeeded && 'cursor-pointer'
       )}
     >
@@ -283,7 +283,7 @@ export const MenuComponent: FC<
         </div>
         {(integration.inBetweenSteps || integration.refreshNeeded) && (
           <div
-            className="absolute start-0 top-0 w-[39px] h-[46px] cursor-pointer"
+            className="absolute inset-s-0 top-0 w-[39px] h-[46px] cursor-pointer"
             // A channel to reconnect: the row around this badge already
             // reconnects on click. Both did, so one click asked for two
             // authorization URLs and raced two redirects (upstream 3101654fe).
@@ -293,10 +293,10 @@ export const MenuComponent: FC<
                 : continueIntegration(integration)
             }
           >
-            <div className="bg-red-500 w-[15px] h-[15px] rounded-full start-[5px] top-[5px] absolute z-[200] text-[10px] flex justify-center items-center">
+            <div className="bg-red-500 w-[15px] h-[15px] rounded-full inset-s-[5px] top-[5px] absolute z-200 text-[10px] flex justify-center items-center">
               !
             </div>
-      <div className="bg-primary/60 w-[39px] h-[46px] start-0 top-0 absolute rounded-full z-[199]" />
+      <div className="bg-primary/60 w-[39px] h-[46px] inset-s-0 top-0 absolute rounded-full z-199" />
           </div>
         )}
         <ImageWithFallback
@@ -307,7 +307,7 @@ export const MenuComponent: FC<
           width={36}
           height={36}
         />
-        <div className="absolute z-10 -bottom-[2px] -end-[2px] rounded-full bg-primary p-[2px]">
+        <div className="absolute z-10 bottom-[-2px] inset-e-[-2px] rounded-full bg-primary p-[2px]">
           {integration.identifier === 'youtube' ? (
             <img
               src="/icons/platforms/youtube.svg"
@@ -534,11 +534,11 @@ export const LaunchesComponent = () => {
         >
           <div
             className={clsx(
-              'launches-sidebar-panel p-[20px] flex flex-col gap-[15px] transition-all absolute start-0 top-0 w-full h-full overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor rounded-[20px] border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.88),rgba(10,14,26,0.94))] backdrop-blur-xl'
+              'launches-sidebar-panel p-[20px] flex flex-col gap-[15px] transition-all absolute inset-s-0 top-0 w-full h-full overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor rounded-[20px] border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.88),rgba(10,14,26,0.94))] backdrop-blur-xl'
             )}
           >
             <div className="flex items-center">
-              <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[600] tracking-[-0.02em]">
+              <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-semibold tracking-[-0.02em]">
                 {t('channels')}
               </h2>
               <button
@@ -552,7 +552,7 @@ export const LaunchesComponent = () => {
                     : t('collapse_channels', 'Collapse channels')
                 }
                 aria-expanded={collapseMenu !== '1'}
-                className="launches-icon-button group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-btnText bg-white/[0.06] border border-white/10 rounded-[10px] w-[28px] h-[28px] flex items-center justify-center cursor-pointer select-none hover:bg-white/[0.1] transition-colors"
+                className="launches-icon-button group-[.sidebar]:rotate-180 group-[.sidebar]:mx-auto text-btnText bg-white/[0.06] border border-white/10 rounded-[10px] w-[28px] h-[28px] flex items-center justify-center cursor-pointer select-none hover:bg-white/10 transition-colors"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -593,7 +593,7 @@ export const LaunchesComponent = () => {
                       alt="No channels"
                       className="mx-auto w-full max-w-[320px] h-auto"
                     />
-                    <div className="font-[600] text-[20px]">
+                    <div className="font-semibold text-[20px]">
                       {t('no_channels', 'No channels yet')}
                     </div>
                     <div className="text-[14px]">
@@ -633,7 +633,7 @@ export const LaunchesComponent = () => {
           >
             {sortedIntegrations.length === 0 && (
               <div className="flex flex-col gap-[4px] text-center">
-                <div className="font-[600] text-[18px]">
+                <div className="font-semibold text-[18px]">
                   {t('no_channels', 'No channels yet')}
                 </div>
                 <div className="text-[14px] text-textColor/70">
@@ -655,7 +655,7 @@ export const LaunchesComponent = () => {
               className="flex flex-wrap items-center gap-[10px] rounded-[14px] border border-sky-300/30 bg-sky-400/10 px-[14px] py-[12px] text-[14px]"
             >
               <div className="flex-1 min-w-[200px]">
-                <span className="font-[600]">
+                <span className="font-semibold">
                   {t(
                     'design_waiting_title',
                     'Your design is saved in Media.'

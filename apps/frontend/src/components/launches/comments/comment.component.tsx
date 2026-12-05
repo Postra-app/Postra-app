@@ -270,7 +270,7 @@ export const CommentComponent: FC<{
       <TopTitle title={`Comments for ${date.format('DD/MM/YYYY HH:mm')}`} />
       <button
         onClick={closeAll}
-        className="outline-none absolute end-[20px] top-[15px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
+        className="outline-hidden absolute inset-e-[20px] top-[15px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
         type="button"
       >
         <svg
@@ -301,15 +301,15 @@ export const CommentComponent: FC<{
               <div className="flex gap-[8px]">
                 <div className="w-[40px] flex flex-col items-center">
                   <div
-                    className={`rounded-full relative z-[2] text-blue-500 font-bold flex justify-center items-center w-[40px] h-[40px] bg-white border-tableBorder border`}
+                    className={`rounded-full relative z-2 text-blue-500 font-bold flex justify-center items-center w-[40px] h-[40px] bg-white border-tableBorder border`}
                   >
                     {comment.user.email[0].toUpperCase()}
                   </div>
-                  <div className="flex-1 w-[2px] h-[calc(100%-10px)] bg-customColor25 absolute top-[10px] z-[1]" />
+                  <div className="flex-1 w-[2px] h-[calc(100%-10px)] bg-customColor25 absolute top-[10px] z-1" />
                 </div>
                 <div className="flex-1 flex flex-col gap-[4px]">
                   <div className="flex">
-                    <div className="h-[22px] text-[15px] font-[700]">
+                    <div className="h-[22px] text-[15px] font-bold">
                       {extractNameFromEmailAndCapitalize(comment.user.email)}
                     </div>
                   </div>
@@ -329,14 +329,14 @@ export const CommentComponent: FC<{
                   >
                     <div className="w-[40px] flex flex-col items-center">
                       <div
-                        className={`rounded-full relative z-[2] text-blue-500 font-bold flex justify-center items-center w-[40px] h-[40px] bg-white border-tableBorder border`}
+                        className={`rounded-full relative z-2 text-blue-500 font-bold flex justify-center items-center w-[40px] h-[40px] bg-white border-tableBorder border`}
                       >
                         {childComment.user.email[0].toUpperCase()}
                       </div>
                     </div>
                     <div className="flex-1 flex flex-col gap-[4px]">
                       <div className="flex">
-                        <div className="h-[22px] text-[15px] font-[700]">
+                        <div className="h-[22px] text-[15px] font-bold">
                           {extractNameFromEmailAndCapitalize(
                             childComment.user.email
                           )}
@@ -354,8 +354,8 @@ export const CommentComponent: FC<{
             </div>
             <div className="flex">
               <div className="relative w-[40px] flex flex-col items-center">
-                <div className="h-[30px] w-[2px] bg-customColor25 absolute top-0 z-[1]" />
-                <div className="h-[2px] w-[21px] bg-customColor25 absolute top-[30px] end-0 z-[1]" />
+                <div className="h-[30px] w-[2px] bg-customColor25 absolute top-0 z-1" />
+                <div className="h-[2px] w-[21px] bg-customColor25 absolute top-[30px] inset-e-0 z-1" />
               </div>
               <div className="flex-1">
                 <CommentBox

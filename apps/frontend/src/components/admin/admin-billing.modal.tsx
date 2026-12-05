@@ -212,18 +212,18 @@ export const AdminBillingModal: FC<{
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="text-left border-b border-white/10 bg-white/[0.03]">
+                <tr className="text-left border-b border-white/10 bg-white/3">
                   <th className="p-[10px] w-[40px]" />
-                  <th className="p-[10px] text-[12px] font-[500] text-newTextColor/60">
+                  <th className="p-[10px] text-[12px] font-medium text-newTextColor/60">
                     {t('admin_charge_date', 'Date')}
                   </th>
-                  <th className="p-[10px] text-[12px] font-[500] text-newTextColor/60">
+                  <th className="p-[10px] text-[12px] font-medium text-newTextColor/60">
                     {t('admin_charge_amount', 'Amount')}
                   </th>
-                  <th className="p-[10px] text-[12px] font-[500] text-newTextColor/60">
+                  <th className="p-[10px] text-[12px] font-medium text-newTextColor/60">
                     {t('admin_charge_status', 'Status')}
                   </th>
-                  <th className="p-[10px] text-[12px] font-[500] text-newTextColor/60">
+                  <th className="p-[10px] text-[12px] font-medium text-newTextColor/60">
                     {t('admin_charge_receipt', 'Receipt')}
                   </th>
                 </tr>
@@ -235,7 +235,7 @@ export const AdminBillingModal: FC<{
                   return (
                     <tr
                       key={charge.id}
-                      className="border-b border-white/5 hover:bg-white/[0.03] transition-colors"
+                      className="border-b border-white/5 hover:bg-white/3 transition-colors"
                     >
                       <td className="p-[10px]">
                         <input

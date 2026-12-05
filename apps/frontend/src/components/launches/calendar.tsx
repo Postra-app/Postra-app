@@ -94,7 +94,7 @@ export const hours = Array.from(
 
 // The current time badge at the start of the now line (upstream 47175b5a).
 const NowTime: FC<{ time: string }> = ({ time }) => (
-  <div className="rounded-[6px] bg-[#38bdf8] px-[6px] text-[12px] leading-[20px] font-[600] text-[#06222e] whitespace-nowrap">
+  <div className="rounded-[6px] bg-[#38bdf8] px-[6px] text-[12px] leading-[20px] font-semibold text-[#06222e] whitespace-nowrap">
     {time}
   </div>
 );
@@ -119,7 +119,7 @@ const WeekNowLine: FC<{ days: dayjs.Dayjs[] }> = ({ days }) => {
         style={{ gridColumn: '1 / 2', gridRow }}
         aria-hidden="true"
       >
-        <div className="absolute end-[8px] -translate-y-1/2" style={{ top }}>
+        <div className="absolute inset-e-[8px] -translate-y-1/2" style={{ top }}>
           <NowTime time={now.format(isUSCitizen() ? 'h:mm A' : 'H:mm')} />
         </div>
       </div>
@@ -127,7 +127,7 @@ const WeekNowLine: FC<{ days: dayjs.Dayjs[] }> = ({ days }) => {
       {days.map((day, index) => (
         <div
           key={day.format('YYYY-MM-DD')}
-          className="absolute start-0 end-0 h-0 flex items-center z-[15] pointer-events-none"
+          className="absolute inset-s-0 inset-e-0 h-0 flex items-center z-15 pointer-events-none"
           style={{ gridColumn: `${index + 2} / ${index + 3}`, gridRow, top }}
           aria-hidden="true"
         >
@@ -137,7 +137,7 @@ const WeekNowLine: FC<{ days: dayjs.Dayjs[] }> = ({ days }) => {
               <div className="flex-1 h-[3px] bg-[#38bdf8]" />
             </>
           ) : (
-            <div className="flex-1 h-[1px] bg-[#38bdf8] opacity-40" />
+            <div className="flex-1 h-px bg-[#38bdf8] opacity-40" />
           )}
         </div>
       ))}
@@ -208,7 +208,7 @@ const usePostActions = (onMutate?: () => void) => {
         askClose: true,
         fullScreen: true,
         classNames: {
-          modal: 'w-[100%] max-w-[1400px] text-textColor',
+          modal: 'w-full max-w-[1400px] text-textColor',
         },
         children: (
           <ExistingData value={data}>
@@ -328,7 +328,7 @@ const usePostActions = (onMutate?: () => void) => {
         closeOnEscape: true,
         withCloseButton: true,
         classNames: {
-          modal: 'w-[100%] max-w-[1400px]',
+          modal: 'w-full max-w-[1400px]',
         },
         children: <StatisticsModal postId={id} />,
         size: '80%',
@@ -345,7 +345,7 @@ const usePostActions = (onMutate?: () => void) => {
         closeOnEscape: true,
         withCloseButton: true,
         classNames: {
-          modal: 'w-[100%] max-w-[800px]',
+          modal: 'w-full max-w-[800px]',
         },
         children: <MissingReleaseModal postId={id} onSuccess={mutate} />,
         size: '60%',
@@ -449,14 +449,14 @@ export const DayView = () => {
 
   return (
     <div className="flex flex-col gap-[10px] flex-1 relative">
-      <div className="absolute start-0 top-0 w-full h-full flex flex-col overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
+      <div className="absolute inset-s-0 top-0 w-full h-full flex flex-col overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
         {options.map((option, index) => (
           <Fragment key={option[0].time}>
             {/* sits in the 20px gap under the previous slot */}
             {index === nowIndex && (
               <DayNowLine
                 now={now.tz(tz)}
-                className={clsx(index > 0 && '-mt-[20px]')}
+                className={clsx(index > 0 && 'mt-[-20px]')}
               />
             )}
             <div className="text-center text-[14px] min-h-[21px] shrink-0">
@@ -477,7 +477,7 @@ export const DayView = () => {
           </Fragment>
         ))}
         {nowIndex === options.length && (
-          <DayNowLine now={now.tz(tz)} className="-mt-[20px]" />
+          <DayNowLine now={now.tz(tz)} className="mt-[-20px]" />
         )}
       </div>
     </div>
@@ -508,19 +508,19 @@ export const WeekView = () => {
   return (
     <div className="flex flex-col text-textColor flex-1 phone:hidden">
       <div className="flex-1 relative">
-        <div tabIndex={0} aria-label={t('week', 'Week')} className="launches-calendar-grid grid [grid-template-columns:80px_repeat(7,_minmax(0,_1fr))] gap-[6px] rounded-[18px] absolute h-full start-0 top-0 w-full overflow-auto border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.9),rgba(10,14,26,0.94))] p-[6px] shadow-[0_28px_80px_rgba(2,6,23,0.28)] backdrop-blur-xl scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
+        <div tabIndex={0} aria-label={t('week', 'Week')} className="launches-calendar-grid grid grid-cols-[80px_repeat(7,minmax(0,1fr))] gap-[6px] rounded-[18px] absolute h-full inset-s-0 top-0 w-full overflow-auto border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.9),rgba(10,14,26,0.94))] p-[6px] shadow-[0_28px_80px_rgba(2,6,23,0.28)] backdrop-blur-xl scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
           <div className="launches-calendar-header z-10 flex justify-center items-center flex-col h-[62px] rounded-[14px] border border-white/8 bg-[rgba(15,23,42,0.78)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sticky top-0"></div>
           {localizedDays.map((day, index) => (
             <div
               key={day.name}
-              className="launches-calendar-header p-2 text-center flex justify-center items-center flex-col h-[62px] rounded-[14px] border border-white/8 bg-[rgba(15,23,42,0.82)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sticky top-0 z-[20] backdrop-blur-xl"
+              className="launches-calendar-header p-2 text-center flex justify-center items-center flex-col h-[62px] rounded-[14px] border border-white/8 bg-[rgba(15,23,42,0.82)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sticky top-0 z-20 backdrop-blur-xl"
             >
-              <div className="text-[13px] font-[500] uppercase tracking-[0.08em] text-textColor/55">
+              <div className="text-[13px] font-medium uppercase tracking-[0.08em] text-textColor/55">
                 {day.name}
               </div>
               <div
                 className={clsx(
-                  'text-[14px] font-[700] flex items-center justify-center gap-[6px] text-textColor/85',
+                  'text-[14px] font-bold flex items-center justify-center gap-[6px] text-textColor/85',
                   day.day === newDayjs().format('L') && 'text-[#a78bfa]'
                 )}
               >
@@ -533,7 +533,7 @@ export const WeekView = () => {
           ))}
           {hours.map((hour) => (
             <Fragment key={hour}>
-              <div className="p-2 pe-4 text-center items-center justify-center flex text-[13px] font-[600] uppercase tracking-[0.08em] text-textColor/50">
+              <div className="p-2 pe-4 text-center items-center justify-center flex text-[13px] font-semibold uppercase tracking-[0.08em] text-textColor/50">
                 {convertTimeFormatBasedOnLocality(hour)}
               </div>
               {localizedDays.map((day, indexDay) => (
@@ -603,13 +603,13 @@ export const MonthView = () => {
   return (
     <div className="flex flex-col text-textColor flex-1 phone:hidden">
       <div className="flex-1 flex relative">
-        <div tabIndex={0} aria-label={t('month', 'Month')} className="launches-calendar-grid grid grid-cols-7 grid-rows-[62px_auto] gap-[6px] rounded-[18px] absolute start-0 top-0 overflow-auto w-full h-full border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.9),rgba(10,14,26,0.94))] p-[6px] shadow-[0_28px_80px_rgba(2,6,23,0.28)] backdrop-blur-xl scrollbar scrollbar-thumb-tableBorder scrollbar-track-secondary">
+        <div tabIndex={0} aria-label={t('month', 'Month')} className="launches-calendar-grid grid grid-cols-7 grid-rows-[62px_auto] gap-[6px] rounded-[18px] absolute inset-s-0 top-0 overflow-auto w-full h-full border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.9),rgba(10,14,26,0.94))] p-[6px] shadow-[0_28px_80px_rgba(2,6,23,0.28)] backdrop-blur-xl scrollbar scrollbar-thumb-tableBorder scrollbar-track-secondary">
           {localizedDays.map((day) => (
             <div
               key={day}
-              className="launches-calendar-header z-[20] p-2 flex justify-center items-center flex-col h-[62px] rounded-[14px] border border-white/8 bg-[rgba(15,23,42,0.82)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sticky top-0 backdrop-blur-xl"
+              className="launches-calendar-header z-20 p-2 flex justify-center items-center flex-col h-[62px] rounded-[14px] border border-white/8 bg-[rgba(15,23,42,0.82)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sticky top-0 backdrop-blur-xl"
             >
-              <div className="text-[13px] font-[600] uppercase tracking-[0.08em] text-textColor/70">
+              <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-textColor/70">
                 {day}
               </div>
             </div>
@@ -678,10 +678,10 @@ export const ListView = () => {
 
   return (
     <div className="flex flex-col gap-[10px] flex-1 relative">
-      <div className="absolute start-0 top-0 w-full h-full flex flex-col overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
+      <div className="absolute inset-s-0 top-0 w-full h-full flex flex-col overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
         {groupedPosts.map(([dateKey, datePosts]) => (
           <Fragment key={dateKey}>
-            <div className="text-center text-[14px] min-h-[21px] text-textColor font-[500] mt-[10px]">
+            <div className="text-center text-[14px] min-h-[21px] text-textColor font-medium mt-[10px]">
               {newDayjs(dateKey).format(
                 isUSCitizen() ? 'dddd, MMMM D, YYYY' : 'dddd, D MMMM YYYY'
               )}
@@ -983,7 +983,7 @@ export const CalendarColumn: FC<{
       askClose: true,
       fullScreen: true,
       classNames: {
-        modal: 'w-[100%] max-w-[1400px] text-textColor',
+        modal: 'w-full max-w-[1400px] text-textColor',
       },
       children: (
         <AddEditModal
@@ -1036,7 +1036,7 @@ export const CalendarColumn: FC<{
         loading && 'animate-pulse',
         isBeforeNow
           ? 'cursor-not-allowed'
-          : 'border border-white/[0.05] rounded-[8px]'
+          : 'border border-white/5 rounded-[8px]'
       )}
       ref={drop as any}
       // The slot a dragged post lands in, for tests.
@@ -1049,7 +1049,7 @@ export const CalendarColumn: FC<{
             className={clsx(
               'h-[24px] min-w-[24px] px-[5px] rounded-[6px] flex items-center justify-center',
               getDate.isSame(currentHour, 'day') &&
-                'bg-[#38bdf8] text-[#06222e] font-[600]'
+                'bg-[#38bdf8] text-[#06222e] font-semibold'
             )}
           >
             {getDate.date()}
@@ -1070,7 +1070,7 @@ export const CalendarColumn: FC<{
           )}
         >
           {loading && (
-            <div className="h-full w-full p-[5px] animate-pulse absolute left-0 top-0 z-[50]">
+            <div className="h-full w-full p-[5px] animate-pulse absolute left-0 top-0 z-50">
               <div className="h-full w-full rounded-[10px] bg-[rgba(15,23,42,0.8)]" />
             </div>
           )}
@@ -1182,13 +1182,13 @@ export const CalendarColumn: FC<{
                           <img
                             alt=""
                             src="/icons/platforms/youtube.svg"
-                            className="absolute z-10 -bottom-[5px] -end-[5px]"
+                            className="absolute z-10 bottom-[-5px] inset-e-[-5px]"
                             width={20}
                           />
                         ) : (
                           <SafeImage
                             src={`/icons/platforms/${selectedIntegrations.identifier}.png`}
-                            className="rounded-[8px] absolute z-10 -bottom-[5px] -end-[5px] border border-fifth"
+                            className="rounded-[8px] absolute z-10 bottom-[-5px] inset-e-[-5px] border border-fifth"
                             alt={selectedIntegrations.identifier}
                             width={20}
                             height={20}
@@ -1314,13 +1314,13 @@ const CalendarItem: FC<{
         <button
           type="button"
           // 24 px: the smallest target WCAG 2.5.8 allows (axe target-size).
-          className="absolute -top-[8px] -start-[8px] z-20 w-[24px] h-[24px] rounded-full bg-red-500 flex items-center justify-center text-white text-[12px] font-bold cursor-pointer"
+          className="absolute top-[-8px] inset-s-[-8px] z-20 w-[24px] h-[24px] rounded-full bg-red-500 flex items-center justify-center text-white text-[12px] font-bold cursor-pointer"
           aria-label={`${t('post_failed', 'Failed')}: ${
             post.error ||
             t('post_error_generic', 'An error occurred while publishing this post')
           }`}
           data-tooltip-id="tooltip"
-          data-tooltip-class-name="!max-w-[400px] break-words"
+          data-tooltip-class-name="max-w-[400px]! wrap-break-word"
           data-tooltip-content={post.error || 'An error occurred while publishing this post'}
         >
           !
@@ -1328,7 +1328,7 @@ const CalendarItem: FC<{
       )}
       {state === 'PUBLISHED' && (
         <div
-          className="absolute -top-[6px] -start-[6px] z-20 w-[18px] h-[18px] rounded-full bg-green-500 flex items-center justify-center text-white text-[11px] font-bold"
+          className="absolute top-[-6px] inset-s-[-6px] z-20 w-[18px] h-[18px] rounded-full bg-green-500 flex items-center justify-center text-white text-[11px] font-bold"
           data-tooltip-id="tooltip"
           data-tooltip-content={t('post_published', 'Published')}
           aria-hidden="true"
@@ -1337,7 +1337,7 @@ const CalendarItem: FC<{
         </div>
       )}
       {showCreationMethodBadge && (
-        <div className="absolute -bottom-[4px] -right-[4px] z-10">
+        <div className="absolute bottom-[-4px] right-[-4px] z-10">
           <CreationMethodBadge
             creationMethod={post.creationMethod}
             ringColor="var(--new-bgColor)"
@@ -1490,7 +1490,7 @@ const CalendarItem: FC<{
         className={clsx(
           'gap-[5px] w-full flex h-full flex-1 rounded-br-[10px] rounded-bl-[10px] p-[8px] text-[14px] bg-[rgba(15,23,42,0.92)] transition-all hover:bg-[rgba(30,41,59,0.95)]',
           'relative',
-          isBeforeNow && '!grayscale'
+          isBeforeNow && 'grayscale!'
         )}
       >
         <span className="sr-only">{t('open_post', 'Open post')}:</span>
@@ -1502,7 +1502,7 @@ const CalendarItem: FC<{
           />
           <img
             alt=""
-            className="w-[12px] h-[12px] rounded-[8px] absolute z-10 top-[10px] end-0 border border-fifth"
+            className="w-[12px] h-[12px] rounded-[8px] absolute z-10 top-[10px] inset-e-0 border border-fifth"
             src={`/icons/platforms/${post.integration?.providerIdentifier}.png`}
           />
         </div>
@@ -1518,7 +1518,7 @@ const CalendarItem: FC<{
             )}
           </div>
           <div className="w-full relative">
-            <div className="absolute top-0 start-0 w-full text-ellipsis break-words line-clamp-1 text-start">
+            <div className="absolute top-0 inset-s-0 w-full text-ellipsis wrap-break-word line-clamp-1 text-start">
               {stripHtmlValidation('none', post.content, false, true, false) ||
                 t('no_content', 'no content')}
             </div>

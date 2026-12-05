@@ -117,7 +117,7 @@ export const PostSelector: FC<{
           <div
             className={
               !noModal
-                ? 'text-textColor fixed start-0 top-0 bg-primary/80 z-[300] w-full h-full p-[60px] animate-fade'
+                ? 'text-textColor fixed inset-s-0 top-0 bg-primary/80 z-300 w-full h-full p-[60px] animate-fade'
                 : ''
             }
           >
@@ -140,7 +140,7 @@ export const PostSelector: FC<{
                   </div>
                   <button
                     onClick={onCloseWithEmptyString}
-                    className="outline-none absolute end-[20px] top-[20px] mantine-UnstyledButton-root mantine-ActionIcon-root bg-primary hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
+                    className="outline-hidden absolute inset-e-[20px] top-[20px] mantine-UnstyledButton-root mantine-ActionIcon-root bg-primary hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
                     type="button"
                   >
                     <svg
@@ -181,7 +181,7 @@ export const PostSelector: FC<{
                             />
                             <img
                               alt=""
-                              className="w-[20px] h-[20px] rounded-full absolute z-10 -bottom-[5px] -end-[5px] border border-fifth"
+                              className="w-[20px] h-[20px] rounded-full absolute z-10 bottom-[-5px] inset-e-[-5px] border border-fifth"
                               src={
                                 `/icons/platforms/` +
                                 p?.integration?.providerIdentifier +

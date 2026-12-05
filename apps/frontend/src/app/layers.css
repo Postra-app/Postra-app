@@ -1,0 +1,9 @@
+/*
+ * Cascade layers, lowest first. A layer's place is set where it first
+ * appears, so this file is imported before Mantine's CSS and global.css.
+ * Mantine (date picker, customer autocomplete) sits above Tailwind's reset:
+ * Tailwind 4's reset clears padding, margin, radius and opacity on every
+ * element and button, which would wipe Mantine's own. Utilities still win
+ * over Mantine, and rules in no layer (global.css) win over all of them.
+ */
+@layer theme, base, mantine, components, utilities;

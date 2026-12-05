@@ -61,7 +61,7 @@ export const UploadCancelButton = ({ uppy }: { uppy: Uppy<any, any> }) => {
     <button
       type="button"
       onClick={() => uppy.cancelAll()}
-      className="pointer-events-auto absolute end-[8px] top-[9px] z-[2] h-[28px] px-[12px] rounded-[6px] text-[13px] text-white bg-[rgba(10,14,26,0.9)] border border-white/20 hover:bg-white/10"
+      className="pointer-events-auto absolute inset-e-[8px] top-[9px] z-2 h-[28px] px-[12px] rounded-[6px] text-[13px] text-white bg-[rgba(10,14,26,0.9)] border border-white/20 hover:bg-white/10"
     >
       {t('cancel_upload', 'Cancel upload')}
     </button>

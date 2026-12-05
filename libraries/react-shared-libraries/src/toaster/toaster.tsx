@@ -55,7 +55,7 @@ export const Toaster = () => {
 
   return (
     <div
-      className="flex flex-col gap-[8px] items-center fixed start-[50%] -translate-x-[50%] top-[32px] z-[900]"
+      className="flex flex-col gap-[8px] items-center fixed inset-s-[50%] translate-x-[-50%] top-[32px] z-900"
       role="status"
       aria-live="polite"
     >
@@ -117,13 +117,13 @@ const ToastRow = ({
           </svg>
         )}
       </div>
-      <div className="flex-1 min-w-0 break-words text-textColor">
+      <div className="flex-1 min-w-0 wrap-break-word text-textColor">
         {toasterText}
       </div>
       <button
         onClick={() => onDismiss(toast.id)}
         aria-label="Dismiss"
-        className="relative z-[1] text-textColor/60 hover:text-textColor transition-colors text-[18px] leading-none px-1"
+        className="relative z-1 text-textColor/60 hover:text-textColor transition-colors text-[18px] leading-none px-1"
       >
         &times;
       </button>
@@ -133,7 +133,7 @@ const ToastRow = ({
         height="56"
         viewBox="0 0 60 56"
         fill="none"
-        className="absolute top-0 start-0"
+        className="absolute top-0 inset-s-0"
       >
         <g filter="url(#filter0_f_376_2968)">
           <ellipse

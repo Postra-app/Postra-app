@@ -62,7 +62,7 @@ export const PicksSocialsComponent: FC<{ toolTip?: boolean }> = ({
                       addOrRemoveSelectedIntegration(integration, {});
                     }}
                     className={clsx(
-                      'cursor-pointer border-[2px] relative rounded-full flex justify-center items-center bg-fifth filter transition-all duration-500',
+                      'cursor-pointer border-2 relative rounded-full flex justify-center items-center bg-fifth filter transition-all duration-500',
                       selectedIntegrations.findIndex(
                         (p) => p.integration.id === integration.id
                       ) === -1
@@ -79,7 +79,7 @@ export const PicksSocialsComponent: FC<{ toolTip?: boolean }> = ({
                           (p) => p.integration.id === integration.id
                         ) === -1
                           ? 'border-transparent'
-                          : 'border-[#000]'
+                          : 'border-black'
                       )}
                       alt={integration.identifier}
                       width={42}
@@ -89,13 +89,13 @@ export const PicksSocialsComponent: FC<{ toolTip?: boolean }> = ({
                       <img
                         alt=""
                         src="/icons/platforms/youtube.svg"
-                        className="absolute z-10 bottom-0 -end-[5px] min-w-[16px]"
+                        className="absolute z-10 bottom-0 inset-e-[-5px] min-w-[16px]"
                         width={16}
                       />
                     ) : (
                       <SafeImage
                         src={`/icons/platforms/${integration.identifier}.png`}
-                        className="rounded-[4px] absolute z-10 bottom-0 -end-[5px] min-w-[16px] min-h-[16px]"
+                        className="rounded-[4px] absolute z-10 bottom-0 inset-e-[-5px] min-w-[16px] min-h-[16px]"
                         alt={integration.identifier}
                         width={16}
                         height={16}

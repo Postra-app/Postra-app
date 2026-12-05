@@ -16,7 +16,7 @@ export const Element: FC<{
   const [value, setValue] = useState(setting.value);
   return (
     <div className="flex flex-col gap-[10px] rounded-[16px] border border-white/8 bg-[linear-gradient(180deg,rgba(30,41,59,0.56),rgba(15,23,42,0.84))] p-[16px] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
-      <div className="text-[15px] font-[600] text-textColor">
+      <div className="text-[15px] font-semibold text-textColor">
         {setting.title}
       </div>
       <div className="text-[14px] text-textColor/62">{setting.description}</div>

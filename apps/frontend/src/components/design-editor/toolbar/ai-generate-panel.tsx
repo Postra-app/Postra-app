@@ -232,7 +232,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
                   'holiday_browse_templates',
                   'Find a template for this occasion'
                 )}
-                className="text-left text-[11px] px-2 py-1.5 rounded bg-newColColor/60 hover:bg-newColColor border border-newBorder/50 text-textColor/80 hover:text-textColor transition-colors"
+                className="text-left text-[11px] px-2 py-1.5 rounded-sm bg-newColColor/60 hover:bg-newColColor border border-newBorder/50 text-textColor/80 hover:text-textColor transition-colors"
               >
                 {t('holiday_upcoming', 'In')} {entry.days}{' '}
                 {entry.days === 1
@@ -265,7 +265,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
           </p>
           <button
             onClick={() => setTool('brand')}
-            className="self-start text-[11px] px-2 py-1 rounded bg-forth/20 hover:bg-white/[0.08] text-textColor transition-colors"
+            className="self-start text-[11px] px-2 py-1 rounded-sm bg-forth/20 hover:bg-white/[0.08] text-textColor transition-colors"
           >
             {t('brand_kit_nudge_cta', 'Set up brand')}
           </button>
@@ -288,7 +288,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
                     }}
                     disabled={isGenerating}
                     title={t('holiday_generate_now', 'Generate a design for this occasion now')}
-                    className="flex-1 text-left text-[11px] px-2 py-1.5 rounded bg-newColColor/60 hover:bg-newColColor border border-newBorder/50 text-textColor/80 hover:text-textColor transition-colors disabled:opacity-50"
+                    className="flex-1 text-left text-[11px] px-2 py-1.5 rounded-sm bg-newColColor/60 hover:bg-newColColor border border-newBorder/50 text-textColor/80 hover:text-textColor transition-colors disabled:opacity-50"
                   >
                     {t('holiday_upcoming', 'In')} {entry.days}{' '}
                     {entry.days === 1
@@ -300,7 +300,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
                     onClick={() => setAiPrompt(occasionPrompt)}
                     disabled={isGenerating}
                     title={t('holiday_fill_prompt', 'Fill the prompt so you can edit it before generating')}
-                    className="px-2 rounded bg-newColColor/40 hover:bg-newColColor border border-newBorder/50 text-textColor/60 hover:text-textColor transition-colors disabled:opacity-50"
+                    className="px-2 rounded-sm bg-newColColor/40 hover:bg-newColColor border border-newBorder/50 text-textColor/60 hover:text-textColor transition-colors disabled:opacity-50"
                   >
                     <StudioIcon name="edit" size={13} />
                   </button>
@@ -328,7 +328,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
           placeholder={t('ai_source_url_placeholder', 'https://your-site.com/blog/article')}
           disabled={isGenerating}
           maxLength={2000}
-          className="text-xs p-2 rounded bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 focus:outline-none focus:border-forth disabled:opacity-50"
+          className="text-xs p-2 rounded-sm bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 focus:outline-hidden focus:border-forth disabled:opacity-50"
         />
         <span className="text-[11px] text-textColor/65 leading-snug normal-case">
           {t(
@@ -346,7 +346,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
         )}
         rows={4}
         disabled={isGenerating}
-        className="text-xs p-2 rounded bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 resize-none focus:outline-none focus:border-forth disabled:opacity-50"
+        className="text-xs p-2 rounded-sm bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 resize-none focus:outline-hidden focus:border-forth disabled:opacity-50"
       />
       <div className="flex items-center gap-2">
         <label className="text-[11px] uppercase tracking-wide text-textColor/60">
@@ -356,7 +356,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
           value={slidesCount}
           onChange={(e) => setSlidesCount(Number(e.target.value))}
           disabled={isGenerating}
-          className="text-xs px-2 py-1 rounded bg-newColColor border border-newBorder text-textColor focus:outline-none focus:border-forth disabled:opacity-50"
+          className="text-xs px-2 py-1 rounded-sm bg-newColColor border border-newBorder text-textColor focus:outline-hidden focus:border-forth disabled:opacity-50"
           title={t('ai_slides_hint', 'Choose the number of slides for a carousel (1 = single post, 2-5 = carousel)')}
         >
           <option value={1}>1 ({t('ai_single_post', 'single')})</option>
@@ -369,7 +369,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
       <Button
         loading={isGenerating}
         onClick={() => generate()}
-        className="!h-[34px] !text-xs"
+        className="h-[34px]! text-xs!"
       >
         {isGenerating
           ? t('ai_generating', 'Generating…')
@@ -402,13 +402,13 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
           <div className="flex gap-2">
             <button
               onClick={() => generate(confirmPrompt.prompt, true, confirmPrompt.link)}
-              className="text-[11px] px-2 py-1 rounded bg-newAccent text-[#06222e] font-[600] hover:brightness-110 transition-all"
+              className="text-[11px] px-2 py-1 rounded-sm bg-newAccent text-[#06222e] font-semibold hover:brightness-110 transition-all"
             >
               {t('ai_replace_confirm_btn', 'Replace & generate')}
             </button>
             <button
               onClick={() => setConfirmPrompt(null)}
-              className="text-[11px] px-2 py-1 rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
+              className="text-[11px] px-2 py-1 rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
             >
               {t('ai_replace_cancel', 'Cancel')}
             </button>

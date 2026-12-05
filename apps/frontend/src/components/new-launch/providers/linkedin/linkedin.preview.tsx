@@ -285,15 +285,15 @@ export const LinkedinPreview: FC<{
           <img
             src={integration?.picture || '/no-picture.jpg'}
             alt="social"
-            className="rounded-full relative z-[2] w-[48px] h-[48px]"
+            className="rounded-full relative z-2 w-[48px] h-[48px]"
           />
         </div>
         <div className="flex flex-col leading-[16px]">
-          <div className="text-[14px] font-[500]">{integration?.name}</div>
-          <div className="text-[12px] font-[400] text-[#A3A3A3]">
+          <div className="text-[14px] font-medium">{integration?.name}</div>
+          <div className="text-[12px] font-normal text-[#A3A3A3]">
             2,871 followers
           </div>
-          <div className="text-[12px] font-[400] text-[#A3A3A3] flex gap-[4px] items-center">
+          <div className="text-[12px] font-normal text-[#A3A3A3] flex gap-[4px] items-center">
             <span>30m •</span>
             <span>
               <svg
@@ -313,13 +313,13 @@ export const LinkedinPreview: FC<{
         </div>
       </div>
       <div dir="auto"
-        className="text-[14px] font-[400] whitespace-pre-line"
+        className="text-[14px] font-normal whitespace-pre-line"
         dangerouslySetInnerHTML={{
           __html: sanitizePostContent(renderContent?.[0]?.text),
         }}
       />
       {!!renderContent?.[0]?.images?.length && (
-        <div className="h-[280px] -mx-[15px] overflow-hidden flex">
+        <div className="h-[280px] mx-[-15px] overflow-hidden flex">
           {renderContent?.[0]?.images.map((image, index) => (
             <a
               key={`image_${index}`}
@@ -332,7 +332,7 @@ export const LinkedinPreview: FC<{
           ))}
         </div>
       )}
-      <div className="flex text-textLinkedin text-[12px] font-[400] items-center">
+      <div className="flex text-textLinkedin text-[12px] font-normal items-center">
         <div className="flex flex-1 gap-[11px] items-center">
           <Icons />
           <div className="">88</div>
@@ -345,7 +345,7 @@ export const LinkedinPreview: FC<{
           <div>8 Reposts</div>
         </div>
       </div>
-      <div className="pt-[8px] flex text-[14px] font-[700] px-[32px] justify-between border-t border-borderLinkedin text-textLinkedin">
+      <div className="pt-[8px] flex text-[14px] font-bold px-[32px] justify-between border-t border-borderLinkedin text-textLinkedin">
         <div className="flex gap-[4px] items-center">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -428,32 +428,32 @@ export const LinkedinPreview: FC<{
                   <img
                     src={integration?.picture || '/no-picture.jpg'}
                     alt="social"
-                    className="rounded-full relative z-[2] h-[34px] w-[34px]"
+                    className="rounded-full relative z-2 h-[34px] w-[34px]"
                   />
                 </div>
                 <div className="flex flex-col gap-[12px]">
                   <div className="flex flex-col">
                     <div className="flex items-center gap-[6px]">
-                      <div className="text-[13px] font-[500]">
+                      <div className="text-[13px] font-medium">
                         {integration?.name}
                       </div>
                       <div>
                         <LinkedinIconSmall />
                       </div>
-                      <div className="text-[12px] font-[400]">• 1st</div>
+                      <div className="text-[12px] font-normal">• 1st</div>
                     </div>
-                    <div className="text-[12px] font-[400] text-textLinkedin">
+                    <div className="text-[12px] font-normal text-textLinkedin">
                       Founder
                     </div>
                   </div>
                   <div dir="auto"
-                    className="whitespace-pre-line text-[14px] font-[400]"
+                    className="whitespace-pre-line text-[14px] font-normal"
                     dangerouslySetInnerHTML={{
                       __html: sanitizePostContent(value.text),
                     }}
                   />
-                  <div className="flex gap-[6px] font-[400] text-[12px] text-textLinkedin items-center">
-                    <div className="font-[700]">Like</div>
+                  <div className="flex gap-[6px] font-normal text-[12px] text-textLinkedin items-center">
+                    <div className="font-bold">Like</div>
                     <div>•</div>
                     <div>
                       <svg
@@ -493,7 +493,7 @@ export const LinkedinPreview: FC<{
                     </div>
                     <div>19</div>
                     <div>|</div>
-                    <div className="font-[700]">Reply</div>
+                    <div className="font-bold">Reply</div>
                     <div>•</div>
                     <div>1 reply</div>
                   </div>

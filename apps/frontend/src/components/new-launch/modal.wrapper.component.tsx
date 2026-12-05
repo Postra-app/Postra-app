@@ -43,7 +43,7 @@ export const ModalWrapperComponent: FC<{
   return (
     <>
       <div className="relative">
-        <div className="absolute -top-[30px] left-0" ref={ref} />
+        <div className="absolute top-[-30px] left-0" ref={ref} />
       </div>
       <div
         className="p-[32px] flex flex-col text-newTextColor bg-[rgba(15,23,42,0.92)] backdrop-blur-xl rounded-[24px]"

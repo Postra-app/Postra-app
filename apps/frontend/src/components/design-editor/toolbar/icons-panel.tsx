@@ -119,7 +119,7 @@ export const IconsPanel: FC<IconsPanelProps> = ({ canvas }) => {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={t('icon_search_placeholder', 'Search icons…')}
-        className="text-xs px-2 py-1.5 rounded bg-newColColor text-textColor border border-newBorder focus:outline-none focus:border-textColor/40"
+        className="text-xs px-2 py-1.5 rounded-sm bg-newColColor text-textColor border border-newBorder focus:outline-hidden focus:border-textColor/40"
       />
 
       {!query.trim() && (
@@ -129,9 +129,9 @@ export const IconsPanel: FC<IconsPanelProps> = ({ canvas }) => {
               key={c.key}
               onClick={() => setCategory(c.key)}
               className={clsx(
-                'text-[11px] px-2 py-1 rounded transition-colors',
+                'text-[11px] px-2 py-1 rounded-sm transition-colors',
                 category === c.key
-                  ? 'bg-newAccent text-[#06222e] font-[600]'
+                  ? 'bg-newAccent text-[#06222e] font-semibold'
                   : 'bg-newColColor text-textColor/70 hover:text-textColor'
               )}
             >
@@ -149,7 +149,7 @@ export const IconsPanel: FC<IconsPanelProps> = ({ canvas }) => {
               key={entry.key}
               onClick={() => addIcon(entry)}
               title={isPl ? entry.labelPl : entry.label}
-              className="aspect-square flex items-center justify-center rounded bg-newColColor hover:bg-white/[0.08] text-textColor hover:text-white transition-colors"
+              className="aspect-square flex items-center justify-center rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor hover:text-white transition-colors"
             >
               <IconComp size={ICON_PREVIEW_SIZE} stroke={2} />
             </button>

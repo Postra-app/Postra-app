@@ -78,7 +78,7 @@ export const JoinOrganization = () => {
     // Narrowed by key: this repo builds without strictNullChecks.
     const reason = refused === true ? undefined : refused || ('reason' in preview ? preview.reason : undefined);
     return (
-      <div className="mx-auto mt-[80px] max-w-[440px] rounded-[16px] border border-white/8 bg-white/[0.03] p-[24px] text-textColor/78">
+      <div className="mx-auto mt-[80px] max-w-[440px] rounded-[16px] border border-white/8 bg-white/3 p-[24px] text-textColor/78">
         <p className="mb-[12px]">
           {reason === 'other_email'
             ? t(
@@ -101,7 +101,7 @@ export const JoinOrganization = () => {
   }
 
   return (
-    <div className="mx-auto mt-[80px] max-w-[440px] rounded-[16px] border border-white/8 bg-white/[0.03] p-[24px] text-textColor">
+    <div className="mx-auto mt-[80px] max-w-[440px] rounded-[16px] border border-white/8 bg-white/3 p-[24px] text-textColor">
       <h1 className="mb-[12px] text-[20px] font-semibold">
         {t('join_organization_title', 'Join {{organization}}?', {
           organization: preview.organization,

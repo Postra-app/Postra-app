@@ -95,7 +95,7 @@ export const DelayComponent: FC<{
         <DelayIcon />
       </div>
       {isOpen && (
-        <div className="z-[300] absolute end-0 top-[100%] w-[200px] bg-[rgba(15,23,42,0.92)] backdrop-blur-xl p-[8px] menu-shadow translate-y-[10px] flex flex-col rounded-[8px]">
+        <div className="z-300 absolute inset-e-0 top-full w-[200px] bg-[rgba(15,23,42,0.92)] backdrop-blur-xl p-[8px] menu-shadow translate-y-[10px] flex flex-col rounded-[8px]">
           <div className="grid grid-cols-4 gap-[4px]">
             {delayOptions.map((option) => (
               <div
@@ -120,7 +120,7 @@ export const DelayComponent: FC<{
                 onClick={(e) => e.stopPropagation()}
                 placeholder="Custom min"
                 className={clsx(
-                  'flex-1 w-full h-[32px] px-[8px] rounded-[4px] bg-newBgColor border text-[13px] outline-none focus:border-[#38bdf8]',
+                  'flex-1 w-full h-[32px] px-[8px] rounded-[4px] bg-newBgColor border text-[13px] outline-hidden focus:border-[#38bdf8]',
                   isCustomDelay ? 'border-[#38bdf8]' : 'border-newTextColor/10'
                 )}
               />
@@ -133,7 +133,7 @@ export const DelayComponent: FC<{
                     setCustomValue('');
                   }
                 }}
-                className="h-[32px] px-[10px] rounded-[4px] bg-[#38bdf8] text-white text-[12px] font-[600] hover:bg-[#38bdf8]/80"
+                className="h-[32px] px-[10px] rounded-[4px] bg-[#38bdf8] text-white text-[12px] font-semibold hover:bg-[#38bdf8]/80"
               >
                 Set
               </button>

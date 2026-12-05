@@ -72,7 +72,7 @@ export default async function Auth(props: {
   const t = await getT();
   if (!post) {
     return (
-      <div className="text-white fixed start-0 top-0 w-full h-full flex flex-col gap-[10px] justify-center items-center text-center px-[24px]">
+      <div className="text-white fixed inset-s-0 top-0 w-full h-full flex flex-col gap-[10px] justify-center items-center text-center px-[24px]">
         <div className="text-[20px]">
           {t('preview_unavailable', 'Preview unavailable')}
         </div>
@@ -87,7 +87,7 @@ export default async function Auth(props: {
   }
   if (!post.length) {
     return (
-      <div className="text-white fixed start-0 top-0 w-full h-full flex justify-center items-center text-[20px]">
+      <div className="text-white fixed inset-s-0 top-0 w-full h-full flex justify-center items-center text-[20px]">
         {t('post_not_found', 'Post not found')}
       </div>
     );
@@ -163,15 +163,15 @@ export default async function Auth(props: {
               >
                 <div className="flex space-x-3">
                   <div>
-                    <div className="flex shrink-0 rounded-full h-30 w-30 relative">
-                      <div className="w-[50px] h-[50px] z-[20]">
+                    <div className="flex shrink-0 rounded-full relative">
+                      <div className="w-[50px] h-[50px] z-20">
                         <img
-                          className="w-full h-full relative z-[20] bg-black aspect-square rounded-full border-tableBorder"
+                          className="w-full h-full relative z-20 bg-black aspect-square rounded-full border-tableBorder"
                           alt={integration.name}
                           src={integration.picture}
                         />
                       </div>
-                      <div className="absolute -end-[5px] -bottom-[5px] w-[30px] h-[30px] z-[20]">
+                      <div className="absolute inset-e-[-5px] bottom-[-5px] w-[30px] h-[30px] z-20">
                         <img
                           className="w-full h-full bg-black aspect-square rounded-full border-tableBorder"
                           alt={integration.providerIdentifier}
@@ -225,7 +225,7 @@ export default async function Auth(props: {
             ))}
           </div>
         </div>
-        <div className="w-full lg:w-96 lg:flex-shrink-0">
+        <div className="w-full lg:w-96 lg:shrink-0">
           <div className="p-4 pt-0">
             <CommentsComponents postId={id} />
           </div>

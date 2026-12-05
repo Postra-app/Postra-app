@@ -55,7 +55,7 @@ export const CustomerModal: FC<{
           value={customer}
           onChange={setCustomer}
           classNames={{
-            label: 'text-textColor font-[600]',
+            label: 'text-textColor font-semibold',
             input:
               'bg-[rgba(15,23,42,0.82)] border border-white/10 text-textColor rounded-[12px] focus:border-[#38bdf8]/45',
             dropdown:

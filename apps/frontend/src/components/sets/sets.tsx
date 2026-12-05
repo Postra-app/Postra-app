@@ -132,7 +132,7 @@ export const Sets: FC = () => {
         askClose: true,
         fullScreen: true,
         classNames: {
-          modal: 'w-[100%] max-w-[1400px] text-textColor',
+          modal: 'w-full max-w-[1400px] text-textColor',
         },
         children: (
           <AddEditModal
@@ -230,7 +230,7 @@ export const Sets: FC = () => {
       <Card className="my-[16px] items-center p-[24px] flex gap-[24px]">
         <div className="flex flex-col w-full">
           {!!data?.length && (
-            <div className="grid grid-cols-[2fr,1fr,1fr] w-full gap-y-[10px]">
+            <div className="grid grid-cols-[2fr_1fr_1fr] w-full gap-y-[10px]">
               <div>{t('name', 'Name')}</div>
               <div>{t('edit', 'Edit')}</div>
               <div>{t('delete', 'Delete')}</div>

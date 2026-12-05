@@ -38,7 +38,7 @@ export const GlobalSettings = () => {
           visible offer of the source of the version we run (CI deploys public
           main verbatim). The billing-FAQ mention alone is not prominent enough. */}
       <Card className="my-[16px] p-[24px] flex flex-col gap-[8px]">
-        <div className="text-[15px] font-[600] text-newTextColor">
+        <div className="text-[15px] font-semibold text-newTextColor">
           {t('open_source', 'Open source')}
         </div>
         <div className="text-[13px] text-newTextColor/70 max-w-[560px]">

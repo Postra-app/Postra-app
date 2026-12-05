@@ -140,7 +140,7 @@ export const LayersPanel: FC<{
                 const index = c.getObjects().indexOf(row.object);
                 if (index < c.getObjects().length - 1) c.bringObjectForward(row.object);
               })}
-              className="h-6 w-6 rounded flex items-center justify-center text-textColor/65 hover:bg-white/[0.10] hover:text-textColor transition-colors"
+              className="h-6 w-6 rounded-sm flex items-center justify-center text-textColor/65 hover:bg-white/10 hover:text-textColor transition-colors"
               title={t('layer_forward', 'Bring forward')}
               aria-label={t('layer_forward', 'Bring forward')}
             >
@@ -148,7 +148,7 @@ export const LayersPanel: FC<{
             </button>
             <button
               onClick={changeLayer(row.object, (c) => c.sendObjectBackwards(row.object))}
-              className="h-6 w-6 rounded flex items-center justify-center text-textColor/65 hover:bg-white/[0.10] hover:text-textColor transition-colors"
+              className="h-6 w-6 rounded-sm flex items-center justify-center text-textColor/65 hover:bg-white/10 hover:text-textColor transition-colors"
               title={t('layer_backward', 'Send backward')}
               aria-label={t('layer_backward', 'Send backward')}
             >
@@ -162,7 +162,7 @@ export const LayersPanel: FC<{
                 }
               })}
               className={clsx(
-                'h-6 w-6 rounded flex items-center justify-center transition-colors hover:bg-white/[0.10]',
+                'h-6 w-6 rounded-sm flex items-center justify-center transition-colors hover:bg-white/10',
                 row.hidden ? 'text-textColor/50' : 'text-textColor/65 hover:text-textColor'
               )}
               title={row.hidden ? t('layer_show', 'Show') : t('layer_hide', 'Hide')}
@@ -180,7 +180,7 @@ export const LayersPanel: FC<{
                 }
               })}
               className={clsx(
-                'h-6 w-6 rounded flex items-center justify-center transition-colors hover:bg-white/[0.10]',
+                'h-6 w-6 rounded-sm flex items-center justify-center transition-colors hover:bg-white/10',
                 row.locked ? 'text-newAccent' : 'text-textColor/65 hover:text-textColor'
               )}
               title={row.locked ? t('layer_unlock', 'Unlock') : t('layer_lock', 'Lock')}

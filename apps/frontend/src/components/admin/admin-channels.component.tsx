@@ -178,15 +178,15 @@ export const AdminChannelsComponent = () => {
 
   return (
     <div className="flex flex-col gap-[20px] text-newTextColor">
-      <h2 className="text-[20px] font-[600]">
+      <h2 className="text-[20px] font-semibold">
         {t('admin_channels', 'Channels')}
       </h2>
 
       {/* The counts an operator acts on, and the ones that only look alarming,
           kept visually apart on purpose. */}
       <div className="flex flex-wrap gap-[12px]">
-        <div className="flex-1 min-w-[180px] border border-white/10 rounded-[12px] p-[14px] bg-white/[0.02]">
-          <div className="text-[26px] font-[600] leading-[1.1]">
+        <div className="flex-1 min-w-[180px] border border-white/10 rounded-[12px] p-[14px] bg-white/2">
+          <div className="text-[26px] font-semibold leading-[1.1]">
             {summary.actionable ?? 0}
           </div>
           <div className="text-[13px] text-newTextColor/70 mt-[4px]">
@@ -200,8 +200,8 @@ export const AdminChannelsComponent = () => {
           </div>
         </div>
 
-        <div className="flex-1 min-w-[180px] border border-white/10 rounded-[12px] p-[14px] bg-white/[0.02]">
-          <div className="text-[26px] font-[600] leading-[1.1]">
+        <div className="flex-1 min-w-[180px] border border-white/10 rounded-[12px] p-[14px] bg-white/2">
+          <div className="text-[26px] font-semibold leading-[1.1]">
             {summary['needs-reconnect'] ?? 0}
           </div>
           <div className="text-[13px] text-newTextColor/70 mt-[4px]">
@@ -215,8 +215,8 @@ export const AdminChannelsComponent = () => {
           </div>
         </div>
 
-        <div className="flex-1 min-w-[180px] border border-white/10 rounded-[12px] p-[14px] bg-white/[0.02]">
-          <div className="text-[26px] font-[600] leading-[1.1] text-newTextColor/70">
+        <div className="flex-1 min-w-[180px] border border-white/10 rounded-[12px] p-[14px] bg-white/2">
+          <div className="text-[26px] font-semibold leading-[1.1] text-newTextColor/70">
             {summary.expiring ?? 0}
           </div>
           <div className="text-[13px] text-newTextColor/70 mt-[4px]">
@@ -230,8 +230,8 @@ export const AdminChannelsComponent = () => {
           </div>
         </div>
 
-        <div className="flex-1 min-w-[180px] border border-white/10 rounded-[12px] p-[14px] bg-white/[0.02]">
-          <div className="text-[26px] font-[600] leading-[1.1] text-newTextColor/70">
+        <div className="flex-1 min-w-[180px] border border-white/10 rounded-[12px] p-[14px] bg-white/2">
+          <div className="text-[26px] font-semibold leading-[1.1] text-newTextColor/70">
             {summary.disabled ?? 0}
           </div>
           <div className="text-[13px] text-newTextColor/70 mt-[4px]">
@@ -315,7 +315,7 @@ export const AdminChannelsComponent = () => {
         {filtered && (
           <button
             type="button"
-            className="px-[14px] h-[38px] rounded-[10px] text-[13px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] cursor-pointer transition-colors"
+            className="px-[14px] h-[38px] rounded-[10px] text-[13px] border border-white/10 bg-white/3 hover:bg-white/[0.06] cursor-pointer transition-colors"
             onClick={() => {
               setState('');
               setProvider('');
@@ -341,23 +341,23 @@ export const AdminChannelsComponent = () => {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="text-left border-b border-white/10 bg-white/[0.03]">
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <tr className="text-left border-b border-white/10 bg-white/3">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_channels_channel', 'Channel')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_organization', 'Organization')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_channels_state', 'State')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_channels_token', 'Token')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_channels_refresh', 'Refresh')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_channels_failures', 'Failures 30d')}
                 </th>
                 <th className="p-[12px]" />
@@ -396,9 +396,9 @@ export const AdminChannelsComponent = () => {
               )}
               {data?.items.map((item) => (
                 <Fragment key={item.id}>
-                  <tr className="border-b border-white/5 hover:bg-white/[0.03] transition-colors">
+                  <tr className="border-b border-white/5 hover:bg-white/3 transition-colors">
                     <td className="p-[12px] text-[13px]">
-                      <div className="font-[500]">{item.name}</div>
+                      <div className="font-medium">{item.name}</div>
                       <div className="text-[11.5px] text-newTextColor/60">
                         {platformName(item.provider)}
                         {item.customer ? ` · ${item.customer.name}` : ''}
@@ -435,7 +435,7 @@ export const AdminChannelsComponent = () => {
                             current === item.id ? null : item.id
                           )
                         }
-                        className="px-[10px] h-[30px] rounded-[8px] text-[12px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] cursor-pointer transition-colors"
+                        className="px-[10px] h-[30px] rounded-[8px] text-[12px] border border-white/10 bg-white/3 hover:bg-white/[0.06] cursor-pointer transition-colors"
                       >
                         {expanded === item.id
                           ? t('admin_channels_hide', 'Hide')
@@ -444,7 +444,7 @@ export const AdminChannelsComponent = () => {
                     </td>
                   </tr>
                   {expanded === item.id && (
-                    <tr className="border-b border-white/5 bg-white/[0.02]">
+                    <tr className="border-b border-white/5 bg-white/2">
                       <td colSpan={7} className="p-[12px]">
                         <div className="flex flex-col gap-[8px] text-[12px] text-newTextColor/70">
                           <div>{CHANNEL_STATE_COPY[item.state]?.hint}</div>
@@ -543,7 +543,7 @@ export const AdminChannelsComponent = () => {
               type="button"
               disabled={page <= 0}
               onClick={() => setPage((p) => p - 1)}
-              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/3 hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               {t('admin_prev', 'Prev')}
             </button>
@@ -551,7 +551,7 @@ export const AdminChannelsComponent = () => {
               type="button"
               disabled={page >= totalPages - 1}
               onClick={() => setPage((p) => p + 1)}
-              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/3 hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               {t('admin_next', 'Next')}
             </button>

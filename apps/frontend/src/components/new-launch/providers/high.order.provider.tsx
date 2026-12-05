@@ -340,7 +340,7 @@ export const withProvider = function <T extends object>(params: {
                           alt={selectedIntegration?.integration.identifier}
                           width={16}
                           height={16}
-                          className="rounded-[16px] min-w-[16px] min-h-[16px] w-[16px] h-[16px] absolute bottom-0 end-0"
+                          className="rounded-[16px] min-w-[16px] min-h-[16px] w-[16px] h-[16px] absolute bottom-0 inset-e-0"
                           src={`/icons/platforms/${selectedIntegration?.integration.identifier}.png`}
                         />
                       </div>

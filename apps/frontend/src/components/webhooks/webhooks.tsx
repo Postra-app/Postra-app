@@ -91,7 +91,7 @@ export const Webhooks: FC = () => {
       <Card className="my-[16px] items-center p-[24px] flex gap-[24px]">
         <div className="flex flex-col w-full">
           {!!data?.length && (
-            <div className="grid grid-cols-[1fr,1fr,1fr,1fr] w-full gap-y-[10px]">
+            <div className="grid grid-cols-[1fr_1fr_1fr_1fr] w-full gap-y-[10px]">
               <div>{t('name', 'Name')}</div>
               <div>{t('url', 'URL')}</div>
               <div>{t('edit', 'Edit')}</div>
@@ -190,7 +190,7 @@ const WebhookSecret: FC<{ id: string }> = ({ id }) => {
 
   return (
     <div className="flex flex-col gap-[8px] mt-[16px]">
-      <div className="text-[14px] font-[600]">
+      <div className="text-[14px] font-semibold">
         {t('webhook_signing_secret', 'Signing secret')}
       </div>
       <div className="text-[12.5px] text-newTextColor/55">
@@ -199,10 +199,10 @@ const WebhookSecret: FC<{ id: string }> = ({ id }) => {
           'Every delivery carries a Postra-Signature header made with this secret. Check it on your server to know the request came from Postra (see Help).'
         )}
       </div>
-      <div className="bg-white/[0.03] border border-white/10 rounded-[8px] px-[16px] h-[44px] flex items-center overflow-hidden">
+      <div className="bg-white/3 border border-white/10 rounded-[8px] px-[16px] h-[44px] flex items-center overflow-hidden">
         <code className="text-[14px] flex-1 truncate">
           {secret || (
-            <span className="blur-sm select-none">
+            <span className="blur-xs select-none">
               whsec_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
             </span>
           )}

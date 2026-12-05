@@ -164,7 +164,7 @@ export const FinishTrial: FC<{ close: () => void }> = (props) => {
   // On a phone the 500 px box inside 60 px of padding ran off both edges: no
   // close button, and the sentence with the amount cut off.
   return (
-    <div className="text-textColor fixed start-0 top-0 bg-primary/80 z-[300] w-full h-full p-[60px] phone:p-[16px] overflow-y-auto animate-fade justify-center flex bg-black/50">
+    <div className="text-textColor fixed inset-s-0 top-0 bg-primary/80 z-300 w-full h-full p-[60px] phone:p-[16px] overflow-y-auto animate-fade justify-center flex bg-black/50">
       <div className="max-w-full">
         <div
           role="dialog"
@@ -179,7 +179,7 @@ export const FinishTrial: FC<{ close: () => void }> = (props) => {
             <button
               onClick={props.close}
               aria-label={t('close_dialog', 'Close')}
-              className="outline-none absolute end-[10px] top-[10px] mantine-UnstyledButton-root mantine-ActionIcon-root bg-primary hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
+              className="outline-hidden absolute inset-e-[10px] top-[10px] mantine-UnstyledButton-root mantine-ActionIcon-root bg-primary hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
               type="button"
             >
               <svg

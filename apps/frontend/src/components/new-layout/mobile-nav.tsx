@@ -28,7 +28,7 @@ const BottomNavItem: FC<{
       href={path}
       prefetch={true}
       className={clsx(
-        'flex flex-col items-center justify-center gap-[2px] flex-1 h-full text-[10px] font-[600] transition-colors',
+        'flex flex-col items-center justify-center gap-[2px] flex-1 h-full text-[10px] font-semibold transition-colors',
         isActive ? 'text-[#38bdf8]' : 'text-textItemBlur',
       )}
     >
@@ -68,7 +68,7 @@ export const BottomNav: FC = () => {
   return (
     <nav
       aria-label={t('mobile_nav', 'Mobile navigation')}
-      className="js-bottom-nav md:hidden fixed bottom-0 start-0 end-0 h-[64px] bg-[rgba(15,23,42,0.92)] backdrop-blur-xl border-t border-white/10 flex items-stretch z-40 pb-[env(safe-area-inset-bottom)]"
+      className="js-bottom-nav md:hidden fixed bottom-0 inset-s-0 inset-e-0 h-[64px] bg-[rgba(15,23,42,0.92)] backdrop-blur-xl border-t border-white/10 flex items-stretch z-40 pb-[env(safe-area-inset-bottom)]"
     >
       {items.map((item) => (
         <BottomNavItem
@@ -130,14 +130,14 @@ export const MobileNav: FC = () => {
           would be clipped to the header. */}
       {open &&
         createPortal(
-          <div className="md:hidden fixed inset-0 z-[600]">
+          <div className="md:hidden fixed inset-0 z-600">
             <div
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fadeIn"
+              className="absolute inset-0 bg-black/60 backdrop-blur-xs animate-fadeIn"
               onClick={() => setOpen(false)}
             />
             <aside
               aria-label={t('main_menu', 'Main menu')}
-              className="absolute start-0 top-0 h-full w-[260px] bg-[rgba(10,14,26,0.98)] border-e border-white/10 shadow-[0_24px_80px_rgba(2,6,23,0.6)] flex flex-col animate-fadeIn"
+              className="absolute inset-s-0 top-0 h-full w-[260px] bg-[rgba(10,14,26,0.98)] border-e border-white/10 shadow-[0_24px_80px_rgba(2,6,23,0.6)] flex flex-col animate-fadeIn"
             >
               <div className="flex items-center justify-between px-[16px] h-[56px] border-b border-white/10">
                 <Logo />
@@ -200,7 +200,7 @@ const MobileDrawerMenu: FC = () => {
               ))
         }
       </div>
-      <div className="h-[1px] bg-white/[0.08] my-[8px]" />
+      <div className="h-px bg-white/[0.08] my-[8px]" />
       <div className="flex flex-col gap-[4px]">
         {secondMenu.filter(filter).map((item, index) => (
           <MenuItem

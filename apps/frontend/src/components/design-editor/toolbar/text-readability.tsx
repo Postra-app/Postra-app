@@ -89,7 +89,7 @@ export const TextReadability: FC<Props> = ({ canvas, version }) => {
   if (!state || isReadable(state.textColor, state.background)) return null;
 
   return (
-    <div className="flex flex-col gap-1.5 p-2 rounded bg-yellow-500/10 border border-yellow-500/30">
+    <div className="flex flex-col gap-1.5 p-2 rounded-sm bg-yellow-500/10 border border-yellow-500/30">
       <span className="flex items-start gap-1.5 text-[12px] text-yellow-200/90 leading-snug">
         <StudioIcon name="warning" size={14} className="mt-[2px] shrink-0" />
         {t(
@@ -100,7 +100,7 @@ export const TextReadability: FC<Props> = ({ canvas, version }) => {
       </span>
       <button
         onClick={addScrim}
-        className="text-xs px-3 py-1.5 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
+        className="text-xs px-3 py-1.5 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors"
       >
         {t('contrast_add_scrim', 'Add a shade behind it')}
       </button>

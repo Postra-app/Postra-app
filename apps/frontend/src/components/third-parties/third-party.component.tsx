@@ -64,7 +64,7 @@ export const ThirdPartyMenuComponent: FC<{
       {show && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`absolute top-[100%] start-0 p-[8px] px-[20px] bg-[rgba(15,23,42,0.92)] backdrop-blur-xl flex flex-col gap-[16px] z-[100] rounded-[8px] border border-white/10 text-nowrap`}
+          className={`absolute top-full inset-s-0 p-[8px] px-[20px] bg-[rgba(15,23,42,0.92)] backdrop-blur-xl flex flex-col gap-[16px] z-100 rounded-[8px] border border-white/10 text-nowrap`}
         >
           <div
             className="flex gap-[12px] items-center"
@@ -116,18 +116,18 @@ export const ThirdPartyComponent = () => {
     <>
       <div
         className={clsx(
-          'bg-white/[0.03] p-[20px] flex flex-col gap-[15px] transition-all',
+          'bg-white/3 p-[20px] flex flex-col gap-[15px] transition-all',
           collapseMenu === '1' ? 'group sidebar w-[100px]' : 'w-[260px]'
         )}
       >
         <div className="flex gap-[12px] flex-col">
           <div className="flex items-center">
-            <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
+            <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-medium">
               {t('integrations')}
             </h2>
             <div
               onClick={() => setCollapseMenu(collapseMenu === '1' ? '0' : '1')}
-              className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
+              className="group-[.sidebar]:rotate-180 group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -159,7 +159,7 @@ export const ThirdPartyComponent = () => {
                   data?.map((p: any) => (
                     <div
                       key={p.id}
-                      className={clsx('flex gap-[8px] items-center group/profile hover:bg-white/[0.05]')}
+                      className={clsx('flex gap-[8px] items-center group/profile hover:bg-white/5')}
                     >
                       <div className="h-full w-[4px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
                         <SVGLine />
@@ -198,7 +198,7 @@ export const ThirdPartyComponent = () => {
           </div>
         </div>
       </div>
-      <div className="bg-white/[0.03] flex-1 flex-col flex p-[20px] gap-[12px]">
+      <div className="bg-white/3 flex-1 flex-col flex p-[20px] gap-[12px]">
         <ThirdPartyListComponent reload={mutate} />
       </div>
     </>

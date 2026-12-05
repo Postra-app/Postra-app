@@ -91,11 +91,11 @@ export const Checkbox = forwardRef<
           'cursor-pointer rounded-[4px] select-none w-[24px] h-[24px] justify-center items-center flex text-white',
           // A focus ring is not decoration here: it is the only way someone
           // navigating by keyboard can tell where they are.
-          'outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
+          'outline-hidden focus-visible:ring-2 focus-visible:ring-[#38bdf8] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
           variant === 'default' || !variant
             ? 'bg-forth'
             : 'border-customColor1 border-2 bg-customColor2',
-          disabled && 'opacity-40 !cursor-not-allowed',
+          disabled && 'opacity-40 cursor-not-allowed!',
           className
         )}
       >

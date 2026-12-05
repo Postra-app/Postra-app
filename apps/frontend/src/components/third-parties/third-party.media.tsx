@@ -228,7 +228,7 @@ export const ThirdPartyMedia: FC<{
                 />
               </svg>
             </div>
-            <div className="text-[10px] font-[600] iconBreak:hidden block">
+            <div className="text-[10px] font-semibold iconBreak:hidden block">
               {t('integrations', 'Integrations')}
             </div>
           </div>

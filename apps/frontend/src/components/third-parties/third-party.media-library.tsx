@@ -89,7 +89,7 @@ const ThirdPartyMediaLibraryBrowser: FC<{
 
   return (
     <div className="flex flex-col gap-[16px] h-full">
-      <div className="text-[14px] font-[600]">
+      <div className="text-[14px] font-semibold">
         {t('select_media_to_import', 'Select media to import from')}{' '}
         {integration.title}: {integration.name}
       </div>
@@ -122,7 +122,7 @@ const ThirdPartyMediaLibraryBrowser: FC<{
                   >
                     <div
                       className={clsx(
-                        'w-full h-full border-[4px] rounded-[6px]',
+                        'w-full h-full border-4 rounded-[6px]',
                         isSelected
                           ? 'border-[#38bdf8]'
                           : 'border-transparent'
@@ -139,12 +139,12 @@ const ThirdPartyMediaLibraryBrowser: FC<{
                       )}
                     </div>
                     {isSelected && (
-                      <div className="text-[#06222e] flex z-[10] justify-center items-center text-[14px] font-[500] w-[24px] h-[24px] rounded-full bg-[#38bdf8] absolute -bottom-[2px] -end-[2px]">
+                      <div className="text-[#06222e] flex z-10 justify-center items-center text-[14px] font-medium w-[24px] h-[24px] rounded-full bg-[#38bdf8] absolute bottom-[-2px] inset-e-[-2px]">
                         {selected.findIndex((s) => s.id === item.id) + 1}
                       </div>
                     )}
                     {item.name && (
-                      <div className="absolute bottom-[4px] start-[4px] text-[10px] text-white bg-black/50 px-[4px] rounded truncate max-w-[90%]">
+                      <div className="absolute bottom-[4px] inset-s-[4px] text-[10px] text-white bg-black/50 px-[4px] rounded-sm truncate max-w-[90%]">
                         {item.name}
                       </div>
                     )}

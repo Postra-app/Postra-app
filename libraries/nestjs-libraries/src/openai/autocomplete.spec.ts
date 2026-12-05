@@ -51,6 +51,13 @@ describe('OpenaiService.autocomplete', () => {
     ]);
   });
 
+  it('caps the answer with max_completion_tokens, which the newer models require', async () => {
+    await new OpenaiService().autocomplete('post', 'Hi', '', 'org-1');
+    const body = create.mock.calls[0][0];
+    expect(body.max_completion_tokens).toBe(80);
+    expect(body).not.toHaveProperty('max_tokens');
+  });
+
   it('answers nothing when the model cut its answer short', async () => {
     create.mockResolvedValue({ choices: [{ message: { content: '{"completion": " wi' } }] });
     expect(await new OpenaiService().autocomplete('post', 'Hi', '', 'org-1')).toBe('');

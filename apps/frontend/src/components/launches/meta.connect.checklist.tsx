@@ -156,7 +156,7 @@ export const MetaConnectChecklist: FC<{
         {!!onCancel && (
           <Button
             type="button"
-            className="flex-1 !bg-transparent border border-tableBorder text-textColor"
+            className="flex-1 bg-transparent! border border-tableBorder text-textColor"
             onClick={onCancel}
           >
             {t('meta_precheck_open_help', 'Not yet - show me how')}

@@ -90,7 +90,7 @@ export const AgentThreadItem: FC<{
         onBlur={() => finish(true)}
         className={clsx(
           className,
-          'w-full shrink-0 bg-white/[0.06] border-sky-300/30 text-textColor outline-none'
+          'w-full shrink-0 bg-white/[0.06] border-sky-300/30 text-textColor outline-hidden'
         )}
       />
     );
@@ -111,7 +111,7 @@ export const AgentThreadItem: FC<{
         aria-label={t('rename_chat', 'Rename chat')}
         title={t('rename_chat', 'Rename chat')}
         className={clsx(
-          'absolute end-[6px] w-[28px] h-[28px] flex items-center justify-center rounded-[8px] text-textColor/60 hover:text-textColor hover:bg-white/[0.08] cursor-pointer',
+          'absolute inset-e-[6px] w-[28px] h-[28px] flex items-center justify-center rounded-[8px] text-textColor/60 hover:text-textColor hover:bg-white/[0.08] cursor-pointer',
           active
             ? 'opacity-100'
             : 'opacity-0 group-hover/thread:opacity-100 focus:opacity-100 phone:opacity-100'

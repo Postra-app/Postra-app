@@ -38,7 +38,7 @@ export const InstagramPreview: FC<{
     );
 
     const finalValue =
-      `<strong class="text-[15px] font-[600]">${integration?.name} </strong>` +
+      `<strong class="text-[15px] font-semibold">${integration?.name} </strong>` +
       `<span dir="auto">` +
       previewHtml(p.content, newContent, start, end) +
       `</span>`;
@@ -52,11 +52,11 @@ export const InstagramPreview: FC<{
           <img
             src={integration?.picture || '/no-picture.jpg'}
             alt="social"
-            className="rounded-full relative z-[2] w-[36px] h-[36px]"
+            className="rounded-full relative z-2 w-[36px] h-[36px]"
           />
         </div>
         <div className="flex flex-col leading-[18px]">
-          <div className="text-[15px] font-[600]">{integration?.name}</div>
+          <div className="text-[15px] font-semibold">{integration?.name}</div>
         </div>
       </div>
       {!!renderContent?.[0]?.images?.length ? (
@@ -77,12 +77,12 @@ export const InstagramPreview: FC<{
         <NoMediaPreview className="rounded-[8px]" />
       )}
       <div dir="auto"
-        className="text-[14px] font-[400] whitespace-pre-line"
+        className="text-[14px] font-normal whitespace-pre-line"
         dangerouslySetInnerHTML={{
           __html: sanitizePostContent(renderContent?.[0]?.text),
         }}
       />
-      <div className="py-[8px] text-textColor flex text-[14px] font-[700] gap-[10.5px]">
+      <div className="py-[8px] text-textColor flex text-[14px] font-bold gap-[10.5px]">
         <div className="flex gap-[4px] items-center">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -170,13 +170,13 @@ export const InstagramPreview: FC<{
                   <img
                     src={integration?.picture || '/no-picture.jpg'}
                     alt="social"
-                    className="rounded-full relative z-[2] h-[34px] w-[34px]"
+                    className="rounded-full relative z-2 h-[34px] w-[34px]"
                   />
                 </div>
                 <div className="flex flex-col gap-[6px] flex-1">
                   <div className="flex gap-[4px] py-[8px]">
                     <div dir="auto"
-                      className="whitespace-pre-line text-[14px] font-[400] flex-1"
+                      className="whitespace-pre-line text-[14px] font-normal flex-1"
                       dangerouslySetInnerHTML={{
                         __html: sanitizePostContent(value.text),
                       }}
@@ -199,11 +199,11 @@ export const InstagramPreview: FC<{
                       </svg>
                     </div>
                   </div>
-                  <div className="flex font-[400] text-[12px] text-textLinkedin items-center">
+                  <div className="flex font-normal text-[12px] text-textLinkedin items-center">
                     <div className="flex gap-[16px] flex-1">
-                      <div className="font-[700]">30m</div>
-                      <div className="font-[700]">8 Likes</div>
-                      <div className="font-[700]">Reply</div>
+                      <div className="font-bold">30m</div>
+                      <div className="font-bold">8 Likes</div>
+                      <div className="font-bold">Reply</div>
                     </div>
                   </div>
                 </div>

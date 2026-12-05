@@ -190,12 +190,12 @@ export const InformationComponent: FC<{
       {isValid ? <Valid /> : <Invalid />}
 
       {!isGlobal && (
-        <div className={clsx("text-[10px] font-[600] flex justify-center items-center", !isValid && 'text-white')}>
+        <div className={clsx("text-[10px] font-semibold flex justify-center items-center", !isValid && 'text-white')}>
           {ownCount}/{totalAllowedChars}
         </div>
       )}
       {isGlobal && globalDisplayLimit !== null && (
-        <div className={clsx("text-[10px] font-[600] flex justify-center items-center", !isValid && 'text-white')}>
+        <div className={clsx("text-[10px] font-semibold flex justify-center items-center", !isValid && 'text-white')}>
           {globalDisplayLimit.count}/{globalDisplayLimit.limit}
         </div>
       )}
@@ -217,7 +217,7 @@ export const InformationComponent: FC<{
       {((isGlobal && selectedIntegrations.length) || !isValid) && (
         <div
           className={clsx(
-            'z-[300] hidden rounded-[12px] bg-[rgba(15,23,42,0.92)] backdrop-blur-xl group-hover:flex absolute end-0 bottom-[100%] mb-[5px] p-[12px] flex-col phone:fixed phone:!start-[16px] phone:!end-[16px] phone:!top-[30%] phone:!bottom-auto phone:!mb-0',
+            'z-300 hidden rounded-[12px] bg-[rgba(15,23,42,0.92)] backdrop-blur-xl group-hover:flex absolute inset-e-0 bottom-full mb-[5px] p-[12px] flex-col phone:fixed phone:inset-s-[16px]! phone:inset-e-[16px]! phone:top-[30%]! phone:bottom-auto! phone:mb-0!',
             isValid ? 'border border-newColColor' : 'border border-[#FF3F3F]'
           )}
         >
@@ -232,7 +232,7 @@ export const InformationComponent: FC<{
             </div>
           )}
           {isGlobal && (
-            <div className="grid grid-cols-[auto_auto_auto] text-[14px] font-[500] gap-[8px] items-center">
+            <div className="grid grid-cols-[auto_auto_auto] text-[14px] font-medium gap-[8px] items-center">
               {selectedIntegrations.map((p, index) => (
                 <Fragment key={p.integration.id}>
                   <div>

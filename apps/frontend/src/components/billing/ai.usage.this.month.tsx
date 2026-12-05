@@ -72,7 +72,7 @@ export const AiUsageThisMonth: FC<{ tier: string; isTrailing?: boolean }> = ({
       aria-label={title}
       className="flex flex-wrap items-center gap-x-[24px] gap-y-[4px] text-[14px]"
     >
-      <h3 className="font-[600]">{title}</h3>
+      <h3 className="font-semibold">{title}</h3>
       {rows.map((r) => (
         <div key={r.key}>
           {t(r.key, r.text, {

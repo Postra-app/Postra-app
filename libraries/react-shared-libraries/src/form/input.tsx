@@ -112,7 +112,7 @@ export const Input: FC<
         {icon && <div className="ps-[16px]">{icon}</div>}
         <input
           className={clsx(
-            'h-full bg-transparent outline-none flex-1 text-[14px] text-textColor',
+            'h-full bg-transparent outline-hidden flex-1 text-[14px] text-textColor',
             icon ? 'ps-[8px]' : 'ps-[16px]',
             isPassword ? 'pe-[8px]' : 'pe-[16px]'
           )}

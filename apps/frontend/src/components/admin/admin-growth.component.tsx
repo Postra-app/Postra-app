@@ -38,9 +38,9 @@ const PERIODS: { label: string; days: number }[] = [
 
 
 const MetricCard = ({ label, value }: { label: string; value: number }) => (
-  <div className="border border-white/10 rounded-[12px] p-[16px] bg-white/[0.03]">
+  <div className="border border-white/10 rounded-[12px] p-[16px] bg-white/3">
     <div className="text-[12px] text-newTextColor opacity-70">{label}</div>
-    <div className="text-[28px] font-[600] text-newTextColor">
+    <div className="text-[28px] font-semibold text-newTextColor">
       {value.toLocaleString()}
     </div>
   </div>
@@ -58,8 +58,8 @@ const BarChart = ({
   const max = Math.max(...data.map((d) => d.count), 1);
 
   return (
-    <div className="border border-white/10 rounded-[12px] p-[16px] bg-white/[0.03]">
-      <div className="text-[14px] font-[500] text-newTextColor mb-[12px]">
+    <div className="border border-white/10 rounded-[12px] p-[16px] bg-white/3">
+      <div className="text-[14px] font-medium text-newTextColor mb-[12px]">
         {title}
       </div>
       <div className="flex items-end gap-[2px] h-[120px]">
@@ -134,7 +134,7 @@ export const AdminGrowthComponent = () => {
   return (
     <div className="flex flex-col gap-[16px] text-newTextColor">
       <div className="flex items-center justify-between flex-wrap gap-[8px]">
-        <h2 className="text-[20px] font-[600]">{t('admin_growth', 'Growth')}</h2>
+        <h2 className="text-[20px] font-semibold">{t('admin_growth', 'Growth')}</h2>
         <div className="flex gap-[6px]">
           {PERIODS.map((p) => (
             <button
@@ -154,7 +154,7 @@ export const AdminGrowthComponent = () => {
         </div>
       </div>
 
-      <div className="flex items-end flex-wrap gap-[12px] border border-white/10 rounded-[12px] p-[12px] bg-white/[0.03]">
+      <div className="flex items-end flex-wrap gap-[12px] border border-white/10 rounded-[12px] p-[12px] bg-white/3">
         <div className="flex flex-col gap-[4px]">
           <label
             htmlFor="admin-growth-from"
@@ -167,7 +167,7 @@ export const AdminGrowthComponent = () => {
             type="date"
             value={fromInput}
             onChange={(e) => setFromInput(e.target.value)}
-            className="bg-input border border-tableBorder rounded-[8px] px-[10px] h-[36px] text-newTextColor text-[13px] outline-none"
+            className="bg-input border border-tableBorder rounded-[8px] px-[10px] h-[36px] text-newTextColor text-[13px] outline-hidden"
           />
         </div>
         <div className="flex flex-col gap-[4px]">
@@ -179,7 +179,7 @@ export const AdminGrowthComponent = () => {
             type="date"
             value={toInput}
             onChange={(e) => setToInput(e.target.value)}
-            className="bg-input border border-tableBorder rounded-[8px] px-[10px] h-[36px] text-newTextColor text-[13px] outline-none"
+            className="bg-input border border-tableBorder rounded-[8px] px-[10px] h-[36px] text-newTextColor text-[13px] outline-hidden"
           />
         </div>
         <button

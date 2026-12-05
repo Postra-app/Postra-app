@@ -82,11 +82,11 @@ export function Activate() {
   return (
     <div className="flex flex-col flex-1">
       <div>
-        <h1 className="mb-4 cursor-pointer text-start text-[40px] font-[700] tracking-[-0.04em] text-white">
+        <h1 className="mb-4 cursor-pointer text-start text-[40px] font-bold tracking-[-0.04em] text-white">
           {t('activate_your_account', 'Activate your account')}
         </h1>
       </div>
-      <div className="rounded-[16px] border border-white/8 bg-white/[0.03] p-[16px] text-textColor/78">
+      <div className="rounded-[16px] border border-white/8 bg-white/3 p-[16px] text-textColor/78">
         {t('thank_you_for_registering', 'Thank you for registering!')}
         <br />
         {t(
@@ -119,7 +119,7 @@ export function Activate() {
             ) : (
               <Button
                 onClick={resetToForm}
-                className="rounded-[12px] !h-[52px]"
+                className="rounded-[12px] h-[52px]!"
               >
                 {t('send_again', 'Send Again')}
               </Button>
@@ -134,7 +134,7 @@ export function Activate() {
               )}
             </div>
             <Link href="/auth/login">
-              <Button className="rounded-[12px] !h-[52px] w-full">
+              <Button className="rounded-[12px] h-[52px]! w-full">
                 {t('go_to_login', 'Go to Login')}
               </Button>
             </Link>
@@ -155,7 +155,7 @@ export function Activate() {
               />
               <Button
                 type="submit"
-                className="rounded-[12px] !h-[52px]"
+                className="rounded-[12px] h-[52px]!"
                 loading={loading}
                 disabled={cooldown > 0}
               >

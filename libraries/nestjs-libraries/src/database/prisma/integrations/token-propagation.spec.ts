@@ -19,6 +19,22 @@ it('a shared token is passed on only within the same organisation', async () => 
   expect(updateMany.mock.calls[0][0].where).toMatchObject({ rootInternalId: 'user-u', organizationId: 'org-b', deletedAt: null });
 });
 
+// A LinkedIn profile and a LinkedIn Page of the same member share the root
+// (the member id) but come from two apps (LINKEDIN_CLIENT_ID and
+// LINKEDIN_PAGE_CLIENT_ID): a profile reconnect handed the profile app's
+// token to the page, which then could not post (upstream 356045009).
+it('a shared token is passed on only to channels of the same provider', async () => {
+  const updateMany = jest.fn().mockResolvedValue({ count: 0 });
+  const integration = {
+    upsert: jest.fn().mockResolvedValue({ id: 'int-a', providerIdentifier: 'linkedin' }),
+    findFirst: jest.fn().mockResolvedValue({ rootInternalId: 'user-u' }),
+    updateMany,
+  };
+  const repository = new IntegrationRepository({ model: { integration } } as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+  await repository.createOrUpdateIntegration(undefined, true, 'org-a', 'Member', undefined, 'social', 'user-u', 'linkedin', 'token', 'refresh', 3600);
+  expect(updateMany.mock.calls[0][0].where).toMatchObject({ rootInternalId: 'user-u', providerIdentifier: 'linkedin' });
+});
+
 // A plug switched off (or its channel disabled) after the post went
 // out still ran its comment or repost.
 describe('a scheduled plug', () => {

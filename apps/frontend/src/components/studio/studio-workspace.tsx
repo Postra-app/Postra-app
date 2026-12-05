@@ -122,7 +122,7 @@ export const StudioWorkspace: FC<StudioWorkspaceProps> = ({
             className={clsx(
               'h-9 px-4 text-sm rounded-lg border transition-colors flex items-center gap-2',
               mode === tab.key
-                ? 'bg-newAccent text-[#06222e] font-[600] border-newAccent'
+                ? 'bg-newAccent text-[#06222e] font-semibold border-newAccent'
                 : 'bg-newColColor text-textColor border-newBorder hover:bg-white/[0.08]'
             )}
           >

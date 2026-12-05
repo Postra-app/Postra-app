@@ -78,7 +78,7 @@ export const SelectChannels: FC = () => {
 
   const label = t('select_channels_tooltip', 'Show channels');
   return (
-    <div className="relative select-none z-[500]">
+    <div className="relative select-none z-500">
       <button
         type="button"
         ref={setTrigger}
@@ -88,7 +88,7 @@ export const SelectChannels: FC = () => {
         data-tooltip-content={label}
         onClick={openClose}
         className={clsx(
-          'launches-control-surface relative z-[20] cursor-pointer h-[42px] rounded-[12px] pl-[14px] pr-[12px] gap-[8px] border flex items-center bg-[rgba(15,23,42,0.74)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors',
+          'launches-control-surface relative z-20 cursor-pointer h-[42px] rounded-[12px] pl-[14px] pr-[12px] gap-[8px] border flex items-center bg-[rgba(15,23,42,0.74)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors',
           open || !allSelected
             ? 'border-sky-400/50 bg-white/[0.06]'
             : 'border-white/10 hover:border-white/20'
@@ -109,7 +109,7 @@ export const SelectChannels: FC = () => {
           />
         </svg>
         {!allSelected && (
-          <span className="text-[13px] font-[600] text-sky-300">
+          <span className="text-[13px] font-semibold text-sky-300">
             {selectedIds.length}/{channels.length}
           </span>
         )}
@@ -120,9 +120,9 @@ export const SelectChannels: FC = () => {
           <div
             ref={setList}
             style={pos}
-            className="launches-dropdown-surface text-textColor flex flex-col fixed z-[600] py-[8px] bg-[rgba(15,23,42,0.96)] backdrop-blur-xl shadow-[0_24px_80px_rgba(2,6,23,0.45)] min-w-[270px] max-h-[340px] overflow-y-auto rounded-[16px] border border-white/10"
+            className="launches-dropdown-surface text-textColor flex flex-col fixed z-600 py-[8px] bg-[rgba(15,23,42,0.96)] backdrop-blur-xl shadow-[0_24px_80px_rgba(2,6,23,0.45)] min-w-[270px] max-h-[340px] overflow-y-auto rounded-[16px] border border-white/10"
           >
-            <div className="px-[12px] py-[10px] text-[14px] font-[600] flex items-center border-b border-white/10">
+            <div className="px-[12px] py-[10px] text-[14px] font-semibold flex items-center border-b border-white/10">
               <Checkbox
                 disableForm={true}
                 checked={allSelected}
@@ -133,7 +133,7 @@ export const SelectChannels: FC = () => {
             {channels.map((p) => (
               <div
                 key={p.id}
-                className="px-[12px] py-[8px] hover:bg-white/[0.06] text-[14px] font-[500] flex items-center gap-[10px] transition-colors"
+                className="px-[12px] py-[8px] hover:bg-white/[0.06] text-[14px] font-medium flex items-center gap-[10px] transition-colors"
               >
                 <Checkbox
                   disableForm={true}

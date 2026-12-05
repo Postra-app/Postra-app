@@ -14,17 +14,17 @@ export const Testimonial: FC<{
           <SafeImage src={picture} alt={name} width={36} height={36} />
         </div>
 
-        <div className="flex flex-col -mt-[4px] min-w-0">
-          <div className="truncate text-[16px] font-[700] text-white/92">
+        <div className="flex flex-col mt-[-4px] min-w-0">
+          <div className="truncate text-[16px] font-bold text-white/92">
             {name}
           </div>
-          <div className="text-[11px] font-[500] uppercase tracking-[0.08em] text-slate-300/64">
+          <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-300/64">
             {description}
           </div>
         </div>
       </div>
       <div className="h-px w-full bg-white/8" />
-      <div className="w-full min-w-0 whitespace-pre-line text-[12px] leading-[1.65] font-[400] text-white/82">
+      <div className="w-full min-w-0 whitespace-pre-line text-[12px] leading-[1.65] font-normal text-white/82">
         {typeof content === 'string' ? content.replace(/\\n/g, '\n') : content}
       </div>
     </div>

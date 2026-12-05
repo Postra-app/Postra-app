@@ -128,7 +128,7 @@ export const AddProviderButton: FC<{
   return (
     <div className="flex group-[.sidebar]:block gap-[8px]">
       <button
-        className="flex-1 group-[.sidebar]:w-[100%] group-[.sidebar]:flex-none text-btnText bg-btnSimple h-[44px] pt-[12px] pb-[14px] ps-[16px] pe-[20px] justify-center items-center flex rounded-[8px] gap-[8px]"
+        className="flex-1 group-[.sidebar]:w-full group-[.sidebar]:flex-none text-btnText bg-btnSimple h-[44px] pt-[12px] pb-[14px] ps-[16px] pe-[20px] justify-center items-center flex rounded-[8px] gap-[8px]"
         onClick={add}
       >
         <div>
@@ -211,7 +211,7 @@ export const UrlModal: FC<{
       <TopTitle title={t('instance_url', 'Instance URL')} />
       <button
         onClick={close}
-        className="outline-none absolute end-[20px] top-[20px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
+        className="outline-hidden absolute inset-e-[20px] top-[20px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
         type="button"
       >
         <svg
@@ -380,7 +380,7 @@ const ExtensionNotFound: FC = () => {
         </Button>
         <Button
           type="button"
-          className="flex-1 !bg-transparent border border-tableBorder text-textColor"
+          className="flex-1 bg-transparent! border border-tableBorder text-textColor"
           onClick={() => modals.closeCurrent()}
         >
           {t('cancel', 'Cancel')}
@@ -443,7 +443,7 @@ const ChromeExtensionWarning: FC<{
         </Button>
         <Button
           type="button"
-          className="flex-1 !bg-transparent border border-tableBorder text-textColor"
+          className="flex-1 bg-transparent! border border-tableBorder text-textColor"
           onClick={() => {
             modals.closeCurrent();
             onCancel();
@@ -856,7 +856,7 @@ export const AddProviderComponent: FC<{
   return (
     <div className="w-full flex flex-col gap-[20px] rounded-[4px] relative">
       {showCounter && (
-        <div className="text-[14px] text-newTextColor/80 -mt-[8px]">
+        <div className="text-[14px] text-newTextColor/80 mt-[-8px]">
           {channelsFull && user?.isTrailing
             ? t(
                 'channels_used_full_trial',
@@ -994,19 +994,19 @@ export const AddProviderComponent: FC<{
                     {isEnabled &&
                       item.identifier === 'linkedin-page' &&
                       !isMobile && (
-                        <div className="text-[10px] text-[#38bdf8] mt-[2px] font-[600]">
+                        <div className="text-[10px] text-[#38bdf8] mt-[2px] font-semibold">
                           {t('early_access', 'Early access')}
                         </div>
                       )}
                     {/* A preview organisation (a platform reviewer) sees the
                         tile as a customer will, without the admin note. */}
                     {previewOnly && !!user?.isSuperAdmin && !isMobile && (
-                      <div className="text-[10px] text-[#38bdf8] mt-[2px] font-[600]">
+                      <div className="text-[10px] text-[#38bdf8] mt-[2px] font-semibold">
                         {t('preview_admin_only', 'Preview, admin only')}
                       </div>
                     )}
                     {lockedByTier && !isMobile && (
-                      <div className="text-[10px] text-[#a78bfa] mt-[2px] font-[600] flex items-center justify-center gap-[3px]">
+                      <div className="text-[10px] text-[#a78bfa] mt-[2px] font-semibold flex items-center justify-center gap-[3px]">
                         <span>🔒</span>
                         {unlockTierLabel(item.identifier)}
                       </div>

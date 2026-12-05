@@ -94,7 +94,7 @@ export const BrandVoiceRibbon: FC<Props> = ({ content }) => {
         <button
           onClick={check}
           disabled={busy}
-          className="self-start text-[10px] px-2 py-1 rounded bg-newColColor hover:bg-forth hover:text-white text-textColor/80 transition-colors disabled:opacity-50"
+          className="self-start text-[10px] px-2 py-1 rounded-sm bg-newColColor hover:bg-forth hover:text-white text-textColor/80 transition-colors disabled:opacity-50"
         >
           {busy
             ? t('voice_running', 'Checking tone…')
@@ -105,7 +105,7 @@ export const BrandVoiceRibbon: FC<Props> = ({ content }) => {
       {result && tone && (
         <div
           className={clsx(
-            'rounded border px-2.5 py-1.5 text-[11px] leading-snug',
+            'rounded-sm border px-2.5 py-1.5 text-[11px] leading-snug',
             TONE_CLASSES[tone]
           )}
         >
@@ -129,7 +129,7 @@ export const BrandVoiceRibbon: FC<Props> = ({ content }) => {
               {(result.tags ?? []).map((tag) => (
                 <span
                   key={tag}
-                  className="text-[9px] px-1.5 py-0.5 rounded bg-white/10 uppercase tracking-wide"
+                  className="text-[9px] px-1.5 py-0.5 rounded-sm bg-white/10 uppercase tracking-wide"
                 >
                   {tag}
                 </span>

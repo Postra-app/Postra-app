@@ -218,7 +218,7 @@ const TikTokSettings: FC<{
           <div className="text-[11px] opacity-70">
             {t('tiktok_posting_to', 'Posting to')}
           </div>
-          <div className="text-[14px] font-[500]">
+          <div className="text-[14px] font-medium">
             {creatorInfo?.nickname || integration?.name || '-'}
           </div>
         </div>
@@ -319,7 +319,7 @@ const TikTokSettings: FC<{
           </option>
         ))}
       </Select>
-      {isUploadMode && <div className="-mt-[23px] mb-[23px] text-red-600">After posting you will find a notification inside your Inbox about your post (not content studio)</div>}
+      {isUploadMode && <div className="mt-[-23px] mb-[23px] text-red-600">After posting you will find a notification inside your Inbox about your post (not content studio)</div>}
       <Select
         label={t('label_auto_add_music', 'Auto add music')}
         {...register('autoAddMusic', {

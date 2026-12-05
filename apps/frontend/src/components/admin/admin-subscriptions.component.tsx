@@ -82,7 +82,7 @@ export const AdminSubscriptionsComponent = () => {
 
   return (
     <div className="flex flex-col gap-[20px] text-newTextColor">
-      <h2 className="text-[20px] font-[600]">
+      <h2 className="text-[20px] font-semibold">
         {t('admin_subscriptions', 'Subscriptions')}
       </h2>
 
@@ -109,8 +109,8 @@ export const AdminSubscriptionsComponent = () => {
       {/* Breakdowns */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-[12px]">
         {/* By Tier */}
-        <div className="border border-white/10 rounded-[12px] bg-white/[0.03] p-[16px] flex flex-col gap-[12px]">
-          <div className="text-[14px] font-[500] text-newTextColor/60">
+        <div className="border border-white/10 rounded-[12px] bg-white/3 p-[16px] flex flex-col gap-[12px]">
+          <div className="text-[14px] font-medium text-newTextColor/60">
             {t('admin_by_tier', 'By Tier')}
           </div>
           {data.byTier.length === 0 ? (
@@ -140,20 +140,20 @@ export const AdminSubscriptionsComponent = () => {
         </div>
 
         {/* By Period */}
-        <div className="border border-white/10 rounded-[12px] bg-white/[0.03] p-[16px] flex flex-col gap-[12px]">
-          <div className="text-[14px] font-[500] text-newTextColor/60">
+        <div className="border border-white/10 rounded-[12px] bg-white/3 p-[16px] flex flex-col gap-[12px]">
+          <div className="text-[14px] font-medium text-newTextColor/60">
             {t('admin_by_period', 'By Period')}
           </div>
           <div className="grid grid-cols-2 gap-[12px]">
             {data.byPeriod.map((entry) => (
               <div
                 key={entry.period}
-                className="border border-white/10 rounded-[8px] bg-white/[0.03] p-[14px] flex flex-col gap-[4px]"
+                className="border border-white/10 rounded-[8px] bg-white/3 p-[14px] flex flex-col gap-[4px]"
               >
                 <div className="text-[12px] text-newTextColor/50 uppercase">
                   {entry.period}
                 </div>
-                <div className="text-[24px] font-[600]">
+                <div className="text-[24px] font-semibold">
                   {entry.count.toLocaleString()}
                 </div>
               </div>
@@ -169,32 +169,32 @@ export const AdminSubscriptionsComponent = () => {
 
       {/* Recent Subscriptions table */}
       <div className="border border-white/10 rounded-[12px] overflow-hidden">
-        <div className="px-[16px] py-[12px] bg-white/[0.03] border-b border-white/10 text-[14px] font-[500]">
+        <div className="px-[16px] py-[12px] bg-white/3 border-b border-white/10 text-[14px] font-medium">
           {t('admin_recent_subscriptions', 'Recent Subscriptions')}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="text-left border-b border-white/10 bg-white/[0.03]">
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <tr className="text-left border-b border-white/10 bg-white/3">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_organization', 'Organization')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_tier', 'Tier')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_period', 'Period')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60 text-right">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60 text-right">
                   {t('admin_channels', 'Channels')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60 text-center">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60 text-center">
                   {t('admin_lifetime', 'Lifetime')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_cancel_at', 'Cancel At')}
                 </th>
-                <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+                <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_created', 'Created')}
                 </th>
                 <th className="p-[12px]" />
@@ -215,7 +215,7 @@ export const AdminSubscriptionsComponent = () => {
                   return (
                     <tr
                       key={sub.id}
-                      className="border-b border-white/5 hover:bg-white/[0.03] transition-colors"
+                      className="border-b border-white/5 hover:bg-white/3 transition-colors"
                     >
                       <td className="p-[12px] text-[13px]">
                         {sub.organization.name}
@@ -271,8 +271,8 @@ export const AdminSubscriptionsComponent = () => {
 };
 
 const MetricCard = ({ label, value }: { label: string; value: number }) => (
-  <div className="border border-white/10 rounded-[12px] bg-white/[0.03] p-[16px] flex flex-col gap-[4px]">
+  <div className="border border-white/10 rounded-[12px] bg-white/3 p-[16px] flex flex-col gap-[4px]">
     <div className="text-[12px] text-newTextColor/50">{label}</div>
-    <div className="text-[28px] font-[600]">{value.toLocaleString()}</div>
+    <div className="text-[28px] font-semibold">{value.toLocaleString()}</div>
   </div>
 );

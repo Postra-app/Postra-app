@@ -118,7 +118,7 @@ export function Login() {
       <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="flex flex-col flex-1">
           <div>
-            <h1 className="cursor-pointer text-start text-[40px] font-[700] tracking-[-0.04em] text-white">
+            <h1 className="cursor-pointer text-start text-[40px] font-bold tracking-[-0.04em] text-white">
               {t('sign_in', 'Sign In')}
             </h1>
             <p className="mt-[8px] text-[15px] text-textColor/58">
@@ -139,7 +139,7 @@ export function Login() {
           {/* Shown while sign-ups are closed too: an existing account that
               signs in with Google has no other way in. A new Google user is
               told sign-ups are closed on the next page. */}
-          <div className="mb-[12px] mt-[28px] text-[12px] font-[600] uppercase tracking-[0.08em] text-textColor/55">
+          <div className="mb-[12px] mt-[28px] text-[12px] font-semibold uppercase tracking-[0.08em] text-textColor/55">
             {t('continue_with', 'Continue With')}
           </div>
           <div className="flex flex-col">
@@ -154,11 +154,11 @@ export function Login() {
                 </div>
               )}
               <div className="h-[20px] mb-[24px] mt-[24px] relative">
-                <div className="absolute top-[50%] h-[1px] w-full -translate-y-[50%] bg-white/10" />
+                <div className="absolute top-[50%] h-px w-full translate-y-[-50%] bg-white/10" />
                 <div
-                  className={`absolute z-[1] justify-center items-center w-full start-0 -top-[4px] flex`}
+                  className={`absolute z-1 justify-center items-center w-full inset-s-0 top-[-4px] flex`}
                 >
-                  <div className="rounded-full border border-white/8 bg-[rgba(15,23,42,0.92)] px-[16px] py-[4px] text-[11px] font-[700] uppercase tracking-[0.08em] text-textColor/52">
+                  <div className="rounded-full border border-white/8 bg-[rgba(15,23,42,0.92)] px-[16px] py-[4px] text-[11px] font-bold uppercase tracking-[0.08em] text-textColor/52">
                     {t('or', 'OR')}
                   </div>
                 </div>
@@ -203,7 +203,7 @@ export function Login() {
                 <div className="w-full flex">
                   <Button
                     type="submit"
-                    className="flex-1 rounded-[12px] !h-[52px]"
+                    className="flex-1 rounded-[12px] h-[52px]!"
                     loading={loading}
                   >
                     {t('sign_in_1', 'Sign in')}

@@ -58,7 +58,7 @@ const SlideThumb: FC<{ slide: CarouselSlide; sourceWidth: number; sourceHeight: 
   }, [slide.canvasJson, sourceWidth, sourceHeight]);
 
   return (
-    <div className="w-[80px] h-[100px] bg-white/[0.03] rounded overflow-hidden flex items-center justify-center">
+    <div className="w-[80px] h-[100px] bg-white/3 rounded-sm overflow-hidden flex items-center justify-center">
       {dataUrl && <img src={dataUrl} alt="" className="w-full h-full object-contain" />}
     </div>
   );
@@ -98,7 +98,7 @@ export const CarouselStrip: FC<CarouselStripProps> = ({ fabricRef }) => {
             const json = fabricRef.current ? JSON.stringify(fabricRef.current.toJSON()) : null;
             enterCarouselMode(json);
           }}
-          className="px-3 py-1 text-xs rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
+          className="px-3 py-1 text-xs rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
           title={t('carousel_enter_hint', 'Enable carousel mode - the current canvas becomes Slide 1')}
         >
           <StudioIcon name="carousel" size={14} />
@@ -193,7 +193,7 @@ export const CarouselStrip: FC<CarouselStripProps> = ({ fabricRef }) => {
           <button
             onClick={() => addSlide(null)}
             disabled={slides.length >= 10}
-            className="px-2 py-1 text-xs rounded bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30 transition-colors"
+            className="px-2 py-1 text-xs rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30 transition-colors"
             title={t('carousel_add_hint', 'Add an empty slide (max 10)')}
           >
             + {t('carousel_add', 'Slide')}
@@ -208,7 +208,7 @@ export const CarouselStrip: FC<CarouselStripProps> = ({ fabricRef }) => {
               )
             }
             disabled={slides.length >= 10}
-            className="px-2 py-1 text-xs rounded bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30 transition-colors"
+            className="px-2 py-1 text-xs rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30 transition-colors"
             title={t('carousel_duplicate_hint', 'Copy the current slide')}
           >
             <StudioIcon name="duplicate" size={13} />
@@ -216,7 +216,7 @@ export const CarouselStrip: FC<CarouselStripProps> = ({ fabricRef }) => {
           </button>
           <button
             onClick={handleApplyLayoutToAll}
-            className="px-2 py-1 text-xs rounded bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
+            className="px-2 py-1 text-xs rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors"
             title={t('carousel_copy_all_hint', 'Replace every other slide with a copy of this one')}
           >
             <StudioIcon name="templates" size={13} />
@@ -224,7 +224,7 @@ export const CarouselStrip: FC<CarouselStripProps> = ({ fabricRef }) => {
           </button>
           <button
             onClick={handleExit}
-            className="px-2 py-1 text-xs rounded bg-newColColor text-textColor hover:bg-red-500 hover:text-white transition-colors"
+            className="px-2 py-1 text-xs rounded-sm bg-newColColor text-textColor hover:bg-red-500 hover:text-white transition-colors"
             title={t('carousel_exit_hint', 'Exit carousel mode (slides will be lost)')}
           >
             <StudioIcon name="close" size={13} />
@@ -242,7 +242,7 @@ export const CarouselStrip: FC<CarouselStripProps> = ({ fabricRef }) => {
               onDragStart={() => onDragStart(i)}
               onDragOver={onDragOver}
               onDrop={() => onDrop(i)}
-              className={`relative flex-shrink-0 rounded transition-all ${
+              className={`relative shrink-0 rounded transition-all ${
                 isActive
                   ? 'ring-2 ring-newAccent shadow-lg'
                   : 'ring-1 ring-newBorder opacity-70 hover:opacity-100 focus-within:opacity-100'
@@ -262,7 +262,7 @@ export const CarouselStrip: FC<CarouselStripProps> = ({ fabricRef }) => {
                 aria-current={isActive ? 'true' : undefined}
                 aria-label={t('carousel_switch_to', 'Go to Slide {n}').replace('{n}', String(i + 1))}
                 title={t('carousel_switch_to', 'Go to Slide {n}').replace('{n}', String(i + 1))}
-                className="absolute inset-0 cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-newAccent"
+                className="absolute inset-0 cursor-pointer rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-newAccent"
               />
               <div className="pointer-events-none absolute top-0 left-0 bg-black/70 text-white text-[11px] px-1 rounded-br">
                 {i + 1}

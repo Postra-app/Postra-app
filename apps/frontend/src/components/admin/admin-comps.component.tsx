@@ -204,16 +204,16 @@ export const AdminCompsComponent = () => {
 
   return (
     <div className="flex flex-col gap-[20px] text-newTextColor">
-      <h2 className="text-[20px] font-[600]">
+      <h2 className="text-[20px] font-semibold">
         {t('admin_comps', 'Comps')}
       </h2>
 
       <form
         onSubmit={promise}
-        className="border border-white/10 rounded-[12px] bg-white/[0.03] p-[16px] flex flex-col gap-[12px]"
+        className="border border-white/10 rounded-[12px] bg-white/3 p-[16px] flex flex-col gap-[12px]"
         aria-label={t('admin_pending_grant_form', 'Promise a plan to an email')}
       >
-        <div className="text-[14px] font-[500] text-newTextColor/60">
+        <div className="text-[14px] font-medium text-newTextColor/60">
           {t('admin_pending_grant_form', 'Promise a plan to an email')}
         </div>
         <div className="text-[13px] text-newTextColor/70">
@@ -282,9 +282,9 @@ export const AdminCompsComponent = () => {
         <div className="text-newTextColor/70 text-[14px]">Loading...</div>
       ) : (
         <>
-          <div className="border border-white/10 rounded-[12px] bg-white/[0.03] overflow-x-auto">
+          <div className="border border-white/10 rounded-[12px] bg-white/3 overflow-x-auto">
             <table className="w-full text-[13px]">
-              <caption className="text-start p-[12px] text-[14px] font-[500] text-newTextColor/60">
+              <caption className="text-start p-[12px] text-[14px] font-medium text-newTextColor/60">
                 {t('admin_comps_in_force', 'Comps in force')} ({data.comps.length})
               </caption>
               <thead>
@@ -307,7 +307,7 @@ export const AdminCompsComponent = () => {
                     <td className="p-[12px]">{c.compReason ?? '—'}</td>
                     <td
                       className={`p-[12px] ${
-                        endsSoon(c.compEndsAt) ? 'text-[#fbbf24] font-[600]' : ''
+                        endsSoon(c.compEndsAt) ? 'text-[#fbbf24] font-semibold' : ''
                       }`}
                     >
                       {c.compEndsAt ? compDay(c.compEndsAt) : lengthLabel(null)}
@@ -318,9 +318,9 @@ export const AdminCompsComponent = () => {
             </table>
           </div>
 
-          <div className="border border-white/10 rounded-[12px] bg-white/[0.03] overflow-x-auto">
+          <div className="border border-white/10 rounded-[12px] bg-white/3 overflow-x-auto">
             <table className="w-full text-[13px]">
-              <caption className="text-start p-[12px] text-[14px] font-[500] text-newTextColor/60">
+              <caption className="text-start p-[12px] text-[14px] font-medium text-newTextColor/60">
                 {t('admin_pending_grants', 'Promised to an email')} ({data.pending.length})
               </caption>
               <thead>

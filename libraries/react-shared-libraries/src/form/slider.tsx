@@ -33,7 +33,7 @@ export const Slider: FC<{
         <span
           className={clsx(
             'block absolute left-0 top-0 w-[24px] h-[24px] bg-customColor5 rounded-full transition-all',
-            value === 'on' ? 'left-[100%] -translate-x-[100%]' : 'left-0'
+            value === 'on' ? 'left-full -translate-x-full' : 'left-0'
           )}
         />
       </span>

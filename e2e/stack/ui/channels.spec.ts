@@ -92,9 +92,16 @@ test("the channel menu opens from the keyboard and its items are readable", asyn
   await page.keyboard.press('Enter');
   const item = page.getByText('Edit time slots', { exact: true });
   await expect(item).toBeVisible();
-  const color = await item.evaluate((el) => getComputedStyle(el).color);
-  expect(color).not.toBe('rgb(69, 69, 69)');
-  expect(color).toMatch(/rgba?\(255, 255, 255/);
+  // The colour as the screen gets it: Tailwind 4 writes it as oklab(), so
+  // it goes through a canvas to come out as sRGB.
+  const [r, g, b, a] = await item.evaluate((el) => {
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    ctx.fillStyle = getComputedStyle(el).color;
+    ctx.fillRect(0, 0, 1, 1);
+    return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+  });
+  expect(Math.min(r, g, b)).toBeGreaterThanOrEqual(250);
+  expect(a / 255).toBeGreaterThan(0.7);
 });
 
 test('tiles carry no hover hints; Instagram explains its requirements on click', async ({ page }) => {

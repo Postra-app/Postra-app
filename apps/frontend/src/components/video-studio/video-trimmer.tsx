@@ -298,10 +298,10 @@ export const VideoTrimmer: FC<VideoTrimmerProps> = ({ file, onTrimmed }) => {
           controls
           onLoadedMetadata={handleVideoLoaded}
           onError={handleVideoError}
-          className="w-full max-h-[300px] rounded bg-black"
+          className="w-full max-h-[300px] rounded-sm bg-black"
         />
       )}
-      <div ref={waveContainerRef} className="w-full bg-white/[0.03] rounded" />
+      <div ref={waveContainerRef} className="w-full bg-white/3 rounded-sm" />
       <div className="flex items-center justify-between text-[11px] text-textColor/60">
         <span
           role="slider"
@@ -312,7 +312,7 @@ export const VideoTrimmer: FC<VideoTrimmerProps> = ({ file, onTrimmed }) => {
           aria-valuenow={Number(trimStart.toFixed(2))}
           aria-valuetext={`${trimStart.toFixed(2)}s`}
           onKeyDown={edgeKeyDown('start')}
-          className="rounded px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-newAccent"
+          className="rounded-sm px-1 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-newAccent"
         >
           {t('video_trim_start', 'Start')}: {trimStart.toFixed(2)}s
         </span>
@@ -328,7 +328,7 @@ export const VideoTrimmer: FC<VideoTrimmerProps> = ({ file, onTrimmed }) => {
           aria-valuenow={Number(trimEnd.toFixed(2))}
           aria-valuetext={`${trimEnd.toFixed(2)}s`}
           onKeyDown={edgeKeyDown('end')}
-          className="rounded px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-newAccent"
+          className="rounded-sm px-1 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-newAccent"
         >
           {t('video_trim_end', 'End')}: {trimEnd.toFixed(2)}s
         </span>

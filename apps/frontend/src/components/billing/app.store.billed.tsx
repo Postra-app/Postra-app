@@ -25,7 +25,7 @@ export const AppStoreBilled: FC<{ sub: Subscription; isTrailing: boolean }> = ({
       {isTrailing && <TrialLimitsNote />}
       <AiUsageThisMonth tier={sub.subscriptionTier} isTrailing={isTrailing} />
       <Card className="p-[24px] gap-[8px] flex flex-col">
-        <div className="text-[18px] font-[600] text-newTextColor">
+        <div className="text-[18px] font-semibold text-newTextColor">
           {planLabels[sub.subscriptionTier] || sub.subscriptionTier}
         </div>
         <div className="text-newTextColor">

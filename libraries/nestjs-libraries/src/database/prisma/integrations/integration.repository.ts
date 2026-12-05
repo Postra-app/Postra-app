@@ -508,6 +508,10 @@ export class IntegrationRepository {
           },
           rootInternalId: rootId,
           organizationId: org,
+          // The same provider only: a LinkedIn profile and a LinkedIn Page of
+          // one member share the root but use two apps, and the page cannot
+          // post with the profile app's token (upstream 356045009).
+          providerIdentifier: provider,
           deletedAt: null,
         },
         data: {

@@ -66,7 +66,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         className="hidden adminNarrow:flex flex-1 flex-col items-center justify-center gap-[8px] text-center px-[24px] py-[48px]"
         style={{ background: ADMIN_BG }}
       >
-        <div className="text-[15px] font-[600] text-newTextColor">
+        <div className="text-[15px] font-semibold text-newTextColor">
           {t('admin_needs_wider_screen', 'The admin panel needs a wider screen')}
         </div>
         <div className="text-[13px] text-newTextColor/60 max-w-[320px]">
@@ -82,8 +82,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         style={{ background: ADMIN_BG }}
       >
       {/* Sidebar */}
-      <aside className="w-[230px] shrink-0 border-r border-white/10 bg-white/[0.02] py-[18px] px-[12px]">
-        <div className="flex items-center gap-[9px] px-[10px] pb-[16px] font-[700] text-[15px] text-newTextColor">
+      <aside className="w-[230px] shrink-0 border-r border-white/10 bg-white/2 py-[18px] px-[12px]">
+        <div className="flex items-center gap-[9px] px-[10px] pb-[16px] font-bold text-[15px] text-newTextColor">
           <span className="w-[9px] h-[9px] rounded-full bg-[#38bdf8] shadow-[0_0_10px_#38bdf8]" />
           Postra · Admin
         </div>
@@ -98,16 +98,16 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 href={tab.path}
                 aria-current={isActive ? 'page' : undefined}
                 className={clsx(
-                  'flex items-center gap-[10px] px-[11px] py-[9px] rounded-[10px] text-[13px] font-[500] transition-all duration-150',
+                  'flex items-center gap-[10px] px-[11px] py-[9px] rounded-[10px] text-[13px] font-medium transition-all duration-150',
                   isActive
-                    ? 'text-white border border-white/15 bg-gradient-to-r from-[rgba(56,189,248,0.25)] to-[rgba(167,139,250,0.18)] shadow-[0_0_14px_-8px_rgba(56,189,248,0.35)]'
-                    : 'text-newTextColor/55 hover:text-newTextColor/90 hover:bg-white/[0.05] border border-transparent'
+                    ? 'text-white border border-white/15 bg-linear-to-r from-[rgba(56,189,248,0.25)] to-[rgba(167,139,250,0.18)] shadow-[0_0_14px_-8px_rgba(56,189,248,0.35)]'
+                    : 'text-newTextColor/55 hover:text-newTextColor/90 hover:bg-white/5 border border-transparent'
                 )}
               >
                 <span className="w-[16px] text-center opacity-90">{tab.icon}</span>
                 {t(tab.i18n, tab.fallback)}
                 {'isNew' in tab && tab.isNew && (
-                  <span className="ml-auto text-[9px] bg-[#38bdf8] text-[#06222e] px-[6px] py-[1px] rounded-[6px] font-[700]">
+                  <span className="ml-auto text-[9px] bg-[#38bdf8] text-[#06222e] px-[6px] py-px rounded-[6px] font-bold">
                     NEW
                   </span>
                 )}

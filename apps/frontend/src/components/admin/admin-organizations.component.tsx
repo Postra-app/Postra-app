@@ -136,7 +136,7 @@ export const AdminOrganizationsComponent = () => {
 
   return (
     <div className="flex flex-col gap-[20px]">
-      <h2 className="text-[20px] font-[600]">
+      <h2 className="text-[20px] font-semibold">
         {t('admin_organizations', 'Organizations')}
       </h2>
 
@@ -165,32 +165,32 @@ export const AdminOrganizationsComponent = () => {
             scrollable. */}
         <table className="w-full min-w-[640px]">
           <thead>
-            <tr className="text-left border-b border-white/10 bg-white/[0.03]">
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+            <tr className="text-left border-b border-white/10 bg-white/3">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_name', 'Name')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_tier', 'Tier')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_period', 'Period')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_channels', 'Channels')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_users', 'Users')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {/* Every post the org has ever created, drafts and failures
                     included. Stats and Growth both count published posts under
                     the same word, and the two numbers never agree. */}
                 {t('admin_posts_all', 'Posts (all)')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_created', 'Created')}
               </th>
-              <th className="p-[12px] text-[13px] font-[500] text-newTextColor/60">
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_signup_source', 'Source')}
               </th>
               <th className="p-[12px]" />
@@ -233,7 +233,7 @@ export const AdminOrganizationsComponent = () => {
             {data?.items.map((org) => (
               <tr
                 key={org.id}
-                className="border-b border-white/5 hover:bg-white/[0.03] transition-colors"
+                className="border-b border-white/5 hover:bg-white/3 transition-colors"
               >
                 <td className="p-[12px] text-[13px] text-newTextColor">
                   {org.name}
@@ -319,7 +319,7 @@ export const AdminOrganizationsComponent = () => {
               type="button"
               disabled={page <= 0}
               onClick={() => setPage((p) => p - 1)}
-              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/3 hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               {t('admin_prev', 'Prev')}
             </button>
@@ -327,7 +327,7 @@ export const AdminOrganizationsComponent = () => {
               type="button"
               disabled={page >= totalPages - 1}
               onClick={() => setPage((p) => p + 1)}
-              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="px-[14px] h-[34px] rounded-[10px] text-[13px] border border-white/10 bg-white/3 hover:bg-white/[0.06] hover:border-white/25 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               {t('admin_next', 'Next')}
             </button>

@@ -26,7 +26,7 @@ export const TrialPriceLine: FC<{
   return (
     <div
       data-testid="trial-price-line"
-      className="mt-[16px] text-[16px] font-[600]"
+      className="mt-[16px] text-[16px] font-semibold"
     >
       {period === 'MONTHLY'
         ? t(
@@ -53,7 +53,7 @@ export const StartTrialButton: FC<{ onStart: () => void; loading: boolean }> = (
     <button
       type="button"
       disabled={loading}
-      className="flex mt-[16px] h-[52px] w-full items-center justify-center rounded-[12px] bg-[#618DFF] text-[16px] font-[700] text-white disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+      className="flex mt-[16px] h-[52px] w-full items-center justify-center rounded-[12px] bg-[#618DFF] text-[16px] font-bold text-white disabled:opacity-60 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-white"
       onClick={onStart}
     >
       {t('billing_start_free_trial', 'Start {{days}}-day free trial', {
@@ -88,7 +88,7 @@ export const TrialLimitsBox: FC = () => {
       data-testid="trial-limits"
       className="mt-[24px] mb-[10px] p-[20px] rounded-[16px] border-[1.5px] border-[#618DFF]/60 text-[15px]"
     >
-      <h3 className="font-[700] mb-[8px]">
+      <h3 className="font-bold mb-[8px]">
         {t('billing_trial_box_title', 'Your {{days}}-day free trial includes:', {
           days: TRIAL_DAYS,
         })}
@@ -113,7 +113,7 @@ export const TrialEndedHeadline: FC = () => {
   const t = useT();
   return (
     <div data-testid="trial-ended">
-      <h2 className="text-[46px] font-[600] leading-[110%] tablet:text-[36px] mobile:!text-[30px] text-balance">
+      <h2 className="text-[46px] font-semibold leading-[110%] tablet:text-[36px] mobile:text-[30px]! text-balance">
         {t('billing_trial_ended_title', 'Your free trial has ended')}
       </h2>
       <p className="mt-[16px] text-[18px]">

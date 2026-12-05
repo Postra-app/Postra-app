@@ -72,7 +72,7 @@ export const TiktokCommentsReturn: FC<{ code: string; state: string }> = ({
       )}
       {outcome.kind === 'done' && (
         <>
-          <div className="text-[20px] font-[600]" data-testid="tiktok-comments-done">
+          <div className="text-[20px] font-semibold" data-testid="tiktok-comments-done">
             {t('tiktok_comments_done_title', 'First comment is on')}
           </div>
           <div className="text-[14px] max-w-[460px]">
@@ -86,7 +86,7 @@ export const TiktokCommentsReturn: FC<{ code: string; state: string }> = ({
       )}
       {outcome.kind === 'failed' && (
         <>
-          <div className="text-[20px] font-[600]" data-testid="tiktok-comments-failed">
+          <div className="text-[20px] font-semibold" data-testid="tiktok-comments-failed">
             {t('tiktok_comments_failed_title', 'First comment was not turned on')}
           </div>
           <div className="text-[14px] max-w-[460px]">{outcome.message}</div>

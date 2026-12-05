@@ -18,7 +18,7 @@ export const AddPostButton: FC<{
       <button
         type="button"
         onClick={onClick}
-        className="select-none cursor-pointer h-[34px] rounded-[6px] flex bg-[#D82D7E] gap-[8px] justify-center items-center pl-[16px] pr-[20px] text-[13px] font-[600] mt-[12px]"
+        className="select-none cursor-pointer h-[34px] rounded-[6px] flex bg-[#D82D7E] gap-[8px] justify-center items-center pl-[16px] pr-[20px] text-[13px] font-semibold mt-[12px]"
       >
         <div>
           <svg
@@ -37,7 +37,7 @@ export const AddPostButton: FC<{
             />
           </svg>
         </div>
-        <div className="!text-white">
+        <div className="text-white!">
           {t(
             ...(props.postComment === PostComment.ALL
               ? ['add_comment_or_post', 'Add comment or post']

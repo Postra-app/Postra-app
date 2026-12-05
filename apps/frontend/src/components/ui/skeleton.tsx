@@ -42,7 +42,7 @@ export const CalendarSkeleton: FC = () => (
 
 export const AnalyticsSkeleton: FC = () => (
   <div
-    className="flex flex-col flex-1 gap-[20px] p-[20px] bg-white/[0.03]"
+    className="flex flex-col flex-1 gap-[20px] p-[20px] bg-white/3"
     aria-label="Loading analytics"
     role="status"
   >

@@ -57,7 +57,7 @@ export const DatePicker: FC<{
   );
   return (
     <div
-      className="border border-newTextColor/10 rounded-[8px] flex relative h-[44px] text-[15px] font-[600] ml-[7px] select-none flex-1"
+      className="border border-newTextColor/10 rounded-[8px] flex relative h-[44px] text-[15px] font-semibold ml-[7px] select-none flex-1"
       ref={ref}
     >
       {/* A button, so the publish date can be changed from the keyboard; it
@@ -81,14 +81,14 @@ export const DatePicker: FC<{
         <div
           role="dialog"
           aria-label={t('publish_date', 'Publish date')}
-          className="animate-fadeIn absolute bottom-[100%] mb-[16px] start-[50%] -translate-x-[50%] phone:fixed phone:!bottom-[88px] phone:!mb-0 bg-sixth border border-tableBorder text-textColor rounded-[16px] z-[300] p-[16px] flex flex-col"
+          className="animate-fadeIn absolute bottom-full mb-[16px] inset-s-[50%] translate-x-[-50%] phone:fixed phone:bottom-[88px]! phone:mb-0! bg-sixth border border-tableBorder text-textColor rounded-[16px] z-300 p-[16px] flex flex-col"
         >
           <MantineDatePicker
             value={toPickerDay(date)}
             defaultDate={toPickerDay(date)}
             onChange={changeDay}
             classNames={{
-              day: 'hover:bg-seventh !text-textColor [&[data-weekend]:not([data-selected])]:!text-customColor28 [&[data-outside]:not([data-selected])]:!text-gray data-[selected]:!text-white data-[selected]:!bg-seventh data-[selected]:!outline-none',
+              day: 'hover:bg-seventh !text-textColor [&[data-weekend]:not([data-selected])]:!text-customColor28 [&[data-outside]:not([data-selected])]:text-gray! data-selected:text-white! data-selected:bg-seventh! data-selected:outline-hidden!',
               calendarHeaderControl: 'text-textColor hover:bg-third',
               calendarHeaderLevel: 'text-textColor hover:bg-third',
             }}
@@ -102,7 +102,7 @@ export const DatePicker: FC<{
             classNames={{
               label: 'text-textColor py-[12px]',
               input:
-                'bg-sixth h-[40px] border border-tableBorder text-textColor rounded-[4px] outline-none',
+                'bg-sixth h-[40px] border border-tableBorder text-textColor rounded-[4px] outline-hidden',
             }}
           />
           <Button className="mt-[12px]" onClick={changeShow}>

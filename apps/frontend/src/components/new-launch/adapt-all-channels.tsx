@@ -194,7 +194,7 @@ export const AdaptAllChannels: FC = () => {
       <button
         onClick={run}
         disabled={busy || !targets.length}
-        className="text-[11px] px-2 py-1 rounded bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
+        className="text-[11px] px-2 py-1 rounded-sm bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
       >
         {busy
           ? t('ai_adapt_all_running', 'Adapting each channel…')

@@ -60,7 +60,7 @@ export const AdminSuspendModal: FC<{
         value={reason}
         maxLength={500}
         onChange={(e) => setReason(e.target.value)}
-        className="!min-h-[90px]"
+        className="min-h-[90px]!"
       />
       <div className="flex gap-[8px] justify-end">
         <Button secondary onClick={close}>

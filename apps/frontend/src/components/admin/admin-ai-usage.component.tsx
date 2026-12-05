@@ -162,7 +162,7 @@ export const AdminAiUsageComponent = () => {
   const header = (
     <div className="flex items-start justify-between flex-wrap gap-[8px]">
       <div>
-        <h2 className="text-[22px] font-[600]">{t('admin_ai_usage_title', 'AI Usage')}</h2>
+        <h2 className="text-[22px] font-semibold">{t('admin_ai_usage_title', 'AI Usage')}</h2>
         {data && (
           <p className="text-[13px] opacity-60 mt-[4px]">
             {new Date(data.from).toLocaleDateString()} -{' '}
@@ -215,7 +215,7 @@ export const AdminAiUsageComponent = () => {
         {data.byType.map((entry) => (
           <div
             key={entry.type}
-            className="bg-white/[0.03] border border-white/10 rounded-[12px] p-[16px]"
+            className="bg-white/3 border border-white/10 rounded-[12px] p-[16px]"
           >
             {/* The raw enum was rendered capitalised, so ai_images read as
                 "Ai_images", and `count` is the number of ledger rows, not of
@@ -223,7 +223,7 @@ export const AdminAiUsageComponent = () => {
             <div className="text-[12px] opacity-60">
               {creditTypeLabel(entry.type)}
             </div>
-            <div className="text-[28px] font-[600] mt-[4px]">
+            <div className="text-[28px] font-semibold mt-[4px]">
               {entry.totalCredits.toLocaleString()}
             </div>
             <div className="text-[12px] opacity-50 mt-[2px]">
@@ -234,9 +234,9 @@ export const AdminAiUsageComponent = () => {
       </div>
 
       {dayBuckets.length > 0 && (
-        <div className="bg-white/[0.03] border border-white/10 rounded-[12px] p-[16px]">
+        <div className="bg-white/3 border border-white/10 rounded-[12px] p-[16px]">
           <div className="flex items-baseline justify-between flex-wrap gap-[8px] mb-[12px]">
-            <div className="text-[14px] font-[500]">
+            <div className="text-[14px] font-medium">
               {t('admin_ai_usage_per_day', 'Credits used per day')}
             </div>
             <div className="text-[11px] opacity-50">
@@ -263,7 +263,7 @@ export const AdminAiUsageComponent = () => {
                   aria-pressed={selectedDay?.key === day.key}
                   className={`flex-1 min-h-[2px] rounded-t-[2px] cursor-pointer transition-colors ${
                     selectedDay?.key === day.key
-                      ? 'bg-violet-300 outline outline-[2px] outline-offset-[1px] outline-violet-200'
+                      ? 'bg-violet-300 outline-solid outline-2 outline-offset-1 outline-violet-200'
                       : 'bg-sky-400 hover:bg-sky-300'
                   }`}
                   style={{ height: `${(day.total / max) * 100}%` }}
@@ -317,7 +317,7 @@ export const AdminAiUsageComponent = () => {
                       key={hour}
                       title={`${label} - ${count.toLocaleString()}`}
                       aria-label={`${label}: ${count.toLocaleString()} credits`}
-                      className="flex-1 bg-sky-400/80 min-h-[1px] rounded-t-[2px]"
+                      className="flex-1 bg-sky-400/80 min-h-px rounded-t-[2px]"
                       style={{ height: `${(count / hourMax) * 100}%` }}
                     />
                   );
@@ -338,8 +338,8 @@ export const AdminAiUsageComponent = () => {
         </div>
       )}
 
-      <div className="bg-white/[0.03] border border-white/10 rounded-[12px] overflow-hidden">
-        <div className="px-[16px] py-[12px] border-b border-white/10 text-[14px] font-[500]">
+      <div className="bg-white/3 border border-white/10 rounded-[12px] overflow-hidden">
+        <div className="px-[16px] py-[12px] border-b border-white/10 text-[14px] font-medium">
           {t(
             'admin_ai_text_usage',
             'Model usage (observational metering - not billed)'
@@ -400,8 +400,8 @@ export const AdminAiUsageComponent = () => {
         )}
       </div>
 
-      <div className="bg-white/[0.03] border border-white/10 rounded-[12px] overflow-hidden">
-        <div className="px-[16px] py-[12px] border-b border-white/10 text-[14px] font-[500]">
+      <div className="bg-white/3 border border-white/10 rounded-[12px] overflow-hidden">
+        <div className="px-[16px] py-[12px] border-b border-white/10 text-[14px] font-medium">
           {t('admin_ai_usage_top_orgs', 'Top Organizations by Usage')}
         </div>
         <div className="grid grid-cols-[1fr_140px] gap-[12px] px-[16px] py-[8px] text-[11px] uppercase opacity-50 border-b border-white/10">

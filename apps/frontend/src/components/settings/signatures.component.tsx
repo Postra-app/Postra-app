@@ -85,8 +85,8 @@ export const SignaturesComponent: FC<{
             <div
               className={`grid ${
                 !!appendSignature
-                  ? 'grid-cols-[1fr,1fr,1fr,1fr,1fr]'
-                  : 'grid-cols-[1fr,1fr,1fr,1fr]'
+                  ? 'grid-cols-[1fr_1fr_1fr_1fr_1fr]'
+                  : 'grid-cols-[1fr_1fr_1fr_1fr]'
               } w-full gap-y-[10px]`}
             >
               <div>{t('content', 'Content')}</div>
@@ -99,12 +99,12 @@ export const SignaturesComponent: FC<{
               {data?.map((p: any) => (
                 <Fragment key={p.id}>
                   <div className="relative flex-1 me-[20px] overflow-x-hidden">
-                    <div className="absolute start-0 line-clamp-1 top-[50%] -translate-y-[50%] text-ellipsis">
+                    <div className="absolute inset-s-0 line-clamp-1 top-[50%] translate-y-[-50%] text-ellipsis">
                       {p.content.slice(0, 15) + '...'}
                     </div>
                   </div>
                   <div className="flex flex-col justify-center relative me-[20px]">
-                    <div className="text-center w-full absolute start-0 line-clamp-1 top-[50%] -translate-y-[50%]">
+                    <div className="text-center w-full absolute inset-s-0 line-clamp-1 top-[50%] translate-y-[-50%]">
                       {p.autoAdd ? 'Yes' : 'No'}
                     </div>
                   </div>
@@ -215,7 +215,7 @@ const AddOrRemoveSignature: FC<{
       <form onSubmit={form.handleSubmit(callBack)}>
         <div className="relative flex gap-[20px] flex-col flex-1 rounded-[12px] pt-0">
           <button
-            className="outline-none absolute end-[20px] top-[15px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
+            className="outline-hidden absolute inset-e-[20px] top-[15px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
             type="button"
             onClick={() => modal.closeCurrent()}
           >
@@ -242,7 +242,7 @@ const AddOrRemoveSignature: FC<{
               className={clsx(
                 // The modal and the editor share a background: without a border the
                 // field was invisible until clicked (same treatment as AutoPost).
-                '!min-h-40 !max-h-80 p-2 overflow-x-hidden scrollbar scrollbar-thumb-[#38bdf8] bg-bigStrip outline-none border border-white/10 rounded-[8px] focus-within:border-[#38bdf8]'
+                'min-h-40! max-h-80! p-2 overflow-x-hidden scrollbar scrollbar-thumb-[#38bdf8] bg-bigStrip outline-hidden border border-white/10 rounded-[8px] focus-within:border-[#38bdf8]'
               )}
               value={text}
               onChange={(e) => {

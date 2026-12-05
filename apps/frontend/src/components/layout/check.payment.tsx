@@ -150,7 +150,7 @@ export const CheckPaymentInner: FC<{
   }, []);
   if (showLoader) {
     return (
-      <div className="fixed bg-black/40 w-full h-full flex justify-center items-center z-[400]">
+      <div className="fixed bg-black/40 w-full h-full flex justify-center items-center z-400">
         <div>
           <Loading type="spin" color="#38bdf8" height={250} width={250} />
         </div>

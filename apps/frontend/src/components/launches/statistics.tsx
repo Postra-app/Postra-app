@@ -91,7 +91,7 @@ export const StatisticsModal: FC<{
           {analyticsData && Array.isArray(analyticsData) && analyticsData.length > 0 && (
             <div className="flex flex-col gap-[14px]">
               <div className="flex items-center justify-between">
-                <h3 className="text-[18px] font-[500]">
+                <h3 className="text-[18px] font-medium">
                   {t('post_analytics', 'Post Analytics')}
                 </h3>
                 <div className="max-w-[150px]">
@@ -153,7 +153,7 @@ export const StatisticsModal: FC<{
 
           {/* Short Links Statistics Section */}
           <div className="flex flex-col gap-[14px]">
-            <h3 className="text-[18px] font-[500]">
+            <h3 className="text-[18px] font-medium">
               {t('short_links_statistics', 'Short Links Statistics')}
             </h3>
             {statisticsData?.clicks?.length === 0 ? (
@@ -162,13 +162,13 @@ export const StatisticsModal: FC<{
               </div>
             ) : (
               <div className="grid grid-cols-3 overflow-hidden rounded-[16px] border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.82),rgba(10,14,26,0.94))] shadow-[0_24px_60px_rgba(2,6,23,0.18)]">
-                <div className="border-b border-white/8 bg-[rgba(56,189,248,0.1)] p-[10px] text-[13px] font-[600] uppercase tracking-[0.06em] text-textColor/78">
+                <div className="border-b border-white/8 bg-[rgba(56,189,248,0.1)] p-[10px] text-[13px] font-semibold uppercase tracking-[0.06em] text-textColor/78">
                   {t('short_link', 'Short Link')}
                 </div>
-                <div className="border-b border-white/8 bg-[rgba(56,189,248,0.1)] p-[10px] text-[13px] font-[600] uppercase tracking-[0.06em] text-textColor/78">
+                <div className="border-b border-white/8 bg-[rgba(56,189,248,0.1)] p-[10px] text-[13px] font-semibold uppercase tracking-[0.06em] text-textColor/78">
                   {t('original_link', 'Original Link')}
                 </div>
-                <div className="border-b border-white/8 bg-[rgba(56,189,248,0.1)] p-[10px] text-[13px] font-[600] uppercase tracking-[0.06em] text-textColor/78">
+                <div className="border-b border-white/8 bg-[rgba(56,189,248,0.1)] p-[10px] text-[13px] font-semibold uppercase tracking-[0.06em] text-textColor/78">
                   {t('clicks', 'Clicks')}
                 </div>
                 {statisticsData?.clicks?.map((p: any) => (
@@ -179,7 +179,7 @@ export const StatisticsModal: FC<{
                     <div className="border-t border-white/6 p-[10px] text-textColor/62">
                       {p.original}
                     </div>
-                    <div className="border-t border-white/6 p-[10px] font-[600] text-textColor">
+                    <div className="border-t border-white/6 p-[10px] font-semibold text-textColor">
                       {p.clicks}
                     </div>
                   </Fragment>

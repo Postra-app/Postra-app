@@ -280,12 +280,12 @@ export const StockImagesPanel: FC<Props> = ({ canvas, defaultQuery }) => {
           {...selectAll}
           aria-label={t('image_stock_search', 'Search photos')}
           placeholder={t('image_stock_search_ph', 'e.g. coffee, office, summer')}
-          className="flex-1 min-w-0 text-xs px-2 py-1.5 rounded bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 focus:outline-none focus:border-forth"
+          className="flex-1 min-w-0 text-xs px-2 py-1.5 rounded-sm bg-newColColor border border-newBorder text-textColor placeholder-textColor/60 focus:outline-hidden focus:border-forth"
         />
         <button
           onClick={() => search()}
           disabled={searching || !query.trim()}
-          className="text-xs px-2.5 py-1.5 rounded bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50"
+          className="text-xs px-2.5 py-1.5 rounded-sm bg-newColColor hover:bg-white/[0.08] text-textColor transition-colors disabled:opacity-50"
         >
           {searching ? '…' : t('video_stock_search', 'Search')}
         </button>
@@ -299,7 +299,7 @@ export const StockImagesPanel: FC<Props> = ({ canvas, defaultQuery }) => {
                 onClick={() => importImage(hit)}
                 disabled={importingId !== null}
                 title={`${hit.alt} - ${hit.user} (${SOURCE_NAME[source]})`}
-                className="relative aspect-square rounded overflow-hidden border border-newBorder/50 hover:border-forth transition-colors disabled:opacity-60"
+                className="relative aspect-square rounded-sm overflow-hidden border border-newBorder/50 hover:border-forth transition-colors disabled:opacity-60"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -319,7 +319,7 @@ export const StockImagesPanel: FC<Props> = ({ canvas, defaultQuery }) => {
                   href={hit.userURL || hit.pageURL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[10px] leading-tight text-textColor/60 hover:underline break-words"
+                  className="text-[10px] leading-tight text-textColor/60 hover:underline wrap-break-word"
                 >
                   {t('image_stock_pexels_credit', 'Photo by {{user}} on Pexels', { user: hit.user })}
                 </a>
@@ -328,7 +328,7 @@ export const StockImagesPanel: FC<Props> = ({ canvas, defaultQuery }) => {
                 // Unsplash: the photographer and Unsplash, each linked. The
                 // line wraps: cut at the column width it hid "on Unsplash"
                 // and its link, which the Unsplash API guidelines require.
-                <span className="text-[10px] leading-tight text-textColor/60 break-words">
+                <span className="text-[10px] leading-tight text-textColor/60 wrap-break-word">
                   {t('image_stock_photo_by', 'Photo by')}{' '}
                   <a href={hit.userURL} target="_blank" rel="noopener noreferrer" className="hover:underline">
                     {hit.user}

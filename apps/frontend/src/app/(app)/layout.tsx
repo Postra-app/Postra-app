@@ -9,8 +9,10 @@ export const viewport: Viewport = {
   maximumScale: 5,
   themeColor: '#0a0e1a',
 };
-// Mantine 9, layered (@layer mantine), so unlayered rules (Tailwind,
-// global.scss) win over it. Only what the date picker and the customer
+// Layer order first: it is fixed where a layer first appears (layers.css).
+import '../layers.css';
+// Mantine 9, layered (@layer mantine): Tailwind utilities and the unlayered
+// rules of global.css win over it. Only what the date picker and the customer
 // autocomplete use; the first three are required, in this order
 // (https://mantine.dev/styles/css-files-list/).
 import '@mantine/core/styles/baseline.layer.css';
@@ -23,7 +25,7 @@ import '@mantine/core/styles/ScrollArea.layer.css';
 import '@mantine/core/styles/Input.layer.css';
 import '@mantine/core/styles/Combobox.layer.css';
 import '@mantine/dates/styles.layer.css';
-import '../global.scss';
+import '../global.css';
 import 'react-tooltip/dist/react-tooltip.css';
 import LayoutContext from '@gitroom/frontend/components/layout/layout.context';
 import { ReactNode } from 'react';
@@ -83,7 +85,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         )}
       </head>
       <ChangeDirClient />
-      <body className={clsx(GeistSans.className, 'text-primary !bg-primary')}>
+      <body className={clsx(GeistSans.className, 'text-primary bg-primary!')}>
         <VariableContextComponent
           storageProvider={
             process.env.STORAGE_PROVIDER! as 'local' | 'cloudflare' | 's3'

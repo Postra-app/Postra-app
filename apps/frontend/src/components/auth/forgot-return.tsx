@@ -91,7 +91,7 @@ export function ForgotReturn({
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <div>
-          <h1 className="mb-4 cursor-pointer text-start text-[40px] font-[700] tracking-[-0.04em] text-white">
+          <h1 className="mb-4 cursor-pointer text-start text-[40px] font-bold tracking-[-0.04em] text-white">
             {confirmed
               ? t('activated_choose_password_title', 'Choose your password')
               : firstPassword
@@ -139,7 +139,7 @@ export function ForgotReturn({
               <div className="w-full flex">
                 <Button
                   type="submit"
-                  className="flex-1 rounded-[12px] !h-[52px]"
+                  className="flex-1 rounded-[12px] h-[52px]!"
                   loading={loading}
                 >
                   {confirmed
@@ -159,7 +159,7 @@ export function ForgotReturn({
           </>
         ) : (
           <>
-            <div className="mt-6 rounded-[16px] border border-white/8 bg-white/[0.03] p-[16px] text-start text-textColor/78">
+            <div className="mt-6 rounded-[16px] border border-white/8 bg-white/3 p-[16px] text-start text-textColor/78">
               {confirmed
                 ? t(
                     'activated_password_saved',

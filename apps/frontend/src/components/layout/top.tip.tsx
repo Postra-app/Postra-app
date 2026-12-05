@@ -9,7 +9,7 @@ import { Tooltip } from 'react-tooltip';
 export const ToolTip = () => {
   return (
     <Tooltip
-      className="z-[200]"
+      className="z-200"
       id="tooltip"
       closeEvents={{ mouseleave: true, blur: true, click: true }}
       globalCloseEvents={{ escape: true }}

@@ -116,7 +116,7 @@ export const AdminHealthComponent: FC = () => {
 
   return (
     <div className="flex flex-col gap-[16px] text-textColor">
-      <h2 className="text-[20px] font-[600]">System Health</h2>
+      <h2 className="text-[20px] font-semibold">System Health</h2>
       {/* Overall status banner */}
       <div
         className={`flex items-center gap-[12px] px-[20px] py-[14px] rounded-[12px] border ${
@@ -130,7 +130,7 @@ export const AdminHealthComponent: FC = () => {
             isHealthy ? 'bg-green-500' : 'bg-amber-500'
           }`}
         />
-        <span className="text-[18px] font-[600]">
+        <span className="text-[18px] font-semibold">
           {isHealthy
             ? t('admin_health_status_healthy', 'Healthy')
             : t('admin_health_status_degraded', 'Degraded')}
@@ -145,15 +145,15 @@ export const AdminHealthComponent: FC = () => {
           return (
             <div
               key={key}
-              className="bg-white/[0.03] border border-white/10 rounded-[12px] p-[16px] flex flex-col gap-[8px]"
+              className="bg-white/3 border border-white/10 rounded-[12px] p-[16px] flex flex-col gap-[8px]"
             >
               <div className="flex items-center gap-[8px]">
                 <StatusDot ok={ok} />
-                <span className="text-[14px] font-[600]">{label}</span>
+                <span className="text-[14px] font-semibold">{label}</span>
               </div>
-              <div className="text-[24px] font-[600]">
+              <div className="text-[24px] font-semibold">
                 {svc.latencyMs}
-                <span className="text-[13px] font-[400] opacity-60 ml-[4px]">ms</span>
+                <span className="text-[13px] font-normal opacity-60 ml-[4px]">ms</span>
               </div>
               {svc.detail && (
                 <div className="text-[12px] opacity-50 break-all">{svc.detail}</div>
@@ -168,11 +168,11 @@ export const AdminHealthComponent: FC = () => {
         {metrics.map(({ label, value, warn }) => (
           <div
             key={label}
-            className="bg-white/[0.03] border border-white/10 rounded-[12px] p-[16px]"
+            className="bg-white/3 border border-white/10 rounded-[12px] p-[16px]"
           >
             <div className="text-[12px] opacity-60">{label}</div>
             <div
-              className={`text-[28px] font-[600] ${warn ? 'text-amber-400' : ''}`}
+              className={`text-[28px] font-semibold ${warn ? 'text-amber-400' : ''}`}
             >
               {value}
             </div>
@@ -182,45 +182,45 @@ export const AdminHealthComponent: FC = () => {
 
       {/* Host resources + publishing pulse */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-[12px]">
-        <div className="bg-white/[0.03] border border-white/10 rounded-[12px] p-[16px]">
+        <div className="bg-white/3 border border-white/10 rounded-[12px] p-[16px]">
           <div className="text-[12px] opacity-60">
             {t('admin_health_disk', 'Host disk')}
           </div>
           {data.disk ? (
             <div
-              className={`text-[20px] font-[600] ${
+              className={`text-[20px] font-semibold ${
                 data.disk.usedPercent > 80 ? 'text-amber-400' : ''
               }`}
             >
               {data.disk.usedPercent}%
-              <span className="text-[13px] font-[400] opacity-60 ml-[4px]">
+              <span className="text-[13px] font-normal opacity-60 ml-[4px]">
                 of {data.disk.totalGB} GB
               </span>
             </div>
           ) : (
-            <div className="text-[20px] font-[600] opacity-70">-</div>
+            <div className="text-[20px] font-semibold opacity-70">-</div>
           )}
         </div>
-        <div className="bg-white/[0.03] border border-white/10 rounded-[12px] p-[16px]">
+        <div className="bg-white/3 border border-white/10 rounded-[12px] p-[16px]">
           <div className="text-[12px] opacity-60">
             {t('admin_health_host_ram', 'Host RAM free / swap used')}
           </div>
           {data.hostMemory ? (
-            <div className="text-[20px] font-[600]">
+            <div className="text-[20px] font-semibold">
               {Math.round(data.hostMemory.availableMB / 102.4) / 10} GB
-              <span className="text-[13px] font-[400] opacity-60 ml-[4px]">
+              <span className="text-[13px] font-normal opacity-60 ml-[4px]">
                 / swap {data.hostMemory.swapUsedMB} MB
               </span>
             </div>
           ) : (
-            <div className="text-[20px] font-[600] opacity-70">-</div>
+            <div className="text-[20px] font-semibold opacity-70">-</div>
           )}
         </div>
-        <div className="bg-white/[0.03] border border-white/10 rounded-[12px] p-[16px]">
+        <div className="bg-white/3 border border-white/10 rounded-[12px] p-[16px]">
           <div className="text-[12px] opacity-60">
             {t('admin_health_last_publish', 'Last published post')}
           </div>
-          <div className="text-[20px] font-[600]">
+          <div className="text-[20px] font-semibold">
             {data.lastPublishedAt
               ? new Date(data.lastPublishedAt).toLocaleString()
               : t('admin_health_never', 'never')}
@@ -230,20 +230,20 @@ export const AdminHealthComponent: FC = () => {
 
       {/* System info */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-[12px]">
-        <div className="bg-white/[0.03] border border-white/10 rounded-[12px] p-[16px]">
+        <div className="bg-white/3 border border-white/10 rounded-[12px] p-[16px]">
           <div className="text-[12px] opacity-60">{t('admin_health_uptime', 'Uptime')}</div>
-          <div className="text-[20px] font-[600]">{formatUptime(data.uptime)}</div>
+          <div className="text-[20px] font-semibold">{formatUptime(data.uptime)}</div>
         </div>
-        <div className="bg-white/[0.03] border border-white/10 rounded-[12px] p-[16px]">
+        <div className="bg-white/3 border border-white/10 rounded-[12px] p-[16px]">
           <div className="text-[12px] opacity-60">{t('admin_health_memory', 'Memory')}</div>
-          <div className="text-[20px] font-[600]">
+          <div className="text-[20px] font-semibold">
             {data.memoryMB}
-            <span className="text-[13px] font-[400] opacity-60 ml-[4px]">MB</span>
+            <span className="text-[13px] font-normal opacity-60 ml-[4px]">MB</span>
           </div>
         </div>
-        <div className="bg-white/[0.03] border border-white/10 rounded-[12px] p-[16px]">
+        <div className="bg-white/3 border border-white/10 rounded-[12px] p-[16px]">
           <div className="text-[12px] opacity-60">{t('admin_health_node', 'Node Version')}</div>
-          <div className="text-[20px] font-[600]">{data.nodeVersion}</div>
+          <div className="text-[20px] font-semibold">{data.nodeVersion}</div>
         </div>
       </div>
     </div>

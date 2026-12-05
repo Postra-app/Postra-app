@@ -82,7 +82,7 @@ const CantLoadPostra = ({
         role="alert"
         className="flex max-w-[440px] flex-col items-center gap-[12px] rounded-[20px] border border-white/10 bg-[rgba(15,23,42,0.82)] p-[28px] text-center"
       >
-        <div className="text-[20px] font-[600]">
+        <div className="text-[20px] font-semibold">
           {t('cant_load_postra_title', "Can't load Postra")}
         </div>
         <div className="text-newTextColor/70">
@@ -163,7 +163,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
           <ContinueProvider />
           <div
             className={clsx(
-              'flex flex-col min-h-screen min-w-screen text-newTextColor p-[14px] relative',
+              'flex flex-col min-h-screen text-newTextColor p-[14px] relative',
               GeistSans.className
             )}
           >
@@ -182,11 +182,11 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                 <TrialBar />
                 <div className="flex-1 flex gap-[8px]">
                   <Support />
-                  <div className="hidden md:flex flex-col w-[84px] rounded-[18px] border border-white/10 bg-white/[0.03] shadow-[0_24px_80px_rgba(2,6,23,0.45)] backdrop-blur-xl">
+                  <div className="hidden md:flex flex-col w-[84px] rounded-[18px] border border-white/10 bg-white/3 shadow-[0_24px_80px_rgba(2,6,23,0.45)] backdrop-blur-xl">
                     <div
                       id="left-menu"
                       className={clsx(
-                        'fixed h-full w-[64px] start-[10px] flex flex-1 top-0',
+                        'fixed h-full w-[64px] inset-s-[10px] flex flex-1 top-0',
                         false
                       )}
                     >
@@ -196,25 +196,25 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                       </div>
                     </div>
                   </div>
-                  <div className="app-shell-surface flex-1 rounded-[20px] overflow-hidden flex flex-col gap-[1px] blurMe border border-white/10 shadow-[0_32px_120px_rgba(2,6,23,0.42)] bg-[rgba(15,23,42,0.72)] backdrop-blur-xl">
-                    <div className="app-shell-topbar relative z-[10] flex bg-[rgba(15,23,42,0.82)] backdrop-blur-xl h-[56px] md:h-[60px] px-[16px] md:px-[24px] items-center gap-[8px] border-b border-white/10">
+                  <div className="app-shell-surface flex-1 rounded-[20px] overflow-hidden flex flex-col gap-px blurMe border border-white/10 shadow-[0_32px_120px_rgba(2,6,23,0.42)] bg-[rgba(15,23,42,0.72)] backdrop-blur-xl">
+                    <div className="app-shell-topbar relative z-10 flex bg-[rgba(15,23,42,0.82)] backdrop-blur-xl h-[56px] md:h-[60px] px-[16px] md:px-[24px] items-center gap-[8px] border-b border-white/10">
                       <MobileNav />
-                      <div className="text-[20px] md:text-[24px] font-[600] flex flex-1 phone:justify-center truncate">
+                      <div className="text-[20px] md:text-[24px] font-semibold flex flex-1 phone:justify-center truncate">
                         <Title />
                       </div>
                       <div className="flex gap-[12px] md:gap-[20px] text-textItemBlur items-center">
                         <div className="hidden md:flex items-center gap-[20px]">
                           <StreakComponent />
-                          <div className="w-[1px] h-[20px] bg-blockSeparator" />
+                          <div className="w-px h-[20px] bg-blockSeparator" />
                           <OrganizationSelector />
                           <InvoicesComponent />
                           <div className="hover:text-newTextColor">
                             <ModeComponent />
                           </div>
-                          <div className="w-[1px] h-[20px] bg-blockSeparator" />
+                          <div className="w-px h-[20px] bg-blockSeparator" />
                           <LanguageComponent />
                           <ChromeExtensionComponent />
-                          <div className="w-[1px] h-[20px] bg-blockSeparator" />
+                          <div className="w-px h-[20px] bg-blockSeparator" />
                           <AttachToFeedbackIcon />
                         </div>
                         {pathname?.startsWith('/agents') && (
@@ -225,7 +225,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                     </div>
                     {/* The page itself: a screen reader's "skip to main content"
                           had no landmark to land on (Lighthouse landmark-one-main). */}
-                    <main className="app-shell-content flex phone:flex-col flex-1 gap-[1px] pb-[64px] md:pb-0 bg-[linear-gradient(180deg,rgba(15,23,42,0.92),rgba(8,14,28,0.96))]">
+                    <main className="app-shell-content flex phone:flex-col flex-1 gap-px pb-[64px] md:pb-0 bg-[linear-gradient(180deg,rgba(15,23,42,0.92),rgba(8,14,28,0.96))]">
                       {children}
                     </main>
                   </div>

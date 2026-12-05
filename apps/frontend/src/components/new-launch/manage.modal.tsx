@@ -189,7 +189,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
           />
           <SettingsIcon
             size={15}
-            className="text-white absolute -end-[5px] -bottom-[5px]"
+            className="text-white absolute inset-e-[-5px] bottom-[-5px]"
           />
         </div>
         <div>
@@ -870,7 +870,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             title: '',
             children: <DummyCodeComponent code={data} />,
             classNames: {
-              modal: 'w-[100%] bg-transparent text-textColor',
+              modal: 'w-full bg-transparent text-textColor',
             },
             size: '100%',
             withCloseButton: false,
@@ -1037,7 +1037,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               phoneTab === 'preview' && 'phone:flex-none'
             )}
           >
-            <div className="bg-newBgColor h-[65px] rounded-s-[20px] !rounded-b-[0] flex items-center phone:justify-center gap-[12px] px-[20px] text-[20px] font-[600] relative">
+            <div className="bg-newBgColor h-[65px] rounded-s-[20px] rounded-b-none! flex items-center phone:justify-center gap-[12px] px-[20px] text-[20px] font-semibold relative">
               {t('create_post_title', 'Create Post')}
               <CreationMethodBadge
                 creationMethod={existingData?.posts?.[0]?.creationMethod}
@@ -1050,7 +1050,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                 }
                 aria-pressed={phoneTab === 'preview'}
                 className={clsx(
-                  'hidden phone:flex absolute start-[16px] top-1/2 -translate-y-1/2 items-center gap-[6px] text-[13px] font-[600] rounded-[8px] px-[10px] h-[32px] border',
+                  'hidden phone:flex absolute inset-s-[16px] top-1/2 -translate-y-1/2 items-center gap-[6px] text-[13px] font-semibold rounded-[8px] px-[10px] h-[32px] border',
                   phoneTab === 'preview'
                     ? 'border-sky-400/60 text-sky-300 bg-white/[0.06]'
                     : 'border-white/10 text-[#A3A3A3]'
@@ -1072,7 +1072,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                 type="button"
                 aria-label={t('close', 'Close')}
                 onClick={askClose}
-                className="hidden phone:flex absolute end-[16px] top-1/2 -translate-y-1/2 cursor-pointer text-[#A3A3A3] hover:text-white"
+                className="hidden phone:flex absolute inset-e-[16px] top-1/2 -translate-y-1/2 cursor-pointer text-[#A3A3A3] hover:text-white"
               >
                 <CloseIcon />
               </button>
@@ -1146,12 +1146,12 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                     onClick={() => setShowSettings(!showSettings)}
                     className={clsx(
                       'bg-[#38bdf8] rounded-[12px] flex items-center gap-[8px] cursor-pointer p-[12px] transition-shadow',
-                      showSettings ? '!rounded-b-none' : '',
+                      showSettings ? 'rounded-b-none!' : '',
                       settingsPulse && 'animate-settings-pulse'
                     )}
                     onAnimationEnd={() => setSettingsPulse(false)}
                   >
-                    <div className="flex-1 text-[14px] font-[600] text-white">
+                    <div className="flex-1 text-[14px] font-semibold text-white">
                       {currentIntegrationText}
                     </div>
                     <div>
@@ -1164,7 +1164,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   <div
                     className={clsx(
                       !showSettings ? 'hidden' : 'flex-1',
-                      'text-[14px] text-textColor font-[500] relative'
+                      'text-[14px] text-textColor font-medium relative'
                     )}
                   >
                     <div className="absolute left-0 top-0 w-full h-full flex flex-col overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-newBgColorInner scrollbar-track-newColColor">
@@ -1194,7 +1194,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               phoneTab === 'preview' ? 'phone:w-full phone:flex-1' : 'phone:hidden'
             )}
           >
-            <div className="bg-newBgColor h-[65px] rounded-e-[20px] !rounded-b-[0] flex phone:hidden items-center px-[20px] text-[20px] font-[600]">
+            <div className="bg-newBgColor h-[65px] rounded-e-[20px] rounded-b-none! flex phone:hidden items-center px-[20px] text-[20px] font-semibold">
               <div className="flex-1">{t('post_preview', 'Post Preview')}</div>
               {/* A real button: the bare icon had no name and no keyboard
                   access, and Escape is off in this modal. */}
@@ -1209,7 +1209,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             </div>
             <div className="flex-1 relative">
               <Scrollable
-                scrollClasses="!pe-[20px]"
+                scrollClasses="pe-[20px]!"
                 className="absolute top-0 p-[20px] pe-[8px] left-0 w-full h-full overflow-x-hidden overflow-y-scroll scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner"
               >
                 <ShowAllProviders ref={ref} />
@@ -1238,7 +1238,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             {existingData?.integration && !existingData.unsaved && (
               <button
                 onClick={deletePost}
-                className="cursor-pointer flex text-[#FF3F3F] gap-[8px] items-center text-[15px] font-[600]"
+                className="cursor-pointer flex text-[#FF3F3F] gap-[8px] items-center text-[15px] font-semibold"
               >
                 <div>
                   <TrashIcon />
@@ -1254,10 +1254,10 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   selectedIntegrations.length === 0 || loading || locked
                 }
                 onClick={schedule('draft')}
-                className="relative cursor-pointer disabled:cursor-not-allowed px-[20px] h-[44px] bg-btnSimple justify-center items-center flex rounded-[8px] text-[15px] font-[600]"
+                className="relative cursor-pointer disabled:cursor-not-allowed px-[20px] h-[44px] bg-btnSimple justify-center items-center flex rounded-[8px] text-[15px] font-semibold"
               >
                 {loading && (
-                  <div className="absolute left-[50%] top-[50%] -translate-y-[50%] -translate-x-[50%]">
+                  <div className="absolute left-[50%] top-[50%] translate-y-[-50%] translate-x-[-50%]">
                     <div className="animate-spin h-[20px] w-[20px] border-4 border-textColor border-t-transparent rounded-full" />
                   </div>
                 )}
@@ -1268,7 +1268,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             )}
             {addEditSets && (
               <button
-                className="text-white text-[15px] font-[600] min-w-[180px] btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-none gap-[8px] flex justify-center items-center h-[44px] rounded-[8px] bg-[#38bdf8] ps-[20px] pe-[16px]"
+                className="text-white text-[15px] font-semibold min-w-[180px] btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-hidden gap-[8px] flex justify-center items-center h-[44px] rounded-[8px] bg-[#38bdf8] ps-[20px] pe-[16px]"
                 disabled={
                   selectedIntegrations.length === 0 || loading || locked
                 }
@@ -1285,9 +1285,9 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   }
                   onClick={schedule('schedule')}
                   className={clsx(
-                    'text-white relative btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-none gap-[8px] flex justify-center items-center h-[44px] bg-[#38bdf8] ps-[20px]',
+                    'text-white relative btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-hidden gap-[8px] flex justify-center items-center h-[44px] bg-[#38bdf8] ps-[20px]',
                     // The arrow beside it hides while it is disabled
-                    // (global.scss `.btnSub:disabled + button`).
+                    // (global.css `.btnSub:disabled + button`).
                     dummy ||
                       selectedIntegrations.length === 0 ||
                       loading ||
@@ -1297,13 +1297,13 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   )}
                 >
                   {loading && (
-                    <div className="absolute left-[50%] top-[50%] -translate-y-[50%] -translate-x-[50%]">
+                    <div className="absolute left-[50%] top-[50%] translate-y-[-50%] translate-x-[-50%]">
                       <div className="animate-spin h-[20px] w-[20px] border-4 border-white border-t-transparent rounded-full" />
                     </div>
                   )}
                   <div
                     className={clsx(
-                      'text-[15px] font-[600]',
+                      'text-[15px] font-semibold',
                       loading && 'invisible'
                     )}
                   >
@@ -1329,7 +1329,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                       selectedIntegrations.length === 0 || loading || locked
                     }
                     onClick={() => setPostNowOpen((open) => !open)}
-                    className="btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-none flex justify-center items-center h-[44px] w-[36px] rounded-e-[8px] bg-[#38bdf8] border-s border-white/25 pt-[4px]"
+                    className="btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-hidden flex justify-center items-center h-[44px] w-[36px] rounded-e-[8px] bg-[#38bdf8] border-s border-white/25 pt-[4px]"
                   >
                     <DropdownArrowSmallIcon
                       className={clsx(
@@ -1348,8 +1348,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                     }
                     data-testid="post-now"
                     className={clsx(
-                      'rounded-[8px] z-[300] disabled:cursor-not-allowed disabled:opacity-80 hidden group-hover:flex group-focus-within:flex absolute bottom-[100%] -left-[12px] p-[12px] w-[206px] bg-white/[0.03]',
-                      postNowOpen && '!flex'
+                      'rounded-[8px] z-300 disabled:cursor-not-allowed disabled:opacity-80 hidden group-hover:flex group-focus-within:flex absolute bottom-full left-[-12px] p-[12px] w-[206px] bg-white/3',
+                      postNowOpen && 'flex!'
                     )}
                   >
                     <div className="text-white rounded-[8px] bg-[#D82D7E] h-[44px] w-full flex justify-center items-center post-now">

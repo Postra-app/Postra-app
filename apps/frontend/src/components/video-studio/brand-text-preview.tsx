@@ -170,7 +170,7 @@ export const BrandTextPreview: FC<BrandTextPreviewProps> = ({
       <canvas
         ref={canvasRef}
         style={{ maxHeight: MAX_PREVIEW_HEIGHT }}
-        className="w-auto max-w-full mx-auto rounded border border-newBorder bg-black"
+        className="w-auto max-w-full mx-auto rounded-sm border border-newBorder bg-black"
       />
       {showSafeArea && (
         <div className="text-[10px] text-textColor/50 text-center">

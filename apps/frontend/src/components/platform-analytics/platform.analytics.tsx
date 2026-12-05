@@ -142,7 +142,7 @@ export const PlatformAnalytics = () => {
 
   if (!sortedIntegrations.length && !isLoading) {
     return (
-      <div className="bg-white/[0.03] p-[20px] flex flex-col gap-[15px] transition-all flex-1 justify-center items-center text-center">
+      <div className="bg-white/3 p-[20px] flex flex-col gap-[15px] transition-all flex-1 justify-center items-center text-center">
         <div>
           <img alt="" src="/wtyczki1.webp" className="w-full max-w-[420px] h-auto" />
         </div>
@@ -172,18 +172,18 @@ export const PlatformAnalytics = () => {
     <>
       <div
         className={clsx(
-          'bg-white/[0.03] p-[20px] flex flex-col gap-[15px] transition-all',
+          'bg-white/3 p-[20px] flex flex-col gap-[15px] transition-all',
           collapseMenu === '1' ? 'group sidebar w-[100px]' : 'w-[260px]'
         )}
       >
         <div className="flex gap-[12px] flex-col stagger-fade">
           <div className="flex items-center">
-            <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
+            <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-medium">
               {t('channels')}
             </h2>
             <div
               onClick={() => setCollapseMenu(collapseMenu === '1' ? '0' : '1')}
-              className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
+              className="group-[.sidebar]:rotate-180 group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -224,9 +224,9 @@ export const PlatformAnalytics = () => {
                 setCurrent(index);
               }}
               className={clsx(
-                'flex gap-[12px] items-center group/profile justify-center hover:bg-white/[0.05] rounded-e-[8px]',
+                'flex gap-[12px] items-center group/profile justify-center hover:bg-white/5 rounded-e-[8px]',
                 selected
-                  ? 'bg-white/[0.05]'
+                  ? 'bg-white/5'
                   : 'opacity-20 hover:opacity-100 cursor-pointer'
               )}
             >
@@ -237,14 +237,14 @@ export const PlatformAnalytics = () => {
                 )}
               >
                 {(integration.inBetweenSteps || integration.refreshNeeded) && (
-                  <div className="absolute start-0 top-0 w-[39px] h-[46px] cursor-pointer">
-                    <div className="bg-red-500 w-[15px] h-[15px] rounded-full start-0 -top-[5px] absolute z-[200] text-[10px] flex justify-center items-center">
+                  <div className="absolute inset-s-0 top-0 w-[39px] h-[46px] cursor-pointer">
+                    <div className="bg-red-500 w-[15px] h-[15px] rounded-full inset-s-0 top-[-5px] absolute z-200 text-[10px] flex justify-center items-center">
                       !
                     </div>
-                    <div className="bg-primary/60 w-[39px] h-[46px] start-0 top-0 absolute rounded-full z-[199]" />
+                    <div className="bg-primary/60 w-[39px] h-[46px] inset-s-0 top-0 absolute rounded-full z-199" />
                   </div>
                 )}
-                <div className="h-full w-[4px] -ms-[12px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
+                <div className="h-full w-[4px] ms-[-12px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
                   <SVGLine />
                 </div>
                 <span
@@ -268,7 +268,7 @@ export const PlatformAnalytics = () => {
                 </span>
                 <SafeImage
                   src={`/icons/platforms/${integration.identifier}.png`}
-                  className="rounded-[8px] absolute z-10 bottom-[5px] -end-[5px] border border-white/10"
+                  className="rounded-[8px] absolute z-10 bottom-[5px] inset-e-[-5px] border border-white/10"
                   alt={integration.identifier}
                   width={18.41}
                   height={18.41}
@@ -284,7 +284,7 @@ export const PlatformAnalytics = () => {
                   {integration.name}
                 </div>
                 <div
-                  className="text-[12px] font-[500] capitalize"
+                  className="text-[12px] font-medium capitalize"
                   style={{ color: accent }}
                 >
                   {platformLabel[integration.identifier] ||
@@ -296,7 +296,7 @@ export const PlatformAnalytics = () => {
           })}
         </div>
       </div>
-      <div className="bg-white/[0.03] flex-1 flex-col flex p-[20px] gap-[12px]">
+      <div className="bg-white/3 flex-1 flex-col flex p-[20px] gap-[12px]">
         {!!options.length && (
           <div className="flex-1 flex flex-col gap-[14px]">
             <div className="max-w-[200px]">

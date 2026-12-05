@@ -40,7 +40,7 @@ export const StarsAndForks: FC<StarsAndForksInterface> = (props) => {
               </div>
             </div>
             <div className="flex-1 relative">
-              <div className="absolute w-full h-full start-0 top-0">
+              <div className="absolute w-full h-full inset-s-0 top-0">
                 {item.stars.length ? (
                   <Chart list={item.stars} />
                 ) : (
@@ -82,7 +82,7 @@ export const StarsAndForks: FC<StarsAndForksInterface> = (props) => {
               </div>
             </div>
             <div className="flex-1 relative">
-              <div className="absolute w-full h-full start-0 top-0">
+              <div className="absolute w-full h-full inset-s-0 top-0">
                 {item.forks.length ? (
                   <Chart list={item.forks} />
                 ) : (

@@ -37,7 +37,9 @@ describe('pnpm-lock.yaml peers', () => {
       const pkg = JSON.parse(readFileSync(join(root, file), 'utf8'));
       const declared = { ...pkg.dependencies, ...pkg.devDependencies };
       for (const name of shared) {
-        expect(catalog[name]).toMatch(/^\d/);
+        // An exact version, also behind an npm: alias (TypeScript 6.0 for the
+        // tools beside the native 7, pnpm-workspace.yaml).
+        expect(catalog[name]).toMatch(/^(npm:@?[^@\s]+@)?\d+\.\d+\.\d+$/);
         expect([name, declared[name]]).toEqual([name, 'catalog:']);
       }
     }

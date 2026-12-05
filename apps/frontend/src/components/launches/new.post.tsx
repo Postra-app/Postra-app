@@ -90,7 +90,7 @@ export const NewPost = () => {
       askClose: true,
       fullScreen: true,
       classNames: {
-        modal: 'w-[100%] max-w-[1400px] text-textColor',
+        modal: 'w-full max-w-[1400px] text-textColor',
       },
       children: (
         <AddEditModal
@@ -143,7 +143,7 @@ export const NewPost = () => {
   return (
     <button
       onClick={() => createAPost()}
-      className="text-[#0a0e1a] flex-1 pt-[12px] pb-[14px] ps-[16px] pe-[20px] group-[.sidebar]:p-0 min-h-[46px] max-h-[46px] rounded-[14px] border border-sky-300/20 bg-[linear-gradient(135deg,#38bdf8,#a78bfa)] shadow-[0_18px_40px_rgba(56,189,248,0.22)] flex justify-center items-center gap-[5px] outline-none transition-all hover:-translate-y-[1px] hover:shadow-[0_24px_60px_rgba(56,189,248,0.28)]"
+      className="text-[#0a0e1a] flex-1 pt-[12px] pb-[14px] ps-[16px] pe-[20px] group-[.sidebar]:p-0 min-h-[46px] max-h-[46px] rounded-[14px] border border-sky-300/20 bg-[linear-gradient(135deg,#38bdf8,#a78bfa)] shadow-[0_18px_40px_rgba(56,189,248,0.22)] flex justify-center items-center gap-[5px] outline-hidden transition-all hover:-translate-y-px hover:shadow-[0_24px_60px_rgba(56,189,248,0.28)]"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -161,7 +161,7 @@ export const NewPost = () => {
           strokeLinejoin="round"
         />
       </svg>
-      <div className="flex-1 phone:flex-none phone:text-center text-[14px] font-[700] group-[.sidebar]:hidden">
+      <div className="flex-1 phone:flex-none phone:text-center text-[14px] font-bold group-[.sidebar]:hidden">
         {t('create_new_post', 'Create Post')}
       </div>
     </button>

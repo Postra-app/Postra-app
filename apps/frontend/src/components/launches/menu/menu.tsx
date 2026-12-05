@@ -351,7 +351,7 @@ export const Menu: FC<{
         askClose: true,
         fullScreen: true,
         classNames: {
-          modal: 'w-[100%] max-w-[1400px] text-textColor',
+          modal: 'w-full max-w-[1400px] text-textColor',
         },
         children: (
           <AddEditModal
@@ -379,7 +379,7 @@ export const Menu: FC<{
     );
     modal.openModal({
       classNames: {
-        modal: 'w-[100%] max-w-[600px] bg-transparent text-textColor',
+        modal: 'w-full max-w-[600px] bg-transparent text-textColor',
       },
       // Without the modal frame the size is the card's width.
       size: 'min(600px, 100%)',
@@ -557,7 +557,7 @@ export const Menu: FC<{
           ref={menuRef}
           onClick={(e) => e.stopPropagation()}
           style={{ left: show.x, top: show.y }}
-          className="fixed z-[100] flex min-w-[250px] flex-col gap-[8px] rounded-[18px] border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.92),rgba(10,14,26,0.98))] p-[12px] text-nowrap shadow-[0_28px_80px_rgba(2,6,23,0.45)] backdrop-blur-2xl"
+          className="fixed z-100 flex min-w-[250px] flex-col gap-[8px] rounded-[18px] border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.92),rgba(10,14,26,0.98))] p-[12px] text-nowrap shadow-[0_28px_80px_rgba(2,6,23,0.45)] backdrop-blur-2xl"
         >
           {canDisable && !findIntegration?.refreshNeeded && (
             <div
@@ -578,7 +578,7 @@ export const Menu: FC<{
                   />
                 </svg>
               </div>
-              <div className="text-[14px] font-[500]">
+              <div className="text-[14px] font-medium">
                 {t('create_new_post', 'Create Post')}
               </div>
             </div>
@@ -609,7 +609,7 @@ export const Menu: FC<{
                 />
               </svg>
               </div>
-            <div className="text-[14px] font-[500]">{t('copy_id', 'Copy channel ID')}</div>
+            <div className="text-[14px] font-medium">{t('copy_id', 'Copy channel ID')}</div>
           </div>
           {canDisable && findIntegration?.commentSetup === 'tiktok' && (
             <div
@@ -633,7 +633,7 @@ export const Menu: FC<{
                   />
                 </svg>
               </div>
-              <div className="text-[14px] font-[500]">
+              <div className="text-[14px] font-medium">
                 {findIntegration?.canComment
                   ? t('renew_first_comment', 'Renew first comment access')
                   : t('enable_first_comment', 'Enable first comment')}
@@ -661,7 +661,7 @@ export const Menu: FC<{
                   />
                 </svg>
               </div>
-                <div className="text-[14px] font-[500]">
+                <div className="text-[14px] font-medium">
                   {t('reconnect_channel', 'Reconnect channel')}
                 </div>
               </div>
@@ -685,7 +685,7 @@ export const Menu: FC<{
                   />
                 </svg>
               </div>
-              <div className="text-[14px] font-[500]">
+              <div className="text-[14px] font-medium">
                 {t('update_credentials', 'Update credentials')}
               </div>
             </div>
@@ -709,7 +709,7 @@ export const Menu: FC<{
                   />
                 </svg>
               </div>
-              <div className="text-[14px] font-[500]">
+              <div className="text-[14px] font-medium">
                 {t('additional_settings', 'Additional settings')}
               </div>
             </div>
@@ -733,7 +733,7 @@ export const Menu: FC<{
                   />
                 </svg>
               </div>
-              <div className="text-[14px] font-[500]">
+              <div className="text-[14px] font-medium">
                 {/* The same words as the dialog it opens (bot.picture.tsx). */}
                 {canChangeProfilePicture && canChangeNickName
                   ? t('change_bot_picture_and_nickname_title', 'Change bot picture and nickname')
@@ -762,7 +762,7 @@ export const Menu: FC<{
                   />
                 </svg>
                 </div>
-              <div className="text-[14px] font-[500]">
+              <div className="text-[14px] font-medium">
                 {t('move_add_to_customer', 'Move / add to customer')}
               </div>
             </div>
@@ -786,7 +786,7 @@ export const Menu: FC<{
                   />
                 </svg>
               </div>
-              <div className="text-[14px] font-[500]">
+              <div className="text-[14px] font-medium">
                 {t('rename_channel', 'Rename channel')}
               </div>
             </div>
@@ -812,7 +812,7 @@ export const Menu: FC<{
                     />
                   </svg>
                 </div>
-                <div className="text-[14px] font-[500]">
+                <div className="text-[14px] font-medium">
                   {t('reset_channel_name', 'Reset to original name')}
                 </div>
               </div>
@@ -836,7 +836,7 @@ export const Menu: FC<{
                 />
               </svg>
               </div>
-            <div className="text-[14px] font-[500]">
+            <div className="text-[14px] font-medium">
               {t('edit_time_slots', 'Edit time slots')}
             </div>
           </div>
@@ -859,7 +859,7 @@ export const Menu: FC<{
                   />
                 </svg>
               </div>
-              <div className="text-[14px] font-[500]">
+              <div className="text-[14px] font-medium">
                 {t('enable_channel', 'Enable channel')}
               </div>
             </div>
@@ -884,7 +884,7 @@ export const Menu: FC<{
                   />
                 </svg>
               </div>
-              <div className="text-[14px] font-[500]">
+              <div className="text-[14px] font-medium">
                 {t('disable_channel', 'Disable channel')}
               </div>
             </div>
@@ -909,7 +909,7 @@ export const Menu: FC<{
                   />
                 </svg>
               </div>
-              <div className="text-[14px] font-[500]">{t('delete', 'Delete')}</div>
+              <div className="text-[14px] font-medium">{t('delete', 'Delete')}</div>
             </div>
 
           )}
