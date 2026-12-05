@@ -20,7 +20,7 @@ import { AuthService } from '@gitroom/backend/services/auth/auth.service';
 import { UsersController } from './users.controller';
 
 // A mailed invitation opened in a browser signed in to another account said
-// "expired, already used, or you are already a member" (E2E-11-420): the page
+// "expired, already used, or you are already a member": the page
 // now says it was sent to another address, and the join is refused for that
 // account too, not only hidden.
 describe('UsersController invitations for another address', () => {

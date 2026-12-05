@@ -286,4 +286,72 @@ describe('sign-ups closed: an invitation to a team lets its own address in', () 
   });
 });
 
+// A mailed invitation forwarded to someone else let them in through the
+// sign-up form or a Google sign-in, past the address check of the join page.
+describe('a mailed invitation joins only its own address, however the person gets in', () => {
+  const INVITED = 'colleague@example.com';
+  const mailed = { email: INVITED, sendEmail: true, orgId: 'org-team', role: 'USER' as const, id: 'inv-1' };
+  const copied = { email: '', sendEmail: false, orgId: 'org-team', role: 'USER' as const, id: 'inv-1' };
+  const before = process.env.DISABLE_REGISTRATION;
+  beforeEach(() => {
+    process.env.DISABLE_REGISTRATION = 'false';
+  });
+  afterAll(() => {
+    process.env.DISABLE_REGISTRATION = before;
+  });
+
+  const withTeam = () => {
+    const joined: unknown[][] = [];
+    const { s } = service({
+      _organizationService: {
+        getCount: async () => 4,
+        createOrgAndUser: async () => ({ id: 'org-new', users: [{ user: { id: 'user-new', activated: false } }] }),
+        addUserToOrg: async (...args: unknown[]) => {
+          joined.push(args);
+          return { organizationId: 'org-team' };
+        },
+      },
+      _emailService: { sendEmailSync: async (): Promise<void> => undefined },
+      jwt: async () => 'jwt',
+      rememberWhoRegistered: async () => 'proof',
+      activationToken: () => 'token',
+    });
+    return { s, joined };
+  };
+  const passwordSignUp = (email: string) =>
+    Object.assign(new CreateOrgUserDto(), {
+      email,
+      password: 'long-enough-1',
+      company: 'Someone',
+      provider: 'LOCAL',
+      termsAccepted: true,
+    });
+
+  it('a password sign-up at another address makes the account but does not join', async () => {
+    const { s, joined } = withTeam();
+    const result = await s.routeAuth('LOCAL', passwordSignUp('someone@example.com'), '1.2.3.4', 'ua', mailed);
+    expect(joined).toEqual([]);
+    expect(result.addedOrg).toBe(false);
+  });
+
+  it('a Google sign-in at another address does not join', async () => {
+    const { s, joined } = withTeam();
+    s.loginOrRegisterProvider = async () => ({ id: 'user-g', email: 'someone@example.com' });
+    const result = await s.routeAuth('GOOGLE', { providerToken: 'tok' } as any, '1.2.3.4', 'ua', mailed);
+    expect(joined).toEqual([]);
+    expect(result.addedOrg).toBe(false);
+  });
+
+  it('the invited address joins, as does anyone with a copied link', async () => {
+    const { s, joined } = withTeam();
+    s.loginOrRegisterProvider = async () => ({ id: 'user-g', email: 'Colleague@example.com' });
+    await s.routeAuth('GOOGLE', { providerToken: 'tok' } as any, '1.2.3.4', 'ua', mailed);
+    await s.routeAuth('LOCAL', passwordSignUp('someone@example.com'), '1.2.3.4', 'ua', copied);
+    expect(joined).toEqual([
+      ['user-g', 'inv-1', 'org-team', 'USER'],
+      ['user-new', 'inv-1', 'org-team', 'USER'],
+    ]);
+  });
+});
+
 export {};

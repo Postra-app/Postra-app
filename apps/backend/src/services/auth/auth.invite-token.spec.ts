@@ -112,7 +112,7 @@ describe('invitation tokens', () => {
   });
 
   // A mailed invitation opened in a browser signed in to another account said
-  // "expired, already used, or you are already a member" (E2E-11-420), and
+  // "expired, already used, or you are already a member", and
   // anyone the mail was forwarded to could join with it.
   describe('who an invitation is for', () => {
     const mailed = async (email: string, sendEmail: boolean) => {

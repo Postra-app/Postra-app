@@ -99,13 +99,22 @@ export const REGISTRATION_PROOF_TTL_SECONDS = 7 * 24 * 60 * 60;
 // getOrgFromCookie, or nothing.
 type TeamInvite =
   | boolean
-  | { orgId: string; role: 'USER' | 'ADMIN'; id: string; email?: string };
+  | {
+      orgId: string;
+      role: 'USER' | 'ADMIN';
+      id: string;
+      email?: string;
+      sendEmail?: boolean;
+    };
 
 // An invitation counts for the address it was written to and no other: a
 // link copied without an address, or passed on to someone else, opens
 // nothing while sign-ups are closed. Matched like a promised plan: exactly,
 // or as the same mailbox (Gmail dots) when neither side carries a +tag.
-const invitedAddress = (invite: TeamInvite | undefined, email?: string | null) => {
+const invitedAddress = (
+  invite: TeamInvite | { email?: string } | undefined,
+  email?: string | null
+) => {
   if (!invite || typeof invite === 'boolean' || !invite.email || !email) {
     return false;
   }
@@ -285,15 +294,15 @@ export class AuthService {
           return made;
         }, addToOrg);
 
-        const addedOrg =
-          addToOrg && typeof addToOrg !== 'boolean'
-            ? await this._organizationService.addUserToOrg(
-                create.users[0].user.id,
-                addToOrg.id,
-                addToOrg.orgId,
-                addToOrg.role
-              )
-            : false;
+        const joining = this.invitationToJoin(addToOrg, body.email);
+        const addedOrg = joining
+          ? await this._organizationService.addUserToOrg(
+              create.users[0].user.id,
+              joining.id,
+              joining.orgId,
+              joining.role
+            )
+          : false;
 
         const obj = {
           addedOrg,
@@ -362,15 +371,15 @@ export class AuthService {
       addToOrg
     );
 
-    const addedOrg =
-      addToOrg && typeof addToOrg !== 'boolean'
-        ? await this._organizationService.addUserToOrg(
-            user.id,
-            addToOrg.id,
-            addToOrg.orgId,
-            addToOrg.role
-          )
-        : false;
+    const joining = this.invitationToJoin(addToOrg, user.email);
+    const addedOrg = joining
+      ? await this._organizationService.addUserToOrg(
+          user.id,
+          joining.id,
+          joining.orgId,
+          joining.role
+        )
+      : false;
     return { addedOrg, jwt: await this.jwt(user), userId: user.id };
   }
 
@@ -418,8 +427,17 @@ export class AuthService {
     if (!invite.sendEmail || !invite.email) {
       return false;
     }
-    const normalise = (value?: string) => (value || '').trim().toLowerCase();
-    return normalise(invite.email) !== normalise(email);
+    return !invitedAddress(invite, email);
+  }
+
+  // The invitation a person who has just signed up or signed in joins with:
+  // a mailed one only at its own address, as on the join page, or a
+  // forwarded mail let anyone in through the sign-up form or Google.
+  private invitationToJoin(invite: TeamInvite | undefined, email?: string | null) {
+    if (!invite || typeof invite === 'boolean') {
+      return false;
+    }
+    return this.invitationIsForAnotherAddress(invite, email || '') ? false : invite;
   }
 
   /**
