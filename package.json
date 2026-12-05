@@ -266,7 +266,7 @@
   "devDependencies": {
     "@crxjs/vite-plugin": "^3.0.0",
     "@nestjs/schematics": "^11.1.0",
-    "@nestjs/testing": "^11.2.10",
+    "@nestjs/testing": "^11.2.12",
     "@playwright/test": "1.65.2",
     "@pmmmwh/react-refresh-webpack-plugin": "^0.6.3",
     "@svgr/webpack": "^8.1.0",
