@@ -328,9 +328,10 @@ export class OpenaiService {
           messages: [
             {
               role: 'system',
-              content: `You are an assistant that take a social media post and break it to a thread, each post must be minimum ${
-                maxLen - 10
-              } and maximum ${maxLen} characters, keeping the exact wording and break lines, however make sure you split posts based on context`,
+              // No minimum length: the last post is whatever is left, and a
+              // model that follows the rule word for word answered with an
+              // explanation instead of a thread.
+              content: `You are an assistant that takes a social media post and breaks it into a thread. Each post is at most ${maxLen} characters; fill each one close to that, except the last, which holds whatever is left. Keep the exact wording and line breaks, and split where the meaning allows.`,
             },
             {
               role: 'user',
@@ -502,7 +503,9 @@ ${SETTINGS_BLOCK_RULE}`,
         model: aiModel('text'),
         temperature: 0,
         // Room for one sentence inside the JSON; a cut-off answer parses to nothing.
-        max_tokens: 80,
+        // max_completion_tokens, not max_tokens: the newer models reject the
+        // old name, and every model takes the new one.
+        max_completion_tokens: 80,
         messages: [
           {
             role: 'system',
