@@ -12,6 +12,15 @@ const config = readFileSync(join(root, '.github', 'dependabot.yml'), 'utf8');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
 
+// Catalog entries under an npm: alias (pnpm-workspace.yaml): the name the repo
+// depends on, and the package the registry, pnpm outdated and so the weekly
+// freshness issue know it by. TypeScript 7 runs beside 6.0 this way.
+const workspace = readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8');
+const catalog = workspace.split(/^catalog:\s*$/m)[1]?.split(/^\S/m)[0] || '';
+const aliases = [
+  ...catalog.matchAll(/^\s+'?([^'\s:]+)'?:\s*npm:(@?[^@\s]+)@/gm),
+].map((m) => ({ name: m[1], real: m[2] }));
+
 type Group = {
   name: string;
   dependencyType?: string;
@@ -81,8 +90,24 @@ describe('Dependabot groups', () => {
       .filter((m) => m[2].includes('semver-minor'))
       .map((m) => m[1]);
     expect(held.length).toBeGreaterThan(0);
-    expect(held.filter((name) => !deps.includes(name))).toEqual([]);
+    const known = [...deps, ...aliases.map((a) => a.real)];
+    expect(held.filter((name) => !known.includes(name))).toEqual([]);
     expect(groups.map((g) => g.name)).not.toContain('held');
+  });
+
+  // Dependabot cannot bump a dependency written as an npm: alias (the name in
+  // package.json is not the package), and pnpm outdated reports it under its
+  // real name. Held back under both, the freshness issue lists it whenever a
+  // newer release is out.
+  it('holds back every npm: alias under its own name and its real one', () => {
+    expect(aliases.map((a) => a.name).sort()).toEqual(['@typescript/native', 'typescript']);
+    const held = [
+      ...npm.matchAll(/^\s*- dependency-name: "([^"*]+)"\s*\n\s*update-types: \[([^\]]*semver-patch[^\]]*)\]/gm),
+    ].map((m) => m[1]);
+    for (const { name, real } of aliases) {
+      expect(deps).toContain(name);
+      expect(held).toEqual(expect.arrayContaining([name, real]));
+    }
   });
 
   // An ignore without update-types also stops security updates; naming the

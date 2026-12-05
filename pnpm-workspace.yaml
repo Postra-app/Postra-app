@@ -4,8 +4,16 @@ packages:
 
 # Versions both the root and apps/frontend declare: one number for both, so a
 # bump cannot split the design editor's dependency graph again.
+#
+# TypeScript 7 is the native compiler and ships no compiler API until 7.1, so
+# it runs side by side with 6.0 as Microsoft's 7.0 announcement describes:
+# "typescript" is 6.0 for the tools that import it (Nest CLI, Next.js,
+# ts-jest, typescript-eslint), and "@typescript/native" is 7.0, whose `tsc`
+# type-checks every project (scripts/typecheck.mjs). Back to a single
+# "typescript" once those tools take 7.1's API.
 catalog:
-  typescript: 6.0.3
+  typescript: npm:@typescript/typescript6@6.0.2
+  '@typescript/native': npm:typescript@7.0.2
 
 # A release must be three days old before an install resolves it: a hijacked
 # release is usually pulled within that time. Counts for every dependency,
