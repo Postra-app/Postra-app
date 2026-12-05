@@ -158,11 +158,14 @@ describe('CI workflows', () => {
   // through one script, whose every apt call has a time limit.
   const installScript = join(root, 'scripts', 'ci-install-browsers.sh');
 
-  it.each(workflows.filter((w) => w.text.includes('e2e:stack')))('$name installs the browsers and ffmpeg through the bounded script before the stack starts', ({ text }) => {
-    const install = text.search(/bash scripts\/ci-install-browsers\.sh /);
-    expect(install).toBeGreaterThan(-1);
-    expect(install).toBeLessThan(text.search(/pnpm e2e:stack/));
-  });
+  it.each(workflows.filter((w) => w.text.includes('e2e:stack')))(
+    '$name installs the browsers and ffmpeg through the bounded script before the stack starts',
+    ({ text }) => {
+      const install = text.search(/bash scripts\/ci-install-browsers\.sh /);
+      expect(install).toBeGreaterThan(-1);
+      expect(install).toBeLessThan(text.search(/pnpm e2e:stack/));
+    }
+  );
 
   it('installs Playwright browsers and apt packages only through that script', () => {
     for (const { text } of workflows) {
@@ -183,32 +186,41 @@ describe('CI workflows', () => {
   // The stack's backend died with EADDRINUSE on 53000 in CI. Every stack port
   // is inside Linux's ephemeral range, so the runner reserves them before the
   // stack starts; a new port in the stack config must be added to that list.
-  it.each(workflows.filter((w) => w.text.includes('e2e:stack')))('$name reserves every stack port on the runner before the stack starts', ({ text }) => {
-    const reserved = text
-      .match(/ip_local_reserved_ports=([0-9,]+)/)![1]
-      .split(',')
-      .map(Number);
-    const stack = ['playwright.config.ts', 'docker-compose.yml', 'stack.env']
-      .map((f) => readFileSync(join(root, 'e2e', 'stack', f), 'utf8'))
-      .join('\n');
-    const used = new Set(
-      [
-        ...stack.matchAll(
-          /(?:localhost:|-p |PORT=|^\s*- ")(\d{4,5})(?::|\b)/gm
-        ),
-      ].map((m) => Number(m[1]))
-    );
-    expect(used.size).toBeGreaterThanOrEqual(8);
-    for (const port of used) {
-      expect(reserved).toContain(port);
+  it.each(workflows.filter((w) => w.text.includes('e2e:stack')))(
+    '$name reserves every stack port on the runner before the stack starts',
+    ({ text }) => {
+      const reserved = text
+        .match(/ip_local_reserved_ports=([0-9,]+)/)![1]
+        .split(',')
+        .map(Number);
+      const stack = ['playwright.config.ts', 'docker-compose.yml', 'stack.env']
+        .map((f) => readFileSync(join(root, 'e2e', 'stack', f), 'utf8'))
+        .join('\n');
+      const used = new Set(
+        [
+          ...stack.matchAll(
+            /(?:localhost:|-p |PORT=|^\s*- ")(\d{4,5})(?::|\b)/gm
+          ),
+        ].map((m) => Number(m[1]))
+      );
+      expect(used.size).toBeGreaterThanOrEqual(8);
+      for (const port of used) {
+        expect(reserved).toContain(port);
+      }
     }
-  });
+  );
 
-  it('builds the production image on the Node in volta.node', () => {
+  // Every stage, not only the first: the image that ships is the last one,
+  // and Dependabot moves each FROM line on its own.
+  it('builds every stage of the production image on the Node in volta.node', () => {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
     const docker = readFileSync(join(root, 'Dockerfile.dev'), 'utf8');
-    const image = docker.match(/^FROM node:(\S+)/m)?.[1] ?? '';
-    expect(image.startsWith(`${pkg.volta.node}-`)).toBe(true);
+    const images = [...docker.matchAll(/^FROM node:(\S+)/gm)].map((m) => m[1]);
+    expect(images.length).toBeGreaterThanOrEqual(2);
+    // A prefix, not a pattern: the version is compared as plain text.
+    for (const image of images) {
+      expect(`${image.split('-')[0]}-`).toBe(`${pkg.volta.node}-`);
+    }
   });
 
   // Caches of closed pull requests and deleted branches cannot be read by

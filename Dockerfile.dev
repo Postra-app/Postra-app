@@ -10,7 +10,7 @@
 # signature of FFmpeg's release key (ffmpeg.org/download.html). FFmpeg's own
 # fixes no longer arrive through apt: the weekly runner-freshness workflow
 # says when a newer release is out, and the bump is these two lines.
-FROM node:26.13.1-trixie-slim AS ffmpeg
+FROM node:26.14.0-trixie-slim AS ffmpeg
 ARG FFMPEG_VERSION=9.1
 ARG FFMPEG_SHA256=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
 ARG FFMPEG_SIGNER=FCF986EA15E6E293A5644F10B4322F04D67658D8
@@ -36,7 +36,7 @@ RUN ./configure --prefix=/opt/ffmpeg --disable-debug --disable-doc --disable-ffp
 # Debian 13 (trixie), the current Debian stable: the system packages below
 # come from this release. image-contents.spec.ts pins the release, and the
 # weekly runner-freshness workflow says when Debian stable moves on.
-FROM node:26.13.1-trixie-slim
+FROM node:26.14.0-trixie-slim
 ARG NEXT_PUBLIC_VERSION
 ENV NEXT_PUBLIC_VERSION=$NEXT_PUBLIC_VERSION
 # Source map upload is a build-time step: without the org, the project and a
