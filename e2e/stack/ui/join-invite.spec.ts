@@ -45,6 +45,41 @@ test('an invitation link asks before joining, and joins on "Join"', async ({ pag
   }
 });
 
+test('a mailed invitation opened in another account says it was sent to another address', async ({ page }) => {
+  // It said "expired, already used, or you are already a member", so the
+  // person did not know to sign out (E2E-11-420); and the join went through
+  // for any account the mail reached.
+  const prisma = database();
+  const agency = await throwawayOrg(prisma, { tier: 'ULTIMATE', totalChannels: 5, channels: 0 });
+  const someoneElse = await throwawayOrg(prisma, { tier: 'ULTIMATE', totalChannels: 5, channels: 0 });
+  try {
+    await page.context().addCookies((await someoneElse.api.storageState()).cookies);
+    const res = await agency.api.post('/settings/team', {
+      data: { email: `invited-${Date.now()}@example.com`, role: 'USER', sendEmail: true },
+    });
+    expect(res.status(), await res.text()).toBe(201);
+    const invite = new URL((await res.json()).url, 'https://x').searchParams.get('org')!;
+
+    await page.goto(`/?org=${encodeURIComponent(invite)}`);
+    await expect(page).toHaveURL(/\/join\?org=/);
+    await expect(
+      page.getByText(
+        'This invitation was sent to a different email address. Sign out, then open the link again to accept it.'
+      )
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Join', exact: true })).toHaveCount(0);
+
+    // Refused by the server too, not only hidden on the page.
+    const joined = await someoneElse.api.post('/user/join-org', { data: { org: invite } });
+    expect(await joined.json()).toEqual({ id: null, reason: 'other_email' });
+    expect(await prisma.userOrganization.count({ where: { organizationId: agency.orgId } })).toBe(1);
+  } finally {
+    await agency.remove();
+    await someoneElse.remove();
+    await prisma.$disconnect();
+  }
+});
+
 test.describe('from an organisation without a plan', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 

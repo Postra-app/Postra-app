@@ -397,10 +397,29 @@ export class AuthService {
         role: 'USER' | 'ADMIN';
         orgId: string;
         id: string;
+        sendEmail?: boolean;
       };
     } catch (err) {
       return false;
     }
+  }
+
+  /**
+   * An invitation that was mailed is for the address it was mailed to. Opened
+   * in a browser signed in to another account, it read "expired, already used,
+   * or you are already a member", and anyone the mail was forwarded to could
+   * join with it. A copied link names no one (the form sends no address), so
+   * it stays open to whoever it is given to.
+   */
+  public invitationIsForAnotherAddress(
+    invite: { email?: string; sendEmail?: boolean },
+    email: string
+  ) {
+    if (!invite.sendEmail || !invite.email) {
+      return false;
+    }
+    const normalise = (value?: string) => (value || '').trim().toLowerCase();
+    return normalise(invite.email) !== normalise(email);
   }
 
   /**

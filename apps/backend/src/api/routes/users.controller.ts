@@ -497,6 +497,9 @@ export class UsersController {
     if (!invite) {
       return { valid: false };
     }
+    if (this._authService.invitationIsForAnotherAddress(invite, user.email)) {
+      return { valid: false, reason: 'other_email' };
+    }
     const organization = await this._orgService.getOrgById(invite.orgId);
     if (!organization) {
       return { valid: false };
@@ -519,6 +522,11 @@ export class UsersController {
 
     if (!getOrgFromCookie) {
       return response.status(200).json({ id: null });
+    }
+    if (
+      this._authService.invitationIsForAnotherAddress(getOrgFromCookie, user.email)
+    ) {
+      return response.status(200).json({ id: null, reason: 'other_email' });
     }
 
     const addedOrg = await this._orgService.addUserToOrg(

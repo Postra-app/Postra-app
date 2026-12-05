@@ -1729,6 +1729,7 @@
   "back_to_calendar": "Back to the calendar",
   "invitation_no_seats": "This workspace has no free seats on its plan. Ask its owner to free a seat or upgrade the plan, then open the invitation again.",
   "invitation_invalid": "This invitation has expired, was already used, or you are already a member.",
+  "invitation_other_email": "This invitation was sent to a different email address. Sign out, then open the link again to accept it.",
   "join_organization_title": "Join {{organization}}?",
   "join_as_admin": "You were invited as an admin.",
   "join_as_member": "You were invited as a team member.",

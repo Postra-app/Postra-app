@@ -8,8 +8,12 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { announceOrgChange } from '@gitroom/frontend/components/layout/org.broadcast';
 
+// Why an invitation cannot be accepted, when the page can say more than
+// "expired or used".
+type Refusal = 'no_seats' | 'other_email';
+
 type Preview =
-  | { valid: false }
+  | { valid: false; reason?: Refusal }
   | { valid: true; organization: string; role: 'USER' | 'ADMIN'; email: string };
 
 // Opening an invitation link used to add the signed-in person at once — any
@@ -21,7 +25,7 @@ export const JoinOrganization = () => {
   const org = useSearchParams().get('org');
   const [preview, setPreview] = useState<Preview | null>(null);
   const [joining, setJoining] = useState(false);
-  const [refused, setRefused] = useState<boolean | 'no_seats'>(false);
+  const [refused, setRefused] = useState<boolean | Refusal>(false);
 
   useEffect(() => {
     if (!org) {
@@ -44,7 +48,7 @@ export const JoinOrganization = () => {
         })
       ).json();
       if (!id) {
-        setRefused(reason === 'no_seats' ? 'no_seats' : true);
+        setRefused(reason === 'no_seats' || reason === 'other_email' ? reason : true);
         return;
       }
       await fetch('/user/change-org', {
@@ -71,10 +75,17 @@ export const JoinOrganization = () => {
   );
 
   if (!preview.valid || refused) {
+    // Narrowed by key: this repo builds without strictNullChecks.
+    const reason = refused === true ? undefined : refused || ('reason' in preview ? preview.reason : undefined);
     return (
       <div className="mx-auto mt-[80px] max-w-[440px] rounded-[16px] border border-white/8 bg-white/[0.03] p-[24px] text-textColor/78">
         <p className="mb-[12px]">
-          {refused === 'no_seats'
+          {reason === 'other_email'
+            ? t(
+                'invitation_other_email',
+                'This invitation was sent to a different email address. Sign out, then open the link again to accept it.'
+              )
+            : reason === 'no_seats'
             ? t(
                 'invitation_no_seats',
                 'This workspace has no free seats on its plan. Ask its owner to free a seat or upgrade the plan, then open the invitation again.'

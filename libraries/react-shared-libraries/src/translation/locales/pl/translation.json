@@ -1729,6 +1729,7 @@
   "back_to_calendar": "Wróć do kalendarza",
   "invitation_no_seats": "Ta przestrzeń robocza nie ma wolnych miejsc w swoim planie. Poproś właściciela o zwolnienie miejsca albo zmianę planu, a potem otwórz zaproszenie ponownie.",
   "invitation_invalid": "To zaproszenie wygasło, zostało już użyte albo jesteś już członkiem.",
+  "invitation_other_email": "To zaproszenie zostało wysłane na inny adres e-mail. Wyloguj się, a potem otwórz link ponownie, aby je przyjąć.",
   "join_organization_title": "Dołączyć do {{organization}}?",
   "join_as_admin": "Zaproszono Cię jako administratora.",
   "join_as_member": "Zaproszono Cię jako członka zespołu.",

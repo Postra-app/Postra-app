@@ -1694,6 +1694,7 @@
   "back_to_calendar": "Volver al calendario",
   "invitation_no_seats": "Este espacio de trabajo no tiene plazas libres en su plan. Pide a su propietario que libere una plaza o mejore el plan y vuelve a abrir la invitación.",
   "invitation_invalid": "Esta invitación ha caducado, ya se ha usado o ya eres miembro.",
+  "invitation_other_email": "Esta invitación se envió a otra dirección de correo electrónico. Cierra sesión y vuelve a abrir el enlace para aceptarla.",
   "join_organization_title": "¿Unirte a {{organization}}?",
   "join_as_admin": "Te han invitado como administrador.",
   "join_as_member": "Te han invitado como miembro del equipo.",
