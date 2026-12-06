@@ -1,13 +1,24 @@
 import { withLiveSubscription } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/live.subscription';
 import { Injectable } from '@nestjs/common';
-import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
+import {
+  PrismaRepository,
+  PrismaTransaction,
+} from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
+
+/**
+ * How many tokens one grant (app, person, organisation) keeps. A new sign-in
+ * past this ends the oldest one, as GitHub does for OAuth apps (ten tokens per
+ * user, app and scope).
+ */
+export const MAX_TOKENS_PER_AUTHORIZATION = 10;
 
 @Injectable()
 export class OAuthRepository {
   constructor(
     private _oauthApp: PrismaRepository<'oAuthApp'>,
     private _oauthAuth: PrismaRepository<'oAuthAuthorization'>,
-    private _media: PrismaRepository<'media'>
+    private _media: PrismaRepository<'media'>,
+    private _transaction: PrismaTransaction
   ) {}
 
   async ownsMedia(orgId: string, mediaId: string) {
@@ -154,6 +165,12 @@ export class OAuthRepository {
     });
   }
 
+  /**
+   * Starts a sign-in: the grant gets a fresh code. Tokens the grant already
+   * has keep working, so a second connection (ChatGPT and Codex, two
+   * computers) no longer signs the first one out. A grant that was revoked
+   * starts again without its old tokens: they must not come back with it.
+   */
   createAuthorization(data: {
     oauthAppId: string;
     userId: string;
@@ -163,31 +180,40 @@ export class OAuthRepository {
     codeChallenge: string | null;
     redirectUri: string | null;
   }) {
-    return this._oauthAuth.model.oAuthAuthorization.upsert({
-      where: {
-        oauthAppId_userId_organizationId: {
-          oauthAppId: data.oauthAppId,
-          userId: data.userId,
-          organizationId: data.organizationId,
+    const key = {
+      oauthAppId: data.oauthAppId,
+      userId: data.userId,
+      organizationId: data.organizationId,
+    };
+    return this._transaction.model.$transaction(async (tx) => {
+      const existing = await tx.oAuthAuthorization.findUnique({
+        where: { oauthAppId_userId_organizationId: key },
+        select: { id: true, revokedAt: true },
+      });
+      if (existing?.revokedAt) {
+        await tx.oAuthAccessToken.deleteMany({
+          where: { authorizationId: existing.id },
+        });
+      }
+      return tx.oAuthAuthorization.upsert({
+        where: { oauthAppId_userId_organizationId: key },
+        create: {
+          ...key,
+          authorizationCode: data.authorizationCode,
+          codeExpiresAt: data.codeExpiresAt,
+          codeChallenge: data.codeChallenge,
+          redirectUri: data.redirectUri,
         },
-      },
-      create: {
-        oauthAppId: data.oauthAppId,
-        userId: data.userId,
-        organizationId: data.organizationId,
-        authorizationCode: data.authorizationCode,
-        codeExpiresAt: data.codeExpiresAt,
-        codeChallenge: data.codeChallenge,
-        redirectUri: data.redirectUri,
-      },
-      update: {
-        authorizationCode: data.authorizationCode,
-        codeExpiresAt: data.codeExpiresAt,
-        codeChallenge: data.codeChallenge,
-        redirectUri: data.redirectUri,
-        accessToken: null,
-        revokedAt: null,
-      },
+        update: {
+          authorizationCode: data.authorizationCode,
+          codeExpiresAt: data.codeExpiresAt,
+          codeChallenge: data.codeChallenge,
+          redirectUri: data.redirectUri,
+          // The token from before the switch to OAuthAccessToken, if any.
+          ...(existing?.revokedAt ? { accessToken: null } : {}),
+          revokedAt: null,
+        },
+      });
     });
   }
 
@@ -207,33 +233,59 @@ export class OAuthRepository {
    * and the first one stopped working. Returns 0 when it was spent. Every
    * stored form of the code counts: the backend's secrets upgrade may turn
    * the legacy one into its hash between the read and this write.
+   *
+   * The token is a row of its own; past MAX_TOKENS_PER_AUTHORIZATION the
+   * oldest ones of this grant end.
    */
   async exchangeCodeForToken(
     id: string,
     storedCodes: string[],
     storedToken: string
   ) {
-    const { count } = await this._oauthAuth.model.oAuthAuthorization.updateMany({
-      where: {
-        id,
-        authorizationCode: { in: storedCodes },
-        revokedAt: null,
-        codeExpiresAt: { gt: new Date() },
-      },
-      data: {
-        accessToken: storedToken,
-        authorizationCode: null,
-        codeExpiresAt: null,
-      },
+    return this._transaction.model.$transaction(async (tx) => {
+      const { count } = await tx.oAuthAuthorization.updateMany({
+        where: {
+          id,
+          authorizationCode: { in: storedCodes },
+          revokedAt: null,
+          codeExpiresAt: { gt: new Date() },
+        },
+        data: {
+          authorizationCode: null,
+          codeExpiresAt: null,
+        },
+      });
+      if (!count) {
+        return 0;
+      }
+      await tx.oAuthAccessToken.create({
+        data: { authorizationId: id, accessToken: storedToken },
+      });
+      const older = await tx.oAuthAccessToken.findMany({
+        where: { authorizationId: id },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: MAX_TOKENS_PER_AUTHORIZATION,
+        select: { id: true },
+      });
+      if (older.length) {
+        await tx.oAuthAccessToken.deleteMany({
+          where: { id: { in: older.map((token) => token.id) } },
+        });
+      }
+      return count;
     });
-    return count;
   }
 
   async findByAccessToken(storedTokens: string[]) {
     const authorization = await this._oauthAuth.model.oAuthAuthorization.findFirst({
       where: {
-        accessToken: { in: storedTokens },
         revokedAt: null,
+        OR: [
+          { tokens: { some: { accessToken: { in: storedTokens } } } },
+          // Issued before the switch to OAuthAccessToken (or by an instance
+          // still on the previous release while this one starts).
+          { accessToken: { in: storedTokens } },
+        ],
       },
       include: {
         organization: {
@@ -279,7 +331,7 @@ export class OAuthRepository {
       where: {
         userId,
         revokedAt: null,
-        accessToken: { not: null },
+        OR: [{ tokens: { some: {} } }, { accessToken: { not: null } }],
       },
       // What the Approved Apps page shows, nothing more: the full rows carried
       // the app's client secret hash and this grant's access token hash.

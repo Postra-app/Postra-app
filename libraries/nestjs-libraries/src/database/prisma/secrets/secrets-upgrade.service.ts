@@ -35,6 +35,7 @@ export class SecretsUpgradeService {
       ),
       oauthApps: await this.oauthApps(scope),
       oauthAuthorizations: await this.oauthAuthorizations(scope),
+      oauthAccessTokens: await this.oauthAccessTokens(scope),
     };
   }
 
@@ -248,6 +249,35 @@ export class SecretsUpgradeService {
             authorizationCode:
               row.authorizationCode && rehash(row.authorizationCode),
           },
+        });
+        updated += count;
+      } catch {
+        // Unreadable under the configured keys: left as it is, counted.
+        failed++;
+      }
+    }
+    return { found: rows.length, updated, failed };
+  }
+
+  // Tokens copied over from OAuthAuthorization.accessToken (6 XII 2026) keep
+  // the form they had there, the legacy one included.
+  private async oauthAccessTokens(scope: { organizationId?: string }) {
+    const rows = await this._prisma.oAuthAccessToken.findMany({
+      where: {
+        ...(scope.organizationId
+          ? { authorization: { organizationId: scope.organizationId } }
+          : {}),
+        NOT: { accessToken: { startsWith: LOOKUP_MARKER } },
+      },
+      select: { id: true, accessToken: true },
+    });
+    let updated = 0;
+    let failed = 0;
+    for (const row of rows) {
+      try {
+        const { count } = await this._prisma.oAuthAccessToken.updateMany({
+          where: { id: row.id, accessToken: row.accessToken },
+          data: { accessToken: rehash(row.accessToken) },
         });
         updated += count;
       } catch {
