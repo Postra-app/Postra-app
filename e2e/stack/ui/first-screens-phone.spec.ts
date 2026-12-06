@@ -42,7 +42,7 @@ const planScreen = async (page: Page, path = '/billing') => {
 };
 
 for (const phone of PHONES) {
-  test(`${phone.width} px: the plan screen of a new account`, async ({ page, context }) => {
+  test(`${phone.width} px: the plan screen of a new account @safari`, async ({ page, context }) => {
     await page.setViewportSize(phone);
     const { prisma, org } = await withoutPlan();
     try {
@@ -133,7 +133,7 @@ for (const phone of PHONES) {
 
 // "Start Pro trial" on the landing page opened the plan screen on Starter,
 // and a reload of the plan screen put a chosen plan back to Starter.
-test('the plan from the landing page link, and the one picked here, survive a reload', async ({ page, context }) => {
+test('the plan from the landing page link, and the one picked here, survive a reload @safari', async ({ page, context }) => {
   await page.setViewportSize(PHONES[2]);
   const { prisma, org } = await withoutPlan();
   try {
@@ -190,7 +190,7 @@ const onTrial = async (page: Page) => {
 };
 
 for (const phone of PHONES) {
-  test(`${phone.width} px: the trial bar is one line and the first window fits`, async ({ page, context }) => {
+  test(`${phone.width} px: the trial bar is one line and the first window fits @safari`, async ({ page, context }) => {
     await page.setViewportSize(phone);
     const prisma = database();
     const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 4, channels: 0, isTrailing: true });
@@ -213,6 +213,11 @@ for (const phone of PHONES) {
 
       for (const screen of ['/launches', '/agents', '/media', '/settings']) {
         await page.goto(screen);
+        if (screen === '/agents') {
+          // The agent page moves on to its newest thread; the next goto must
+          // not start while that is still under way.
+          await page.waitForURL(/\/agents\/.+/, { timeout: 20_000 });
+        }
         const bar = page.getByTestId('trial-bar');
         await expect(bar).toContainText('Free trial: 5 days left', { timeout: 20_000 });
         // One line: the counters took four and a sixth of the screen.
@@ -239,7 +244,7 @@ for (const phone of PHONES) {
 // The first post on a phone, on a trial: the composer opens from the
 // calendar, takes text, and its buttons are on the screen.
 for (const phone of PHONES) {
-  test(`${phone.width} px: the composer of a trial account fits and saves a draft`, async ({ page, context }) => {
+  test(`${phone.width} px: the composer of a trial account fits and saves a draft @safari`, async ({ page, context }) => {
     await page.setViewportSize(phone);
     const prisma = database();
     const org = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 1, isTrailing: true });

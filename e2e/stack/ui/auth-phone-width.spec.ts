@@ -8,7 +8,7 @@ test.use({ storageState: { cookies: [], origins: [] }, isMobile: true, hasTouch:
 
 for (const width of [320, 360, 390]) {
   for (const path of ['/auth/register', '/auth/login', '/auth/forgot']) {
-    test(`${width} px: every field and button of ${path} is on the screen`, async ({ page }) => {
+    test(`${width} px: every field and button of ${path} is on the screen @safari`, async ({ page }) => {
       await page.setViewportSize({ width, height: 740 });
       await page.goto(path);
       await expect(page.locator('input').first()).toBeVisible({ timeout: 20_000 });

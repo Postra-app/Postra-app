@@ -351,8 +351,11 @@ export function RegisterAfter({
   };
   return (
     <FormProvider {...form}>
-      <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="flex flex-col flex-1">
+      <form className="flex-1 flex min-w-0" onSubmit={form.handleSubmit(onSubmit)}>
+        {/* min-w-0 here and on the form: a flex item is never narrower than
+            its content, and Safari counts a text field as 20 characters wide,
+            so at 320px the form ran 13px past the screen. */}
+        <div className="flex flex-col flex-1 min-w-0">
           <div>
             <h1 className="cursor-pointer text-start text-[40px] font-bold tracking-[-0.04em] text-white">
               {isAfterProvider

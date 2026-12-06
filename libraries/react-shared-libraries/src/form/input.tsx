@@ -112,7 +112,10 @@ export const Input: FC<
         {icon && <div className="ps-[16px]">{icon}</div>}
         <input
           className={clsx(
-            'h-full bg-transparent outline-hidden flex-1 text-[14px] text-textColor',
+            // min-w-0: Safari keeps a text field at its default 20-character
+            // width inside a flex row, so on a 320px phone the sign-in
+            // fields ran 13px past the screen.
+            'h-full bg-transparent outline-hidden flex-1 min-w-0 text-[14px] text-textColor',
             icon ? 'ps-[8px]' : 'ps-[16px]',
             isPassword ? 'pe-[8px]' : 'pe-[16px]'
           )}
