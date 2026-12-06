@@ -2,8 +2,8 @@ import { expect, Page, test } from '@playwright/test';
 import { database, throwawayOrg } from '../helpers';
 
 // Safari on an iPhone zooms in on a field under 16px when it takes the focus
-// and stays zoomed, so after signing in the page ran off the right edge
-// (a trial on an iPhone, 2026-12-06). On a phone every text field is 16px.
+// and stays zoomed, so after signing in the page ran off the right edge.
+// On a phone every text field is 16px.
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const phone = { width: 390, height: 844 };

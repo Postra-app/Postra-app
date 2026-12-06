@@ -1435,8 +1435,8 @@ body.light .agent {
 
 /* Safari on iPhone and iPad zooms the page in when a field under 16px takes
    the focus, and stays zoomed: after signing in, the trial bar and the
-   calendar ran off the right edge (2026-12-06). Fields are 16px on a phone
-   or a touch screen. Unlayered, so it wins over the utilities; the viewport
+   calendar ran off the right edge. Fields are 16px on a phone or a touch
+   screen. Unlayered, so it wins over the utilities; the viewport
    keeps maximumScale 5, so people can still zoom with their fingers. */
 @media (max-width: 767px), (pointer: coarse) {
   input:not(
