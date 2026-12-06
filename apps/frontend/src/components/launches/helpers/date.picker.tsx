@@ -1,4 +1,4 @@
-import { FC, useCallback, useEffect, useState } from 'react';
+import { FC, MouseEvent, useCallback, useEffect, useState } from 'react';
 import dayjs from 'dayjs';
 import { DatePicker as MantineDatePicker, TimePicker } from '@mantine/dates';
 import { useClickOutside } from '@mantine/hooks';
@@ -11,6 +11,10 @@ import {
   toPickerTime,
 } from '@gitroom/frontend/components/layout/set.timezone';
 import { CalendarIcon } from '@gitroom/frontend/components/ui/icons';
+
+const keepSelection = (event: MouseEvent<HTMLInputElement>) =>
+  event.preventDefault();
+
 export const DatePicker: FC<{
   date: dayjs.Dayjs;
   onChange: (day: dayjs.Dayjs) => void;
@@ -98,6 +102,13 @@ export const DatePicker: FC<{
             onChange={changeTime}
             // Same 12/24 h as the date shown above it (upstream 80d527b4).
             format={isUSCitizen() ? '12h' : '24h'}
+            // Mantine selects a field's two digits on focus and click, so the
+            // next keys replace them. Safari (WebKit) then lets the mouseup put
+            // the caret where the pointer was, so "1435" typed after a click
+            // in "06" became 16:05. Keeping the mouseup's default off keeps the
+            // selection; Mantine 9.9.0 still behaves the same.
+            hoursInputProps={{ onMouseUp: keepSelection }}
+            minutesInputProps={{ onMouseUp: keepSelection }}
             label={t('pick_time', 'Pick time')}
             classNames={{
               label: 'text-textColor py-[12px]',

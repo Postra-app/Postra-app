@@ -1458,3 +1458,15 @@ body.light .agent {
     font-size: 16px;
   }
 }
+
+/*
+ * The "Report a problem" form (Sentry feedback, in its own shadow root) has
+ * 14px fields: Safari on iOS zooms in on a field under 16px and leaves the
+ * page zoomed after the form closes. Its styles read these variables.
+ */
+@media (max-width: 767px), (pointer: coarse) {
+  #sentry-feedback {
+    --font-size: 16px;
+    --input-font-size: 16px;
+  }
+}

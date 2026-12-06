@@ -156,10 +156,10 @@ const OnboardingStep1: FC<{ onNext: () => void; onSkip: () => void }> = ({
       </div>
 
       {/* Action buttons */}
-      <div className="flex justify-end pt-[24px] mt-[8px]">
+      <div className="flex justify-end pt-[24px] mt-[8px] phone:justify-center">
         <button
           onClick={onNext}
-          className="group flex items-center gap-[12px] bg-linear-to-r from-[#38bdf8] to-[#a78bfa] hover:from-[#0ea5e9] hover:to-[#c4b5fd] text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-sky-500/25 hover:shadow-sky-500/40"
+          className="group flex items-center justify-center gap-[12px] phone:w-full bg-linear-to-r from-[#38bdf8] to-[#a78bfa] hover:from-[#0ea5e9] hover:to-[#c4b5fd] text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-sky-500/25 hover:shadow-sky-500/40"
         >
           {sortedIntegrations.length > 0
             ? t('continue', 'Continue')

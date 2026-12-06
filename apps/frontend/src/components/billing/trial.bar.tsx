@@ -1,6 +1,7 @@
 'use client';
 
-import { FC, useCallback } from 'react';
+import { FC, useCallback, useState } from 'react';
+import clsx from 'clsx';
 import type { Dayjs } from 'dayjs';
 import useSWR from 'swr';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -34,16 +35,56 @@ export const TrialBarView: FC<{
 }> = ({ status, now, canAddCard, onAddCard, billingHref = '/billing' }) => {
   const t = useT();
   const days = Math.ceil((status.endsAt - now) / DAY);
+  // On a phone the bar is one line, on every page; the counters open from
+  // the arrow. With them always open it took a sixth of the screen.
+  const [open, setOpen] = useState(false);
   return (
     <div
       data-testid="trial-bar"
-      className="flex flex-wrap items-center gap-x-[18px] gap-y-[6px] px-[16px] py-[8px] mb-[8px] rounded-[12px] bg-[#618DFF]/15 border border-[#618DFF]/40 text-[14px]"
+      className="flex flex-wrap items-center gap-x-[18px] gap-y-[6px] px-[16px] py-[8px] mb-[8px] rounded-[12px] bg-[#618DFF]/15 border border-[#618DFF]/40 text-[14px] phone:gap-x-[6px] phone:px-[10px] phone:text-[13px]"
     >
-      <span className="font-bold">
+      {/* On a phone the title and its arrow share what the button leaves
+          (flex-1 from zero), so the bar stays one line whatever the font:
+          Linux and Android fonts are wider and wrapped the button at 320 px. */}
+      <span className="contents phone:flex phone:flex-1 phone:min-w-0 phone:items-center phone:gap-x-[6px]">
+      <span className="font-bold phone:min-w-0 phone:truncate">
         {days > 1
           ? t('trial_bar_days_left', 'Free trial: {{days}} days left', { days })
           : t('trial_bar_ends_today', 'Free trial: ends today')}
       </span>
+      <button
+        type="button"
+        data-testid="trial-bar-toggle"
+        aria-expanded={open}
+        aria-label={t('trial_bar_show_usage', 'Show what is used')}
+        onClick={() => setOpen((value) => !value)}
+        className="hidden phone:inline-flex h-[44px] w-[28px] shrink-0 -my-[8px] items-center justify-center"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 14 14"
+          fill="none"
+          aria-hidden="true"
+          className={clsx('transition-transform', open && 'rotate-180')}
+        >
+          <path
+            d="M3 5l4 4 4-4"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+      </span>
+      <span
+        data-testid="trial-bar-counters"
+        className={clsx(
+          'contents phone:order-last phone:w-full phone:flex-wrap phone:gap-x-[14px] phone:gap-y-[4px]',
+          open ? 'phone:flex' : 'phone:hidden'
+        )}
+      >
       <span>
         {t('trial_bar_channels', 'Channels {{used}} / {{limit}}', status.channels)}
       </span>
@@ -67,7 +108,8 @@ export const TrialBarView: FC<{
           )}
         </span>
       )}
-      <span className="flex-1" />
+      </span>
+      <span className="flex-1 phone:hidden" />
       {status.cancelled ? (
         <>
           <span>
@@ -96,9 +138,15 @@ export const TrialBarView: FC<{
         <button
           type="button"
           onClick={onAddCard}
-          className="h-[32px] px-[12px] rounded-[8px] bg-[#618DFF] text-white font-semibold"
+          aria-label={t('trial_bar_add_card', 'Add a card to keep your plan')}
+          className="h-[32px] px-[12px] phone:px-[10px] rounded-[8px] bg-[#618DFF] text-white font-semibold whitespace-nowrap"
         >
-          {t('trial_bar_add_card', 'Add a card to keep your plan')}
+          <span className="phone:hidden">
+            {t('trial_bar_add_card', 'Add a card to keep your plan')}
+          </span>
+          <span className="hidden phone:inline">
+            {t('trial_bar_add_card_short', 'Add a card')}
+          </span>
         </button>
       ) : null}
     </div>

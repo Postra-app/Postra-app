@@ -37,6 +37,20 @@ describe('the trial bar', () => {
     expect(bar.textContent).toContain('Agent questions 12 / 50');
   });
 
+  // On a phone the counters are closed until the arrow is pressed (CSS hides
+  // them below 768px); the arrow says which state it is in.
+  it('the arrow opens and closes the counters', () => {
+    render(<TrialBarView status={status} now={now} canAddCard={true} onAddCard={jest.fn()} />);
+    const toggle = screen.getByTestId('trial-bar-toggle');
+    const counters = screen.getByTestId('trial-bar-counters');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(counters.className).toContain('phone:hidden');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(counters.className).toContain('phone:flex');
+    expect(counters.className).not.toContain('phone:hidden');
+  });
+
   it('without a card: a card keeps the plan', () => {
     const add = jest.fn();
     render(<TrialBarView status={status} now={now} canAddCard={true} onAddCard={add} />);
@@ -46,7 +60,7 @@ describe('the trial bar', () => {
 
   it('with a card: says the plan starts when the trial ends', () => {
     render(<TrialBarView status={{ ...status, hasCard: true }} now={now} canAddCard={true} onAddCard={jest.fn()} />);
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a card to keep your plan' })).toBeNull();
     expect(screen.getByTestId('trial-bar').textContent).toContain('Card added: your plan starts when the trial ends.');
   });
 
@@ -71,7 +85,7 @@ describe('the trial bar', () => {
 
   it('a member who cannot open Billing is not offered the card', () => {
     render(<TrialBarView status={status} now={now} canAddCard={false} onAddCard={jest.fn()} />);
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a card to keep your plan' })).toBeNull();
   });
 
   it('the last day says so', () => {

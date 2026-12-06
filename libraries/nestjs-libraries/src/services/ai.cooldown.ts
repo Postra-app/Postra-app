@@ -1,7 +1,7 @@
 // The AI cooldown: an organisation with no plan at all waits an hour after
-// signup before it can spend AI. A trial does not (Krzysztof, 2026-12-06): it
-// has its own caps (pricing.ts TRIAL_*), the hour only moved their start, and
-// the first trial from ChatGPT met it as a refusal on its first click. One rule for every
+// signup before it can spend AI. A trial does not: it has its own caps
+// (pricing.ts TRIAL_*), and the hour only moved their start, so a new trial
+// met a refusal on its first click. One rule for every
 // way in: the Studio and composer buttons (AccountAgeGuard), the assistant,
 // the public API and MCP (SubscriptionService.useCredit). Only the buttons
 // had it, so a fresh trial asked the assistant or the API instead.

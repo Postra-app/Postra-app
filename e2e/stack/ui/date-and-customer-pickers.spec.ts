@@ -7,7 +7,9 @@ import { database, throwawayOrg } from '../helpers';
 // (Calendar → DatePicker, TimeInput → TimePicker) and needs its provider and
 // CSS. The browser runs en-GB, so dates read DD/MM/YYYY and time is 24 h.
 
-test('the publish date takes a day from the calendar and a time from the field', async ({ page }) => {
+// Tagged for Safari: WebKit moved the caret to the click point after Mantine
+// had selected the hour, so typed digits went into the middle of "06".
+test('the publish date takes a day from the calendar and a time from the field @safari', async ({ page }) => {
   await page.goto('/launches');
   await page.getByRole('button', { name: 'Create Post' }).first().click();
   const date = page.getByRole('button', { name: /^Publish date: / });
@@ -22,6 +24,11 @@ test('the publish date takes a day from the calendar and a time from the field',
 
   const hours = picker.getByRole('spinbutton').first();
   await hours.click();
+  // Both digits selected, wherever in the field the click landed: the first
+  // key then replaces the hour instead of joining it.
+  await expect
+    .poll(() => hours.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]))
+    .toEqual([0, 2]);
   await page.keyboard.type('1435');
 
   await picker.getByRole('button', { name: 'Close' }).click();
