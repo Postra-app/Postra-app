@@ -41,9 +41,13 @@ export const TrialBarView: FC<{
   return (
     <div
       data-testid="trial-bar"
-      className="flex flex-wrap items-center gap-x-[18px] gap-y-[6px] px-[16px] py-[8px] mb-[8px] rounded-[12px] bg-[#618DFF]/15 border border-[#618DFF]/40 text-[14px] phone:gap-x-[6px] phone:px-[12px] phone:text-[13px]"
+      className="flex flex-wrap items-center gap-x-[18px] gap-y-[6px] px-[16px] py-[8px] mb-[8px] rounded-[12px] bg-[#618DFF]/15 border border-[#618DFF]/40 text-[14px] phone:gap-x-[6px] phone:px-[10px] phone:text-[13px]"
     >
-      <span className="font-bold">
+      {/* On a phone the title and its arrow share what the button leaves
+          (flex-1 from zero), so the bar stays one line whatever the font:
+          Linux and Android fonts are wider and wrapped the button at 320 px. */}
+      <span className="contents phone:flex phone:flex-1 phone:min-w-0 phone:items-center phone:gap-x-[6px]">
+      <span className="font-bold phone:min-w-0 phone:truncate">
         {days > 1
           ? t('trial_bar_days_left', 'Free trial: {{days}} days left', { days })
           : t('trial_bar_ends_today', 'Free trial: ends today')}
@@ -54,7 +58,7 @@ export const TrialBarView: FC<{
         aria-expanded={open}
         aria-label={t('trial_bar_show_usage', 'Show what is used')}
         onClick={() => setOpen((value) => !value)}
-        className="hidden phone:inline-flex h-[44px] w-[28px] -my-[8px] items-center justify-center"
+        className="hidden phone:inline-flex h-[44px] w-[28px] shrink-0 -my-[8px] items-center justify-center"
       >
         <svg
           width="14"
@@ -73,6 +77,7 @@ export const TrialBarView: FC<{
           />
         </svg>
       </button>
+      </span>
       <span
         data-testid="trial-bar-counters"
         className={clsx(
@@ -104,7 +109,7 @@ export const TrialBarView: FC<{
         </span>
       )}
       </span>
-      <span className="flex-1" />
+      <span className="flex-1 phone:hidden" />
       {status.cancelled ? (
         <>
           <span>

@@ -227,6 +227,9 @@ for (const phone of PHONES) {
           await expect(bar).toContainText('Free trial: 5 days left', { timeout: 20_000 });
           // One line: the counters took four and a sixth of the screen.
           expect((await bar.boundingBox())!.height, screen).toBeLessThanOrEqual(52);
+          // And whole: the title gives way to the button, but is not cut.
+          const title = bar.getByText('Free trial: 5 days left');
+          expect(await title.evaluate((el) => el.scrollWidth - el.clientWidth), screen).toBeLessThanOrEqual(0);
           await expect(bar.getByText('Posts 0 / 15')).toBeHidden();
           await noSidewaysScroll(page, phone.width);
         }
