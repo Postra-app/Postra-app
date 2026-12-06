@@ -7,6 +7,7 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { useToaster } from '@gitroom/react/toaster/toaster';
+import { LockIcon, useAiUnlock } from '@gitroom/frontend/components/ai/use-ai-unlock';
 import useSWR from 'swr';
 import { useAiError } from '@gitroom/frontend/components/ai/use-ai-error';
 import { isFetchHandledError } from '@gitroom/helpers/utils/fetch.errors';
@@ -188,9 +189,20 @@ export const AiImage: FC<{
   const { onChange } = props;
   const [loading, setLoading] = useState(false);
   const modals = useModals();
+  const toast = useToaster();
+  const aiHour = useAiUnlock();
 
   const openImageModal = useCallback(() => {
     if (loading) {
+      return;
+    }
+    if (aiHour.locked) {
+      toast.show(
+        t('ai_unlocks_at', 'AI tools unlock at {{time}}, one hour after signup.', {
+          time: aiHour.at,
+        }),
+        'warning'
+      );
       return;
     }
     modals.openModal({
@@ -203,7 +215,7 @@ export const AiImage: FC<{
         />
       ),
     });
-  }, [loading, onChange]);
+  }, [loading, onChange, aiHour.locked, aiHour.at]);
 
   return (
     <div className="relative">
@@ -211,8 +223,16 @@ export const AiImage: FC<{
       <button
         type="button"
         onClick={openImageModal}
-        aria-label={t('ai_image', 'AI Image')}
-        title={t('ai_image', 'AI Image')}
+        aria-label={
+          aiHour.locked
+            ? t('ai_image_unlocks_at', 'AI Image, unlocks at {{time}}', { time: aiHour.at })
+            : t('ai_image', 'AI Image')
+        }
+        title={
+          aiHour.locked
+            ? t('ai_image_unlocks_at', 'AI Image, unlocks at {{time}}', { time: aiHour.at })
+            : t('ai_image', 'AI Image')
+        }
         className={clsx(
           'cursor-pointer h-[30px] rounded-[6px] justify-center items-center flex bg-newColColor px-[8px]'
         )}
@@ -255,6 +275,14 @@ export const AiImage: FC<{
           <div className="text-[10px] font-semibold block whitespace-nowrap">
             {t('ai_image', 'AI Image')}
           </div>
+          {/* The hour after signup, shown before a click: a lock and the
+              time it ends. */}
+          {aiHour.locked && (
+            <div className="flex items-center gap-[2px] text-[10px] opacity-80">
+              <LockIcon />
+              {aiHour.at}
+            </div>
+          )}
         </div>
       </button>
     </div>

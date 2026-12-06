@@ -21,3 +21,16 @@ export const aiCooldownMessage = (
     minutesLeft === 1 ? 'minute' : 'minutes'
   }. Try our templates in the meantime!`;
 };
+
+// When the hour ends, for the app to show before anyone clicks: an ISO time
+// while the hour runs, null after it or when nothing waits (a paid plan).
+export const aiUnlocksAt = (
+  createdAt: Date | string | null | undefined,
+  waits: boolean,
+  now = Date.now()
+): string | null => {
+  if (!waits || !aiCooldownMessage(createdAt, now)) {
+    return null;
+  }
+  return new Date(new Date(createdAt!).getTime() + AI_COOLDOWN_MS).toISOString();
+};

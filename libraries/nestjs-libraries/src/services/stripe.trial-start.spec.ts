@@ -141,7 +141,7 @@ describe('starting the trial', () => {
     expect(notificationService.inAppNotification).toHaveBeenCalledWith(
       'org-1',
       'Your Postra free trial has started',
-      'Your 5-day free trial of Postra Pro has started and ends on 1 December. It includes 2 channels, 15 posts, 10 AI images, 1 AI video, 50 questions to the AI assistant and 100 AI actions a day for writing and editing; your plan\'s full limits start with your first payment. To keep your plan after the trial, add a card in Billing: https://app.example/billing. Without a card, nothing is charged when the trial ends.',
+      'Your 5-day free trial of Postra Pro has started and ends on 1 December. It includes 2 channels, 15 posts, 10 AI images, 1 AI video, 50 questions to the AI assistant and 100 AI actions a day for writing and editing; your plan\'s full limits start with your first payment. AI tools (images and captions) unlock one hour after you sign up. To keep your plan after the trial, add a card in Billing: https://app.example/billing. Without a card, nothing is charged when the trial ends.',
       true,
       false,
       'info'

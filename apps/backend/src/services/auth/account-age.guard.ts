@@ -8,6 +8,11 @@ import {
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 import { aiCooldownMessage } from '@gitroom/nestjs-libraries/services/ai.cooldown';
 
+// An organisation on a paid, comped or lifetime plan skips the hour; a trial
+// or no plan waits. Also what /user/self tells the app.
+export const aiHourApplies = (org: any): boolean =>
+  !(org?.subscription && !org.subscription.deletedAt && !org.isTrailing);
+
 @Injectable()
 export class AccountAgeGuard implements CanActivate {
   constructor(private readonly _usersService: UsersService) {}
@@ -20,8 +25,7 @@ export class AccountAgeGuard implements CanActivate {
     // The hour stops a fresh signup from spending AI before anyone has paid.
     // An organization on a paid, comped or lifetime plan already has; only a
     // trial still waits.
-    const org = request.org;
-    if (org?.subscription && !org.subscription.deletedAt && !org.isTrailing) {
+    if (!aiHourApplies(request.org)) {
       return true;
     }
 
