@@ -893,7 +893,10 @@ export const AddProviderComponent: FC<{
             isMobile && 'gap-[20px] flex flex-col',
             !isMobile &&
               'grid grid-cols-5 gap-[10px] justify-items-center justify-center',
-            isMobile ? {} : onboarding ? 'grid-cols-9' : 'grid-cols-5'
+            isMobile ? {} : onboarding ? 'grid-cols-9' : 'grid-cols-5',
+            // A phone browser (the native app passes isMobile): nine or five
+            // columns left tiles of 20-60 px with the names over each other.
+            !isMobile && 'phone:grid-cols-3'
           )}
         >
           {sortedSocial
@@ -948,7 +951,9 @@ export const AddProviderComponent: FC<{
                   className={clsx(
                     isMobile
                       ? 'flex-row h-[72px] p-[16px]'
-                      : 'flex-col p-[10px] h-[100px] justify-center',
+                      : // min-h: a long name ("Instagram (with Facebook Page)") grows the
+                      // tile instead of pushing its icon over the top edge.
+                      'flex-col p-[10px] min-h-[100px] justify-center text-center phone:text-[13px]',
                     'launches-provider-card w-full text-[14px] rounded-[14px] border relative items-center flex gap-[10px] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-200',
                     !isEnabled
                       ? 'border-white/4 bg-[linear-gradient(180deg,rgba(30,41,59,0.2),rgba(15,23,42,0.35))] text-textColor/30 cursor-default'
