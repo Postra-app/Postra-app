@@ -1069,8 +1069,9 @@ model OAuthAuthorization {
   organizationId    String
   // Before 6 XII 2026 the grant held its one token here, so a second sign-in
   // with the same app and account signed the first one out. Tokens now live in
-  // OAuthAccessToken; this column is still read for tokens issued before the
-  // switch and goes in the clean-up migration after it.
+  // OAuthAccessToken. Until the clean-up migration after the switch this
+  // column still holds the newest one and is still read, for an instance on
+  // the previous release during the rollout.
   accessToken       String?
   authorizationCode String?
   codeExpiresAt     DateTime?

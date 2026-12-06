@@ -1,6 +1,7 @@
 import { APIRequestContext, expect, request, test } from '@playwright/test';
 import { createHash, randomBytes } from 'crypto';
 import { BACKEND_URL, database, throwawayOrg } from '../helpers';
+import { AuthService } from '@gitroom/helpers/auth/auth.service';
 
 // One connector (one registered client) used by the same person for the same
 // organisation from two places, e.g. ChatGPT and Codex, or a directory's
@@ -82,6 +83,82 @@ test('a second sign-in with the same connector and account keeps the first one w
     expect(await mcpStatus(anon, again)).toBe(200);
     expect(await mcpStatus(anon, second)).toBe(401);
     expect(await mcpStatus(anon, more[8])).toBe(401);
+  } finally {
+    await anon.dispose();
+    await owner.remove();
+  }
+});
+
+// During the rollout an instance on the previous release runs beside the new
+// one, and it knows only OAuthAuthorization.accessToken: there it reads tokens
+// and there it writes the ones it issues.
+test('tokens keep working across the rollout from the single-token release', async () => {
+  const anon = await request.newContext({ baseURL: BACKEND_URL });
+  const owner = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 5, channels: 1 });
+  try {
+    const { client_id } = await (
+      await anon.post('/oauth/register', {
+        data: { client_name: 'ChatGPT', redirect_uris: [CHATGPT], token_endpoint_auth_method: 'none' },
+      })
+    ).json();
+    const grantOf = () =>
+      prisma.oAuthAuthorization.findFirstOrThrow({
+        where: { organizationId: owner.orgId, oauthApp: { clientId: client_id } },
+      });
+
+    // A token the new release issues is also where the previous one looks.
+    const fromNew = await signIn(anon, owner, client_id);
+    expect((await grantOf()).accessToken).toBe(AuthService.lookupHash(fromNew));
+
+    // A token the previous release issued (only in the old column) survives
+    // the next sign-in on the new one.
+    const fromOld = 'pos_issued_by_the_previous_release';
+    await prisma.oAuthAuthorization.update({
+      where: { id: (await grantOf()).id },
+      data: { accessToken: AuthService.lookupHash(fromOld) },
+    });
+    const next = await signIn(anon, owner, client_id);
+    expect(await mcpStatus(anon, fromOld)).toBe(200);
+    expect(await mcpStatus(anon, fromNew)).toBe(200);
+    expect(await mcpStatus(anon, next)).toBe(200);
+    expect((await grantOf()).accessToken).toBe(AuthService.lookupHash(next));
+  } finally {
+    await anon.dispose();
+    await owner.remove();
+  }
+});
+
+// A revoke and a new approval of the same grant at the same moment. The
+// approval read the grant as active while the revoke was still running, then
+// wrote revokedAt back to null: every revoked token worked again.
+test('an approval racing a revoke does not bring the revoked tokens back', async () => {
+  const anon = await request.newContext({ baseURL: BACKEND_URL });
+  const owner = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 5, channels: 1 });
+  try {
+    const { client_id } = await (
+      await anon.post('/oauth/register', {
+        data: { client_name: 'ChatGPT', redirect_uris: [CHATGPT], token_endpoint_auth_method: 'none' },
+      })
+    ).json();
+    const revokedToken = await signIn(anon, owner, client_id);
+    const grant = await prisma.oAuthAuthorization.findFirstOrThrow({
+      where: { organizationId: owner.orgId, oauthApp: { clientId: client_id } },
+    });
+
+    let approval: Promise<string> | undefined;
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.oAuthAuthorization.update({ where: { id: grant.id }, data: { revokedAt: new Date() } });
+        // The approval starts while the revoke is not yet committed.
+        approval = signIn(anon, owner, client_id);
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+      },
+      { timeout: 10_000 }
+    );
+    const fresh = await approval!;
+
+    expect(await mcpStatus(anon, revokedToken)).toBe(401);
+    expect(await mcpStatus(anon, fresh)).toBe(200);
   } finally {
     await anon.dispose();
     await owner.remove();

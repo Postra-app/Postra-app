@@ -186,10 +186,18 @@ export class OAuthRepository {
       organizationId: data.organizationId,
     };
     return this._transaction.model.$transaction(async (tx) => {
-      const existing = await tx.oAuthAuthorization.findUnique({
-        where: { oauthAppId_userId_organizationId: key },
-        select: { id: true, revokedAt: true },
-      });
+      // The row is locked until this transaction ends: a revoke running at
+      // the same moment either lands first (and its tokens are deleted here)
+      // or waits and revokes the grant again. A plain read let a revoke slip
+      // in between it and the upsert, which then brought the revoked tokens
+      // back to life.
+      const [existing] = await tx.$queryRaw<
+        { id: string; revokedAt: Date | null }[]
+      >`SELECT "id", "revokedAt" FROM "OAuthAuthorization"
+        WHERE "oauthAppId" = ${key.oauthAppId}
+          AND "userId" = ${key.userId}
+          AND "organizationId" = ${key.organizationId}
+        FOR UPDATE`;
       if (existing?.revokedAt) {
         await tx.oAuthAccessToken.deleteMany({
           where: { authorizationId: existing.id },
@@ -258,8 +266,27 @@ export class OAuthRepository {
       if (!count) {
         return 0;
       }
+      // The old column, while it is still read, keeps the newest token: an
+      // instance on the previous release, running beside this one during the
+      // rollout, knows only that column. What it holds now goes into the table
+      // first, so a token that such an instance issued is not lost when the
+      // column moves on.
+      const grant = await tx.oAuthAuthorization.findUnique({
+        where: { id },
+        select: { accessToken: true },
+      });
+      if (grant?.accessToken) {
+        await tx.oAuthAccessToken.createMany({
+          data: [{ authorizationId: id, accessToken: grant.accessToken }],
+          skipDuplicates: true,
+        });
+      }
       await tx.oAuthAccessToken.create({
         data: { authorizationId: id, accessToken: storedToken },
+      });
+      await tx.oAuthAuthorization.update({
+        where: { id },
+        data: { accessToken: storedToken },
       });
       const older = await tx.oAuthAccessToken.findMany({
         where: { authorizationId: id },
