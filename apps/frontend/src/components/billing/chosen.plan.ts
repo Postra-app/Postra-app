@@ -1,7 +1,8 @@
 // The plan a new customer picked before the plan screen: on the landing page
 // ("Start Pro trial" links to /auth/register?plan=pro) or on the plan screen
-// itself before a reload. Kept in the browser only, until the trial or the
-// payment starts.
+// itself before a reload. Kept in the browser only, until the plan is
+// confirmed (forgetChosenPlan in check.payment), so another workspace opened
+// later in the same browser starts on the default again.
 const KEY = 'postra-chosen-plan';
 
 const PLANS: Record<string, string> = {
@@ -33,11 +34,24 @@ export const readChosenPlan = (): string | undefined => {
     );
     if (fromUrl) {
       rememberChosenPlan(fromUrl);
+      // Read once: a plan picked on the screen afterwards must win over the
+      // link after a reload.
+      const url = new URL(window.location.href);
+      url.searchParams.delete('plan');
+      window.history.replaceState(window.history.state, '', url.toString());
       return fromUrl;
     }
     const stored = window.localStorage.getItem(KEY);
     return stored && Object.values(PLANS).includes(stored) ? stored : undefined;
   } catch {
     return undefined;
+  }
+};
+
+export const forgetChosenPlan = () => {
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {
+    // Nothing was kept.
   }
 };

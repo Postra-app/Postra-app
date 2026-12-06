@@ -6,6 +6,7 @@ import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useDecisionModal } from '@gitroom/frontend/components/layout/new-modal';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { mutate as revalidate } from 'swr';
+import { forgetChosenPlan } from '@gitroom/frontend/components/billing/chosen.plan';
 export const CheckPayment: FC<{
   check: string;
   mutate: () => void;
@@ -120,6 +121,8 @@ export const CheckPaymentInner: FC<{
     }
     if (status === 2) {
       setShowLoader(false);
+      // The plan is on: the choice kept for the plan screen is done with.
+      forgetChosenPlan();
       props.mutate();
       // The webhook switches channels back on when the new plan covers all
       // of them (subscription.service applyTierLimits); say so when some stay

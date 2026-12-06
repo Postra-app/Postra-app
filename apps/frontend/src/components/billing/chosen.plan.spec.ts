@@ -1,7 +1,12 @@
 /**
  * @jest-environment jsdom
  */
-import { planFromParam, readChosenPlan, rememberChosenPlan } from './chosen.plan';
+import {
+  forgetChosenPlan,
+  planFromParam,
+  readChosenPlan,
+  rememberChosenPlan,
+} from './chosen.plan';
 
 // "Start Pro trial" on the landing page opened the plan screen on Starter,
 // and a reload of the plan screen put a chosen Pro back to Starter.
@@ -24,6 +29,20 @@ describe('the plan chosen before the plan screen', () => {
     expect(readChosenPlan()).toBe('PRO');
     window.history.replaceState({}, '', '/billing');
     expect(readChosenPlan()).toBe('PRO');
+  });
+
+  it('reads ?plan= once, so a plan picked afterwards wins after a reload', () => {
+    window.history.replaceState({}, '', '/billing?plan=pro&x=1');
+    expect(readChosenPlan()).toBe('PRO');
+    expect(window.location.search).toBe('?x=1');
+    rememberChosenPlan('ULTIMATE');
+    expect(readChosenPlan()).toBe('ULTIMATE');
+  });
+
+  it('forgets the plan once it is confirmed', () => {
+    rememberChosenPlan('PRO');
+    forgetChosenPlan();
+    expect(readChosenPlan()).toBeUndefined();
   });
 
   it('keeps a plan picked on the plan screen across a reload', () => {

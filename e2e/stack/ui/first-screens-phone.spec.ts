@@ -150,22 +150,22 @@ test.describe(() => {
       const plan = (name: RegExp) => page.getByRole('button', { name }).filter({ visible: true });
       await expect(plan(/^Pro/)).toHaveAttribute('aria-pressed', 'true');
 
-      await plan(/^Business/).click();
-      await page.reload();
-      await expect(
-        page.getByTestId('trial-limits').filter({ visible: true }).first()
-      ).toBeVisible({ timeout: 20_000 });
-      // The address still says pro, as after a link from the landing page: the
-      // link wins, so the choice is made again and kept on a clean address.
-      await page.goto('/billing');
-      await expect(plan(/^Pro/)).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
+      // The link is read once and leaves the address, so a plan picked
+      // afterwards is the one a reload keeps.
+      await expect(page).not.toHaveURL(/plan=/);
       await plan(/^Business/).click();
       await page.reload();
       await expect(plan(/^Business/)).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
 
+      await page.route('**/api/billing/check/**', (route) => route.fulfill({ json: { status: 2 } }));
       await page.getByRole('button', { name: 'Start 5-day free trial' }).click();
       await page.waitForURL(/check=trial-x/, { timeout: 20_000 });
       expect(JSON.parse(started)).toMatchObject({ billing: 'ULTIMATE', period: 'MONTHLY' });
+      // Once the plan is confirmed the choice is dropped: another workspace
+      // opened later in this browser starts on the default plan.
+      await expect
+        .poll(() => page.evaluate(() => window.localStorage.getItem('postra-chosen-plan')), { timeout: 20_000 })
+        .toBeNull();
     } finally {
       await page.unrouteAll({ behavior: 'ignoreErrors' });
       await org.remove();
