@@ -2542,5 +2542,10 @@
   "approved_apps_reconnect_note": "Ponowne podłączenie tego samego asystenta dodaje nowy wpis, a stary działa, dopóki go nie cofniesz. Zostaw najnowszy i cofnij te, których już nie używasz.",
   "preview_add_a_photo_or_video": "Dodaj zdjęcie lub wideo",
   "preview_add_a_video": "Dodaj wideo",
-  "revoke_access_confirm": "Cofnij dostęp"
+  "revoke_access_confirm": "Cofnij dostęp",
+  "ai_unlocks_at": "Narzędzia AI włączą się o {{time}}, godzinę po założeniu konta.",
+  "ai_unlocks_at_short": ", włączy się o {{time}}",
+  "ai_image_unlocks_at": "Obraz AI, włączy się o {{time}}",
+  "ai_video_unlocks_at": "Wideo AI, włączy się o {{time}}",
+  "generate_posts_unlocks_at": "Generuj posty, włączy się o {{time}}"
 }
