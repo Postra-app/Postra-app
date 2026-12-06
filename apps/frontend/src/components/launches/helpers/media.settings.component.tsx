@@ -11,6 +11,7 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import { AiLockBadge, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
 const postUrlEmitter = new EventEmitter();
 
 export const MediaSettingsLayout = () => {
@@ -325,6 +326,7 @@ export const MediaComponentInner: FC<{
   const [altBusy, setAltBusy] = useState(false);
   const user = useUser();
   const t = useT();
+  const aiLocked = useAiGate();
   const toaster = useToaster();
   const [loading, setLoading] = useState(false);
   const [thumbnail, setThumbnail] = useState<string | null>(
@@ -397,6 +399,7 @@ export const MediaComponentInner: FC<{
               type="button"
               disabled={altBusy}
               onClick={async () => {
+                if (aiLocked()) return;
                 setAltBusy(true);
                 try {
                   const res = await newFetch(`/media/${media.id}/alt-text`, {
@@ -422,6 +425,7 @@ export const MediaComponentInner: FC<{
               {altBusy
                 ? t('alt_text_running', 'Looking at the image…')
                 : t('alt_text_generate', 'Describe it for me')}
+              <AiLockBadge className="ms-1" />
             </button>
           )}
         </div>

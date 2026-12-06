@@ -24,7 +24,10 @@ import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { AuditService } from '@gitroom/nestjs-libraries/database/prisma/audit/audit.service';
 import { AiUsageService } from '@gitroom/nestjs-libraries/database/prisma/ai-usage/ai-usage.service';
 import { bustAuthContextCacheForUsers } from '@gitroom/nestjs-libraries/redis/auth-context.cache';
-import { aiCooldownMessage } from '@gitroom/nestjs-libraries/services/ai.cooldown';
+import {
+  aiCooldownMessage,
+  aiHourApplies,
+} from '@gitroom/nestjs-libraries/services/ai.cooldown';
 import { normalizeEmail } from '@gitroom/helpers/utils/email.normalize';
 
 // The start of the current monthly period, counted from the subscription's
@@ -112,13 +115,9 @@ export class SubscriptionService {
   ): Promise<T> {
     // Every paid image and clip comes through here, whichever way it was
     // asked for, so the signup hour is held here too (ai.cooldown.ts).
-    const paid =
-      // @ts-ignore
-      organization?.subscription &&
-      // @ts-ignore
-      !organization.subscription.deletedAt &&
-      !organization.isTrailing;
-    const refusal = paid ? null : aiCooldownMessage(organization?.createdAt);
+    const refusal = aiHourApplies(organization)
+      ? aiCooldownMessage(organization?.createdAt)
+      : null;
     if (refusal) {
       return Promise.reject(new HttpException(refusal, 403));
     }

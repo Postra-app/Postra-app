@@ -31,6 +31,7 @@ const AddEditModal = dynamic(
   { ssr: false }
 );
 import { useToaster } from '@gitroom/react/toaster/toaster';
+import { LockIcon, useAiGate, useAiUnlock } from '@gitroom/frontend/components/ai/use-ai-unlock';
 import {
   GeneratorError,
   readGeneratorStream,
@@ -336,6 +337,8 @@ export const GeneratorComponent = () => {
   const router = useRouter();
   const modal = useModals();
   const all = useCalendar();
+  const aiHour = useAiUnlock();
+  const aiLocked = useAiGate();
   const generate = useCallback(async () => {
     if (!user?.tier?.ai) {
       if (
@@ -349,6 +352,7 @@ export const GeneratorComponent = () => {
       }
       return;
     }
+    if (aiLocked()) return;
     modal.openModal({
       title: t('generate_posts', 'Generate Posts'),
       withCloseButton: false,
@@ -362,15 +366,32 @@ export const GeneratorComponent = () => {
         </CalendarWeekProvider>
       ),
     });
-  }, [user, all]);
+  }, [user, all, aiLocked]);
   return (
     // A button with a name: a div the keyboard never reached.
     <button
       type="button"
-      aria-label={t('generate_posts', 'Generate Posts')}
-      className="h-[44px] w-[44px] group-[.sidebar]:w-full bg-ai justify-center items-center flex rounded-[8px] cursor-pointer"
+      aria-label={
+        aiHour.locked
+          ? t('generate_posts_unlocks_at', 'Generate Posts, unlocks at {{time}}', { time: aiHour.at })
+          : t('generate_posts', 'Generate Posts')
+      }
+      title={
+        aiHour.locked
+          ? t('generate_posts_unlocks_at', 'Generate Posts, unlocks at {{time}}', { time: aiHour.at })
+          : undefined
+      }
+      className="relative h-[44px] w-[44px] group-[.sidebar]:w-full bg-ai justify-center items-center flex rounded-[8px] cursor-pointer"
       onClick={generate}
     >
+      {aiHour.locked && (
+        <span
+          data-testid="ai-lock"
+          className="absolute -top-[4px] -end-[4px] rounded-full bg-sixth text-white p-[2px]"
+        >
+          <LockIcon />
+        </span>
+      )}
       <svg
         xmlns="http://www.w3.org/2000/svg"
         width="20"

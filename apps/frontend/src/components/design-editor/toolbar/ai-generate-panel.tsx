@@ -20,6 +20,7 @@ import { loadCanvasFonts } from '../utils/font-loading';
 import { StudioIcon } from '@gitroom/frontend/components/studio/studio-icons';
 import { WaitingStatus } from '@gitroom/frontend/components/ui/waiting-status';
 import { useAiError } from '@gitroom/frontend/components/ai/use-ai-error';
+import { AiLockNotice, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
 
 interface Props {
   canvas: MutableRefObject<fabric.Canvas | null>;
@@ -60,12 +61,13 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
 
   // promptOverride lets the occasion chips generate in one click — the chip
   // passes its prompt directly because setAiPrompt hasn't re-rendered yet.
+  const aiLocked = useAiGate();
   const generate = useCallback(async (promptOverride?: string, skipConfirm = false, linkOverride?: string) => {
     const prompt = (promptOverride ?? aiPrompt).trim();
     // An occasion chip is its own brief and passes '' here: the link belongs
     // to the typed prompt.
     const link = (linkOverride ?? sourceUrl).trim();
-    if (!canvas.current || isGenerating) return;
+    if (!canvas.current || isGenerating || aiLocked()) return;
     if (!prompt && !link) {
       toaster.show(t('ai_prompt_required', 'Describe what you want to generate'), 'warning');
       return;
@@ -201,7 +203,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
     } finally {
       setGenerating(false);
     }
-  }, [canvas, aiPrompt, platform, isGenerating, fetch, toaster, t, setGenerating, slidesCount, i18n, sourceUrl]);
+  }, [canvas, aiPrompt, platform, isGenerating, fetch, toaster, t, setGenerating, slidesCount, i18n, sourceUrl, aiLocked]);
 
   if (!allowed) {
     return (
@@ -255,6 +257,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
 
   return (
     <div className="flex flex-col gap-2">
+      <AiLockNotice />
       {!brandKit.loading && !brandKit.exists && (
         <div className="rounded-md bg-forth/10 border border-forth/30 px-2 py-1.5 flex flex-col gap-1.5">
           <p className="text-[11px] leading-snug text-textColor/80">

@@ -5,6 +5,7 @@ import {
   useCopilotReadable,
 } from '@copilotkit/react-core';
 import AutoResizingTextarea from '@gitroom/frontend/components/agents/agent.textarea';
+import { useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
 import { useChatContext, InputProps } from '@copilotkit/react-ui';
 const MAX_NEWLINES = 6;
 
@@ -43,6 +44,7 @@ export const Input = ({
   };
 
   const [text, setText] = useState('');
+  const aiLocked = useAiGate();
   // An open interrupt waits for its own answer, not a new message.
   const { interrupt, isAvailable } = useCopilotChatInternal();
   // A message sent before the chat had connected to its thread was lost
@@ -60,7 +62,8 @@ export const Input = ({
   // that moment (straight after the page opens) was ignored and the text
   // never went out. A message sent while the chat is busy waits its turn.
   const send = () => {
-    if (!text.trim() || interrupt) return;
+    // The hour after signup: say when AI unlocks, keep the text for later.
+    if (!text.trim() || interrupt || aiLocked()) return;
     if (inProgress || !ready) {
       setQueued(true);
       return;

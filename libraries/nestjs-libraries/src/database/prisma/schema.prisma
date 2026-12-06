@@ -1067,6 +1067,11 @@ model OAuthAuthorization {
   oauthAppId        String
   userId            String
   organizationId    String
+  // Before 6 XII 2026 the grant held its one token here, so a second sign-in
+  // with the same app and account signed the first one out. Tokens now live in
+  // OAuthAccessToken. Until the clean-up migration after the switch this
+  // column still holds the newest one and is still read, for an instance on
+  // the previous release during the rollout.
   accessToken       String?
   authorizationCode String?
   codeExpiresAt     DateTime?
@@ -1082,6 +1087,7 @@ model OAuthAuthorization {
   oauthApp          OAuthApp     @relation(fields: [oauthAppId], references: [id], onDelete: Cascade)
   user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tokens            OAuthAccessToken[]
 
   @@unique([oauthAppId, userId, organizationId])
   @@index([accessToken])
@@ -1090,6 +1096,22 @@ model OAuthAuthorization {
   @@index([userId])
   @@index([organizationId])
   @@index([revokedAt])
+}
+
+// One token per sign-in. A person can connect the same app more than once
+// (ChatGPT and Codex, two computers) and every connection keeps working; the
+// grant above stays one per app, person and organisation, and revoking it ends
+// all of them.
+model OAuthAccessToken {
+  id              String             @id @default(uuid())
+  authorizationId String
+  // SHA-256 of the token (AuthService.lookupHash), or the legacy ciphertext
+  // for a token copied from before the hashing upgrade.
+  accessToken     String             @unique
+  createdAt       DateTime           @default(now())
+  authorization   OAuthAuthorization @relation(fields: [authorizationId], references: [id], onDelete: Cascade)
+
+  @@index([authorizationId, createdAt])
 }
 
 enum OrderStatus {

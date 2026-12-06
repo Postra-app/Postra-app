@@ -32,6 +32,7 @@ import {
 } from '../utils/background-removal';
 import { smartCrop } from '../utils/smart-crop';
 import clsx from 'clsx';
+import { AiLockBadge, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
 import {
   StudioIcon,
   StudioIconName,
@@ -358,8 +359,9 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
     [canvas, fetch, resolveTargetImage, t, toaster]
   );
 
+  const aiLocked = useAiGate();
   const removeImageBackground = useCallback(async () => {
-    if (!canvas.current || removingBg) return;
+    if (!canvas.current || removingBg || aiLocked()) return;
     const active = resolveTargetImage();
     if (!active) {
       toaster.show(
@@ -393,7 +395,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
     } finally {
       setRemovingBg(false);
     }
-  }, [canvas, removingBg, toaster, t, resolveTargetImage, fetch]);
+  }, [canvas, removingBg, toaster, t, resolveTargetImage, fetch, aiLocked]);
 
   // Fetch the default family as Studio opens. Adding a text waits for it, and
   // a text that arrives after a pause could land on the slide switched to in
@@ -981,6 +983,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
               {removingBg
                 ? t('bg_remove_loading', 'Removing…')
                 : t('bg_remove_button', 'Remove background')}
+              <AiLockBadge />
             </button>
 
             <button

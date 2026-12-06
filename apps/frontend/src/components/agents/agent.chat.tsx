@@ -60,6 +60,7 @@ import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import useSWR from 'swr';
 import { WaitingStatus } from '@gitroom/frontend/components/ui/waiting-status';
 import { useToaster } from '@gitroom/react/toaster/toaster';
+import { AiLockNotice } from '@gitroom/frontend/components/ai/use-ai-unlock';
 import { CHANNELS_NOT_CONNECTED, editorAnswer } from './agent.editor-outcome';
 
 // The runtime client reports a refused run as "HTTP 429: {"error": "..."}".
@@ -299,6 +300,7 @@ const NewInput: FC<InputProps> = (props) => {
   const t = useT();
   return (
     <>
+      <AiLockNotice className="mb-[8px]" />
       <MediaPortal
         value={value}
         media={media}

@@ -4,6 +4,7 @@ import { FC, useCallback, useMemo, useState } from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { AiLockBadge, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -54,8 +55,9 @@ export const AdaptAllChannels: FC = () => {
 
   const hasText = posts.some((p) => p.length >= AI_MIN_CONTENT_LEN);
 
+  const aiLocked = useAiGate();
   const run = useCallback(async () => {
-    if (busy || !targets.length || !hasText) return;
+    if (busy || !targets.length || !hasText || aiLocked()) return;
 
     const writable = posts.filter((p) => p.length >= AI_MIN_CONTENT_LEN).length;
     if (targets.length * writable > MAX_CALLS) {
@@ -172,6 +174,7 @@ export const AdaptAllChannels: FC = () => {
       'success'
     );
   }, [
+    aiLocked,
     busy,
     targets,
     hasText,
@@ -199,6 +202,7 @@ export const AdaptAllChannels: FC = () => {
         {busy
           ? t('ai_adapt_all_running', 'Adapting each channel…')
           : t('ai_adapt_all', 'Adapt to each channel')}
+        <AiLockBadge className="ms-1" />
       </button>
       <span className="text-[11px] text-newTextColor/60">
         {targets.length

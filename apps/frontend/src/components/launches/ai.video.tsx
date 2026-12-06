@@ -11,6 +11,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { VideoContextWrapper } from '@gitroom/frontend/components/videos/video.context.wrapper';
 import { useToaster } from '@gitroom/react/toaster/toaster';
+import { LockIcon, useAiUnlock } from '@gitroom/frontend/components/ai/use-ai-unlock';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { createPortal } from 'react-dom';
 import { useAiError } from '@gitroom/frontend/components/ai/use-ai-error';
@@ -301,6 +302,8 @@ export const AiVideo: FC<{
   const [making, setMaking] = useState(false);
   const fetch = useFetch();
   const modals = useModals();
+  const toast = useToaster();
+  const aiHour = useAiUnlock();
   // A clip arrives minutes after it was asked for. The composer's onChange
   // from that moment adds it to the media list of that moment, dropping
   // anything added since; the latest one is used, and none once the
@@ -349,6 +352,15 @@ export const AiVideo: FC<{
     if (loading || !data?.length) {
       return;
     }
+    if (aiHour.locked) {
+      toast.show(
+        t('ai_unlocks_at', 'AI tools unlock at {{time}}, one hour after signup.', {
+          time: aiHour.at,
+        }),
+        'warning'
+      );
+      return;
+    }
     modals.openModal({
       title: <div className="top-title-content" />,
       children: (close) => (
@@ -361,7 +373,7 @@ export const AiVideo: FC<{
         />
       ),
     });
-  }, [loading, data, attach]);
+  }, [loading, data, attach, aiHour.locked, aiHour.at]);
 
   if (isLoading || data?.length === 0) {
     return null;
@@ -374,8 +386,16 @@ export const AiVideo: FC<{
       <button
         type="button"
         onClick={openVideoModal}
-        aria-label={t('ai_video', 'AI Video')}
-        title={t('ai_video', 'AI Video')}
+        aria-label={
+          aiHour.locked
+            ? t('ai_video_unlocks_at', 'AI Video, unlocks at {{time}}', { time: aiHour.at })
+            : t('ai_video', 'AI Video')
+        }
+        title={
+          aiHour.locked
+            ? t('ai_video_unlocks_at', 'AI Video, unlocks at {{time}}', { time: aiHour.at })
+            : t('ai_video', 'AI Video')
+        }
         className={clsx(
           'cursor-pointer h-[30px] rounded-[6px] justify-center items-center flex bg-newColColor px-[8px]'
         )}
@@ -418,6 +438,14 @@ export const AiVideo: FC<{
           <div className="text-[10px] font-semibold block whitespace-nowrap">
             {t('ai_video', 'AI Video')}
           </div>
+          {/* The hour after signup, shown before a click: a lock and the
+              time it ends. */}
+          {aiHour.locked && (
+            <div className="flex items-center gap-[2px] text-[10px] opacity-80">
+              <LockIcon />
+              {aiHour.at}
+            </div>
+          )}
         </div>
       </button>
       {making && (

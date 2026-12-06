@@ -20,6 +20,7 @@ import {
 } from './text-overlay';
 import { useBrandKit } from './use-brand-kit';
 import { isFetchHandledError } from '@gitroom/helpers/utils/fetch.errors';
+import { AiLockBadge, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
 
 interface VideoCaptionsProps {
   mediaId: string | null;
@@ -61,7 +62,9 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
       : 'en'
   );
 
+  const aiLocked = useAiGate();
   const handleGenerate = useCallback(async () => {
+    if (aiLocked()) return;
     if (!mediaId) {
       toaster.show(
         t(
@@ -123,11 +126,12 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
     } finally {
       setIsGenerating(false);
     }
-  }, [mediaId, language, fetch, toaster, t]);
+  }, [mediaId, language, fetch, toaster, t, aiLocked]);
 
 
 
   const handleBurn = useCallback(async () => {
+    if (aiLocked()) return;
     setBurnSource(mediaId);
     setReplacedSource(false);
     if (!srt.trim() || isBurning) return;
@@ -210,7 +214,7 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
         'warning'
       );
     }
-  }, [srt, isBurning, source, mediaId, kit, captionScale, fetch, onCaptioned, toaster, t, job]);
+  }, [srt, isBurning, source, mediaId, kit, captionScale, fetch, onCaptioned, toaster, t, job, aiLocked]);
 
   // The clip is in the library only because Whisper needed a URL to transcribe.
   // Once the captioned version is stored, the silent twin is usually clutter -
@@ -265,6 +269,7 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
           className="h-[28px]! text-xs!"
         >
           {t('video_captions_generate', 'Generate captions')}
+          <AiLockBadge className="ms-1" />
         </Button>
       </div>
       <textarea
@@ -306,6 +311,7 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
             {isBurning && source
               ? `${t('video_captions_burning', 'Burning…')} ${burnProgress}%`
               : t('video_captions_burn', 'Burn into video')}
+            <AiLockBadge className="ms-1" />
           </Button>
         </div>
       </div>

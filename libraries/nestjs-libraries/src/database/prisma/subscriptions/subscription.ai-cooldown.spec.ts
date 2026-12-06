@@ -6,8 +6,10 @@ import { HttpException } from '@nestjs/common';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 
 // The hour after signup held only on the Studio and composer buttons: a fresh
-// trial asked the assistant, the public API or MCP for an image or a clip and
-// got it. Every paid image and clip is spent through useCredit.
+// organisation asked the assistant, the public API or MCP for an image or a
+// clip and got it. Every paid image and clip is spent through useCredit.
+// Since 2026-12-06 the hour is for an organisation with no plan only: a trial
+// is held by its own caps, not by the clock.
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
 const plan = { subscriptionTier: 'PRO', deletedAt: null as Date | null };
 
@@ -26,10 +28,10 @@ const spend = (org: any, getOrgById = async () => org) => {
 };
 
 describe('the AI hour after signup, wherever the AI is asked for', () => {
-  it('refuses a ten-minute-old trial with 403 and spends nothing', async () => {
-    const { service, useCredit } = spend({ id: 'o', isTrailing: true, subscription: plan, createdAt: minutesAgo(10) });
+  it('refuses a ten-minute-old organisation with no plan with 403 and spends nothing', async () => {
+    const { service, useCredit } = spend({ id: 'o', isTrailing: false, subscription: null, createdAt: minutesAgo(10) });
     const run = jest.fn();
-    const err = await service.useCredit({ id: 'o', isTrailing: true, subscription: plan, createdAt: minutesAgo(10) } as any, 'ai_videos', run).catch((e) => e);
+    const err = await service.useCredit({ id: 'o', isTrailing: false, subscription: null, createdAt: minutesAgo(10) } as any, 'ai_videos', run).catch((e) => e);
     expect(err).toBeInstanceOf(HttpException);
     expect(err.getStatus()).toBe(403);
     expect(err.message).toBe('AI tools unlock one hour after signup, in 50 minutes. Try our templates in the meantime!');
@@ -38,7 +40,7 @@ describe('the AI hour after signup, wherever the AI is asked for', () => {
   });
 
   it('holds a fresh organisation the same when it is read by id (background paths)', async () => {
-    const org = { id: 'o', isTrailing: true, subscription: plan, createdAt: minutesAgo(5) };
+    const org = { id: 'o', isTrailing: false, subscription: null, createdAt: minutesAgo(5) };
     const { service, useCredit } = spend(org);
     await expect(service.useCreditByOrgId('o', 'ai_images', async () => 'x')).rejects.toThrow('one hour after signup');
     expect(useCredit).not.toHaveBeenCalled();
@@ -47,8 +49,23 @@ describe('the AI hour after signup, wherever the AI is asked for', () => {
   it('a cooldown read from the auth cache (a date as text) counts too', async () => {
     const { service } = spend({});
     await expect(
-      service.useCredit({ id: 'o', isTrailing: true, subscription: plan, createdAt: minutesAgo(30).toISOString() } as any, 'ai_images', async () => 'x')
+      service.useCredit({ id: 'o', isTrailing: false, subscription: null, createdAt: minutesAgo(30).toISOString() } as any, 'ai_images', async () => 'x')
     ).rejects.toThrow('in 30 minutes');
+  });
+
+  it('lets a one-minute-old trial spend, within its own caps', async () => {
+    const { service, useCredit } = spend({});
+    await expect(
+      service.useCredit({ id: 'o', isTrailing: true, subscription: plan, createdAt: minutesAgo(1) } as any, 'ai_images', async () => 'ok')
+    ).resolves.toBe('ok');
+    expect(useCredit).toHaveBeenCalledTimes(1);
+  });
+
+  it('a trial read by id (background paths) spends at once too', async () => {
+    const org = { id: 'o', isTrailing: true, subscription: plan, createdAt: minutesAgo(1) };
+    const { service, useCredit } = spend(org);
+    await expect(service.useCreditByOrgId('o', 'ai_images', async () => 'ok')).resolves.toBe('ok');
+    expect(useCredit).toHaveBeenCalledTimes(1);
   });
 
   it('lets a trial older than an hour through', async () => {

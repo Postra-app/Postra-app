@@ -38,6 +38,10 @@ import { UserDetailDto } from '@gitroom/nestjs-libraries/dtos/users/user.details
 import { EmailNotificationsDto } from '@gitroom/nestjs-libraries/dtos/users/email-notifications.dto';
 import { problemReportHtml } from '@gitroom/backend/api/routes/problem.report';
 import { decodeScreenshot, screenshotLink, storeScreenshot } from '@gitroom/backend/api/routes/problem.report.screenshot';
+import {
+  aiHourApplies,
+  aiUnlocksAt,
+} from '@gitroom/nestjs-libraries/services/ai.cooldown';
 import { ProblemReportDto } from '@gitroom/nestjs-libraries/dtos/users/problem.report.dto';
 import { TimezoneDto } from '@gitroom/nestjs-libraries/dtos/users/timezone.dto';
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';
@@ -157,6 +161,9 @@ export class UsersController {
             )
           : organization?.allowTrial,
       streakSince: organization?.streakSince || null,
+      // The end of the AI hour after signup (AccountAgeGuard), so the AI
+      // buttons can show it before a click instead of refusing after one.
+      aiUnlocksAt: aiUnlocksAt(user.createdAt, aiHourApplies(organization)),
       // @ts-ignore
       publicApi: organization?.users[0]?.role === 'SUPERADMIN' || organization?.users[0]?.role === 'ADMIN' ? AuthChecker.apiKeyForDisplay(organization?.apiKey) : '',
     };
