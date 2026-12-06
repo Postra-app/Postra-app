@@ -392,7 +392,19 @@ export const CalendarWeekProvider: FC<{
         `display=${newFilters.display}`,
         newFilters.customer ? `customer=${newFilters.customer}` : ``,
       ].filter((f) => f);
-      window.history.replaceState(null, '', `/launches?${path.join('&')}`);
+      // Other parameters stay: on a phone the switch to the list view right
+      // after signup took `onboarding=true` with it and closed the welcome
+      // window ("Connect Your Channels") as it opened.
+      const rest = new URLSearchParams(window.location.search);
+      for (const key of ['startDate', 'endDate', 'display', 'customer']) {
+        rest.delete(key);
+      }
+      const extra = rest.toString();
+      window.history.replaceState(
+        null,
+        '',
+        `/launches?${path.join('&')}${extra ? `&${extra}` : ''}`
+      );
     },
     []
   );

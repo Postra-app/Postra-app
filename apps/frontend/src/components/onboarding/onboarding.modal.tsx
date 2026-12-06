@@ -16,7 +16,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onClose }) => {
   const t = useT();
 
   return (
-    <div className="w-full min-h-full flex-1 p-[40px] flex relative">
+    <div className="w-full min-h-full flex-1 p-[40px] phone:p-[12px] flex relative">
       <style>
         {`#support-discord {display: none}`}
       </style>
@@ -44,7 +44,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onClose }) => {
             ></path>
           </svg>
         </button>
-        <div className="flex-1 flex p-[40px]">
+        <div className="flex-1 flex p-[40px] phone:p-[20px] phone:pt-[48px]">
           <div className="flex flex-col gap-[24px] flex-1">
             <OnboardingStep1 onNext={onClose} onSkip={onClose} />
           </div>
