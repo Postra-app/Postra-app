@@ -1,5 +1,6 @@
 'use client';
 
+import { readChosenPlan } from '@gitroom/frontend/components/billing/chosen.plan';
 import {
   FormProvider,
   Resolver,
@@ -249,6 +250,11 @@ export function RegisterAfter({
       setRegionCookie(r);
     }
   }, [searchParams]);
+  // "Start Pro trial" on the landing page links here with ?plan=pro: kept in
+  // the browser so the plan screen opens on that plan after activation.
+  useEffect(() => {
+    readChosenPlan();
+  }, []);
   const isAfterProvider = useMemo(() => {
     return !!token && !!provider;
   }, [token, provider]);

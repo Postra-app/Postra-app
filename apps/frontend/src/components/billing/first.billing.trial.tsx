@@ -93,7 +93,9 @@ export const TrialLimitsBox: FC = () => {
           days: TRIAL_DAYS,
         })}
       </h3>
-      <ul className="flex flex-wrap gap-x-[18px] gap-y-[4px] list-disc ps-[18px]">
+      {/* The gap is wider than the marker's indent, so a bullet never
+          touches the item before it. */}
+      <ul className="flex flex-wrap gap-x-[36px] gap-y-[4px] list-disc ps-[18px]">
         {limits.map((limit) => (
           <li key={limit}>{limit}</li>
         ))}

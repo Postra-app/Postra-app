@@ -29,6 +29,10 @@ import {
 } from '@gitroom/frontend/components/billing/faq.component';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import {
+  readChosenPlan,
+  rememberChosenPlan,
+} from '@gitroom/frontend/components/billing/chosen.plan';
 import { useDubClickId } from '@gitroom/frontend/components/layout/dubAnalytics';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import useCookie from 'react-use-cookie';
@@ -71,8 +75,21 @@ export const FirstBillingComponent = () => {
   const dub = useDubClickId();
   const [stripe, setStripe] = useState<null | Promise<Stripe>>(null);
   const [stripeFailed, setStripeFailed] = useState(false);
-  const [tier, setTier] = useState('STANDARD');
+  const [tier, setTierState] = useState('STANDARD');
   const [period, setPeriod] = useState('MONTHLY');
+  // The plan picked on the landing page, or earlier on this screen: the
+  // screen reloads when the theme changes, and the choice went back to
+  // Starter.
+  useEffect(() => {
+    const chosen = readChosenPlan();
+    if (chosen) {
+      setTierState(chosen);
+    }
+  }, []);
+  const setTier = useCallback((plan: string) => {
+    setTierState(plan);
+    rememberChosenPlan(plan);
+  }, []);
   const fetch = useFetch();
   const modals = useModals();
   const t = useT();
@@ -274,10 +291,21 @@ export const FirstBillingComponent = () => {
           </div>
           {!showCheckout ? (
             <div className="mt-[24px] p-[24px] rounded-[20px] border-[1.5px] border-newColColor text-[16px]">
-              <div className="font-semibold">
+              {/* The plans are beside this box on a wide screen and above it
+                  from the tablet layout down. */}
+              <div className="font-semibold tablet:hidden">
                 {t(
                   'billing_trial_no_card_here',
                   'Pick a plan on the right and start your free trial. No card is needed, so nothing is charged when the trial ends.'
+                )}
+              </div>
+              <div
+                className="font-semibold hidden tablet:block"
+                data-testid="trial-pick-plan-above"
+              >
+                {t(
+                  'billing_trial_no_card_here_above',
+                  'Pick a plan above and start your free trial. No card is needed, so nothing is charged when the trial ends.'
                 )}
               </div>
               <button
@@ -375,13 +403,13 @@ export const FirstBillingComponent = () => {
                   onClick={() => setPeriod('YEARLY')}
                 >
                   <span>{t('billing_yearly', 'Yearly')}</span>
-                  <span className="bg-[#a78bfa] text-[white] px-[8px] rounded-[4px] mobile:hidden">
+                  <span className="bg-[#a78bfa] text-[white] px-[8px] rounded-[4px] mobile:text-[12px] mobile:px-[6px]">
                     {t('billing_two_months_free', '2 months free')}
                   </span>
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-[8px] mobile:grid-cols-2! tablet:grid-cols-4">
+            <div className="grid grid-cols-2 gap-[8px] mobile:grid-cols-2! tablet:grid-cols-4 phone:grid-cols-1!">
               {price.map(
                 ([key, value]) => (
                   <button
@@ -390,7 +418,7 @@ export const FirstBillingComponent = () => {
                     onClick={() => setTier(key)}
                     key={key}
                     className={clsx(
-                      'text-start cursor-pointer select-none w-[266px] h-[138px] tablet:w-full tablet:h-[124px] p-[24px] tablet:p-[15px] rounded-[20px] flex flex-col focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[#618DFF]',
+                      'text-start cursor-pointer select-none w-[266px] h-[138px] tablet:w-full tablet:h-[124px] p-[24px] tablet:p-[15px] rounded-[20px] flex flex-col phone:flex-row phone:items-center phone:justify-between phone:h-[64px]! phone:px-[20px] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[#618DFF]',
                       key === tier
                         ? 'border-[1.5px] border-[#618DFF]'
                         : 'border-[1.5px] border-newColColor'
