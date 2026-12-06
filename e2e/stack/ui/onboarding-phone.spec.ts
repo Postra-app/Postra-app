@@ -3,7 +3,7 @@ import { database, throwawayOrg } from '../helpers';
 
 // The first window after signup, "Connect Your Channels", on a phone: the
 // channel tiles stood in nine columns at 390 px, about 20 px each, with the
-// names written over one another (a trial on an iPhone, 2026-12-06).
+// names written over one another.
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const phone = { width: 390, height: 844 };
