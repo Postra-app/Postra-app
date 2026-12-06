@@ -261,10 +261,13 @@ export const FirstBillingComponent = () => {
     <div className="blurMe flex flex-1 flex-col pb-[60px] mobile:pb-[100px]">
       <div className="h-[92px] px-[80px] tablet:px-[32px] mobile:px-[16px]! py-[20px] flex border-b border-newColColor">
         <div className="flex-1 flex items-center text-textColor">
-          <LogoTextComponent />
+          <LogoTextComponent compact />
         </div>
         <div className="flex items-center">
-          <div className="flex gap-[20px] text-textItemBlur">
+          {/* On a phone each icon is a 44px target: its own box stays
+              the size of the drawing, and an invisible layer around it takes
+              the touch. */}
+          <div className="flex gap-[20px] text-textItemBlur phone:gap-[18px] phone:[&_button]:relative phone:[&_button]:after:absolute phone:[&_button]:after:-inset-[13px] phone:[&_button]:after:content-['']">
             <OrganizationSelector />
             <InvoicesComponent />
             <div className="hover:text-newTextColor">
@@ -403,7 +406,7 @@ export const FirstBillingComponent = () => {
                   onClick={() => setPeriod('YEARLY')}
                 >
                   <span>{t('billing_yearly', 'Yearly')}</span>
-                  <span className="bg-[#a78bfa] text-[white] px-[8px] rounded-[4px] mobile:text-[12px] mobile:px-[6px]">
+                  <span className="bg-[#a78bfa] text-[white] px-[8px] rounded-[4px] mobile:hidden">
                     {t('billing_two_months_free', '2 months free')}
                   </span>
                 </button>

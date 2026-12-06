@@ -23,7 +23,7 @@ const button = (url: string, label: string) =>
   `<a href="${url}" style="display:inline-block;background:#0a0e1a;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">${label}</a>`;
 
 const linkLine = (url: string, text: string) =>
-  `${text}<br /><a href="${url}" style="word-break:break-all">${url}</a>`;
+  `${text}<br /><a href="${url}" style="word-break:break-all;font-size:12px;line-height:1.4;color:#64748b">${url}</a>`;
 
 // Who sends these mails, in place of the notification-settings line.
 export const authEmailFooter: Record<EmailLang, string> = {

@@ -41,7 +41,7 @@ export const TrialBarView: FC<{
   return (
     <div
       data-testid="trial-bar"
-      className="flex flex-wrap items-center gap-x-[18px] gap-y-[6px] px-[16px] py-[8px] mb-[8px] rounded-[12px] bg-[#618DFF]/15 border border-[#618DFF]/40 text-[14px] phone:gap-x-[10px] phone:px-[12px]"
+      className="flex flex-wrap items-center gap-x-[18px] gap-y-[6px] px-[16px] py-[8px] mb-[8px] rounded-[12px] bg-[#618DFF]/15 border border-[#618DFF]/40 text-[14px] phone:gap-x-[6px] phone:px-[12px] phone:text-[13px]"
     >
       <span className="font-bold">
         {days > 1
@@ -54,7 +54,7 @@ export const TrialBarView: FC<{
         aria-expanded={open}
         aria-label={t('trial_bar_show_usage', 'Show what is used')}
         onClick={() => setOpen((value) => !value)}
-        className="hidden phone:inline-flex h-[44px] w-[32px] -my-[8px] items-center justify-center"
+        className="hidden phone:inline-flex h-[44px] w-[28px] -my-[8px] items-center justify-center"
       >
         <svg
           width="14"
@@ -134,7 +134,7 @@ export const TrialBarView: FC<{
           type="button"
           onClick={onAddCard}
           aria-label={t('trial_bar_add_card', 'Add a card to keep your plan')}
-          className="h-[32px] px-[12px] rounded-[8px] bg-[#618DFF] text-white font-semibold"
+          className="h-[32px] px-[12px] phone:px-[10px] rounded-[8px] bg-[#618DFF] text-white font-semibold whitespace-nowrap"
         >
           <span className="phone:hidden">
             {t('trial_bar_add_card', 'Add a card to keep your plan')}

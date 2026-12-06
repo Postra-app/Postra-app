@@ -27,7 +27,7 @@ export default async function AuthLayout({
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_15%,rgba(56,189,248,0.06),transparent_20%),radial-gradient(circle_at_80%_80%,rgba(167,139,250,0.08),transparent_24%)]" />
       <div className="pointer-events-none absolute inset-0 opacity-[0.05] bg-[radial-gradient(rgba(255,255,255,0.75)_0.6px,transparent_0.6px)] bg-size-[18px_18px]" />
       <div className="relative flex flex-1 flex-col rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.86),rgba(10,14,26,0.95))] p-[12px] text-white shadow-[0_36px_90px_rgba(2,6,23,0.42)] backdrop-blur-2xl md:w-[560px] md:flex-none lg:w-[640px]">
-        <div className="mx-auto flex h-full w-full max-w-[460px] flex-col justify-center gap-[22px] px-[14px] py-[42px] text-white">
+        <div className="mx-auto flex h-full w-full max-w-[460px] flex-col justify-center gap-[22px] px-[14px] py-[42px] phone:justify-start phone:gap-[14px] phone:px-[4px] phone:py-[14px] text-white">
           <LogoTextComponent />
           <div className="rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,rgba(30,41,59,0.44),rgba(15,23,42,0.78))] p-[24px] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl">
             <div className="flex">{children}</div>

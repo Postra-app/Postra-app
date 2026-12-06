@@ -127,6 +127,7 @@ export class EmailService {
 
     const modifiedHtml = `
     <div style="
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         background: linear-gradient(to bottom right, #e6f2ff, #f0e6ff);
         display: flex;
         align-items: center;

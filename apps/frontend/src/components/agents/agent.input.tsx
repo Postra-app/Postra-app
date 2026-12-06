@@ -72,6 +72,13 @@ export const Input = ({
     onSend(text);
     setText('');
 
+    // On a phone the keyboard covered all but a strip of the answer: there
+    // the field lets go of it. With a mouse the cursor stays for the next
+    // message.
+    if (window.matchMedia?.('(pointer: coarse)').matches) {
+      textareaRef.current?.blur();
+      return;
+    }
     textareaRef.current?.focus();
   };
 
