@@ -3,16 +3,15 @@ import { createHash, randomBytes } from 'crypto';
 import { BACKEND_URL, database, throwawayOrg } from '../helpers';
 
 // A customer who comes from ChatGPT can connect it in the first minutes of a
-// trial: the connector signs in, lists the channels and saves posts. Only AI
-// waits the hour after signup, and the tool says when it unlocks instead of
-// failing without a reason.
+// trial: the connector signs in, lists the channels, saves posts and makes an
+// AI image. A trial no longer waits an hour for AI (2026-12-06).
 
 const CHATGPT = 'https://chatgpt.com/connector_platform_oauth_redirect';
 const parse = (text: string) => JSON.parse(text.match(/^data: (.*)$/m)?.[1] ?? text);
 const prisma = database();
 test.afterAll(() => prisma.$disconnect());
 
-test('a trial a minute old connects ChatGPT, posts work and AI says when it unlocks', async () => {
+test('a trial a minute old connects ChatGPT, saves a post and makes an AI image', async () => {
   const anon = await request.newContext({ baseURL: BACKEND_URL });
   const trial = await throwawayOrg(prisma, {
     tier: 'STANDARD',
@@ -86,8 +85,8 @@ test('a trial a minute old connects ChatGPT, posts work and AI says when it unlo
     ).toBe(1);
 
     const image = await ask('tools/call', { name: 'generateImageTool', arguments: { prompt: 'A paper boat' } });
-    expect(image.isError).toBe(true);
-    expect(JSON.stringify(image)).toMatch(/AI tools unlock one hour after signup, in \d+ minutes?\./);
+    expect(image.isError, JSON.stringify(image)).toBeFalsy();
+    expect(JSON.stringify(image)).not.toMatch(/unlock/);
   } finally {
     await anon.dispose();
     await trial.remove();

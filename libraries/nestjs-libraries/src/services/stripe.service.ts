@@ -2582,7 +2582,7 @@ export class StripeService {
           ends ? ` and ends on ${ends}` : ''
         }. It includes ${TRIAL_CHANNEL_CAP} channels, ${
           TRIAL_LIMITS.posts_per_month
-        } posts, ${TRIAL_AI_IMAGES} AI images, ${TRIAL_VIDEO_CLIPS} AI video, ${TRIAL_AGENT_MESSAGES} questions to the AI assistant and ${TRIAL_AI_ACTIONS_PER_DAY} AI actions a day for writing and editing; your plan's full limits start with your first payment. AI tools (images and captions) unlock one hour after you sign up. To keep your plan after the trial, add a card in Billing: ${
+        } posts, ${TRIAL_AI_IMAGES} AI images, ${TRIAL_VIDEO_CLIPS} AI video, ${TRIAL_AGENT_MESSAGES} questions to the AI assistant and ${TRIAL_AI_ACTIONS_PER_DAY} AI actions a day for writing and editing; your plan's full limits start with your first payment. To keep your plan after the trial, add a card in Billing: ${
           process.env.FRONTEND_URL
         }/billing. Without a card, nothing is charged when the trial ends.`,
         true,

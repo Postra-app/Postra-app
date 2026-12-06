@@ -140,10 +140,10 @@ test('the composer chat is behind the same gates as the ribbon', async () => {
 
   const trial = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 0, isTrailing: true });
   try {
+    // A trial a minute old is let in (no hour since 2026-12-06).
     await prisma.user.update({ where: { id: trial.userId }, data: { createdAt: new Date() } });
     const res = await trial.api.post('/media/ai-chat', { data });
-    expect(res.status()).toBe(403);
-    expect((await res.json()).message).toMatch(/^AI tools unlock one hour after signup/);
+    expect(res.status(), await res.text()).toBe(201);
   } finally {
     await trial.remove();
   }
@@ -167,9 +167,10 @@ test('a bad request never reaches OpenAI', async () => {
   expect(await seen(short)).toBe(0);
 });
 
-test('a brand-new account on a trial waits an hour for AI', async () => {
-  // Nobody has paid for a trial yet: the hour is what stops a fresh signup
-  // spending AI straight away.
+test('a brand-new account on a trial uses AI at once', async () => {
+  // A trial is held by its own caps (images, clips, daily actions), not by an
+  // hour after signup: the hour only kept a new customer from trying AI in
+  // their first minutes (2026-12-06).
   const trial = await throwawayOrg(prisma, {
     tier: 'PRO',
     totalChannels: 6,
@@ -178,13 +179,13 @@ test('a brand-new account on a trial waits an hour for AI', async () => {
   });
   try {
     await prisma.user.update({ where: { id: trial.userId }, data: { createdAt: new Date() } });
+    await prisma.organization.update({ where: { id: trial.orgId }, data: { createdAt: new Date() } });
     const res = await trial.api.post('/media/ai-edit', {
       data: { text: TEXT, action: 'shorten' },
     });
-    expect(res.status()).toBe(403);
-    expect((await res.json()).message).toMatch(
-      /^AI tools unlock one hour after signup, in \d+ minutes?\. /
-    );
+    expect(res.status(), await res.text()).toBe(201);
+    const self = await (await trial.api.get('/user/self')).json();
+    expect(self.aiUnlocksAt).toBeNull();
   } finally {
     await trial.remove();
   }

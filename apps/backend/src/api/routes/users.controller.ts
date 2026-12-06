@@ -38,8 +38,10 @@ import { UserDetailDto } from '@gitroom/nestjs-libraries/dtos/users/user.details
 import { EmailNotificationsDto } from '@gitroom/nestjs-libraries/dtos/users/email-notifications.dto';
 import { problemReportHtml } from '@gitroom/backend/api/routes/problem.report';
 import { decodeScreenshot, screenshotLink, storeScreenshot } from '@gitroom/backend/api/routes/problem.report.screenshot';
-import { aiUnlocksAt } from '@gitroom/nestjs-libraries/services/ai.cooldown';
-import { aiHourApplies } from '@gitroom/backend/services/auth/account-age.guard';
+import {
+  aiHourApplies,
+  aiUnlocksAt,
+} from '@gitroom/nestjs-libraries/services/ai.cooldown';
 import { ProblemReportDto } from '@gitroom/nestjs-libraries/dtos/users/problem.report.dto';
 import { TimezoneDto } from '@gitroom/nestjs-libraries/dtos/users/timezone.dto';
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';

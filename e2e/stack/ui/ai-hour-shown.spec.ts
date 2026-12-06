@@ -1,17 +1,46 @@
 import { expect, test } from '@playwright/test';
 import { database, throwawayOrg } from '../helpers';
 
-// A trial waits an hour after signup before it can use AI. The composer's AI
-// Image and AI Video said so only after a click, as a refusal: the first
-// thing a new customer tried failed twice. The buttons now show a lock and
-// the time the hour ends, and a click says when instead of asking the server.
+// The hour after signup before AI answers. A trial used to wait it out and
+// heard so only after a click, as a refusal: the first thing a new customer
+// tried failed twice. Since 2026-12-06 a trial uses AI from its first minute
+// (its own caps hold the cost); the hour is left for an organisation with no
+// plan, and there every AI control shows the lock and the time before a click.
 
-test('a trial in its first hour sees when AI unlocks before it clicks', async ({ browser }) => {
+test('a trial a minute old uses AI at once, with no lock anywhere', async ({ browser }) => {
   const prisma = database();
   const trial = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 5, channels: 1, isTrailing: true });
   try {
+    await prisma.user.update({ where: { id: trial.userId }, data: { createdAt: new Date() } });
+    await prisma.organization.update({ where: { id: trial.orgId }, data: { createdAt: new Date() } });
+    const context = await browser.newContext({ baseURL: 'http://localhost:54000', locale: 'en-GB' });
+    await context.addCookies((await trial.api.storageState()).cookies);
+    const page = await context.newPage();
+    await page.goto('/launches');
+    await expect(page.getByRole('button', { name: 'Generate Posts', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Create Post' }).click();
+    await page.getByRole('textbox').first().click();
+    await page.keyboard.type('A post long enough for the AI tools to offer themselves');
+    await expect(page.getByRole('button', { name: '🎯 Check tone', exact: true })).toBeVisible();
+    await expect(page.getByTestId('ai-lock')).toHaveCount(0);
+    await expect(page.getByText(/unlocks? at/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'AI Image', exact: true }).click();
+    await expect(page.getByPlaceholder('Describe the image you want to generate')).toBeVisible();
+    await context.close();
+  } finally {
+    await trial.remove();
+    await prisma.$disconnect();
+  }
+});
+
+// An organisation with no plan sees only the plan picker, so no customer
+// reaches these controls while the hour runs today. The lock stays for the
+// day the rule changes again: here the server's answer says AI unlocks later.
+test('when the server says AI unlocks later, every AI control shows it before a click', async ({ browser }) => {
+  const prisma = database();
+  const trial = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 5, channels: 1 });
+  try {
     const signedUp = new Date(Date.now() - 10 * 60_000);
-    await prisma.user.update({ where: { id: trial.userId }, data: { createdAt: signedUp } });
     const unlocks = new Date(signedUp.getTime() + 60 * 60_000).toLocaleTimeString('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
@@ -25,6 +54,14 @@ test('a trial in its first hour sees when AI unlocks before it clicks', async ({
     });
     await context.addCookies((await trial.api.storageState()).cookies);
     const page = await context.newPage();
+    await page.route(/\/user\/self(\?|$)/, async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      await route.fulfill({
+        response,
+        json: { ...json, aiUnlocksAt: new Date(signedUp.getTime() + 60 * 60_000).toISOString() },
+      });
+    });
     const asked: string[] = [];
     page.on('request', (req) => {
       if (/generate-image|generate-video|video\/function/.test(req.url())) asked.push(req.url());

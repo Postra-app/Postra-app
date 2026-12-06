@@ -395,10 +395,10 @@ test('public API: start answers with an id, the id answers where the clip stands
   }
 });
 
-// The hour after signup held only on the Studio and composer buttons: a
-// trial that signed up minutes ago got its clip through the public API (and
-// the assistant and MCP, which spend through the same place).
-test('a trial that signed up minutes ago waits the hour through the public API too', async () => {
+// A trial no longer waits an hour after signup (2026-12-06): through the
+// public API, as in the app, a trial minutes old makes its one clip at once,
+// and the trial's own cap is what stops the second.
+test('a trial that signed up minutes ago makes its clip through the public API at once', async () => {
   const fresh = await throwawayOrg(prisma, {
     tier: 'PRO',
     totalChannels: 6,
@@ -413,16 +413,9 @@ test('a trial that signed up minutes ago waits the hour through the public API t
       headers: { Authorization: apiKey! },
       data: { type: 'veo3', output: 'vertical', customParams: { prompt: marker, images: [] } },
     });
-    expect(res.status(), await res.text()).toBe(403);
-    expect((await res.json()).message).toMatch(/^AI tools unlock one hour after signup, in 5\d minutes\./);
-    expect(await videosLeft(fresh.api)).toBe(1);
-    expect(await kieTasks(fresh.api, marker)).toHaveLength(0);
-    // Asked again, the same request is not "already being made".
-    const again = await fresh.api.post('/public/v1/generate-video/start', {
-      headers: { Authorization: apiKey! },
-      data: { type: 'veo3', output: 'vertical', customParams: { prompt: marker, images: [] } },
-    });
-    expect(again.status()).toBe(403);
+    expect(res.status(), await res.text()).toBe(200);
+    expect((await res.json()).status).toBe('pending');
+    expect(await videosLeft(fresh.api)).toBe(0);
   } finally {
     await fresh.remove();
   }

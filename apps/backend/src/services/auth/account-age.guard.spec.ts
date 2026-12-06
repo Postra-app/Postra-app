@@ -1,9 +1,10 @@
 import { HttpException } from '@nestjs/common';
 import { AccountAgeGuard } from './account-age.guard';
 
-// The AI cooldown: an hour after signup before the AI tools answer. It is
-// there for accounts nobody has paid for yet; an organization on a paid,
-// comped or lifetime plan was refused all the same.
+// The AI cooldown: an hour after signup before the AI tools answer, now only
+// for an organisation with no plan at all. A trial has its own caps (images,
+// clips, daily actions), and the hour only kept a new customer from trying
+// AI in their first minutes.
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
 
@@ -19,21 +20,19 @@ const run = async (org: any, createdAt: Date) => {
 describe('AccountAgeGuard', () => {
   const plan = { subscriptionTier: 'PRO', deletedAt: null as Date | null };
 
-  it('holds back a ten-minute-old account on a trial, saying when AI unlocks', async () => {
-    await expect(run({ isTrailing: true, subscription: plan }, minutesAgo(10))).rejects.toThrow(
+  it('lets a one-minute-old account on a trial through', async () => {
+    await expect(run({ isTrailing: true, subscription: plan }, minutesAgo(1))).resolves.toBe(true);
+  });
+
+  it('holds back a ten-minute-old account with no plan, saying when AI unlocks', async () => {
+    await expect(run({ isTrailing: false, subscription: null }, minutesAgo(10))).rejects.toThrow(
       'AI tools unlock one hour after signup, in 50 minutes. Try our templates in the meantime!'
     );
   });
 
   it('says "1 minute", not "1 minutes"', async () => {
-    await expect(run({ isTrailing: true, subscription: plan }, minutesAgo(59.5))).rejects.toThrow(
+    await expect(run({ isTrailing: false, subscription: null }, minutesAgo(59.5))).rejects.toThrow(
       'in 1 minute.'
-    );
-  });
-
-  it('holds back a ten-minute-old account with no plan', async () => {
-    await expect(run({ isTrailing: false, subscription: null }, minutesAgo(10))).rejects.toThrow(
-      HttpException
     );
   });
 
@@ -57,6 +56,6 @@ describe('AccountAgeGuard', () => {
   });
 
   it('lets any account older than an hour through', async () => {
-    await expect(run({ isTrailing: true, subscription: plan }, minutesAgo(61))).resolves.toBe(true);
+    await expect(run({ isTrailing: false, subscription: null }, minutesAgo(61))).resolves.toBe(true);
   });
 });

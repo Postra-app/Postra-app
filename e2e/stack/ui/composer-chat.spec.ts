@@ -342,12 +342,13 @@ test('the chat brings no chat library with it', async ({ page }) => {
   expect(scripts).toEqual([]);
 });
 
-test.describe('a trial an hour old', () => {
-  test('is told when AI unlocks, in the chat', async ({ browser }) => {
+test.describe('a trial a minute old', () => {
+  test('gets an answer from the assistant straight away', async ({ browser }) => {
     const prisma = database();
     const trial = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 1, isTrailing: true });
     try {
       await prisma.user.update({ where: { id: trial.userId }, data: { createdAt: new Date() } });
+      await prisma.organization.update({ where: { id: trial.orgId }, data: { createdAt: new Date() } });
       const context = await browser.newContext({ baseURL: 'http://localhost:54000' });
       await context.addCookies((await trial.api.storageState()).cookies);
       const page = await context.newPage();
@@ -356,15 +357,9 @@ test.describe('a trial an hour old', () => {
       await page.getByRole('button', { name: 'Open the AI assistant' }).click();
       const chat = page.getByRole('dialog', { name: '✨ AI Assistant' });
       await chat.getByRole('textbox', { name: 'Message to the assistant' }).fill('Write a post');
-      // The Send button shows the lock and the time before anything is sent;
-      // sending says when AI unlocks and keeps the message for later.
-      const send = chat.getByRole('button', { name: /^Send\s*, unlocks at \d{2}:\d{2}$/ });
-      await expect(send).toBeVisible();
-      await send.click();
-      await expect(page.getByText(/^AI tools unlock at \d{2}:\d{2}, one hour after signup\.$/)).toBeVisible();
-      await expect(chat.getByRole('textbox', { name: 'Message to the assistant' })).toHaveValue('Write a post');
-      await expect(chat.getByText('Writing…')).toBeHidden();
-      await expect(chat.getByTestId('assistant-draft')).toHaveCount(0);
+      await chat.getByRole('button', { name: 'Send', exact: true }).click();
+      await expect(chat.getByTestId('assistant-draft')).toHaveCount(1);
+      await expect(page.getByText(/unlock/)).toHaveCount(0);
       await context.close();
     } finally {
       await trial.remove();
