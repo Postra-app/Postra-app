@@ -40,6 +40,27 @@ test('a trial in its first hour sees when AI unlocks before it clicks', async ({
     // no window to fill in, no request to refuse
     await expect(page.getByPlaceholder('Describe the image you want to generate')).toHaveCount(0);
     expect(asked).toEqual([]);
+
+    // Every other AI control in the composer says it before a click too.
+    await page.getByRole('textbox').first().click();
+    await page.keyboard.type('A post long enough for the AI tools to offer themselves');
+    await expect(page.getByTestId('ai-lock').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^🎯 Check tone\\s*, unlocks at ${unlocks}$`) })).toBeVisible();
+    const edits: string[] = [];
+    page.on('request', (req) => {
+      if (/ai-edit|suggest-hashtags|brand-voice-check|ai-chat/.test(req.url())) edits.push(req.url());
+    });
+    await page.getByRole('button', { name: 'Shorten', exact: true }).click();
+    await expect(page.getByText(`AI tools unlock at ${unlocks}, one hour after signup.`).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Open the AI assistant' }).click();
+    await expect(page.getByRole('button', { name: new RegExp(`^Send\\s*, unlocks at ${unlocks}$`) })).toBeVisible();
+    expect(edits).toEqual([]);
+
+    // The post generator in the calendar and the agent page.
+    await page.goto('/launches');
+    await expect(page.getByRole('button', { name: `Generate Posts, unlocks at ${unlocks}` })).toBeVisible();
+    await page.goto('/agents');
+    await expect(page.getByRole('note').filter({ hasText: `AI tools unlock at ${unlocks}, one hour after signup.` })).toBeVisible();
     await context.close();
   } finally {
     await trial.remove();

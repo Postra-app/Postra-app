@@ -6,6 +6,7 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useAiError } from '@gitroom/frontend/components/ai/use-ai-error';
+import { AiLockBadge, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
 import { isFetchHandledError } from '@gitroom/helpers/utils/fetch.errors';
 
 interface Props {
@@ -47,8 +48,9 @@ export const BrandVoiceRibbon: FC<Props> = ({ content }) => {
     .trim();
   const ready = plainText.length >= MIN_CONTENT_LEN;
 
+  const aiLocked = useAiGate();
   const check = useCallback(async () => {
-    if (!ready || busy) return;
+    if (!ready || busy || aiLocked()) return;
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
@@ -82,7 +84,7 @@ export const BrandVoiceRibbon: FC<Props> = ({ content }) => {
       if (abortRef.current === ctrl) abortRef.current = null;
       setBusy(false);
     }
-  }, [ready, busy, plainText, fetch, t, toaster]);
+  }, [ready, busy, plainText, fetch, t, toaster, aiLocked]);
 
   if (!ready) return null;
 
@@ -99,6 +101,7 @@ export const BrandVoiceRibbon: FC<Props> = ({ content }) => {
           {busy
             ? t('voice_running', 'Checking tone…')
             : t('voice_check', '🎯 Check tone')}
+          <AiLockBadge className="ms-1" />
         </button>
       )}
 

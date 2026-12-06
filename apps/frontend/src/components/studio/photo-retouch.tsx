@@ -8,6 +8,7 @@ import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { MediaBox } from '@gitroom/frontend/components/media/media.component';
 import { StudioIcon } from '@gitroom/frontend/components/studio/studio-icons';
+import { AiLockBadge, AiLockNotice, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
 
 /**
  * Studio → Photos: the pass a photographer gives every frame before delivery,
@@ -200,10 +201,11 @@ export const PhotoRetouch: FC<Props> = ({
     setItems((current) => current.map((i) => (i.key === key ? { ...i, ...patch } : i)));
 
   /** Run the queue (or one item) at the given level, two at a time. */
+  const aiLocked = useAiGate();
   const run = useCallback(
     async (only?: Item, at: RetouchLevel = level) => {
       const targets = only ? [only] : items;
-      if (!targets.length || running) return;
+      if (!targets.length || running || aiLocked()) return;
       setRunning(true);
       for (const item of targets) update(item.key, { status: 'queued', level: at, error: undefined });
       const queue = [...targets];
@@ -218,7 +220,7 @@ export const PhotoRetouch: FC<Props> = ({
       await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
       setRunning(false);
     },
-    [items, level, retouchOne, running]
+    [items, level, retouchOne, running, aiLocked]
   );
 
   const done = items.filter((i) => i.status === 'done' && i.result);
@@ -260,9 +262,11 @@ export const PhotoRetouch: FC<Props> = ({
               : items.some((i) => i.status === 'done')
               ? t('retouch_again_all', 'Retouch all again')
               : t('retouch_all', 'Retouch all')}
+            <AiLockBadge className="ms-1" />
           </button>
         </div>
       </div>
+      <AiLockNotice className="mt-[8px]" />
 
       <div className="flex flex-wrap gap-[8px] px-[16px] py-[12px] border-b border-newBorder" role="radiogroup" aria-label={t('retouch_level_label', 'How far to go')}>
         {levels.map((l) => (

@@ -15,6 +15,7 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { isFetchHandledError } from '@gitroom/helpers/utils/fetch.errors';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useAiError } from '@gitroom/frontend/components/ai/use-ai-error';
+import { AiLockNotice, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { Button } from '@gitroom/frontend/components/ui/button';
@@ -60,9 +61,10 @@ export const AiRefinePanel: FC<Props> = ({ canvas }) => {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  const aiLocked = useAiGate();
   const run = useCallback(
     async (text: string) => {
-      if (!canvas.current || busy) return;
+      if (!canvas.current || busy || aiLocked()) return;
       const trimmed = text.trim();
       if (!trimmed) return;
       const c = canvas.current;
@@ -135,7 +137,7 @@ export const AiRefinePanel: FC<Props> = ({ canvas }) => {
         setBusy(false);
       }
     },
-    [canvas, busy, platform, fetch, t, toaster]
+    [canvas, busy, platform, fetch, t, toaster, aiLocked]
   );
 
   if (!allowed) {
@@ -151,6 +153,7 @@ export const AiRefinePanel: FC<Props> = ({ canvas }) => {
 
   return (
     <div className="flex flex-col gap-2">
+      <AiLockNotice />
       <div>
         <p className="text-[11px] text-textColor/60 leading-snug">
           {t(

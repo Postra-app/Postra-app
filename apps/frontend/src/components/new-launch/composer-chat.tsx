@@ -18,6 +18,7 @@ import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import { AiLockBadge, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
 import { useExistingData } from '@gitroom/frontend/components/launches/helpers/use.existing.data';
 import {
   CHAT_MAX_MESSAGE,
@@ -186,11 +187,13 @@ export const ComposerChat: FC = () => {
     setUsed(null);
   }, [used, write]);
 
+  const aiLocked = useAiGate();
   const send = useCallback(
     async (event?: FormEvent) => {
       event?.preventDefault();
       const text = draft.trim().slice(0, CHAT_MAX_MESSAGE);
-      if (!text || busy) return;
+      // The hour after signup: the message stays in the field to send later.
+      if (!text || busy || aiLocked()) return;
 
       const next: ChatMessage[] = [
         ...messages,
@@ -282,7 +285,7 @@ export const ComposerChat: FC = () => {
         setBusy(false);
       }
     },
-    [draft, busy, messages, composer, platform, fetch, t]
+    [draft, busy, messages, composer, platform, fetch, t, aiLocked]
   );
 
   const onKeyDown = useCallback(
@@ -465,6 +468,7 @@ export const ComposerChat: FC = () => {
               className="h-[36px] px-[14px] rounded-[10px] bg-newAccent text-[#06222e] text-[13px] font-semibold hover:bg-forth transition-colors disabled:opacity-50"
             >
               {t('assistant_send', 'Send')}
+              <AiLockBadge className="ms-1" />
             </button>
           </form>
         </section>

@@ -353,9 +353,16 @@ test.describe('a trial an hour old', () => {
       const page = await context.newPage();
       await page.goto('/launches');
       await page.getByRole('button', { name: 'Create Post' }).click();
-      const chat = await ask(page, 'Write a post');
-      // said once, by the app's own notice, with the minutes left
-      await expect(page.getByText(/AI tools unlock one hour after signup, in \d+ minutes?/)).toBeVisible();
+      await page.getByRole('button', { name: 'Open the AI assistant' }).click();
+      const chat = page.getByRole('dialog', { name: '✨ AI Assistant' });
+      await chat.getByRole('textbox', { name: 'Message to the assistant' }).fill('Write a post');
+      // The Send button shows the lock and the time before anything is sent;
+      // sending says when AI unlocks and keeps the message for later.
+      const send = chat.getByRole('button', { name: /^Send\s*, unlocks at \d{2}:\d{2}$/ });
+      await expect(send).toBeVisible();
+      await send.click();
+      await expect(page.getByText(/^AI tools unlock at \d{2}:\d{2}, one hour after signup\.$/)).toBeVisible();
+      await expect(chat.getByRole('textbox', { name: 'Message to the assistant' })).toHaveValue('Write a post');
       await expect(chat.getByText('Writing…')).toBeHidden();
       await expect(chat.getByTestId('assistant-draft')).toHaveCount(0);
       await context.close();

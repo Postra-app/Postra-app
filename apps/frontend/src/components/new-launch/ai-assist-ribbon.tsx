@@ -6,6 +6,7 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useAiError } from '@gitroom/frontend/components/ai/use-ai-error';
+import { AiLockBadge, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
 import {
   AI_MIN_CONTENT_LEN,
   aiPlainText,
@@ -127,9 +128,10 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
     if (normalize(content) !== normalize(expected)) close();
   }, [content, variant, applied, busy, close]);
 
+  const aiLocked = useAiGate();
   const run = useCallback(
     async (action: string, language?: string, retryFrom?: string) => {
-      if (busy) return;
+      if (busy || aiLocked()) return;
       const source = retryFrom ?? plainText;
       if (source.length < AI_MIN_CONTENT_LEN) return;
 
@@ -188,7 +190,7 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
         setBusy(null);
       }
     },
-    [busy, plainText, content, platform, fetch, t, toaster, showAiError]
+    [busy, plainText, content, platform, fetch, t, toaster, showAiError, aiLocked]
   );
 
   const apply = useCallback(() => {
@@ -205,7 +207,7 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
   }, [baseline, onReplace, close]);
 
   const suggest = useCallback(async () => {
-    if (!ready || busy) return;
+    if (!ready || busy || aiLocked()) return;
     setBusy('hashtags');
     try {
       const res = await fetch('/media/suggest-hashtags', {
@@ -238,7 +240,7 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
     } finally {
       setBusy(null);
     }
-  }, [ready, busy, plainText, platform, fetch, t, toaster, showAiError]);
+  }, [ready, busy, plainText, platform, fetch, t, toaster, showAiError, aiLocked]);
 
   // Append rather than replace: the caption the user wrote stays exactly as it
   // is, tags go on a line of their own at the end.
@@ -260,6 +262,7 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
 
   return (
     <div className="flex flex-wrap items-center gap-1 mt-1.5">
+      <AiLockBadge className="text-newTextColor/70 me-1" />
       {ACTIONS.filter((a) => !a.needsPlatform || platform).map((a) => (
         <button
           key={a.key}
@@ -286,7 +289,7 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
       {/* Translate asks which language rather than guessing: a UK-first
           product with Polish users has no safe default here. */}
       <button
-        onClick={() => setLanguages((open) => !open)}
+        onClick={() => !aiLocked() && setLanguages((open) => !open)}
         disabled={!!busy}
         className="text-[11px] px-2 py-1 rounded-sm bg-newColColor hover:bg-white/[0.08] text-newTextColor/80 transition-colors disabled:opacity-50"
       >
