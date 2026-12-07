@@ -20,6 +20,14 @@ describe('sanitizePostContent on a public page', () => {
     ).toBe('<p><span class="mention" data-mention-id="1" data-mention-label="Ann">@Ann</span></p>');
   });
 
+  it('drops data-* attributes other than a mention\'s', () => {
+    expect(
+      sanitizePostContent(
+        '<p data-state="open" data-foo="x"><span class="mention" data-mention-id="7" data-mention-label="Bob" data-x="1">@Bob</span></p>'
+      )
+    ).toBe('<p><span class="mention" data-mention-id="7" data-mention-label="Bob">@Bob</span></p>');
+  });
+
   it.each(['//evil.example/login', '/\\evil.example/login', '/\t/evil.example'])(
     'does not take %j for a path on this site',
     (href) => {
