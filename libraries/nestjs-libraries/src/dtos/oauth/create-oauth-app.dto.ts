@@ -17,6 +17,8 @@ export class CreateOAuthAppDto {
 
   @IsString()
   @IsDefined()
-  @IsUrl({ require_tld: false })
+  // A web address only: the consent screen sends the browser there, and a
+  // javascript: or data: address would run on our page.
+  @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
   redirectUrl: string;
 }
