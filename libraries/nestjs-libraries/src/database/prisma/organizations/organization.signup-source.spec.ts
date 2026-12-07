@@ -65,4 +65,12 @@ describe('a new organisation keeps the campaign it signed up from', () => {
     expect(data).not.toHaveProperty('signupCampaign');
     expect(data.name).toBe('Example Ltd');
   });
+
+  // The company field of the sign-up is optional: a workspace without it is
+  // named after the address, so it never has an empty name.
+  it('names a workspace without a company after the address', async () => {
+    expect((await created({ company: '' })).name).toBe('owner');
+    expect((await created({ company: undefined })).name).toBe('owner');
+    expect((await created({ company: ' Example Ltd ' })).name).toBe('Example Ltd');
+  });
 });

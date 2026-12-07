@@ -7,7 +7,7 @@ import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id'
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { createHash, timingSafeEqual } from 'crypto';
 import { RegisterClientDto } from '@gitroom/nestjs-libraries/dtos/oauth/register-client.dto';
-import { isAllowedDynamicRedirect } from '@gitroom/nestjs-libraries/dtos/oauth/dynamic-redirect';
+import { isAllowedDynamicRedirect, isWebRedirect } from '@gitroom/nestjs-libraries/dtos/oauth/dynamic-redirect';
 
 // RFC 7636 §4.6, S256: BASE64URL(SHA256(code_verifier)) == code_challenge.
 // No challenge on the code ⇒ no verifier allowed either.
@@ -205,7 +205,11 @@ export class OAuthService {
   // Where the person goes back to: the address a dynamic client asked for
   // (checked above), or the app's stored one.
   redirectTarget(app: { dynamic: boolean; redirectUrl: string }, redirectUri?: string) {
-    return app.dynamic ? redirectUri! : app.redirectUrl;
+    if (app.dynamic) return redirectUri!;
+    if (!isWebRedirect(app.redirectUrl)) {
+      throw new HttpException('Invalid redirect_uri', HttpStatus.BAD_REQUEST);
+    }
+    return app.redirectUrl;
   }
 
   async createAuthorizationCode(

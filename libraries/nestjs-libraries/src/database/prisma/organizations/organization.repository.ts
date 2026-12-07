@@ -17,6 +17,7 @@ import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import { normalizeEmail } from '@gitroom/helpers/utils/email.normalize';
 import { cleanSignupSource } from '@gitroom/helpers/utils/signup.source';
+import { workspaceName } from './workspace.name';
 
 // Launch market is the UK: a sign-up without an explicit ?region=pl (straight
 // to /auth/register, the mobile app's link, Google) is a UK customer.
@@ -488,7 +489,7 @@ export class OrganizationRepository {
   ) {
     return this._organization.model.organization.create({
       data: {
-        name: body.company,
+        name: workspaceName(body.company, body.email),
         ...storedApiKey(),
         allowTrial: true,
         isTrailing: true,

@@ -41,9 +41,6 @@ jest.mock(
   '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service',
   () => ({ NotificationService: class {} })
 );
-jest.mock('@gitroom/nestjs-libraries/track/track.service', () => ({
-  TrackService: class {},
-}));
 
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
 
@@ -74,7 +71,6 @@ const build = (paymentId: string | null) => {
   const service = new StripeService(
     subscriptionService as any,
     organizationService as any,
-    {} as any,
     {} as any,
     {} as any
   );
@@ -245,7 +241,6 @@ describe('two first checkouts of one organisation at once', () => {
       subscriptionService as any,
       organizationService as any,
       {} as any,
-      {} as any,
       {} as any
     );
     return { service, store };
@@ -281,7 +276,7 @@ describe('a checkout for an organisation that already pays', () => {
     const { service } = build('cus_live');
 
     await expect(
-      service.embedded('u1', 'org-1', 'user-1', { billing: 'PRO', period: 'MONTHLY' } as any)
+      service.embedded('org-1', 'user-1', { billing: 'PRO', period: 'MONTHLY' } as any)
     ).rejects.toMatchObject({ status: 409 });
   });
 });

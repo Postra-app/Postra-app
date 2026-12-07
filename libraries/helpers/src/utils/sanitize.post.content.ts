@@ -74,7 +74,11 @@ export const sanitizePostContent = (value: unknown): string => {
       // although listed. `target` stays out: a kept target="_blank" without
       // a forced rel would let a public preview's link reach back
       // (tabnabbing).
-      ADD_URI_SAFE_ATTR: ['dir', 'rel'],
+      // Mentions carry their id and label in data-* (listed above, URI-safe
+      // so DOMPurify does not test them as addresses); any other data-*
+      // attribute is dropped like any unlisted one (upstream 06b426a0e).
+      ADD_URI_SAFE_ATTR: ['dir', 'rel', 'data-mention-id', 'data-mention-label'],
+      ALLOW_DATA_ATTR: false,
     });
   } finally {
     DOMPurify.removeHook?.('uponSanitizeAttribute');

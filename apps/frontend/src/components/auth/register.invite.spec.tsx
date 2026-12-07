@@ -25,7 +25,6 @@ jest.mock('@gitroom/react/translation/get.transation.service.client', () => ({
 jest.mock('@gitroom/helpers/utils/custom.fetch', () => ({
   useFetch: () => exists,
 }));
-jest.mock('@gitroom/react/helpers/use.track', () => ({ useTrack: () => jest.fn() }));
 jest.mock('@gitroom/helpers/utils/use.fire.events', () => ({ useFireEvents: () => jest.fn() }));
 jest.mock('react-use-cookie', () => () => ['', jest.fn()]);
 jest.mock('@gitroom/frontend/components/auth/providers/google.provider', () => ({

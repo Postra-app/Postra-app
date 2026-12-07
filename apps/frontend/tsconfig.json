@@ -34,8 +34,8 @@
   ],
   "exclude": [
     "node_modules",
-    // Files served as they are (public/f.js is Meta's 500 KB pixel script):
-    // nothing imports them, and their globals are not our types.
+    // Files served as they are: nothing imports them, and their globals are
+    // not our types.
     "public",
     "jest.config.ts",
     "src/**/*.spec.ts",

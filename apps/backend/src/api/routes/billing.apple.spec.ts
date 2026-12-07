@@ -33,13 +33,12 @@ describe('billing: plans bought in the iOS app', () => {
   } as any;
   const webOrg = { id: 'org-2', allowTrial: true, subscription: null } as any;
   const body = { period: 'MONTHLY', billing: 'PRO' } as any;
-  const req = { cookies: {} } as any;
 
   it.each(['subscribe', 'embedded'] as const)(
     'POST /billing/%s is refused (409) for an organisation Apple bills, before Stripe is called',
     (route) => {
       const { controller, stripe } = build();
-      expect(() => controller[route](appleOrg, { id: 'u' } as any, body, req)).toThrow(
+      expect(() => controller[route](appleOrg, { id: 'u' } as any, body)).toThrow(
         expect.objectContaining({ status: 409 })
       );
       expect(stripe[route]).not.toHaveBeenCalled();
@@ -50,8 +49,8 @@ describe('billing: plans bought in the iOS app', () => {
     'POST /billing/%s still reaches Stripe for everyone else',
     async (route) => {
       const { controller, stripe } = build();
-      await controller[route](webOrg, { id: 'u' } as any, body, req);
-      expect(stripe[route]).toHaveBeenCalledWith(undefined, 'org-2', 'u', body);
+      await controller[route](webOrg, { id: 'u' } as any, body);
+      expect(stripe[route]).toHaveBeenCalledWith('org-2', 'u', body);
     }
   );
 

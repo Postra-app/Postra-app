@@ -19,7 +19,6 @@ jest.mock('@gitroom/react/translation/get.transation.service.client', () => ({
     text.replace(/\{\{(\w+)\}\}/g, (_m: string, k: string) => values[k] ?? ''),
 }));
 jest.mock('@gitroom/helpers/utils/custom.fetch', () => ({ useFetch: () => exists }));
-jest.mock('@gitroom/react/helpers/use.track', () => ({ useTrack: () => jest.fn() }));
 jest.mock('@gitroom/helpers/utils/use.fire.events', () => ({ useFireEvents: () => jest.fn() }));
 jest.mock('react-use-cookie', () => () => ['', jest.fn()]);
 jest.mock('@gitroom/frontend/components/auth/providers/google.provider', () => ({
@@ -51,7 +50,7 @@ describe('the sign-up page on the way back from Google', () => {
     render(<Register />);
     await waitFor(() => expect(screen.getByText('One more step')).toBeTruthy());
     expect(screen.getByTestId('after-provider-note').textContent).toBe(
-      'You are signed in with Google as new@example.com. You do not have a Postra account yet: add your company name and accept the terms to create one.'
+      'You are signed in with Google as new@example.com. You do not have a Postra account yet: accept the terms to create one. A company name is optional.'
     );
     expect(screen.queryByText('Continue With')).toBeNull();
     expect(screen.getByText('Already have an account with a password?')).toBeTruthy();

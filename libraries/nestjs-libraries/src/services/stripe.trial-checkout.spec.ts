@@ -18,7 +18,6 @@ jest.mock('@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.
 jest.mock('@gitroom/nestjs-libraries/database/prisma/organizations/organization.service', () => ({ OrganizationService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/users/users.service', () => ({ UsersService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/notifications/notification.service', () => ({ NotificationService: class {} }));
-jest.mock('@gitroom/nestjs-libraries/track/track.service', () => ({ TrackService: class {} }));
 
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
 import { trialEmailKey } from '@gitroom/nestjs-libraries/services/trial-identity';
@@ -36,7 +35,7 @@ const build = () => {
   };
   const userService = { getUserById: jest.fn().mockResolvedValue({ id: 'user-1', email: mail }) };
   const subscriptionService = { getSubscription: jest.fn().mockResolvedValue(null) };
-  const service = new StripeService(subscriptionService as any, organizationService as any, userService as any, {} as any, {} as any);
+  const service = new StripeService(subscriptionService as any, organizationService as any, userService as any, {} as any);
   jest.spyOn(service as any, 'createOrGetCustomer').mockResolvedValue('cus_new');
   jest.spyOn(service as any, 'listSubscriptions').mockResolvedValue([]);
   jest.spyOn(service as any, 'findOrCreateProduct').mockResolvedValue({ id: 'prod_1' });
@@ -50,8 +49,8 @@ beforeEach(() => {
 });
 
 describe.each([
-  ['embedded', (s: StripeService, b = body) => s.embedded('track', 'org-1', 'user-1', b)],
-  ['hosted', (s: StripeService, b = body) => s.subscribe('track', 'org-1', 'user-1', b)],
+  ['embedded', (s: StripeService, b = body) => s.embedded('org-1', 'user-1', b)],
+  ['hosted', (s: StripeService, b = body) => s.subscribe('org-1', 'user-1', b)],
 ])('%s checkout', (_name, checkout) => {
   // `utm` in the return address and the subscription's metadata is the
   // campaign saved with the organisation at sign-up. It used to come from the
@@ -120,7 +119,7 @@ it('the embedded checkout opens in elements mode', async () => {
   createSession.mockClear();
   const { service } = build();
 
-  await service.embedded('track', 'org-1', 'user-1', body);
+  await service.embedded('org-1', 'user-1', body);
 
   expect(createSession.mock.calls[0][0].ui_mode).toBe('elements');
 });

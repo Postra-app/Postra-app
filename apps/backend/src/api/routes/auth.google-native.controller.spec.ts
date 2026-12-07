@@ -109,6 +109,24 @@ describe('POST /auth/google/native and /auth/apple/native with a sign-up', () =>
     });
   });
 
+  // The company is optional in the app as on the web: the workspace is then
+  // named after the address. A sign-up without it threw on `.trim()`.
+  it('passes a sign-up without a company on with an empty name', async () => {
+    const { ctrl, auth } = controller({ jwt: 'web', user: { id: 'u' }, created: true });
+    await ctrl.googleNative(
+      { idToken: 't', create: true, termsAccepted: true, platform: 'android' } as any,
+      fakeResponse(),
+      'ip',
+      'ua'
+    );
+    expect(auth.googleNativeLogin).toHaveBeenLastCalledWith('t', {
+      company: '',
+      platform: 'android',
+      ip: 'ip',
+      userAgent: 'ua',
+    });
+  });
+
   it('records a new account as a registration and says so to the app', async () => {
     const { ctrl, audit } = controller({ jwt: 'web', user: { id: 'user-new' }, created: true });
     const res = fakeResponse();

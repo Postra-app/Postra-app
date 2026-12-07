@@ -37,8 +37,6 @@ import {
 } from '@gitroom/frontend/components/layout/new-modal';
 import { Textarea } from '@gitroom/react/form/textarea';
 import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
-import { useTrack } from '@gitroom/react/helpers/use.track';
-import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { FinishTrial } from '@gitroom/frontend/components/billing/finish.trial';
 import {
@@ -258,7 +256,6 @@ export const MainBillingComponent: FC<{
   const dub = useDubClickId();
   const modal = useModals();
   const router = useRouter();
-  const track = useTrack();
   const t = useT();
   const queryParams = useSearchParams();
   const [finishTrial, setFinishTrial] = useState(
@@ -715,12 +712,6 @@ export const MainBillingComponent: FC<{
             return;
           }
           if (url) {
-            await track(TrackEnum.InitiateCheckout, {
-              value:
-                pricing[billing][
-                  monthlyOrYearly === 'on' ? 'year_price' : 'month_price'
-                ],
-            });
             window.location.href = url;
             return;
           }

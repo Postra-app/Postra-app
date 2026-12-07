@@ -452,6 +452,11 @@ export class PinterestProvider
             ? { dominant_color: postDetails?.[0]?.settings.dominant_color }
             : {}),
           board_id: postDetails?.[0]?.settings.board,
+          // The alt text of the video, or of the first picture: a pin has
+          // one (alt_text, at most 500 characters).
+          ...(((findMp4 || picture)?.alt || '').trim()
+            ? { alt_text: (findMp4 || picture)!.alt!.trim().slice(0, 500) }
+            : {}),
           media_source: mediaId
             ? {
                 source_type: 'video_id',

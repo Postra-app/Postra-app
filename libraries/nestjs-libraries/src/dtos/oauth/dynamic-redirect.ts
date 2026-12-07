@@ -36,3 +36,16 @@ export const isAllowedDynamicRedirect = (
   if (url.protocol !== 'https:') return false;
   return hosts.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
 };
+
+/**
+ * A static app's stored redirect address is a web address. Apps saved before
+ * the form required one can hold any scheme (javascript:, data:), and the
+ * consent screen navigates to it, so it is checked on every use.
+ */
+export const isWebRedirect = (value: string): boolean => {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+};

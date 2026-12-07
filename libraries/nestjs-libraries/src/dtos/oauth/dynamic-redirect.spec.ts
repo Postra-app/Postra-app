@@ -1,4 +1,4 @@
-import { isAllowedDynamicRedirect } from '@gitroom/nestjs-libraries/dtos/oauth/dynamic-redirect';
+import { isAllowedDynamicRedirect, isWebRedirect } from '@gitroom/nestjs-libraries/dtos/oauth/dynamic-redirect';
 
 // Dynamic client registration (upstream eabac3d3d, 0d8d0f228) with our
 // allowlist: anyone may register a client, so the address a code is sent to
@@ -29,6 +29,19 @@ describe('redirect addresses a dynamic OAuth client may register', () => {
       'not a url',
     ]) {
       expect(isAllowedDynamicRedirect(bad, hosts)).toBe(false);
+    }
+  });
+});
+
+describe('the stored redirect address of an OAuth app made in Settings', () => {
+  it('is a web address', () => {
+    expect(isWebRedirect('https://example.com/callback')).toBe(true);
+    expect(isWebRedirect('http://localhost:3000/cb')).toBe(true);
+  });
+
+  it('is never a scheme the consent screen would run on our page', () => {
+    for (const bad of ['javascript:443/alert(document.domain)//', 'data:text/html,x', 'vbscript:x', 'not a url', '']) {
+      expect(isWebRedirect(bad)).toBe(false);
     }
   });
 });

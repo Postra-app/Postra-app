@@ -29,9 +29,9 @@ const PAGE_SIZE = 10;
 // Ported from upstream (3bd88cee9 + 8f3c38ab1). Upstream hid every invoice
 // under 10 of the currency, which here would hide a small proration on a plan
 // change; only the £0 invoice that opens a trial is left out.
-const MIN_AMOUNT = 1;
+export const MIN_AMOUNT = 1;
 
-const useInvoices = () => {
+export const useInvoices = () => {
   const fetch = useFetch();
   return useSWR<Invoice[]>(
     '/billing/invoices',

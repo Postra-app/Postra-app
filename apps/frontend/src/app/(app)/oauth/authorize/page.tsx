@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { Logo } from '@gitroom/frontend/components/new-layout/logo';
+import { consentRedirect } from '@gitroom/frontend/components/oauth/consent.redirect';
 
 const safeHost = (url?: string) => {
   try {
@@ -132,8 +133,9 @@ export default function OAuthAuthorizePage() {
         });
         const result = await res.json().catch(() => ({}));
 
-        if (res.ok && result.redirect) {
-          window.location.href = result.redirect;
+        const redirect = res.ok ? consentRedirect(result.redirect) : null;
+        if (redirect) {
+          window.location.href = redirect;
           return;
         }
         // A refusal used to leave the button spinning with no word on why.

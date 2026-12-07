@@ -25,8 +25,6 @@ import { GoogleProvider } from '@gitroom/frontend/components/auth/providers/goog
 import { OauthProvider } from '@gitroom/frontend/components/auth/providers/oauth.provider';
 import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
-import { useTrack } from '@gitroom/react/helpers/use.track';
-import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import useCookie from 'react-use-cookie';
 import {
@@ -37,7 +35,7 @@ import {
 type Inputs = {
   email: string;
   password: string;
-  company: string;
+  company?: string;
   providerToken: string;
   provider: string;
   termsAccepted: boolean;
@@ -231,7 +229,6 @@ export function RegisterAfter({
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const fireEvents = useFireEvents();
-  const track = useTrack();
   const [datafast_visitor_id] = useCookie('datafast_visitor_id');
   const searchParams = useSearchParams();
   // A new account is offered the free trial on its plan screen. An invitation
@@ -307,13 +304,11 @@ export function RegisterAfter({
         setLoading(false);
         if (response.status === 200) {
           fireEvents('register');
-          return track(TrackEnum.CompleteRegistration).then(() => {
-            if (response.headers.get('activate') === 'true') {
-              router.push('/auth/activate');
-            } else {
-              router.push('/auth/login');
-            }
-          });
+          if (response.headers.get('activate') === 'true') {
+            router.push('/auth/activate');
+          } else {
+            router.push('/auth/login');
+          }
         } else {
           const message = await response.text();
           // Route the server error to the field it's actually about, so a
@@ -360,7 +355,11 @@ export function RegisterAfter({
             <h1 className="cursor-pointer text-start text-[40px] font-bold tracking-[-0.04em] text-white">
               {isAfterProvider
                 ? t('sign_up_one_more_step', 'One more step')
-                : t('sign_up', 'Sign Up')}
+                : offersTrial
+                  ? t('sign_up_start_trial', 'Start your {{days}}-day Postra trial', {
+                      days: TRIAL_DAYS,
+                    })
+                  : t('sign_up', 'Sign Up')}
             </h1>
             {isAfterProvider ? (
               // Back from the sign-in provider without a Postra account: say
@@ -383,8 +382,8 @@ export function RegisterAfter({
                         { provider: providerLabel }
                       )}{' '}
                   {t(
-                    'sign_up_after_provider_todo',
-                    'You do not have a Postra account yet: add your company name and accept the terms to create one.'
+                    'sign_up_after_provider_accept',
+                    'You do not have a Postra account yet: accept the terms to create one. A company name is optional.'
                   )}
                 </p>
                 <p className="mt-[8px] mb-[20px] text-sm text-textColor/66">
@@ -414,11 +413,7 @@ export function RegisterAfter({
                     data-testid="register-trial-note"
                     className="mt-[6px] text-[15px] font-semibold text-textColor"
                   >
-                    {t(
-                      'auth_register_trial_note',
-                      'Start your {{days}}-day free trial. No card needed.',
-                      { days: TRIAL_DAYS }
-                    )}
+                    {t('auth_register_trial_free', 'Free, no card needed.')}
                   </p>
                 )}
               </>
@@ -504,13 +499,15 @@ export function RegisterAfter({
                     )}
                   </>
                 )}
+                {/* Optional: without it the workspace is named after the
+                    part of the address before the @. */}
                 <Input
-                  label="Company"
-                  translationKey="label_company"
+                  label="Company (optional)"
+                  translationKey="label_company_optional"
                   {...form.register('company')}
                   autoComplete="organization"
                   type="text"
-                  placeholder={t('label_company', 'Company')}
+                  placeholder={t('label_company_optional', 'Company (optional)')}
                 />
               </div>
               <div

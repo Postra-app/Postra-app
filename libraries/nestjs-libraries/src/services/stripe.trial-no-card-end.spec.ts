@@ -18,7 +18,6 @@ jest.mock('@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.
 jest.mock('@gitroom/nestjs-libraries/database/prisma/organizations/organization.service', () => ({ OrganizationService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/users/users.service', () => ({ UsersService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/notifications/notification.service', () => ({ NotificationService: class {} }));
-jest.mock('@gitroom/nestjs-libraries/track/track.service', () => ({ TrackService: class {} }));
 
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
 
@@ -52,7 +51,7 @@ const build = () => {
   const organizationService = { getOrgByCustomerId: jest.fn().mockResolvedValue({ id: 'org-1' }) };
   const subscriptionService = { deleteSubscription: jest.fn().mockResolvedValue(true) };
   const notificationService = { inAppNotification: jest.fn().mockResolvedValue(undefined) };
-  const service = new StripeService(subscriptionService as any, organizationService as any, {} as any, {} as any, notificationService as any);
+  const service = new StripeService(subscriptionService as any, organizationService as any, {} as any, notificationService as any);
   return { service, notificationService, subscriptionService };
 };
 

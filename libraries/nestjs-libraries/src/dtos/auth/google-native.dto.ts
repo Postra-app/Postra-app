@@ -5,7 +5,6 @@ import {
   IsIn,
   IsOptional,
   IsString,
-  Matches,
   MaxLength,
   MinLength,
   ValidateIf,
@@ -20,11 +19,10 @@ export class NativeSignUpFields {
   @IsBoolean()
   create?: boolean;
 
-  // One character is a name (BT, EE, O2, "3"); only blank is refused.
-  @ValidateIf((o) => o.create === true)
+  // Optional, as on the web: without it the workspace is named after the
+  // address (workspaceName). One character is a name (BT, EE, O2, "3").
+  @IsOptional()
   @IsString()
-  @IsDefined()
-  @Matches(/\S/, { message: 'company should not be empty' })
   @MaxLength(128)
   company?: string;
 

@@ -23,9 +23,6 @@ jest.mock(
   '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service',
   () => ({ NotificationService: class {} })
 );
-jest.mock('@gitroom/nestjs-libraries/track/track.service', () => ({
-  TrackService: class {},
-}));
 
 import {
   StripeService,
@@ -51,7 +48,6 @@ describe('cancelling picks the live subscription', () => {
     const service = new StripeService(
       { deleteSubscription } as any,
       { getOrgById: jest.fn().mockResolvedValue({ id: 'org-1', paymentId: 'cus_1' }) } as any,
-      {} as any,
       {} as any,
       {} as any
     );

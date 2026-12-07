@@ -14,64 +14,59 @@ jest.mock('@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.
 jest.mock('@gitroom/nestjs-libraries/database/prisma/organizations/organization.service', () => ({ OrganizationService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/users/users.service', () => ({ UsersService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/notifications/notification.service', () => ({ NotificationService: class {} }));
-jest.mock('@gitroom/nestjs-libraries/track/track.service', () => ({ TrackService: class {} }));
 
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
 
-// The Stripe account is shared with other businesses, and the controller lets
-// every invoice.payment_succeeded through. An invoice of a subscription that
-// is not Postra's has no userId, and getUserById(undefined) is a findFirst
-// with no filter: it returned an arbitrary Postra user for the purchase event.
-const invoice = (amount_paid: number) =>
+// invoice.payment_succeeded used to look up the subscription and its user to
+// send a purchase event to Meta's pixel. The pixel is gone: a paid invoice
+// only clears the unpaid invoices of cancelled subscriptions when it is the
+// first payment of a new one, and reads nothing about the customer.
+const invoice = (amount_paid: number, billing_reason = 'subscription_cycle') =>
   ({
     data: {
       object: {
         id: 'in_1',
         amount_paid,
+        billing_reason,
+        customer: 'cus_1',
         parent: { subscription_details: { subscription: 'sub_1' } },
       },
     },
   }) as any;
 
 const build = () => {
-  const userService = {
-    getUserById: jest.fn().mockResolvedValue({ id: 'u1', ip: '1.2.3.4', agent: 'ua' }),
-  };
-  const trackService = { track: jest.fn() };
-  const service = new StripeService({} as any, {} as any, userService as any, trackService as any, {} as any);
-  return { service, userService, trackService };
+  const userService = { getUserById: jest.fn() };
+  const service = new StripeService({} as any, {} as any, userService as any, {} as any);
+  const voidUnpaid = jest
+    .spyOn(service as any, 'voidUnpaidInvoices')
+    .mockResolvedValue(undefined);
+  return { service, userService, voidUnpaid };
 };
 
 beforeEach(() => jest.clearAllMocks());
 
-it('leaves invoices of other businesses on the shared account alone', async () => {
-  retrieveSubscription.mockResolvedValue({ id: 'sub_1', metadata: {} });
-  const { service, userService, trackService } = build();
+it('does nothing for the £0 invoice that starts a trial', async () => {
+  const { service, voidUnpaid } = build();
+
+  await expect(service.paymentSucceeded(invoice(0, 'subscription_create'))).resolves.toEqual({ ok: true });
+
+  expect(voidUnpaid).not.toHaveBeenCalled();
+});
+
+it('voids the old unpaid invoices on the first payment of a new subscription', async () => {
+  const { service, voidUnpaid } = build();
+
+  await service.paymentSucceeded(invoice(1900, 'subscription_create'));
+
+  expect(voidUnpaid).toHaveBeenCalledWith('cus_1');
+});
+
+it('reads neither the subscription nor the user of a paid invoice', async () => {
+  const { service, userService, voidUnpaid } = build();
 
   await expect(service.paymentSucceeded(invoice(1900))).resolves.toEqual({ ok: true });
 
-  expect(userService.getUserById).not.toHaveBeenCalled();
-  expect(trackService.track).not.toHaveBeenCalled();
-});
-
-it('does not report the £0 invoice that starts a trial as a purchase', async () => {
-  const { service, trackService } = build();
-
-  await service.paymentSucceeded(invoice(0));
-
+  expect(voidUnpaid).not.toHaveBeenCalled();
   expect(retrieveSubscription).not.toHaveBeenCalled();
-  expect(trackService.track).not.toHaveBeenCalled();
-});
-
-it('reports a paid Postra invoice for the user who subscribed', async () => {
-  retrieveSubscription.mockResolvedValue({
-    id: 'sub_1',
-    metadata: { service: 'gitroom', userId: 'u1', ud: 'ud1' },
-  });
-  const { service, userService, trackService } = build();
-
-  await service.paymentSucceeded(invoice(1900));
-
-  expect(userService.getUserById).toHaveBeenCalledWith('u1');
-  expect(trackService.track).toHaveBeenCalledWith('ud1', '1.2.3.4', 'ua', expect.anything(), { value: 19 });
+  expect(userService.getUserById).not.toHaveBeenCalled();
 });

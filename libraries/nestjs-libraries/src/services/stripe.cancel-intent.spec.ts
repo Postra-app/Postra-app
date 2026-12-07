@@ -13,7 +13,6 @@ jest.mock('@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.
 jest.mock('@gitroom/nestjs-libraries/database/prisma/organizations/organization.service', () => ({ OrganizationService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/users/users.service', () => ({ UsersService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/notifications/notification.service', () => ({ NotificationService: class {} }));
-jest.mock('@gitroom/nestjs-libraries/track/track.service', () => ({ TrackService: class {} }));
 
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
 
@@ -23,7 +22,7 @@ import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service
 describe('setToCancel with an intent', () => {
   const subscriptions = { setCancelAt: jest.fn() };
   const organizations = { getOrgById: jest.fn().mockResolvedValue({ id: 'org-1' }) };
-  const service = new StripeService(subscriptions as any, organizations as any, {} as any, {} as any, {} as any);
+  const service = new StripeService(subscriptions as any, organizations as any, {} as any, {} as any);
   const live = (cancelling: boolean) => ({
     id: 'sub_1',
     status: 'active',

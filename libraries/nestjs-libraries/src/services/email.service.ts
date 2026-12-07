@@ -125,6 +125,10 @@ export class EmailService {
       return notSent;
     }
 
+    // border-box on both boxes: in a mail client that ignores display:flex
+    // the card is a plain block, 100% wide plus its padding in content-box,
+    // and on a 390 px screen it ended at 414 px (measured in Chromium and
+    // WebKit, 7 Dec 2026). Where flex works the card shrank and fitted.
     const modifiedHtml = `
     <div style="
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -133,6 +137,7 @@ export class EmailService {
         align-items: center;
         justify-content: center;
         padding: 2rem;
+        box-sizing: border-box;
     ">
         <div style="
             background-color: rgba(255, 255, 255, 0.9);
@@ -142,6 +147,7 @@ export class EmailService {
             max-width: 48rem;
             width: 100%;
             padding: 2rem;
+            box-sizing: border-box;
         ">
             <h1 style="
                 font-size: 1.875rem;

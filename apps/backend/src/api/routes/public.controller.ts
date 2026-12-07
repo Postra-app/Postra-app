@@ -19,12 +19,7 @@ import {
   cspViolations,
 } from '@gitroom/nestjs-libraries/csp/csp.report';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
-import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
-import { RealIP } from 'nestjs-real-ip';
-import { UserAgent } from '@gitroom/nestjs-libraries/user/user.agent';
-import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 import { Request, Response } from 'express';
-import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { AgentGraphInsertService } from '@gitroom/nestjs-libraries/agent/agent.graph.insert.service';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
@@ -46,7 +41,6 @@ const pump = promisify(pipeline);
 @Controller('/public')
 export class PublicController {
   constructor(
-    private _trackService: TrackService,
     private _agentGraphInsertService: AgentGraphInsertService,
     private _postsService: PostsService,
     private _subscriptionService: SubscriptionService
@@ -136,57 +130,6 @@ export class PublicController {
           .slice(0, 16),
       })),
     };
-  }
-
-  @Post('/t')
-  @Throttle({ default: { ttl: 300_000, limit: 120 } })
-  async trackEvent(
-    @Res() res: Response,
-    @Req() req: Request,
-    @RealIP() ip: string,
-    @UserAgent() userAgent: string,
-    @Body()
-    body: { fbclid?: string; tt: TrackEnum; additional: Record<string, any> }
-  ) {
-    const uniqueId = req?.cookies?.track || makeId(10);
-    const fbclid = req?.cookies?.fbclid || body.fbclid;
-    await this._trackService.track(
-      uniqueId,
-      ip,
-      userAgent,
-      body.tt,
-      body.additional,
-      fbclid
-    );
-    if (!req.cookies.track) {
-      res.cookie('track', uniqueId, {
-        ...(!process.env.NOT_SECURED
-          ? {
-              secure: true,
-              httpOnly: true,
-            }
-          : {}),
-        sameSite: 'lax',
-        expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
-      });
-    }
-
-    if (body.fbclid && !req.cookies.fbclid) {
-      res.cookie('fbclid', body.fbclid, {
-        ...(!process.env.NOT_SECURED
-          ? {
-              secure: true,
-              httpOnly: true,
-            }
-          : {}),
-        sameSite: 'lax',
-        expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
-      });
-    }
-
-    res.status(200).json({
-      track: uniqueId,
-    });
   }
 
   @Post('/modify-subscription')

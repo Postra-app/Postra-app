@@ -5,17 +5,33 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
-import { BillingHistory } from '@gitroom/frontend/components/billing/billing.history.component';
+import {
+  BillingHistory,
+  MIN_AMOUNT,
+  useInvoices,
+} from '@gitroom/frontend/components/billing/billing.history.component';
 
-// The invoices, from the header and from the paywall. A customer who
-// cancelled drops to FREE and the paywall covers the whole app, billing page
-// included, so their old invoices used to be out of reach
-// (upstream 8613f4ffc, be0c0ae57). Hidden for USER members: the endpoint
-// is billing-admin only.
+// The invoices from the paywall. A customer who cancelled drops to FREE and
+// the paywall covers the whole app, billing page included, so their old
+// invoices used to be out of reach (upstream 8613f4ffc, be0c0ae57). Shown
+// only when there is an invoice: a trial that ends has none, and the icon
+// opened an empty list (upstream 241cecdad). Hidden for USER members: the
+// endpoint is billing-admin only. A paying customer has the same history on
+// the billing page, so the header no longer carries it.
 export const InvoicesComponent: FC = () => {
   const { billingEnabled, isGeneral } = useVariables();
-  const { openModal } = useModals();
   const user = useUser();
+
+  if (!billingEnabled || !isGeneral || user?.role === 'USER') {
+    return null;
+  }
+
+  return <InvoicesIcon />;
+};
+
+const InvoicesIcon: FC = () => {
+  const { openModal } = useModals();
+  const { data } = useInvoices();
   const t = useT();
 
   const handleClick = useCallback(() => {
@@ -26,7 +42,7 @@ export const InvoicesComponent: FC = () => {
     });
   }, [openModal, t]);
 
-  if (!billingEnabled || !isGeneral || user?.role === 'USER') {
+  if (!data?.some((invoice) => invoice.amount >= MIN_AMOUNT)) {
     return null;
   }
 

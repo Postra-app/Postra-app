@@ -154,6 +154,34 @@ describe('Pinterest', () => {
 // their side; the post failed at once instead of being retried (upstream
 // 18a312b6b).
 describe('PinterestProvider.handleErrors: transient 2787', () => {
+  // The alt text written on the picture in the composer never reached
+  // Pinterest (upstream afd04ee3a).
+  it("a picture's alt text becomes the pin's alt_text", async () => {
+    const pins: any[] = [];
+    const p = new PinterestProvider();
+    (p as any).fetch = async (_url: string, init: any) => {
+      pins.push(JSON.parse(init.body));
+      return { json: async () => ({ id: '42' }) };
+    };
+    const post = (alt?: string) =>
+      p.post('id', 'token', [
+        {
+          id: 'p',
+          message: 'Hello',
+          settings: { board: '1234567890' },
+          media: [{ type: 'image', path: 'https://cdn.postra.co.uk/a.png', ...(alt !== undefined ? { alt } : {}) }],
+        } as any,
+      ], {} as any);
+    await post('A red bike by a canal');
+    await post('x'.repeat(600));
+    await post('  ');
+    await post();
+    expect(pins[0].alt_text).toBe('A red bike by a canal');
+    expect(pins[1].alt_text).toHaveLength(500);
+    expect(pins[2]).not.toHaveProperty('alt_text');
+    expect(pins[3]).not.toHaveProperty('alt_text');
+  });
+
   it('retries', () => {
     const res = new PinterestProvider().handleErrors(
       JSON.stringify({ code: 2787, message: 'Something went wrong on our end. Sorry about that.' })

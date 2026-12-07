@@ -8,7 +8,6 @@ import {
   MaxLength,
   MinLength,
   ValidateIf,
-  Matches,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { NormalizeEmail } from './email.transform';
@@ -41,12 +40,12 @@ export class CreateOrgUserDto {
   @ValidateIf((o) => o.provider === 'LOCAL' || !o.providerToken)
   email: string;
 
-  // One character is a name (BT, EE, O2, "3"); only blank is refused.
+  // Optional: without it the workspace is named after the address
+  // (workspaceName). One character is a name (BT, EE, O2, "3").
+  @IsOptional()
   @IsString()
-  @IsDefined()
-  @Matches(/\S/, { message: 'company should not be empty' })
   @MaxLength(128)
-  company: string;
+  company?: string;
 
   // Explicit ToS/Privacy acceptance (UK GDPR) — must be actively ticked; a
   // passive "by registering you agree" line is not a recordable consent.
