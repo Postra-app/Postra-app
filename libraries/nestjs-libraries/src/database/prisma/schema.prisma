@@ -583,6 +583,8 @@ model Post {
   parentPostId               String?
   releaseId                  String?
   releaseURL                 String?
+  // When the platform accepted the post; publishDate is when it was due.
+  publishedAt                DateTime?
   settings                   String?
   image                      String?
   submittedForOrderId        String?

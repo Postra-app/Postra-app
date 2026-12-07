@@ -632,6 +632,9 @@ export class PostsRepository {
         state: 'PUBLISHED',
         releaseURL,
         releaseId: postId,
+        // When it really went out: publishDate is only when it was due, and
+        // the daily check measures how late posts are from the difference.
+        publishedAt: new Date(),
         // Published: what an earlier attempt failed with is no longer true.
         error: null,
       },
