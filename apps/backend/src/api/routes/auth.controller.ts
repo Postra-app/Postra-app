@@ -434,7 +434,7 @@ export class AuthController {
       return undefined;
     }
     return {
-      company: body.company!.trim(),
+      company: body.company?.trim() ?? '',
       platform: body.platform === 'android' ? 'android' : 'ios',
       ip,
       userAgent,

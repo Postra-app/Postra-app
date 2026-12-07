@@ -5,8 +5,9 @@ import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org
 import { UserDetailDto } from '@gitroom/nestjs-libraries/dtos/users/user.details.dto';
 
 // Short real names were refused: a company called "EY", "BT" or "3", a person
-// called "Li". One character is enough; only blank is not.
-const signUp = (company: string) =>
+// called "Li". One character is enough. The company is optional at sign-up
+// (the workspace is then named after the address); a person's name is not.
+const signUp = (company?: string) =>
   plainToInstance(CreateOrgUserDto, {
     email: 'owner@example.com',
     password: 'a-long-enough-password-1',
@@ -23,8 +24,12 @@ describe('short company and person names', () => {
     expect(failsOn(validateSync(signUp(name)), 'company')).toBe(false);
   });
 
-  it.each(['', '   '])('a blank company name is refused (%j)', (name) => {
-    expect(failsOn(validateSync(signUp(name)), 'company')).toBe(true);
+  it.each(['', '   ', undefined])('a sign-up may leave the company out (%j)', (name) => {
+    expect(failsOn(validateSync(signUp(name)), 'company')).toBe(false);
+  });
+
+  it('a company name longer than 128 characters is refused', () => {
+    expect(failsOn(validateSync(signUp('x'.repeat(129))), 'company')).toBe(true);
   });
 
   it.each(['Li', 'Ng', 'X'])('a person may be called %s', (fullname) => {

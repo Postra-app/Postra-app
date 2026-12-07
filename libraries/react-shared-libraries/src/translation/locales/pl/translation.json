@@ -2550,5 +2550,9 @@
   "ai_unlocks_at_short": ", włączy się o {{time}}",
   "ai_image_unlocks_at": "Obraz AI, włączy się o {{time}}",
   "ai_video_unlocks_at": "Wideo AI, włączy się o {{time}}",
-  "generate_posts_unlocks_at": "Generuj posty, włączy się o {{time}}"
+  "generate_posts_unlocks_at": "Generuj posty, włączy się o {{time}}",
+  "sign_up_start_trial": "Rozpocznij {{days}}-dniowy okres próbny Postry",
+  "auth_register_trial_free": "Za darmo, bez karty.",
+  "sign_up_after_provider_accept": "Nie masz jeszcze konta w Postrze: zaakceptuj regulamin, aby je utworzyć. Nazwa firmy jest opcjonalna.",
+  "label_company_optional": "Firma (opcjonalnie)"
 }

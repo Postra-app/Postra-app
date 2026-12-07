@@ -50,7 +50,7 @@ describe('the sign-up page on the way back from Google', () => {
     render(<Register />);
     await waitFor(() => expect(screen.getByText('One more step')).toBeTruthy());
     expect(screen.getByTestId('after-provider-note').textContent).toBe(
-      'You are signed in with Google as new@example.com. You do not have a Postra account yet: add your company name and accept the terms to create one.'
+      'You are signed in with Google as new@example.com. You do not have a Postra account yet: accept the terms to create one. A company name is optional.'
     );
     expect(screen.queryByText('Continue With')).toBeNull();
     expect(screen.getByText('Already have an account with a password?')).toBeTruthy();
