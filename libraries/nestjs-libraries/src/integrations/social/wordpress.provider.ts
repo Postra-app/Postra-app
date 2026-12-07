@@ -5,7 +5,7 @@ import {
   PostResponse,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
-import { SocialAbstract } from '@gitroom/nestjs-libraries/integrations/social.abstract';
+import { BadBody, SocialAbstract } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import dayjs from 'dayjs';
 import { Integration } from '@prisma/client';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
@@ -193,8 +193,13 @@ export class WordpressProvider
       })
     ).json();
 
-    return Object.entries<any>(postTypes).reduce((all, [key, value]) => {
+    // Only an object of post types is a list: an error answer or null gave
+    // a TypeError or a list of empty ids.
+    const isObject = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+    return Object.entries<any>(isObject(postTypes) ? postTypes : {}).reduce((all, [key, value]) => {
       if (
+        !isObject(value) ||
+        typeof value.rest_base !== 'string' ||
         key.indexOf('wp_') > -1 ||
         key.indexOf('nav_') > -1 ||
         key === 'attachment'
@@ -227,6 +232,20 @@ export class WordpressProvider
     const auth = Buffer.from(`${body.username}:${body.password}`).toString(
       'base64'
     );
+
+    // The post type goes into the address below, so it must be one of the
+    // site's own post types: "settings" would rename the site with the
+    // stored login, "posts/42" would overwrite an existing post.
+    const type = postDetails?.[0]?.settings?.type;
+    const siteTypes: { id: string }[] = await this.postTypes(accessToken);
+    if (!type || !siteTypes.some((siteType) => siteType.id === type)) {
+      throw new BadBody(
+        this.identifier,
+        JSON.stringify({ type }),
+        '{}',
+        `Post type "${type}" does not exist on the connected WordPress site`
+      );
+    }
 
     // Into the site's media library, so the post does not depend on
     // Postra's storage. media.path is client-controlled — fetch it through
@@ -339,6 +358,7 @@ export class WordpressProvider
     submitting();
     const submit = await (
       await this.fetch(
+        // Checked in post() against the site's own post types.
         `${domain}/wp-json/wp/v2/${postDetails?.[0]?.settings?.type}`,
         {
           headers: {

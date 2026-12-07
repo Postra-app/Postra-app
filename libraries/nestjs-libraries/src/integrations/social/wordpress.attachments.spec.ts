@@ -23,6 +23,15 @@ jest.mock('@gitroom/nestjs-libraries/dtos/webhooks/webhook.url.validator', () =>
   assertSafeInstanceUrl: async (url: string) => url,
 }));
 
+// The post type is checked against the site's own types before anything is
+// uploaded (wordpress.post-type.spec.ts); these tests are about the files.
+beforeEach(() => {
+  jest
+    .spyOn(WordpressProvider.prototype, 'postTypes')
+    .mockResolvedValue([{ id: 'posts', name: 'Posts' }] as any);
+});
+afterEach(() => jest.restoreAllMocks());
+
 describe('WordPress attachments', () => {
   it('uploads each picture and video and puts them after the text', async () => {
     const provider = new WordpressProvider();
