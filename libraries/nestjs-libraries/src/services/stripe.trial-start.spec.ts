@@ -46,7 +46,6 @@ jest.mock('@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.
 jest.mock('@gitroom/nestjs-libraries/database/prisma/organizations/organization.service', () => ({ OrganizationService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/users/users.service', () => ({ UsersService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/notifications/notification.service', () => ({ NotificationService: class {} }));
-jest.mock('@gitroom/nestjs-libraries/track/track.service', () => ({ TrackService: class {} }));
 
 import { HttpException } from '@nestjs/common';
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
@@ -72,7 +71,7 @@ const build = (allowTrial = true) => {
     createOrUpdateSubscription: jest.fn().mockResolvedValue({}),
   };
   const notificationService = { inAppNotification: jest.fn().mockResolvedValue(undefined) };
-  const service = new StripeService(subscriptionService as any, organizationService as any, userService as any, {} as any, notificationService as any);
+  const service = new StripeService(subscriptionService as any, organizationService as any, userService as any, notificationService as any);
   jest.spyOn(service as any, 'createOrGetCustomer').mockResolvedValue('cus_new');
   jest.spyOn(service as any, 'listSubscriptions').mockResolvedValue([]);
   jest.spyOn(service as any, 'findOrCreateProduct').mockResolvedValue({ id: 'prod_1' });
@@ -95,7 +94,7 @@ describe('starting the trial', () => {
   it('creates a 5-day trialing subscription with no card, cancelled at the end without one', async () => {
     const { service } = build();
 
-    const result = await service.startTrial('track', 'org-1', 'user-1', body, true);
+    const result = await service.startTrial('org-1', 'user-1', body, true);
 
     expect(TRIAL_DAYS).toBe(5);
     expect(createSession).not.toHaveBeenCalled();
@@ -107,8 +106,9 @@ describe('starting the trial', () => {
     expect(params.payment_settings).toEqual({ save_default_payment_method: 'on_subscription' });
     expect(params).not.toHaveProperty('default_payment_method');
     expect(params.metadata).toEqual(
-      expect.objectContaining({ service: 'gitroom', billing: 'STANDARD', period: 'MONTHLY', userId: 'user-1', ud: 'track', trial_no_card: '1' })
+      expect.objectContaining({ service: 'gitroom', billing: 'STANDARD', period: 'MONTHLY', userId: 'user-1', trial_no_card: '1' })
     );
+    expect(params.metadata).not.toHaveProperty('ud');
     // The page waits on /billing/check/<id>, as after a checkout.
     expect(result).toEqual({ id: params.metadata.uniqueId });
     // The email is marked at once, not only when the webhook comes.
@@ -121,9 +121,9 @@ describe('starting the trial', () => {
     const { service } = build();
     const org = `org-lock-${Date.now()}`;
 
-    const first = service.startTrial('track', org, 'user-1', body, true);
+    const first = service.startTrial(org, 'user-1', body, true);
     await new Promise((r) => setTimeout(r, 50));
-    await expect(service.startTrial('track', org, 'user-1', body, true)).rejects.toMatchObject({ status: 409 });
+    await expect(service.startTrial(org, 'user-1', body, true)).rejects.toMatchObject({ status: 409 });
     release({ id: 'sub_new', status: 'trialing' });
     await first;
 
@@ -136,7 +136,7 @@ describe('starting the trial', () => {
     createSubscription.mockResolvedValue({ id: 'sub_new', status: 'trialing', trial_end: Date.UTC(2026, 11, 1, 15) / 1000 });
     const { service, notificationService } = build();
 
-    await service.startTrial('track', 'org-1', 'user-1', { billing: 'PRO', period: 'MONTHLY' } as any, true);
+    await service.startTrial('org-1', 'user-1', { billing: 'PRO', period: 'MONTHLY' } as any, true);
 
     expect(notificationService.inAppNotification).toHaveBeenCalledWith(
       'org-1',
@@ -155,7 +155,7 @@ describe('starting the trial', () => {
     updateCustomer.mockRejectedValueOnce(new Error('Stripe is slow'));
     const { service } = build();
 
-    const result = await service.startTrial('track', 'org-1', 'user-1', body, true);
+    const result = await service.startTrial('org-1', 'user-1', body, true);
 
     expect(result.id).toBeTruthy();
     expect(createSubscription).toHaveBeenCalledTimes(1);
@@ -165,7 +165,7 @@ describe('starting the trial', () => {
     searchCustomers.mockResolvedValue({ data: [{ id: 'cus_old' }] });
     const { service, organizationService } = build();
 
-    await expect(service.startTrial('track', 'org-1', 'user-1', body, true)).rejects.toMatchObject({ status: 409 });
+    await expect(service.startTrial('org-1', 'user-1', body, true)).rejects.toMatchObject({ status: 409 });
 
     expect(searchCustomers).toHaveBeenCalledWith(expect.objectContaining({ query: `metadata['trial_email']:'${trialEmailKey(mail)}'` }));
     expect(createSubscription).not.toHaveBeenCalled();
@@ -175,7 +175,7 @@ describe('starting the trial', () => {
   it('an organisation whose offer ended gets no trial', async () => {
     const { service } = build(false);
 
-    await expect(service.startTrial('track', 'org-1', 'user-1', body, false)).rejects.toBeInstanceOf(HttpException);
+    await expect(service.startTrial('org-1', 'user-1', body, false)).rejects.toBeInstanceOf(HttpException);
 
     expect(createSubscription).not.toHaveBeenCalled();
   });
@@ -184,7 +184,7 @@ describe('starting the trial', () => {
     const { service } = build();
     (service as any).listSubscriptions.mockResolvedValue([{ id: 'sub_old', status: 'trialing' }]);
 
-    await expect(service.startTrial('track', 'org-1', 'user-1', body, true)).rejects.toMatchObject({ status: 409 });
+    await expect(service.startTrial('org-1', 'user-1', body, true)).rejects.toMatchObject({ status: 409 });
 
     expect(createSubscription).not.toHaveBeenCalled();
   });
@@ -193,9 +193,9 @@ describe('starting the trial', () => {
     createSubscription.mockRejectedValueOnce(new Error('Stripe is down'));
     const { service } = build();
 
-    await expect(service.startTrial('track', 'org-1', 'user-1', body, true)).rejects.toThrow('Stripe is down');
+    await expect(service.startTrial('org-1', 'user-1', body, true)).rejects.toThrow('Stripe is down');
     createSubscription.mockResolvedValue({ id: 'sub_new', status: 'trialing' });
-    await service.startTrial('track', 'org-1', 'user-1', body, true);
+    await service.startTrial('org-1', 'user-1', body, true);
 
     expect(createSubscription).toHaveBeenCalledTimes(2);
   });
@@ -203,8 +203,8 @@ describe('starting the trial', () => {
 
 describe('the checkout pays at once', () => {
   it.each([
-    ['embedded', (s: StripeService) => s.embedded('track', 'org-1', 'user-1', body)],
-    ['hosted', (s: StripeService) => s.subscribe('track', 'org-1', 'user-1', body)],
+    ['embedded', (s: StripeService) => s.embedded('org-1', 'user-1', body)],
+    ['hosted', (s: StripeService) => s.subscribe('org-1', 'user-1', body)],
   ])('%s checkout has no trial, even while the trial is offered', async (_name, checkout) => {
     const { service } = build();
 
@@ -410,7 +410,7 @@ describe('the plan screen after the trial', () => {
       { id: 'sub_t', status: 'canceled', trial_end: 1000, canceled_at: 1000, metadata: { trial_no_card: '1' } },
     ]);
 
-    expect((await service.embedded('track', 'org-1', 'user-1', body)).trialEnded).toBe(true);
+    expect((await service.embedded('org-1', 'user-1', body)).trialEnded).toBe(true);
   });
 
   it('a trial cancelled before its end, or none at all, is not "ended"', async () => {
@@ -418,10 +418,10 @@ describe('the plan screen after the trial', () => {
     (service as any).listSubscriptions.mockResolvedValue([
       { id: 'sub_t', status: 'canceled', trial_end: 1000, canceled_at: 500, metadata: { trial_no_card: '1' } },
     ]);
-    expect((await service.embedded('track', 'org-1', 'user-1', body)).trialEnded).toBe(false);
+    expect((await service.embedded('org-1', 'user-1', body)).trialEnded).toBe(false);
 
     (service as any).listSubscriptions.mockResolvedValue([]);
-    expect((await service.embedded('track', 'org-1', 'user-1', body)).trialEnded).toBe(false);
+    expect((await service.embedded('org-1', 'user-1', body)).trialEnded).toBe(false);
   });
 });
 

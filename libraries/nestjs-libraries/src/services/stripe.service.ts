@@ -21,10 +21,8 @@ import {
   TRIAL_LIMITS,
   TRIAL_VIDEO_CLIPS,
 } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
-import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
-import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 import { isMissingCustomerError } from '@gitroom/nestjs-libraries/services/stripe.errors';
 import { trialEmailKey } from '@gitroom/nestjs-libraries/services/trial-identity';
 
@@ -134,7 +132,6 @@ export class StripeService {
     private _subscriptionService: SubscriptionService,
     private _organizationService: OrganizationService,
     private _userService: UsersService,
-    private _trackService: TrackService,
     private _notificationService: NotificationService
   ) {}
   // While the webhook endpoint moves to a new API version, the old and the new
@@ -1947,7 +1944,6 @@ export class StripeService {
   }
 
   private async createEmbeddedCheckout(
-    ud: string,
     uniqueId: string,
     customer: string,
     body: TrackedSubscribe,
@@ -1993,7 +1989,6 @@ export class StripeService {
           ...body,
           userId,
           uniqueId,
-          ud,
         },
       },
       ...(body.datafast_session_id && body.datafast_visitor_id
@@ -2023,7 +2018,6 @@ export class StripeService {
   }
 
   private async createCheckoutSession(
-    ud: string,
     uniqueId: string,
     customer: string,
     body: TrackedSubscribe,
@@ -2054,7 +2048,6 @@ export class StripeService {
           ...body,
           userId,
           uniqueId,
-          ud,
         },
       },
       allow_promotion_codes: body.period === 'MONTHLY',
@@ -2324,7 +2317,6 @@ export class StripeService {
   }
 
   async embedded(
-    uniqueId: string,
     organizationId: string,
     userId: string,
     request: BillingSubscribeDto
@@ -2353,7 +2345,6 @@ export class StripeService {
     const findPrice = await this.planPrice(body);
 
     const checkout = await this.createEmbeddedCheckout(
-      uniqueId,
       id,
       customer,
       body,
@@ -2437,7 +2428,6 @@ export class StripeService {
   // of trial_end, which all of billing reads, and work with Checkout only in
   // a private preview. To be looked at again when they take days.
   async startTrial(
-    uniqueId: string,
     organizationId: string,
     userId: string,
     request: BillingSubscribeDto,
@@ -2466,7 +2456,6 @@ export class StripeService {
     }
     try {
       return await this.createTrial(
-        uniqueId,
         organizationId,
         userId,
         body,
@@ -2478,7 +2467,6 @@ export class StripeService {
   }
 
   private async createTrial(
-    uniqueId: string,
     organizationId: string,
     userId: string,
     body: TrackedSubscribe,
@@ -2532,7 +2520,6 @@ export class StripeService {
           ...body,
           userId,
           uniqueId: id,
-          ud: uniqueId,
           trial_no_card: '1',
         },
       });
@@ -2640,7 +2627,6 @@ export class StripeService {
   }
 
   async subscribe(
-    uniqueId: string,
     organizationId: string,
     userId: string,
     request: BillingSubscribeDto
@@ -2656,7 +2642,6 @@ export class StripeService {
 
     if (!getCurrentSubscriptions) {
       return this.createCheckoutSession(
-        uniqueId,
         id,
         customer,
         body,
@@ -2681,7 +2666,6 @@ export class StripeService {
       ...body,
       userId,
       id,
-      ud: uniqueId,
     };
 
     // A lower plan starts with the next billing period, as the subscription
@@ -2788,23 +2772,6 @@ export class StripeService {
     if (event.data.object.billing_reason === 'subscription_create') {
       await this.voidUnpaidInvoices(event.data.object.customer as string);
     }
-    const subscription = await stripe.subscriptions.retrieve(
-      typeof subscriptionId === 'string' ? subscriptionId : subscriptionId.id
-    );
-
-    // The account is shared with other businesses: their invoices have no
-    // userId, and getUserById(undefined) would match an arbitrary user.
-    const { userId, ud, service } = subscription.metadata || {};
-    if (service !== 'gitroom' || !userId) {
-      return { ok: true };
-    }
-    const user = await this._userService.getUserById(userId);
-    if (user && user.ip && user.agent) {
-      this._trackService.track(ud, user.ip, user.agent, TrackEnum.Purchase, {
-        value: event.data.object.amount_paid / 100,
-      });
-    }
-
     return { ok: true };
   }
 

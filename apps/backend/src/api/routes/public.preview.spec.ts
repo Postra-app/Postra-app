@@ -48,7 +48,7 @@ const row: any = {
 
 function controller(rows: any[]) {
   const posts = { getPostsRecursively: jest.fn().mockResolvedValue(rows) };
-  return new PublicController({} as any, {} as any, posts as any, {} as any);
+  return new PublicController({} as any, posts as any, {} as any);
 }
 
 describe('PublicController.getPreview', () => {
@@ -83,7 +83,7 @@ describe('PublicController.getComments', () => {
     { id: 'c3', content: 'again', createdAt: new Date(), userId: 'user-a', organizationId: 'org-1', postId: 'p1', deletedAt: null, updatedAt: new Date() },
   ];
   const ctrl = () =>
-    new PublicController({} as any, {} as any, { getComments: jest.fn().mockResolvedValue(rows) } as any, {} as any);
+    new PublicController({} as any, { getComments: jest.fn().mockResolvedValue(rows) } as any, {} as any);
 
   it('sends no real user or organization id', async () => {
     const body = JSON.stringify(await ctrl().getComments('p1'));

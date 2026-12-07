@@ -36,9 +36,6 @@ jest.mock(
   '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service',
   () => ({ NotificationService: class {} })
 );
-jest.mock('@gitroom/nestjs-libraries/track/track.service', () => ({
-  TrackService: class {},
-}));
 
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
 
@@ -73,7 +70,6 @@ const build = () => {
   const service = new StripeService(
     subscriptionService as any,
     organizationService as any,
-    {} as any,
     {} as any,
     {} as any
   );
@@ -117,7 +113,7 @@ describe('a plan change that is not paid at once', () => {
     });
     const { service } = build();
     expect(
-      await service.subscribe('track', 'org-1', 'user-1', body)
+      await service.subscribe('org-1', 'user-1', body)
     ).toEqual({ id: expect.any(String) });
     expect(retrieveInvoice).not.toHaveBeenCalled();
   });
@@ -132,7 +128,7 @@ describe('a plan change that is not paid at once', () => {
     });
     const { service } = build();
     expect(
-      await service.subscribe('track', 'org-1', 'user-1', body)
+      await service.subscribe('org-1', 'user-1', body)
     ).toEqual({ id: expect.any(String) });
     expect(retrieveInvoice).not.toHaveBeenCalled();
   });
@@ -149,7 +145,7 @@ describe('a plan change that is not paid at once', () => {
     retrieveInvoice.mockResolvedValue(intent('requires_payment_method'));
     const { service } = build();
     expect(
-      await service.subscribe('track', 'org-1', 'user-1', body)
+      await service.subscribe('org-1', 'user-1', body)
     ).toEqual({ portal: 'https://portal.example' });
     expect(retrieveInvoice).toHaveBeenCalledWith('in_1', {
       expand: ['payments.data.payment.payment_intent'],
@@ -168,7 +164,7 @@ describe('a plan change that is not paid at once', () => {
     retrieveInvoice.mockResolvedValue(intent('requires_action'));
     const { service } = build();
     expect(
-      await service.subscribe('track', 'org-1', 'user-1', body)
+      await service.subscribe('org-1', 'user-1', body)
     ).toEqual({
       id: expect.any(String),
       paymentIncomplete: true,

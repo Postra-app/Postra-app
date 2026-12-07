@@ -34,7 +34,6 @@ import clsx from 'clsx';
 import { VariableContextComponent } from '@gitroom/react/helpers/variable.context';
 import UtmSaver from '@gitroom/helpers/utils/utm.saver';
 import { DubAnalytics } from '@gitroom/frontend/components/layout/dubAnalytics';
-import { FacebookComponent } from '@gitroom/frontend/components/layout/facebook.component';
 import { GoogleTagManagerComponent } from '@gitroom/frontend/components/layout/gtm.component';
 import { requestLanguage } from '@gitroom/frontend/components/layout/request.language';
 import { HtmlComponent } from '@gitroom/frontend/components/layout/html.component';
@@ -108,7 +107,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           // page, so like every upstream tracker it stays off until it is
           // switched on with a Dub account and consent behind it.
           dub={process.env.DUB_ANALYTICS === 'true'}
-          facebookPixel={process.env.NEXT_PUBLIC_FACEBOOK_PIXEL!}
           telegramBotName={process.env.TELEGRAM_BOT_NAME!}
           isSecured={!process.env.NOT_SECURED}
           disableImageCompression={!!process.env.DISABLE_IMAGE_COMPRESSION}
@@ -133,7 +131,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <GlobalErrorLogger />
             <HtmlComponent />
             <DubAnalytics />
-            <FacebookComponent nonce={nonce} />
             <GoogleTagManagerComponent
               gtmId={process.env.NEXT_PUBLIC_GTM_ID}
               nonce={nonce}

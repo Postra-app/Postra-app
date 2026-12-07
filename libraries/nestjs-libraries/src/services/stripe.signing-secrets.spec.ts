@@ -3,7 +3,6 @@ jest.mock('@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.
 jest.mock('@gitroom/nestjs-libraries/database/prisma/organizations/organization.service', () => ({ OrganizationService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/users/users.service', () => ({ UsersService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/notifications/notification.service', () => ({ NotificationService: class {} }));
-jest.mock('@gitroom/nestjs-libraries/track/track.service', () => ({ TrackService: class {} }));
 
 import Stripe from 'stripe';
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
@@ -13,7 +12,7 @@ const sdk = new Stripe('sk_test_signing');
 const payload = JSON.stringify({ id: 'evt_1', object: 'event', type: 'customer.subscription.updated', data: { object: {} } });
 const signed = (secret: string) => sdk.webhooks.generateTestHeaderString({ payload, secret });
 
-const service = new StripeService({} as any, {} as any, {} as any, {} as any, {} as any);
+const service = new StripeService({} as any, {} as any, {} as any, {} as any);
 const verify = (header: string, key: string) =>
   service.validateRequest(Buffer.from(payload), header, key);
 

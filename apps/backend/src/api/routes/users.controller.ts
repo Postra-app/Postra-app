@@ -45,11 +45,6 @@ import {
 import { ProblemReportDto } from '@gitroom/nestjs-libraries/dtos/users/problem.report.dto';
 import { TimezoneDto } from '@gitroom/nestjs-libraries/dtos/users/timezone.dto';
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';
-import { RealIP } from 'nestjs-real-ip';
-import { UserAgent } from '@gitroom/nestjs-libraries/user/user.agent';
-import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
-import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
-import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { AuthorizationActions, Sections } from '@gitroom/nestjs-libraries/services/auth/permission.exception.class';
 import { MobilePushService } from '@gitroom/nestjs-libraries/database/prisma/mobile-push/mobile.push.service';
 import { AuditService } from '@gitroom/nestjs-libraries/database/prisma/audit/audit.service';
@@ -77,7 +72,6 @@ export class UsersController {
     private _authService: AuthService,
     private _orgService: OrganizationService,
     private _userService: UsersService,
-    private _trackService: TrackService,
     private _mobilePush: MobilePushService,
     private _auditService: AuditService,
     private _stripeService: StripeService,
@@ -662,45 +656,5 @@ export class UsersController {
 
     response.status(200);
     return result;
-  }
-
-  @Post('/t')
-  @Throttle({ default: { ttl: 300_000, limit: 120 } })
-  async trackEvent(
-    @Res({ passthrough: true }) res: Response,
-    @Req() req: Request,
-    @GetUserFromRequest() user: User,
-    @RealIP() ip: string,
-    @UserAgent() userAgent: string,
-    @Body()
-    body: { tt: TrackEnum; fbclid: string; additional: Record<string, any> }
-  ) {
-    const uniqueId = req?.cookies?.track || makeId(10);
-    const fbclid = req?.cookies?.fbclid || body.fbclid;
-    await this._trackService.track(
-      uniqueId,
-      ip,
-      userAgent,
-      body.tt,
-      body.additional,
-      fbclid,
-      user
-    );
-    if (!req.cookies.track) {
-      res.cookie('track', uniqueId, {
-        ...(!process.env.NOT_SECURED
-          ? {
-              secure: true,
-              httpOnly: true,
-              sameSite: 'lax',
-            }
-          : {}),
-        expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
-      });
-    }
-
-    res.status(200).json({
-      track: uniqueId,
-    });
   }
 }

@@ -41,9 +41,6 @@ jest.mock(
   '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service',
   () => ({ NotificationService: class {} })
 );
-jest.mock('@gitroom/nestjs-libraries/track/track.service', () => ({
-  TrackService: class {},
-}));
 
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
 
@@ -68,7 +65,6 @@ const build = (users: Parameters<typeof team>[0], paymentId: string | null = nul
   const service = new StripeService(
     subscriptionService as any,
     organizationService as any,
-    {} as any,
     {} as any,
     {} as any
   );

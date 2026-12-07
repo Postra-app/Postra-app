@@ -25,7 +25,6 @@ import { AppleIapVerifier } from '@gitroom/nestjs-libraries/services/apple/apple
 import { AppleNotificationStore } from '@gitroom/nestjs-libraries/services/apple/apple.notification.store';
 import { StripeOpenCheckouts } from '@gitroom/nestjs-libraries/services/apple/stripe.open.checkouts';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
-import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.link.service';
 import { WebhooksRepository } from '@gitroom/nestjs-libraries/database/prisma/webhooks/webhooks.repository';
 import { WebhooksService } from '@gitroom/nestjs-libraries/database/prisma/webhooks/webhooks.service';
@@ -102,7 +101,6 @@ import { AiUsageService } from '@gitroom/nestjs-libraries/database/prisma/ai-usa
     DesignRenderService,
     FalService,
     EmailService,
-    TrackService,
     ShortLinkService,
     SetsService,
     SetsRepository,

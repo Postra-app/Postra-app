@@ -10,7 +10,6 @@ import {
   Param,
   Post,
   Query,
-  Req,
 } from '@nestjs/common';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
@@ -39,7 +38,6 @@ import { ApiTags } from '@nestjs/swagger';
 import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
 import { AuditService } from '@gitroom/nestjs-libraries/database/prisma/audit/audit.service';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
-import { Request } from 'express';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import {
@@ -262,12 +260,10 @@ export class BillingController {
   embedded(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
-    @Body() body: BillingSubscribeDto,
-    @Req() req: Request
+    @Body() body: BillingSubscribeDto
   ) {
     refuseAppleBilled(org);
-    const uniqueId = req?.cookies?.track;
-    return this._stripeService.embedded(uniqueId, org.id, user.id, body);
+    return this._stripeService.embedded(org.id, user.id, body);
   }
 
   // The free trial starts without a card: one click on the plan screen. The
@@ -278,13 +274,10 @@ export class BillingController {
   startTrial(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
-    @Body() body: BillingSubscribeDto,
-    @Req() req: Request
+    @Body() body: BillingSubscribeDto
   ) {
     refuseAppleBilled(org);
-    const uniqueId = req?.cookies?.track;
     return this._stripeService.startTrial(
-      uniqueId,
       org.id,
       user.id,
       body,
@@ -298,12 +291,10 @@ export class BillingController {
   subscribe(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
-    @Body() body: BillingSubscribeDto,
-    @Req() req: Request
+    @Body() body: BillingSubscribeDto
   ) {
     refuseAppleBilled(org);
-    const uniqueId = req?.cookies?.track;
-    return this._stripeService.subscribe(uniqueId, org.id, user.id, body);
+    return this._stripeService.subscribe(org.id, user.id, body);
   }
 
   // Billing history on the Billing page (upstream 3bd88cee9).
