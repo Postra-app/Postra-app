@@ -21,7 +21,7 @@ for (const size of [
     await page.goto(back);
     await expect(page.getByRole('heading', { name: 'One more step' })).toBeVisible();
     await expect(page.getByTestId('after-provider-note')).toHaveText(
-      'You are signed in with Google as new.person@example.com. You do not have a Postra account yet: add your company name and accept the terms to create one.'
+      'You are signed in with Google as new.person@example.com. You do not have a Postra account yet: accept the terms to create one. A company name is optional.'
     );
     await expect(page.getByText('Continue With')).toHaveCount(0);
     await expect(page.getByPlaceholder('Company')).toBeVisible();
