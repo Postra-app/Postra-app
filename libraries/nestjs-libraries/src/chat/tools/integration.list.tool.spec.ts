@@ -1,0 +1,56 @@
+import { IntegrationListTool } from '@gitroom/nestjs-libraries/chat/tools/integration.list.tool';
+
+const channel = (id: string, more: Record<string, unknown> = {}) => ({
+  id,
+  name: `Channel ${id}`,
+  customName: null,
+  picture: null,
+  providerIdentifier: 'bluesky',
+  profile: id,
+  type: 'social',
+  disabled: false,
+  inBetweenSteps: false,
+  ...more,
+});
+
+const run = async (integrations: unknown) => {
+  const tool = new IntegrationListTool({
+    getIntegrationsList: async () => [
+      channel('c1'),
+      channel('c2'),
+      channel('c3', { disabled: true }),
+    ],
+    needsPageSelection: () => false,
+  } as never).run();
+  const context = new Map<string, unknown>([
+    ['organization', JSON.stringify({ id: 'org_1' })],
+    ['ui', 'true'],
+    ['integrations', integrations],
+  ]);
+  return (await tool.execute!({}, { requestContext: context } as never)) as {
+    output: { id: string; selected?: boolean }[];
+    count: number;
+  };
+};
+
+describe('the channel list the assistant reads', () => {
+  it('says how many channels there are', async () => {
+    const answer = await run([]);
+    expect(answer.count).toBe(2);
+    expect(answer.output.map((c) => c.id)).toEqual(['c1', 'c2']);
+  });
+
+  it('marks the channels the app sent with the run, and still lists the rest', async () => {
+    const answer = await run([{ id: 'c2', identifier: 'bluesky' }]);
+    expect(answer.output.map((c) => [c.id, c.selected])).toEqual([
+      ['c1', false],
+      ['c2', true],
+    ]);
+  });
+
+  it('marks nothing when the app sent none', async () => {
+    for (const sent of [[], undefined, 'c1']) {
+      expect((await run(sent)).output.every((c) => !('selected' in c))).toBe(true);
+    }
+  });
+});

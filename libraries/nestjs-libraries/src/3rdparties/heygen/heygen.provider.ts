@@ -1,3 +1,4 @@
+import { DashboardFunction } from '@gitroom/nestjs-libraries/3rdparties/dashboard.function.decorator';
 import {
   ThirdParty,
   ThirdPartyAbstract,
@@ -51,12 +52,14 @@ export class HeygenProvider extends ThirdPartyAbstract<{
     };
   }
 
+  @DashboardFunction()
   async generateVoice(apiKey: string, data: { text: string }) {
     return {
       voice: await this._openaiService.generateVoiceFromText(data.text),
     };
   }
 
+  @DashboardFunction()
   async voices(apiKey: string) {
     const {
       data: { voices },
@@ -73,6 +76,7 @@ export class HeygenProvider extends ThirdPartyAbstract<{
     return voices.slice(0, 20);
   }
 
+  @DashboardFunction()
   async avatars(apiKey: string) {
     const {
       data: { avatar_group_list },

@@ -67,7 +67,9 @@ export class OAuthController {
       app: {
         name: app.name,
         description: app.description,
-        picture: app.picture,
+        // the consent screen shows the picture; the id of the media row
+        // stays here (upstream 6e0a37db9)
+        picture: app.picture ? { path: app.picture.path } : null,
         clientId: app.clientId,
         redirectUrl: this._oauthService.redirectTarget(app, query.redirect_uri),
         // The name of a dynamic client is whatever it registered with: the

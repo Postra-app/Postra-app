@@ -35,6 +35,7 @@ import {
   isChatMediaAllowed,
   SafeChatImage,
 } from '@gitroom/frontend/components/agents/agent.safe-media';
+import { userMessageHtml } from '@gitroom/frontend/components/agents/agent.user-message';
 import { useParams } from 'next/navigation';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { rememberAgentThread } from '@gitroom/frontend/components/agents/agent.last-thread';
@@ -259,31 +260,14 @@ const Message: FC<UserMessageProps> = (props) => {
   const convertContentToImagesAndVideo = useMemo(() => {
     const own = (url: string) =>
       isChatMediaAllowed(url, uploadDirectory, window.location.origin);
-    // Sanitized at the end — message content echoes user input, and the
-    // regex templating alone is not an XSS boundary.
+    // What was typed stays text (`userMessageHtml`); the result is sanitised
+    // as well.
     const content = props.message?.content || '';
     const text =
       typeof content === 'string'
         ? content
         : content.map((p) => (p.type === 'text' ? p.text : '')).join('');
-    const html = text
-      .replace(/Video: (http.*mp4\n)/g, (match, p1) => {
-        if (!own(p1.trim())) return match;
-        return `<video controls class="h-[150px] w-[150px] rounded-[8px] mb-[10px]"><source src="${p1.trim()}" type="video/mp4">Your browser does not support the video tag.</video>`;
-      })
-      .replace(/Image: (http.*\n)/g, (match, p1) => {
-        if (!own(p1.trim())) return match;
-        return `<img alt="Image from the agent" src="${p1.trim()}" class="h-[150px] w-[150px] max-w-full border border-newBgColorInner" />`;
-      })
-      .replace(/\[\-\-Media\-\-\](.*)\[\-\-Media\-\-\]/g, (match, p1) => {
-        return `<div class="flex justify-center mt-[20px]">${p1}</div>`;
-      })
-      .replace(
-        /(\[--integrations--\][\s\S]*?\[--integrations--\])/g,
-        (match, p1) => {
-          return ``;
-        }
-      );
+    const html = userMessageHtml(text, own);
     return DOMPurify.sanitize(html, { ADD_ATTR: ['controls'] });
   }, [props.message?.content, uploadDirectory]);
   return (
