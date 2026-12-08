@@ -1,20 +1,12 @@
 import { ExtensionRequest, GetCookiesResponse, ProviderInfo, StoredRefreshEntry } from './types/messages';
 import { getAllProviders, getProvider } from './providers/provider.registry';
 import { CookieProvider } from './providers/cookie-provider.interface';
+import { findApp, isBackendAllowed, senderOrigin } from './allowed-apps';
 
-const EXTENSION_VERSION = '2.0.0';
+// The version the browser installed, from the manifest.
+const EXTENSION_VERSION = chrome.runtime.getManifest().version;
 const REFRESH_ALARM_NAME = 'cookie-refresh';
 const STORAGE_KEY = 'refreshEntries';
-
-const ALLOWED_ORIGIN_PATTERNS = [
-  /^https?:\/\/localhost(:\d+)?$/,
-  /^https?:\/\/([a-z0-9-]+\.)*postra\.pl$/,
-];
-
-function isOriginAllowed(origin: string | undefined): boolean {
-  if (!origin) return false;
-  return ALLOWED_ORIGIN_PATTERNS.some((pattern) => pattern.test(origin));
-}
 
 async function extractCookies(provider: CookieProvider): Promise<GetCookiesResponse> {
   const allCookies = await chrome.cookies.getAll({ url: provider.url });
@@ -81,6 +73,9 @@ async function refreshAllCookies(): Promise<void> {
       const provider = getProvider(entry.provider);
       if (!provider) continue;
 
+      // an entry stored by an older version can point anywhere
+      if (!isBackendAllowed(entry.backendUrl)) continue;
+
       const cookieResult = await extractCookies(provider);
       if (!cookieResult.success) continue;
 
@@ -122,8 +117,8 @@ chrome.runtime.onMessageExternal.addListener(
     sender: chrome.runtime.MessageSender,
     sendResponse: (response: unknown) => void
   ) => {
-    const origin = sender.origin ?? sender.url;
-    if (!isOriginAllowed(origin)) {
+    const app = findApp(senderOrigin(sender));
+    if (!app) {
       sendResponse({ error: 'Unauthorized origin' });
       return true;
     }
@@ -171,6 +166,11 @@ chrome.runtime.onMessageExternal.addListener(
       }
 
       case 'STORE_REFRESH_TOKEN': {
+        if (!isBackendAllowed(message.backendUrl, [app])) {
+          sendResponse({ success: false });
+          break;
+        }
+
         (async () => {
           const entries = await getStoredEntries();
           entries[message.integrationId] = {

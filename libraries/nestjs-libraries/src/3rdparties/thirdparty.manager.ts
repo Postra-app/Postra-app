@@ -1,3 +1,4 @@
+import { DASHBOARD_FUNCTION } from '@gitroom/nestjs-libraries/3rdparties/dashboard.function.decorator';
 import { Injectable } from '@nestjs/common';
 import {
   ThirdPartyAbstract,
@@ -39,24 +40,21 @@ export class ThirdPartyManager {
     return { ...thirdParty, instance: this._moduleRef.get(thirdParty.target) };
   }
 
-  // Lifecycle methods stay off the public /third-party/function/:id/:name
-  // route: checkConnection runs on /add, sendData on /:id/submit.
-  private static readonly NOT_CALLABLE_BY_NAME = new Set([
-    'constructor',
-    'checkConnection',
-    'sendData',
-  ]);
-
   /**
-   * Provider methods that may be invoked by name from the API. Callers must
-   * resolve the requested name against this list (never index the instance
-   * with raw user input) so `constructor`/inherited properties are unreachable.
+   * Provider methods that may be invoked by name from the API: the ones
+   * marked @DashboardFunction. Callers must resolve the requested name
+   * against this list (never index the instance with raw user input), so
+   * `constructor`, inherited properties, the lifecycle methods
+   * (checkConnection runs on /add, sendData on /:id/submit) and importMedia
+   * (which has its own route, /:id/import) are unreachable.
    */
   listCallableFunctions(instance: ThirdPartyAbstract): string[] {
-    return Object.getOwnPropertyNames(Object.getPrototypeOf(instance)).filter(
+    const proto = Object.getPrototypeOf(instance);
+    return Object.getOwnPropertyNames(proto).filter(
       (name) =>
-        !ThirdPartyManager.NOT_CALLABLE_BY_NAME.has(name) &&
-        typeof (instance as any)[name] === 'function'
+        name !== 'constructor' &&
+        typeof (instance as any)[name] === 'function' &&
+        Reflect.getMetadata(DASHBOARD_FUNCTION, proto, name) === true
     );
   }
 

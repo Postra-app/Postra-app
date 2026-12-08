@@ -1,3 +1,7 @@
+import {
+  RunChannel,
+  runChannels,
+} from '@gitroom/nestjs-libraries/chat/agent-instructions';
 import { aiUsageOrgContext } from '@gitroom/nestjs-libraries/services/ai-usage.model-wrap';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -47,7 +51,7 @@ import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { AutocompleteDto } from '@gitroom/nestjs-libraries/dtos/copilot/autocomplete.dto';
 
 export type ChannelsContext = {
-  integrations: string;
+  integrations: RunChannel[];
   organization: string;
   ui: string;
   brandKit: string;
@@ -187,10 +191,12 @@ export class CopilotController {
     }
 
     const requestContext = new RequestContext<ChannelsContext>();
-    // The provider's `properties`, forwarded with every run.
+    // The channels the app sent with the run (the web's `properties`, the
+    // phone app's connected channels), reduced to ids and platforms: the
+    // assistant's instructions read them (runChannelsRule).
     requestContext.set(
       'integrations',
-      req?.body?.body?.forwardedProps?.integrations || []
+      runChannels(req?.body?.body?.forwardedProps?.integrations)
     );
 
     requestContext.set('organization', JSON.stringify(organization));

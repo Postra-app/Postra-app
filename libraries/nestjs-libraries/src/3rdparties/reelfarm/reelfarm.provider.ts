@@ -1,3 +1,4 @@
+import { DashboardFunction } from '@gitroom/nestjs-libraries/3rdparties/dashboard.function.decorator';
 import {
   ThirdParty,
   ThirdPartyAbstract,
@@ -34,6 +35,7 @@ export class ReelFarmProvider extends ThirdPartyAbstract {
     };
   }
 
+  @DashboardFunction()
   async listMedia(
     apiKey: string,
     data?: { page?: number }

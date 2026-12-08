@@ -91,10 +91,18 @@ for (const phone of PHONES) {
         expect(plans[2].y).toBeGreaterThan(plans[1].y);
         expect(plans[0].width).toBeGreaterThan(phone.width - 64);
 
-        // Every icon of the header takes a touch 44px wide and high.
-        const targets = await page
-          .locator('button[aria-label]')
-          .filter({ visible: true })
+        // Every icon of the header takes a touch 44px wide and high. The
+        // icons do not all arrive with the plans (one waits for its own
+        // request), so they are counted once they are there.
+        const headerButtons = page.locator('button[aria-label]').filter({ visible: true });
+        await expect
+          .poll(() =>
+            headerButtons.evaluateAll(
+              (list) => list.filter((b) => b.getBoundingClientRect().top < 92).length
+            )
+          )
+          .toBeGreaterThanOrEqual(3);
+        const targets = await headerButtons
           .evaluateAll((list) =>
             list
               .filter((b) => b.getBoundingClientRect().top < 92)

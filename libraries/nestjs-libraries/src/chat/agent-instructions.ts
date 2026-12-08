@@ -51,3 +51,82 @@ export const brandedDraftRule = (ui: boolean): string => {
     '- Only when the user wants to look at a single post before deciding, show the caption, then open a populated composer (manualPosting) with that caption as the post content and the returned design attached (use the returned mediaId as the attachment id and the returned path as the attachment url). The composer needs a target channel, so if the user has not selected one yet, ask which channel to use before opening it. Never use the composer for several posts at once.',
   ].join('\n      ');
 };
+
+/**
+ * What the post editor (manualPosting) answers, and what it means. The tool
+ * runs in the app: it opens the editor and answers only once the person is
+ * done with it. Without this the assistant read "User scheduled all the
+ * posts" and still wrote "the editor is open, nothing has been saved"
+ * (measured 2026-12-08, web and phone app give the same answer). The editor
+ * saves a draft or a scheduled post and the answer does not say which, so
+ * the assistant says "saved". The sentences are the app's own
+ * (agent.editor-outcome.ts).
+ */
+export const editorResultRule = (ui: boolean): string =>
+  ui
+    ? [
+        '- manualPosting opens the post editor for the user and answers only after they are done with it, so once it has answered the editor is closed: never say it is still open.',
+        '  - "User scheduled all the posts" means the user saved every post from the editor: say the post is saved and that they will find it in their calendar. Do not say it was not saved, and do not offer to save or schedule it again.',
+        '  - An answer starting with "The user closed the editor without saving" means what it says: tell them nothing more was saved and ask what they would like to do; do not open the editor again on your own.',
+        '  - An answer starting with "These channels are not connected" means no editor was opened for those channels: ask the user to pick one of their connected channels.',
+        '- When you quote the text of a post to the user in the chat, write it as plain text, without the HTML tags.',
+      ].join('\n      ')
+    : '';
+
+export type RunChannel = { id: string; platform: string };
+
+const CHANNEL_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const CHANNEL_PLATFORM = /^[a-z0-9-]{1,40}$/;
+
+/**
+ * The channels an app sent with a run (`forwardedProps.integrations`): the
+ * web's "Select Channels" panel, or the phone app's connected channels. It
+ * is what a client typed into a request and it ends up in the assistant's
+ * instructions, so only an id and a platform identifier in their own
+ * alphabets are kept - no names, no free text - and at most 50 of them.
+ */
+export const runChannels = (raw: unknown): RunChannel[] => {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const channels: RunChannel[] = [];
+  for (const item of raw) {
+    const id = (item as { id?: unknown } | null)?.id;
+    // `identifier` is what an app sends; `platform` is what this function
+    // returned, so a list that went through it once (the run's context)
+    // reads the same the second time.
+    const platform =
+      (item as { identifier?: unknown } | null)?.identifier ??
+      (item as { platform?: unknown } | null)?.platform;
+    if (
+      typeof id !== 'string' ||
+      typeof platform !== 'string' ||
+      !CHANNEL_ID.test(id) ||
+      !CHANNEL_PLATFORM.test(platform) ||
+      seen.has(id)
+    ) {
+      continue;
+    }
+    seen.add(id);
+    channels.push({ id, platform });
+    if (channels.length === 50) {
+      break;
+    }
+  }
+  return channels;
+};
+
+/**
+ * The instructions promise "in every message I will send you the list of
+ * needed social medias". The web chat appends that list to the message text;
+ * the phone app sends it only with the run, where nothing read it, so there
+ * the promise was empty. With this the list of the run is in the
+ * instructions, for both.
+ */
+export const runChannelsRule = (channels: RunChannel[]): string =>
+  channels.length
+    ? `        - Channels the app sent with this message (id and platform) - this is the list of needed social medias, use these ids and do not offer channels outside it unless the user asks for another one: ${JSON.stringify(
+        channels
+      )}`
+    : '';

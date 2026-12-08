@@ -1,6 +1,6 @@
 {
   "name": "postra-extension",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Postra browser extension for cookie-based platform authentication",
   "license": "AGPL-3.0",
   "scripts": {

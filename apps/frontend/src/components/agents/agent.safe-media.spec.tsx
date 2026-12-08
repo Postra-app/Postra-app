@@ -51,8 +51,10 @@ describe('the assistant chat uses the check', () => {
   it('renders markdown images with SafeChatImage', () => {
     expect(src).toMatch(/markdownTagRenderers=\{\{\s*img:\s*SafeChatImage\s*\}\}/);
   });
-  it('checks Image: and Video: lines before making them media', () => {
-    expect(src).toMatch(/Video: [^\n]*\n\s*if \(!own\(/);
-    expect(src).toMatch(/Image: [^\n]*\n\s*if \(!own\(/);
+  // What that does with Image: and Video: lines is in
+  // agent.user-message.spec.ts.
+  it('builds a user message with userMessageHtml and the own-media check', () => {
+    expect(src).toMatch(/const html = userMessageHtml\(text, own\);/);
+    expect(src).toMatch(/DOMPurify\.sanitize\(html/);
   });
 });

@@ -21,6 +21,9 @@ import {
   brandedDraftRule,
   confirmationCardRule,
   schedulingRule,
+  editorResultRule,
+  runChannels,
+  runChannelsRule,
 } from '@gitroom/nestjs-libraries/chat/agent-instructions';
 import {
   describeAgentRun,
@@ -147,6 +150,7 @@ export class LoadToolsService {
       - For any analytics question (followers, engagement, reach, growth), call getAnalytics with the channel id from integrationList - never invent or guess numbers.
       - To reuse media that was already uploaded, use mediaListTool (search by filename) and pass the returned path as the attachment, instead of asking the user for a URL or uploading it again.
       ${brandedDraftRule(!!ui)}
+      ${editorResultRule(!!ui)}
       - Whenever you generate a standalone image (generateImageTool) and are not scheduling it in the same step, always tell the user it has been saved to their Media library (they can reuse it any time from the Media section), and show a preview inline in the chat by embedding the returned URL as a markdown image so it renders (for example: ![preview](the-returned-url)). Then ask whether they want to attach it to a post.
       - A video (generateVideoTool) takes a few minutes and the tool only starts it: tell the user it is being made and will appear in their Media library, with a notification, in a few minutes; do not wait for it or start it again. When the tool answers "done" with a URL, the same video was already made: include the returned mp4 URL. A video can be attached to a post from the Media library once it is there.
       - Between tools, we will reference things like: [output:name] and [input:name] to set the information right.
@@ -165,6 +169,7 @@ export class LoadToolsService {
           follow: "the user's own messages",
         })}
 ${brandKit}
+${runChannelsRule(runChannels(requestContext.get('integrations' as never)))}
         - Date (UTC): ${dayjs().format('YYYY-MM-DD HH:mm:ss')}
 `;
       },
