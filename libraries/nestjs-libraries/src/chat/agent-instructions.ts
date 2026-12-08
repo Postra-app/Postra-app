@@ -93,7 +93,12 @@ export const runChannels = (raw: unknown): RunChannel[] => {
   const channels: RunChannel[] = [];
   for (const item of raw) {
     const id = (item as { id?: unknown } | null)?.id;
-    const platform = (item as { identifier?: unknown } | null)?.identifier;
+    // `identifier` is what an app sends; `platform` is what this function
+    // returned, so a list that went through it once (the run's context)
+    // reads the same the second time.
+    const platform =
+      (item as { identifier?: unknown } | null)?.identifier ??
+      (item as { platform?: unknown } | null)?.platform;
     if (
       typeof id !== 'string' ||
       typeof platform !== 'string' ||

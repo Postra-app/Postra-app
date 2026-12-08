@@ -3,7 +3,8 @@ import { getAllProviders, getProvider } from './providers/provider.registry';
 import { CookieProvider } from './providers/cookie-provider.interface';
 import { findApp, isBackendAllowed, senderOrigin } from './allowed-apps';
 
-const EXTENSION_VERSION = '2.0.1';
+// The version the browser installed, from the manifest.
+const EXTENSION_VERSION = chrome.runtime.getManifest().version;
 const REFRESH_ALARM_NAME = 'cookie-refresh';
 const STORAGE_KEY = 'refreshEntries';
 

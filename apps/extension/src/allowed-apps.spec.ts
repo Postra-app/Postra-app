@@ -58,6 +58,13 @@ describe('the extension uses the list', () => {
     expect(background).toMatch(/if \(!isBackendAllowed\(entry\.backendUrl\)\) continue;/);
   });
 
+  it('has one version: both manifests and the package agree, and the code reads the manifest', () => {
+    const versions = ['manifest.json', 'manifest.dev.json', 'package.json'].map((file) => JSON.parse(read(file)).version);
+    expect(new Set(versions).size).toBe(1);
+    expect(background).toContain('chrome.runtime.getManifest().version');
+    expect(background).not.toMatch(/EXTENSION_VERSION = '/);
+  });
+
   it.each(['manifest.json', 'manifest.dev.json'])('%s lets only the app and localhost connect', (file) => {
     expect(JSON.parse(read(file)).externally_connectable.matches).toEqual([
       'http://localhost/*',

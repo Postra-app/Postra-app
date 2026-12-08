@@ -1,3 +1,4 @@
+import { runChannels } from '@gitroom/nestjs-libraries/chat/agent-instructions';
 import { IntegrationListTool } from '@gitroom/nestjs-libraries/chat/tools/integration.list.tool';
 
 const channel = (id: string, more: Record<string, unknown> = {}) => ({
@@ -25,7 +26,8 @@ const run = async (integrations: unknown) => {
   const context = new Map<string, unknown>([
     ['organization', JSON.stringify({ id: 'org_1' })],
     ['ui', 'true'],
-    ['integrations', integrations],
+    // as the controller stores them for the run
+    ['integrations', runChannels(integrations)],
   ]);
   return (await tool.execute!({}, { requestContext: context } as never)) as {
     output: { id: string; selected?: boolean }[];
