@@ -58,6 +58,7 @@ const setup = (opts: { member?: boolean; allowed?: string[] } = {}) => {
     } as any,
     {} as any,
     { getSessionMembership } as any,
+    {} as any,
     {} as any
   );
   return { controller, createOrUpdateIntegration, getSessionMembership };

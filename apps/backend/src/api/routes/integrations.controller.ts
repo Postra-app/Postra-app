@@ -49,6 +49,7 @@ import {
 import { uniqBy } from 'lodash';
 import { canPostComments } from '@gitroom/nestjs-libraries/integrations/social/comment.capability';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
+import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 import { TiktokCommentsConnectDto } from '@gitroom/nestjs-libraries/dtos/integrations/tiktok.comments.dto';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import {
@@ -111,7 +112,6 @@ export const isCallableProviderFunction = (provider: object, name: unknown) => {
   );
 };
 
-import { LINKEDIN_PAGE } from '@gitroom/nestjs-libraries/integrations/linkedin-pages.limits';
 @ApiTags('Integrations')
 @Controller('/integrations')
 export class IntegrationsController {
@@ -119,7 +119,8 @@ export class IntegrationsController {
     private _integrationManager: IntegrationManager,
     private _integrationService: IntegrationService,
     private _postService: PostsService,
-    private _refreshIntegrationService: RefreshIntegrationService
+    private _refreshIntegrationService: RefreshIntegrationService,
+    private _permissionsService: PermissionsService
   ) {}
 
   @Post('/provider/:id/connect')
@@ -130,6 +131,15 @@ export class IntegrationsController {
     @Param('id') id: string,
     @Body() body: any
   ) {
+    // Several pages of one login: each extra new page needs a free slot.
+    if (Array.isArray(body?.pages)) {
+      return this._integrationService.saveProviderPages(
+        org.id,
+        id,
+        body.pages,
+        () => this._permissionsService.canAddChannel(org as any)
+      );
+    }
     return this._integrationService.saveProviderPage(org.id, id, body);
   }
 
@@ -530,14 +540,6 @@ export class IntegrationsController {
         `The ${this._integrationManager.label(integration)} channel isn't available yet.`,
         403
       );
-    }
-
-    // LinkedIn Pages in early access: a cap per workspace and across Postra.
-    if (!refresh && integration === LINKEDIN_PAGE) {
-      const refused = await this._integrationService.linkedinPageRefusal(org.id);
-      if (refused) {
-        throw new HttpException(refused, 403);
-      }
     }
 
     const integrationProvider =

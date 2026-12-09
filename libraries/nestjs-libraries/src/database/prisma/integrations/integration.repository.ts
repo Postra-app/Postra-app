@@ -90,6 +90,66 @@ export class IntegrationRepository {
     return integration;
   }
 
+  // The live channel a picked page would update, if it is one already.
+  findLiveChannel(org: string, provider: string, internalId: string) {
+    return this._integration.model.integration.findFirst({
+      where: {
+        organizationId: org,
+        providerIdentifier: provider,
+        internalId,
+        deletedAt: null,
+      },
+      select: { id: true, disabled: true },
+    });
+  }
+
+  // Another in-between row of the same login, for one more picked page. The
+  // tokens are copied as stored (still encrypted); the caller checked that
+  // the login still needs a page.
+  async copyInBetweenIntegration(org: string, id: string) {
+    const row = await this._integration.model.integration.findFirst({
+      where: { id, organizationId: org, deletedAt: null },
+      select: {
+        internalId: true,
+        type: true,
+        name: true,
+        providerIdentifier: true,
+        token: true,
+        refreshToken: true,
+        tokenExpiration: true,
+        profile: true,
+        picture: true,
+        postingTimes: true,
+        rootInternalId: true,
+        customInstanceDetails: true,
+        additionalSettings: true,
+        grantedScopes: true,
+        customerId: true,
+      },
+    });
+    if (!row) {
+      return null;
+    }
+    return this._integration.model.integration.create({
+      data: {
+        ...row,
+        internalId: `${row.internalId}_${makeId(10)}`,
+        organizationId: org,
+        inBetweenSteps: true,
+        refreshNeeded: false,
+      },
+      select: { id: true },
+    });
+  }
+
+  // A copy whose page could not be saved.
+  removeInBetweenIntegration(org: string, id: string) {
+    return this._integration.model.integration.updateMany({
+      where: { id, organizationId: org, inBetweenSteps: true },
+      data: { deletedAt: new Date() },
+    });
+  }
+
   findActiveByProviderIdentifier(provider: string, internalId: string) {
     return this._integration.model.integration.findFirst({
       where: {
@@ -831,17 +891,6 @@ export class IntegrationRepository {
         orgId,
         deletedAt: null,
         integrations: { some: { deletedAt: null } },
-      },
-    });
-  }
-
-  /** Live channels on one platform, in one organisation or in all of them. */
-  countChannels(provider: string, org?: string) {
-    return this._integration.model.integration.count({
-      where: {
-        providerIdentifier: provider,
-        deletedAt: null,
-        ...(org ? { organizationId: org } : {}),
       },
     });
   }

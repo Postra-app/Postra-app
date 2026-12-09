@@ -51,10 +51,6 @@ dayjs.extend(utc);
 const ALREADY_CONNECTED_ELSEWHERE =
   'This channel is already connected to another Postra account. Disconnect it there first, then try again.';
 
-import {
-  LINKEDIN_PAGE,
-  linkedinPageConnectRefusal,
-} from '@gitroom/nestjs-libraries/integrations/linkedin-pages.limits';
 
 @Injectable()
 export class IntegrationService {
@@ -419,18 +415,6 @@ export class IntegrationService {
         (i.id === ref || String(i.internalId) === String(ref))
     );
     return channel ? String(channel.internalId) : undefined;
-  }
-
-  /**
-   * Why this organisation may not connect another LinkedIn Page, or null.
-   * Early access keeps every Page inside LinkedIn's daily API budget.
-   */
-  async linkedinPageRefusal(org: string): Promise<string | null> {
-    const [inWorkspace, total] = await Promise.all([
-      this._integrationRepository.countChannels(LINKEDIN_PAGE, org),
-      this._integrationRepository.countChannels(LINKEDIN_PAGE),
-    ]);
-    return linkedinPageConnectRefusal(inWorkspace, total);
   }
 
   async hasChannel(org: string, provider: string, internalId: string) {
@@ -870,6 +854,162 @@ export class IntegrationService {
     return this._integrationRepository.checkForDeletedOnceAndUpdate(org, page);
   }
 
+  // Several pages of one login (providers with multiAdd). The login's row
+  // takes the first page that is not a channel yet and is saved last; every
+  // other page gets a copy of that row, made and saved one by one while the
+  // row still holds the login's token. A page that is already a live channel
+  // is a reconnect: its save updates that channel and drops the copy, so it
+  // takes no slot. A page that fails leaves the others saved.
+  async saveProviderPages(
+    org: string,
+    id: string,
+    allPages: any[],
+    canAddChannel: () => Promise<boolean>
+  ) {
+    if (allPages.length > 100) {
+      throw new HttpException('Too many pages selected', HttpStatus.BAD_REQUEST);
+    }
+    const pages = allPages.filter(
+      (page, index) =>
+        allPages.findIndex((p) => JSON.stringify(p) === JSON.stringify(page)) ===
+        index
+    );
+    if (!pages.length) {
+      throw new HttpException('Invalid request', HttpStatus.BAD_REQUEST);
+    }
+
+    const getIntegration = await this._integrationRepository.getIntegrationById(
+      org,
+      id
+    );
+    if (!getIntegration) {
+      throw new HttpException('Integration not found', HttpStatus.NOT_FOUND);
+    }
+    const provider = this._integrationManager.getSocialIntegration(
+      getIntegration.providerIdentifier
+    );
+    if (
+      !provider?.multiAdd ||
+      !provider.fetchPageInformation ||
+      !getIntegration.inBetweenSteps ||
+      !this.needsPageSelection(getIntegration)
+    ) {
+      throw new HttpException('Invalid request', HttpStatus.BAD_REQUEST);
+    }
+
+    // One page at a time: the platform rate-limits the login's token.
+    const connected: boolean[] = [];
+    const loaded: boolean[] = [];
+    for (const page of pages) {
+      try {
+        const information = await provider.fetchPageInformation(
+          getIntegration.token,
+          page
+        );
+        const existing = information?.id
+          ? await this._integrationRepository.findLiveChannel(
+              org,
+              getIntegration.providerIdentifier,
+              String(information.id)
+            )
+          : null;
+        // A switched-off channel holds no slot (channelsInUse), so turning
+        // it back on through a re-add needs one.
+        loaded.push(!!information?.id);
+        connected.push(!!existing && !existing.disabled);
+      } catch {
+        loaded.push(false);
+        connected.push(false);
+      }
+    }
+
+    const firstNew = loaded.findIndex((ok, i) => ok && !connected[i]);
+    const own = firstNew > -1 ? firstNew : Math.max(0, loaded.indexOf(true));
+    const failed: { index: number; error: string }[] = [];
+    const fail = (index: number, err: unknown) =>
+      failed.push({
+        index,
+        error: err instanceof HttpException ? err.message : 'Could not add page',
+      });
+
+    for (let i = 0; i < pages.length; i++) {
+      if (i === own) {
+        continue;
+      }
+      let copy: { id: string } | null = null;
+      try {
+        if (connected[i]) {
+          copy = await this._integrationRepository.copyInBetweenIntegration(
+            org,
+            id
+          );
+        } else {
+          // A new page takes a slot: the check and the row that holds the
+          // slot are made under the lock every other way of adding or
+          // switching on a channel takes, so two saves cannot both see the
+          // last free slot. The copy counts as a channel from here on.
+          const lock = await this.takeChannelSlotLock(org);
+          if (!lock) {
+            failed.push({
+              index: i,
+              error: 'Another channel is being connected. Please try again.',
+            });
+            continue;
+          }
+          try {
+            if (!(await canAddChannel())) {
+              failed.push({
+                index: i,
+                error: 'The channel limit of your plan was reached',
+              });
+              continue;
+            }
+            copy = await this._integrationRepository.copyInBetweenIntegration(
+              org,
+              id
+            );
+          } finally {
+            await ioRedis.del(lock).catch((): undefined => undefined);
+          }
+        }
+        if (!copy) {
+          fail(i, null);
+          continue;
+        }
+        await this.saveProviderPage(org, copy.id, pages[i]);
+      } catch (err) {
+        if (copy) {
+          await this._integrationRepository
+            .removeInBetweenIntegration(org, copy.id)
+            .catch((): null => null);
+        }
+        fail(i, err);
+      }
+    }
+
+    try {
+      await this.saveProviderPage(org, id, pages[own]);
+    } catch (err) {
+      fail(own, err);
+    }
+
+    return { success: !failed.length, saved: pages.length - failed.length, failed };
+  }
+
+  // `channels-enable:<org>` is the lock of the channel cap (the sign-in
+  // callback and switching a channel on take it too). Waits a moment for
+  // another save to finish; undefined when it does not.
+  private async takeChannelSlotLock(org: string) {
+    const key = `channels-enable:${org}`;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if ((await ioRedis.set(key, '1', 'EX', 15, 'NX')) === 'OK') {
+        return key;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    return undefined;
+  }
+
   async saveProviderPage(org: string, id: string, data: any) {
     const getIntegration = await this._integrationRepository.getIntegrationById(
       org,
@@ -903,6 +1043,15 @@ export class IntegrationService {
         }
         throw err;
       });
+
+    // A page the login cannot read comes back without an id; it was saved
+    // as internal id "undefined".
+    if (!getIntegrationInformation?.id) {
+      throw new HttpException(
+        'This page could not be loaded, please try again',
+        HttpStatus.BAD_REQUEST
+      );
+    }
 
     // Instagram through a Page only learns the account id here.
     const accountLock = await this.lockSameAccount(

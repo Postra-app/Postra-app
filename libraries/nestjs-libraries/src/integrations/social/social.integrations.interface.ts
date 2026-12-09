@@ -200,8 +200,8 @@ export interface SocialProvider
   // step; until then the channel holds the account id and cannot publish.
   pageRequiredToPost?: boolean;
   // Seconds page analytics and post statistics are kept, for a platform
-  // with a small daily API budget shared by every customer (LinkedIn Pages
-  // on Development Tier: 500 calls a day). Unset: page analytics an hour,
+  // with daily API limits shared by every customer (LinkedIn Pages).
+  // Unset: page analytics an hour,
   // post statistics loaded live.
   analyticsCacheSeconds?: number;
   dto?: any;
@@ -230,6 +230,8 @@ export interface SocialProvider
   toolTip?: string;
   oneTimeToken?: boolean;
   isBetweenSteps: boolean;
+  // several pages of one login can be picked at once, each saved as a channel
+  multiAdd?: boolean;
   scopes: string[];
   // Scopes we ask the platform for but must NOT require to finish a connect.
   // Meta grants Standard-access scopes only to accounts holding a role in the

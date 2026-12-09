@@ -31,6 +31,7 @@ import { NotEnoughScopesFilter } from '@gitroom/nestjs-libraries/integrations/in
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { AuthTokenDetails } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { NotEnoughScopes } from '@gitroom/nestjs-libraries/integrations/social.abstract';
+import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 import {
   AuthorizationActions,
   Sections,
@@ -105,7 +106,6 @@ export const cameFromInvitePage = (req: Request) => {
   );
 };
 
-import { LINKEDIN_PAGE } from '@gitroom/nestjs-libraries/integrations/linkedin-pages.limits';
 @ApiTags('Integrations')
 @Controller('/integrations')
 export class NoAuthIntegrationsController {
@@ -114,7 +114,8 @@ export class NoAuthIntegrationsController {
     private _integrationService: IntegrationService,
     private _refreshIntegrationService: RefreshIntegrationService,
     private _organizationService: OrganizationService,
-    private _subscriptionService: SubscriptionService
+    private _subscriptionService: SubscriptionService,
+    private _permissionsService: PermissionsService
   ) {}
 
   @Get('/')
@@ -436,14 +437,6 @@ export class NoAuthIntegrationsController {
       );
     }
 
-    // LinkedIn Pages in early access: a cap per workspace and across Postra.
-    if (!refresh && integration === LINKEDIN_PAGE) {
-      const refused = await this._integrationService.linkedinPageRefusal(org.id);
-      if (refused) {
-        throw new HttpException(refused, 403);
-      }
-    }
-
     const onboarding = await ioRedis.get(`onboarding:${body.state}`);
     if (onboarding) {
       await ioRedis.del(`onboarding:${body.state}`);
@@ -624,12 +617,6 @@ export class NoAuthIntegrationsController {
         ? `channels-enable:${org.id}`
         : null;
     let capHeld = false;
-    // LinkedIn Pages in early access: the caps are checked and the Page saved
-    // behind one lock for all of Postra, so two connections at once cannot
-    // both take the last place.
-    const pagesLock =
-      !refresh && integration === LINKEDIN_PAGE ? 'linkedin-pages-connect' : null;
-    let pagesHeld = false;
     let createUpdate: Awaited<
       ReturnType<IntegrationService['createOrUpdateIntegration']>
     >;
@@ -643,30 +630,6 @@ export class NoAuthIntegrationsController {
         }
         capHeld = true;
       }
-      if (pagesLock) {
-        if ((await ioRedis.set(pagesLock, '1', 'EX', 30, 'NX')) !== 'OK') {
-          throw new HttpException(
-            'Another channel is being connected. Please try again.',
-            409
-          );
-        }
-        pagesHeld = true;
-        if (
-          !(await this._integrationService.hasChannel(
-            org.id,
-            integration,
-            String(id)
-          ))
-        ) {
-          const refused = await this._integrationService.linkedinPageRefusal(
-            org.id
-          );
-          if (refused) {
-            throw new HttpException(refused, 403);
-          }
-        }
-      }
-
       if (!refresh) {
         const other =
           await this._integrationService.connectedThroughOtherRoute(
@@ -752,9 +715,6 @@ export class NoAuthIntegrationsController {
           reconnectedBy
         );
     } finally {
-      if (pagesLock && pagesHeld) {
-        await ioRedis.del(pagesLock).catch((): undefined => undefined);
-      }
       if (capLock && capHeld) {
         await ioRedis.del(capLock).catch((): undefined => undefined);
       }
@@ -801,6 +761,34 @@ export class NoAuthIntegrationsController {
       } catch (err) {
         Logger.warn('Failed to fetch pages', err);
       }
+    }
+
+    // Several pages can be picked: the picker marks the pages that are
+    // already live channels (a page id is the channel's internal id) and caps
+    // the others at the free slots plus the one this login holds. Only the
+    // cap reaches the page, not the plan behind it (a connect link's client
+    // sees it too).
+    let maxNew: number | undefined;
+    if (integrationProvider.multiAdd && pages.length) {
+      const live = new Set(
+        (await this._integrationService.getIntegrationsList(org.id))
+          .filter(
+            (channel) =>
+              channel.providerIdentifier === integration &&
+              !channel.disabled &&
+              !channel.inBetweenSteps
+          )
+          .map((channel) => String(channel.internalId))
+      );
+      pages = pages.map((page) => ({
+        ...page,
+        connected: live.has(String(page.id)),
+      }));
+      const left = await this._permissionsService.channelsLeft(
+        org.id,
+        org.isTrailing
+      );
+      maxNew = left === undefined ? undefined : Math.max(1, left + 1);
     }
 
     const webhookUrl = await ioRedis.get(`webhookUrl:${body.state}`);
@@ -871,6 +859,9 @@ export class NoAuthIntegrationsController {
       ...safeIntegration,
       onboarding: onboarding === 'true',
       pages: withoutProviderTokens(pages),
+      ...(integrationProvider.multiAdd && pages.length
+        ? { multiAdd: true, maxNew }
+        : {}),
       ...(returnURL ? { returnURL } : {}),
       ...(extensionToken ? { extensionToken } : {}),
     };
@@ -902,11 +893,19 @@ export class NoAuthIntegrationsController {
 
     const org = await this._organizationService.getOrgById(organization);
 
-    const saved = await this._integrationService.saveProviderPage(
-      org.id,
-      id,
-      body
-    );
+    const saved = Array.isArray(body.pages)
+      ? await this._integrationService.saveProviderPages(
+          org.id,
+          id,
+          body.pages,
+          () => this._permissionsService.canAddChannel(org)
+        )
+      : await this._integrationService.saveProviderPage(org.id, id, body);
+    // Nothing saved from several pages: the picker stays open, and the
+    // invitee may choose again.
+    if ('saved' in saved && saved.saved === 0) {
+      return saved;
+    }
     await ioRedis.del(`invited-page:${body.state}`);
     return saved;
   }

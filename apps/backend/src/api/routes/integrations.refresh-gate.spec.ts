@@ -93,6 +93,7 @@ describe('GET /integrations/social/:integration?refresh=', () => {
       manager as any,
       integrationService(channels) as any,
       {} as any,
+      {} as any,
       {} as any
     ).getIntegrationUrl('discord', refresh as any, '', '', '', '', FREE_ORG, { isSuperAdmin: false } as any);
 
@@ -137,7 +138,8 @@ describe('POST /integrations/social-connect/:integration with refresh', () => {
         getSessionMembership: jest.fn(async () => ({ role: 'ADMIN' })),
         getOrgById: jest.fn(async () => FREE_ORG),
       } as any,
-      { getSubscriptionByOrganizationId: jest.fn(async (): Promise<null> => null) } as any
+      { getSubscriptionByOrganizationId: jest.fn(async (): Promise<null> => null) } as any,
+      {} as any
     );
     const req = {
       headers: { auth: AuthService.signJWT({ id: 'user-1' }) },
@@ -234,7 +236,8 @@ describe('reconnect through a provider with pages keeps the sign-in tokens', () 
         getSessionMembership: jest.fn(async () => ({ role: 'ADMIN' })),
         getOrgById: jest.fn(async () => FREE_ORG),
       } as any,
-      { getSubscriptionByOrganizationId: jest.fn(async (): Promise<null> => null) } as any
+      { getSubscriptionByOrganizationId: jest.fn(async (): Promise<null> => null) } as any,
+      {} as any
     );
     await controller.connectSocialMedia(
       'youtube',

@@ -25,6 +25,9 @@ export const GmbContinue = withContinueProvider<GmbItem, GmbSelection>({
   swrKey: 'load-gmb-locations',
   titleKey: 'select_location',
   titleDefault: 'Select Business Location:',
+  titleMultipleKey: 'select_locations',
+  titleMultipleDefault: 'Select Business Location(s):',
+  multiple: true,
   emptyStateMessages: [
     {
       key: 'gmb_no_locations_found',

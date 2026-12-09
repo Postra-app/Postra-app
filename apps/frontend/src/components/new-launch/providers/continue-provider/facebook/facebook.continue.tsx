@@ -18,6 +18,9 @@ export const FacebookContinue = withContinueProvider<FacebookItem, string>({
   swrKey: 'load-facebook-pages',
   titleKey: 'select_page',
   titleDefault: 'Select Page:',
+  titleMultipleKey: 'select_pages',
+  titleMultipleDefault: 'Select Page(s):',
+  multiple: true,
   note: {
     key: 'facebook_pages_only_note',
     text: 'Only Facebook Pages appear here - Meta does not allow apps to publish to personal profiles, so seeing just your Page is normal.',

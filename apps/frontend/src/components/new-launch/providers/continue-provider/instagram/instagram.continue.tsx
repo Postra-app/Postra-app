@@ -27,6 +27,9 @@ export const InstagramContinue = withContinueProvider<
   swrKey: 'load-instagram-pages',
   titleKey: 'select_instagram_account',
   titleDefault: 'Select Instagram Account:',
+  titleMultipleKey: 'select_instagram_accounts',
+  titleMultipleDefault: 'Select Instagram Account(s):',
+  multiple: true,
   note: {
     key: 'instagram_business_only_note',
     text: 'Only Business or Creator accounts linked to a Facebook Page appear here - Meta does not allow apps to publish to personal Instagram accounts.',

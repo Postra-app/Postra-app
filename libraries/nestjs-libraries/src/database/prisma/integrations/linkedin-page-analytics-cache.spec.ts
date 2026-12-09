@@ -23,8 +23,7 @@ import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/in
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { LinkedinPageProvider } from '@gitroom/nestjs-libraries/integrations/social/linkedin.page.provider';
 
-// LinkedIn Pages run on a Development Tier of 500 API calls a day for the
-// whole app. Page analytics cost 3 calls and a post's statistics 2; the post
+// LinkedIn Pages share daily API limits across the whole app. Page analytics cost 3 calls and a post's statistics 2; the post
 // path wrote its cache but never read it, so every open of a post's
 // statistics spent the shared budget again, and page analytics were kept an
 // hour. A provider with a daily budget keeps both for six hours; the others

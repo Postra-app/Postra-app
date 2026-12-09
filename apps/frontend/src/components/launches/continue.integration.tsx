@@ -29,6 +29,10 @@ interface TwoStepState {
   onboarding: boolean;
   pages: any[];
   returnURL?: string;
+  // Several pages of this login can be picked (multiAdd), up to maxNew new
+  // ones; pages marked `connected` are channels already and take no slot.
+  multiAdd?: boolean;
+  maxNew?: number;
 }
 
 // What the customer sees when there is no app to send them back to (the
@@ -364,6 +368,8 @@ export const ContinueIntegration: FC<{
         pages,
         returnURL,
         extensionToken,
+        multiAdd,
+        maxNew,
       } = await data.json();
       const onboarding = resOnboarding || searchParams.onboarding === 'true';
 
@@ -398,6 +404,8 @@ export const ContinueIntegration: FC<{
           onboarding,
           pages: pages || [],
           returnURL,
+          multiAdd: !!multiAdd,
+          maxNew: typeof maxNew === 'number' ? maxNew : undefined,
         });
         return;
       }
@@ -476,6 +484,41 @@ export const ContinueIntegration: FC<{
           return;
         }
         setSaveError('');
+
+        // Several pages: the answer lists those that could not be added.
+        // None added keeps the list open with the reason; some added goes on,
+        // saying how many were not.
+        if (Array.isArray(data?.pages)) {
+          const { failed, saved } = await response.json().catch(() => ({}));
+          if (Array.isArray(failed) && failed.length) {
+            if (saved === 0 || failed.length >= data.pages.length) {
+              setSaveError(
+                failed[0]?.error ||
+                  t(
+                    'channel_configuration_failed',
+                    'Could not save this choice. Please try again.'
+                  )
+              );
+              return;
+            }
+            const warning = t(
+              'some_pages_could_not_be_added',
+              '{{count}} of the selected pages could not be added: {{error}}',
+              {
+                count: failed.length,
+                error: failed[0]?.error,
+                interpolation: { escapeValue: false },
+              }
+            );
+            rememberConnectMessage(warning);
+            navigateOrShow(
+              `/launches?msg=${encodeURIComponent(warning)}`,
+              twoStepState.returnURL,
+              { kind: 'failed', message: warning }
+            );
+            return;
+          }
+        }
 
         navigateOrShow(
           `/launches?added=${provider}&msg=Channel connected${
@@ -637,6 +680,11 @@ export const ContinueIntegration: FC<{
                 // Deleting needs the session; the public connect page (mobile /
                 // extension flows) has none, so there it just explains.
                 onDiscard={logged ? onDiscard : undefined}
+                allowMultiple={twoStepState.multiAdd}
+                maxNew={twoStepState.maxNew}
+                connectedIds={twoStepState.pages
+                  .filter((page) => page?.connected)
+                  .map((page) => String(page.id))}
               />
             </IntegrationContext.Provider>
           </div>

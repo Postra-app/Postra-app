@@ -43,6 +43,7 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
   identifier = 'gmb';
   name = 'Google Business Profile';
   isBetweenSteps = true;
+  multiAdd = true;
   pageRequiredToPost = true;
   scopes = [
     'https://www.googleapis.com/auth/userinfo.profile',

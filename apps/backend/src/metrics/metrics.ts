@@ -2,7 +2,9 @@ import * as http from 'node:http';
 import { Logger } from '@nestjs/common';
 import {
   LINKEDIN_PAGE_CALLS_METRIC,
+  LINKEDIN_PAGE_REFUSALS_METRIC,
   linkedinPageCallsToday,
+  linkedinPageRefusalsToday,
 } from '@gitroom/nestjs-libraries/integrations/linkedin-pages.usage';
 import {
   AggregatorRegistry,
@@ -27,17 +29,31 @@ export const httpRequestDuration = new Histogram({
   buckets: [0.01, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 30, 60, 120],
 });
 
-// LinkedIn Pages API calls made today (UTC) by the whole app, read from the
-// shared Redis counter at scrape time. Every worker and instance reads the
-// same number, so merged it is the max, not a sum; the alert at 75 % of the
-// Development Tier's 500 is a Grafana rule outside this repository.
+// LinkedIn Pages API calls made today (UTC) by the whole app, and LinkedIn's
+// refusals of them for the rate limit (429), read from the shared Redis
+// counters at scrape time. Every worker and instance reads the same number,
+// so merged it is the max, not a sum; the alert on refusals is a Grafana rule
+// outside this repository.
 export const linkedinPageCalls = new Gauge({
   name: LINKEDIN_PAGE_CALLS_METRIC,
-  help: 'LinkedIn Pages API calls made today (UTC) across the app; Development Tier allows 500',
+  help: 'LinkedIn Pages API calls made today (UTC) across the app',
   aggregator: 'max',
   async collect() {
     try {
       this.set(await linkedinPageCallsToday());
+    } catch {
+      /* a scrape must not fail because Redis did */
+    }
+  },
+});
+
+export const linkedinPageRefusals = new Gauge({
+  name: LINKEDIN_PAGE_REFUSALS_METRIC,
+  help: 'LinkedIn Pages API calls refused today (UTC) for the rate limit (HTTP 429)',
+  aggregator: 'max',
+  async collect() {
+    try {
+      this.set(await linkedinPageRefusalsToday());
     } catch {
       /* a scrape must not fail because Redis did */
     }

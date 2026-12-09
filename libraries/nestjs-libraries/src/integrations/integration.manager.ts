@@ -78,9 +78,8 @@ const enabledProviders = new Set([
   // `instagram`, so one account cannot be both (same.account.ts).
   'instagram-standalone',
   'linkedin',
-  // LinkedIn Pages in early access, Business only: the app is still on
-  // LinkedIn's Development Tier (500 API calls a day for the whole app), so
-  // connections and posts are capped in linkedin-pages.limits.ts.
+  // LinkedIn Pages: the "Postra Pages" app has the Community Management API
+  // on Standard Tier.
   'linkedin-page',
   'tiktok',
   'youtube',

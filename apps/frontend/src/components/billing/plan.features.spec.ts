@@ -12,7 +12,7 @@ describe('planFeatures', () => {
   it('lists Starter as the customer sees it', () => {
     expect(texts('STANDARD')).toEqual([
       '4 channels',
-      'On Facebook, Instagram, TikTok, LinkedIn, Pinterest',
+      'On Facebook, Instagram, TikTok, LinkedIn, LinkedIn Pages, Pinterest',
       '400 posts a month',
       '1 person',
       'AI writer, assistant and auto-complete',
@@ -30,7 +30,7 @@ describe('planFeatures', () => {
     expect(pro).toContain(
       // Only platforms a customer can connect today, like the landing's
       // "6 channels on 10 platforms" (no "(soon)").
-      'On Facebook, Instagram, TikTok, LinkedIn, Pinterest, YouTube, Threads, Bluesky, Mastodon, Telegram, Google Business Profile, Dev.to'
+      'On Facebook, Instagram, TikTok, LinkedIn, LinkedIn Pages, Pinterest, YouTube, Threads, Bluesky, Mastodon, Telegram, Google Business Profile, Dev.to'
     );
     // Starter 4, Pro 8, Business 50: an agency with 20 clients needs 40 to 60
     // channels. The quota belongs to the workspace, so a plan with a team

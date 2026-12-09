@@ -108,7 +108,8 @@ describe('POST /integrations/social-connect/instagram-standalone', () => {
         getSessionMembership: jest.fn(async () => ({ role: 'ADMIN' })),
         getOrgById: jest.fn(async () => ORG),
       } as any,
-      { getSubscriptionByOrganizationId: jest.fn(async (): Promise<null> => null) } as any
+      { getSubscriptionByOrganizationId: jest.fn(async (): Promise<null> => null) } as any,
+      {} as any
     );
     const req = {
       headers: { auth: AuthService.signJWT({ id: 'user-1' }) },

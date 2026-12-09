@@ -25,6 +25,7 @@ import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorato
 import { markPublishing } from '@gitroom/nestjs-libraries/temporal/temporal.heartbeat';
 import {
   countLinkedinPageCall,
+  countLinkedinPageRefusal,
   isLinkedinApiCall,
 } from '@gitroom/nestjs-libraries/integrations/linkedin-pages.usage';
 
@@ -38,18 +39,25 @@ export class LinkedinPageProvider
   override identifier = 'linkedin-page';
   override name = 'LinkedIn Page';
   override isBetweenSteps = true;
+  multiAdd = true;
   pageRequiredToPost = true;
-  // Page analytics cost 3 calls and a post's statistics 2 of the app's 500 a
-  // day; they change daily, so six hours loses nothing a customer would see.
+  // Page analytics cost 3 calls and a post's statistics 2; they change daily,
+  // so six hours loses nothing a customer would see and spares LinkedIn's
+  // daily limits.
   analyticsCacheSeconds = 6 * 60 * 60;
 
-  // Every call to api.linkedin.com spends the app's daily budget of 500;
-  // counted here so a day nearing it is seen before LinkedIn refuses calls.
-  protected override httpFetch: typeof globalThis.fetch = (url, init) => {
-    if (isLinkedinApiCall(url)) {
+  // Every call to api.linkedin.com is counted, and every refusal for the
+  // rate limit (429) on its own, which is what the alert reads.
+  protected override httpFetch: typeof globalThis.fetch = async (url, init) => {
+    const api = isLinkedinApiCall(url);
+    if (api) {
       void countLinkedinPageCall();
     }
-    return fetch(url, init);
+    const response = await fetch(url, init);
+    if (api && response.status === 429) {
+      void countLinkedinPageRefusal();
+    }
+    return response;
   };
   override refreshWait = true;
   override maxConcurrentJob = 2; // LinkedIn Page has professional posting limits

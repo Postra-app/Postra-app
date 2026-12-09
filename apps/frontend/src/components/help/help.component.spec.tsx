@@ -27,8 +27,8 @@ describe('Help contents list', () => {
   });
 });
 
-// A "Soon" platform (LinkedIn Page) has no tile in Add Channel for a
-// customer, so Help has no card for it either; a super admin sees both.
+// LinkedIn Page is offered to every customer, so Help has its card for
+// everyone, a super admin included.
 describe('Help channel cards', () => {
   const { UserContext } = jest.requireActual('@gitroom/frontend/components/layout/user.context');
   const render = (isSuperAdmin: boolean) =>
@@ -38,11 +38,11 @@ describe('Help channel cards', () => {
       </UserContext.Provider>
     );
 
-  it('a customer gets the LinkedIn Page card, in early access and not coming soon', () => {
+  it('a customer gets the LinkedIn Page card, without early access or coming soon', () => {
     const html = render(false);
     expect(html).toContain('id="channel-linkedin"');
     expect(html).toContain('id="channel-linkedin-page"');
-    expect(html).toContain('Early access on the Business plan');
+    expect(html).not.toMatch(/early access|one post a day/i);
     expect(html).not.toMatch(/Coming soon|coming soon/);
   });
 

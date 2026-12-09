@@ -46,13 +46,8 @@ describe('pricing matrix', () => {
 
   it('gives Business at least a slot for every platform a customer can connect today', () => {
     // Instagram counts once: through a Page and without one is the same
-    // account, which cannot be connected twice (same.account.ts). LinkedIn
-    // Pages are in early access with a cap of their own
-    // (linkedin-pages.limits.ts), so they are not counted here.
-    const comingSoon = new Set(['linkedin-page']);
-    const platforms = new Set(
-      pricing.ULTIMATE.allowedProviders.filter((p) => !comingSoon.has(p)).map(platformOf)
-    );
+    // account, which cannot be connected twice (same.account.ts).
+    const platforms = new Set(pricing.ULTIMATE.allowedProviders.map(platformOf));
     expect(pricing.ULTIMATE.channel).toBeGreaterThanOrEqual(platforms.size);
   });
 
@@ -63,6 +58,7 @@ describe('pricing matrix', () => {
       'instagram-standalone',
       'tiktok',
       'linkedin',
+      'linkedin-page',
       'pinterest',
     ]);
     expect(pricing.PRO.allowedProviders).toEqual([
@@ -71,6 +67,7 @@ describe('pricing matrix', () => {
       'instagram-standalone',
       'tiktok',
       'linkedin',
+      'linkedin-page',
       'pinterest',
       'youtube',
       'threads',
@@ -86,6 +83,7 @@ describe('pricing matrix', () => {
       'instagram-standalone',
       'tiktok',
       'linkedin',
+      'linkedin-page',
       'pinterest',
       'youtube',
       'threads',
@@ -94,7 +92,6 @@ describe('pricing matrix', () => {
       'telegram',
       'gmb',
       'devto',
-      'linkedin-page',
       'x',
       'discord',
       'slack',
@@ -136,8 +133,7 @@ describe('pricing matrix', () => {
   });
 
   it('never grants linkedin-page without the personal linkedin profile', () => {
-    // One-way on purpose: Starter gets the personal profile while company
-    // Pages stay a Pro upgrade lever.
+    // A company Page is posted to by a person who also has a profile.
     for (const tier of Object.keys(pricing)) {
       const list = pricing[tier].allowedProviders;
       if (list.includes('linkedin-page')) {
@@ -146,9 +142,9 @@ describe('pricing matrix', () => {
     }
   });
 
-  it('keeps company LinkedIn Pages on Business only while they are in early access', () => {
-    expect(pricing.STANDARD.allowedProviders).not.toContain('linkedin-page');
-    expect(pricing.PRO.allowedProviders).not.toContain('linkedin-page');
+  it('offers company LinkedIn Pages from Starter, like the personal profile', () => {
+    expect(pricing.STANDARD.allowedProviders).toContain('linkedin-page');
+    expect(pricing.PRO.allowedProviders).toContain('linkedin-page');
     expect(pricing.ULTIMATE.allowedProviders).toContain('linkedin-page');
   });
 

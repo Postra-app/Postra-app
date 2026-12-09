@@ -44,6 +44,7 @@ const build = () =>
     {} as any,
     {} as any,
     {} as any,
+    {} as any,
     {} as any
   );
 

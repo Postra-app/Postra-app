@@ -37,8 +37,8 @@ test('a customer sees only the platforms on offer, no "Soon" tile', async ({ pag
     await expect(page.getByText('1 of 6 social accounts connected · Pro', { exact: true })).toBeVisible();
     await expect(tile('Soon')).toHaveCount(0);
     await expect(tile('Lemmy')).toHaveCount(0);
-    // LinkedIn Page is offered on Business: on Pro it shows behind the upgrade.
-    await expect(tile('LinkedIn Page')).toContainText('Business');
+    // LinkedIn Page is on every plan: on Pro it connects with no upgrade.
+    await expect(tile('LinkedIn Page')).not.toContainText('Business');
     // On Pro: connectable, not a preview.
     await expect(tile('Google Business Profile')).toBeVisible();
     await expect(tile('Google Business Profile')).not.toContainText('Preview');
@@ -75,9 +75,9 @@ test('on Starter, Google Business Profile and Dev.to show behind the Pro upgrade
     await expect(tile('Dev.to')).toContainText('Pro');
     await expect(tile('Soon')).toHaveCount(0);
     await expect(tile('Lemmy')).toHaveCount(0);
-    // LinkedIn Page is offered on Business only, in early access.
-    await expect(tile('LinkedIn Page')).toContainText('Business');
-    await expect(tile('LinkedIn Page')).toContainText('Early access');
+    // LinkedIn Page is on Starter, like the personal profile, with no badge.
+    await expect(tile('LinkedIn Page')).not.toContainText('Business');
+    await expect(tile('LinkedIn Page')).not.toContainText('Early access');
   } finally {
     await reviewer.remove();
     await prisma.$disconnect();
@@ -107,7 +107,7 @@ test('a super admin sees every tile, "Soon" ones included', async ({ page }) => 
 
     const tile = await openPicker(page);
     await expect(tile('Lemmy')).toContainText('Soon');
-    await expect(tile('LinkedIn Page')).toContainText('Early access');
+    await expect(tile('LinkedIn Page')).not.toContainText('Early access');
     await expect(tile('LinkedIn Page')).not.toContainText('Soon');
     await expect(tile('Google Business Profile')).not.toContainText('Soon');
     await expect(tile('Dev.to')).not.toContainText('Soon');
