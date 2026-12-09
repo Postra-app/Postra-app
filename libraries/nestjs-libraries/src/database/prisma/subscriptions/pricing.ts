@@ -44,15 +44,14 @@ export interface PricingInterface {
   [key: string]: PricingInnerInterface;
 }
 // Per-tier platform entitlements. Each tier includes the one below it plus a
-// few more. Starter is the four platforms a small UK business actually runs on
-// (the personal LinkedIn profile included, because freelancers and B2B sellers
-// live there); its 3 slots still cap usage. Instagram comes both ways, through
+// few more. Starter is the platforms a small UK business actually runs on:
+// LinkedIn both ways, the personal profile (freelancers and B2B sellers live
+// there) and the company Page; its slots still cap usage. Instagram comes both ways, through
 // a Facebook Page and without one: one platform, two logins.
 // Pinterest is there too: visual small businesses live on it
 // and every rival offers it on its cheapest plan. Pro adds video and text-first
 // platforms, Google Business Profile and Dev.to (articles, for people who
-// write as well as post); X (our X API volume is capped),
-// LinkedIn Pages (early access within LinkedIn's API budget), Discord, Slack
+// write as well as post); X (our X API volume is capped), Discord, Slack
 // and WordPress stay Business-only, so Business is every platform.
 const STARTER_PROVIDERS = [
   'facebook',
@@ -60,6 +59,7 @@ const STARTER_PROVIDERS = [
   'instagram-standalone',
   'tiktok',
   'linkedin',
+  'linkedin-page',
   'pinterest',
 ];
 const PRO_PROVIDERS = [
@@ -77,9 +77,6 @@ const PRO_PROVIDERS = [
 ];
 const BUSINESS_PROVIDERS = [
   ...PRO_PROVIDERS,
-  // LinkedIn Pages: early access within LinkedIn's daily API budget
-  // (linkedin-pages.limits.ts), so Business only for now.
-  'linkedin-page',
   'x',
   'discord',
   'slack',

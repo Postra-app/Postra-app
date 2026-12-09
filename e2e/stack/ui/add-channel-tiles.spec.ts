@@ -75,9 +75,9 @@ test('on Starter, Google Business Profile and Dev.to show behind the Pro upgrade
     await expect(tile('Dev.to')).toContainText('Pro');
     await expect(tile('Soon')).toHaveCount(0);
     await expect(tile('Lemmy')).toHaveCount(0);
-    // LinkedIn Page is offered on Business only, in early access.
-    await expect(tile('LinkedIn Page')).toContainText('Business');
-    await expect(tile('LinkedIn Page')).toContainText('Early access');
+    // LinkedIn Page is on Starter, like the personal profile, with no badge.
+    await expect(tile('LinkedIn Page')).not.toContainText('Business');
+    await expect(tile('LinkedIn Page')).not.toContainText('Early access');
   } finally {
     await reviewer.remove();
     await prisma.$disconnect();
@@ -107,7 +107,7 @@ test('a super admin sees every tile, "Soon" ones included', async ({ page }) => 
 
     const tile = await openPicker(page);
     await expect(tile('Lemmy')).toContainText('Soon');
-    await expect(tile('LinkedIn Page')).toContainText('Early access');
+    await expect(tile('LinkedIn Page')).not.toContainText('Early access');
     await expect(tile('LinkedIn Page')).not.toContainText('Soon');
     await expect(tile('Google Business Profile')).not.toContainText('Soon');
     await expect(tile('Dev.to')).not.toContainText('Soon');

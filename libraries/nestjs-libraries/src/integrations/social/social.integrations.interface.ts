@@ -200,8 +200,8 @@ export interface SocialProvider
   // step; until then the channel holds the account id and cannot publish.
   pageRequiredToPost?: boolean;
   // Seconds page analytics and post statistics are kept, for a platform
-  // with a small daily API budget shared by every customer (LinkedIn Pages
-  // on Development Tier: 500 calls a day). Unset: page analytics an hour,
+  // with daily API limits shared by every customer (LinkedIn Pages).
+  // Unset: page analytics an hour,
   // post statistics loaded live.
   analyticsCacheSeconds?: number;
   dto?: any;

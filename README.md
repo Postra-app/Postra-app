@@ -51,7 +51,7 @@ Postra is a social media management platform with AI built in — made for small
 
 ## Platforms
 
-Facebook · Instagram · Threads · X (Twitter) · LinkedIn (profiles, and Pages in early access) · YouTube · TikTok · Pinterest · Google Business Profile · Bluesky · Mastodon · Telegram · Discord · Slack · WordPress · Dev.to.
+Facebook · Instagram · Threads · X (Twitter) · LinkedIn (profiles and company Pages) · YouTube · TikTok · Pinterest · Google Business Profile · Bluesky · Mastodon · Telegram · Discord · Slack · WordPress · Dev.to.
 
 Which platforms an account can connect depends on its plan; see [pricing](https://postra.co.uk/#pricing).
 

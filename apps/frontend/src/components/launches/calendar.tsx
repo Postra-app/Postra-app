@@ -60,7 +60,6 @@ import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import copy from 'copy-to-clipboard';
 import { readResponseError } from '@gitroom/helpers/utils/response.error';
-import { isLinkedinPagesNotice } from '@gitroom/nestjs-libraries/integrations/linkedin-pages.limits';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import {
   fromUtc,
@@ -918,12 +917,6 @@ export const CalendarColumn: FC<{
         if (status >= 400) {
           revertDate(item.id, move);
           reloadCalendarView();
-          // A day already taken on a LinkedIn Page: the tile goes back, and
-          // the customer is told why instead of seeing it jump silently.
-          const reason = await readResponseError(moved).catch((): string => '');
-          if (isLinkedinPagesNotice(reason)) {
-            toaster.show(reason, 'warning');
-          }
           return;
         }
         if (status !== 500) {

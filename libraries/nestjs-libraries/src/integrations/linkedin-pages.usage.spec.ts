@@ -17,12 +17,14 @@ import {
   isLinkedinApiCall,
   linkedinPageCallsKey,
   linkedinPageCallsToday,
+  linkedinPageRefusalsKey,
+  linkedinPageRefusalsToday,
 } from './linkedin-pages.usage';
 import { LinkedinPageProvider } from './social/linkedin.page.provider';
 import { LinkedinProvider } from './social/linkedin.provider';
 
-// LinkedIn Pages share 500 API calls a day across every customer; nothing
-// counted them, so a day running out showed only as LinkedIn refusing calls.
+// LinkedIn does not publish the Standard Tier's daily limits. Every call is
+// counted to see the day's volume, and every refusal (429) to alert on.
 
 beforeEach(() => {
   counts.clear();
@@ -59,6 +61,26 @@ describe('the providers', () => {
     await (page as any).httpFetch('https://www.linkedin.com/oauth/v2/accessToken', {});
     await new Promise((r) => setImmediate(r));
     expect(await linkedinPageCallsToday()).toBe(1);
+  });
+
+  it('a refusal for the rate limit (429) is counted on its own, and the response still returned', async () => {
+    global.fetch = jest.fn(async () => new Response('{}', { status: 429 })) as any;
+    const page = new LinkedinPageProvider();
+    const res = await (page as any).httpFetch('https://api.linkedin.com/rest/posts', {});
+    expect(res.status).toBe(429);
+    await new Promise((r) => setImmediate(r));
+    expect(await linkedinPageRefusalsToday()).toBe(1);
+    expect(await linkedinPageCallsToday()).toBe(1);
+    expect(linkedinPageRefusalsKey(new Date('2026-12-09T10:00:00Z'))).toBe(
+      'linkedin-page:api-refusals:2026-12-09'
+    );
+  });
+
+  it('a successful call is not a refusal', async () => {
+    global.fetch = jest.fn(async () => new Response('{}', { status: 201 })) as any;
+    await (new LinkedinPageProvider() as any).httpFetch('https://api.linkedin.com/rest/posts', {});
+    await new Promise((r) => setImmediate(r));
+    expect(await linkedinPageRefusalsToday()).toBe(0);
   });
 
   it('a personal LinkedIn call is not counted (another app, another budget)', async () => {
