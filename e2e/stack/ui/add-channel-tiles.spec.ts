@@ -37,8 +37,8 @@ test('a customer sees only the platforms on offer, no "Soon" tile', async ({ pag
     await expect(page.getByText('1 of 6 social accounts connected · Pro', { exact: true })).toBeVisible();
     await expect(tile('Soon')).toHaveCount(0);
     await expect(tile('Lemmy')).toHaveCount(0);
-    // LinkedIn Page is offered on Business: on Pro it shows behind the upgrade.
-    await expect(tile('LinkedIn Page')).toContainText('Business');
+    // LinkedIn Page is on every plan: on Pro it connects with no upgrade.
+    await expect(tile('LinkedIn Page')).not.toContainText('Business');
     // On Pro: connectable, not a preview.
     await expect(tile('Google Business Profile')).toBeVisible();
     await expect(tile('Google Business Profile')).not.toContainText('Preview');
