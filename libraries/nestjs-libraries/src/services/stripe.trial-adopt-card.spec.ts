@@ -4,6 +4,8 @@ const updateSubscription = jest.fn();
 const listMethods = jest.fn();
 const updateCustomer = jest.fn();
 const retrieveCustomer = jest.fn();
+const createPortal = jest.fn();
+const listConfigurations = jest.fn();
 const createPreview = jest.fn();
 
 jest.mock('stripe', () => {
@@ -13,6 +15,7 @@ jest.mock('stripe', () => {
     paymentMethods: { list: listMethods },
     customers: { update: updateCustomer, retrieve: retrieveCustomer },
     invoices: { createPreview },
+    billingPortal: { sessions: { create: createPortal }, configurations: { list: listConfigurations } },
   }));
   mock.errors = actual.errors ?? actual.default?.errors;
   return mock;
@@ -33,20 +36,23 @@ import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service
 // customer's default for invoices.
 const TRIAL_END = Date.UTC(2026, 11, 10, 7, 29) / 1000;
 let n = 0;
-// Each test its own subscription: the throttle key outlives a test.
+// Each test its own customer: the throttle key outlives a test.
+const STARTED = 15;
 const trial = (over: Record<string, unknown> = {}) => ({
-  id: `sub_adopt_${Date.now()}_${++n}`,
+  id: 'sub_1',
+  created: STARTED,
   status: 'trialing',
   trial_end: TRIAL_END,
   cancel_at_period_end: false,
   cancel_at: null,
   default_payment_method: null,
   default_source: null,
-  customer: { id: 'cus_1', invoice_settings: { default_payment_method: null }, default_source: null },
+  customer: { id: customer, invoice_settings: { default_payment_method: null }, default_source: null },
   metadata: { service: 'gitroom', billing: 'STANDARD', period: 'MONTHLY' },
   items: { data: [{ quantity: 1, price: { id: 'price_1', unit_amount: 1900, currency: 'gbp', recurring: { interval: 'month' }, product: { id: 'prod_1', metadata: { tier: 'STANDARD' } } } }] },
   ...over,
 });
+let customer = '';
 const twoCards = { data: [{ id: 'pm_old', created: 10, card: { last4: '1111' } }, { id: 'pm_new', created: 20, card: { last4: '5290' } }] };
 
 const build = () => {
@@ -58,6 +64,9 @@ const build = () => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  customer = `cus_adopt_${Date.now()}_${++n}`;
+  createPortal.mockResolvedValue({ url: 'https://billing.example.test/p' });
+  listConfigurations.mockResolvedValue({ data: [] });
   updateCustomer.mockResolvedValue({});
   listMethods.mockResolvedValue({ data: [] });
 });
@@ -68,10 +77,10 @@ describe('a card added during a trial that did not become the default', () => {
     listMethods.mockResolvedValue(twoCards);
     const { service } = build();
 
-    const status = await service.trialStatus('cus_1');
+    const status = await service.trialStatus(customer);
 
-    expect(listMethods).toHaveBeenCalledWith({ customer: 'cus_1', type: 'card', limit: 100 });
-    expect(updateCustomer).toHaveBeenCalledWith('cus_1', { invoice_settings: { default_payment_method: 'pm_new' } });
+    expect(listMethods).toHaveBeenCalledWith({ customer, type: 'card', limit: 100 });
+    expect(updateCustomer).toHaveBeenCalledWith(customer, { invoice_settings: { default_payment_method: 'pm_new' } });
     expect(status).toEqual({ endsAt: TRIAL_END * 1000, hasCard: true, cancelled: false });
   });
 
@@ -79,17 +88,17 @@ describe('a card added during a trial that did not become the default', () => {
     listSubscriptions.mockResolvedValue({ data: [trial()] });
     const { service } = build();
 
-    expect((await service.trialStatus('cus_1'))?.hasCard).toBe(false);
+    expect((await service.trialStatus(customer))?.hasCard).toBe(false);
     expect(updateCustomer).not.toHaveBeenCalled();
   });
 
   it('a trial that has a default card is not looked at again', async () => {
     listSubscriptions.mockResolvedValue({
-      data: [trial({ customer: { id: 'cus_1', invoice_settings: { default_payment_method: 'pm_1' } } })],
+      data: [trial({ customer: { id: customer, invoice_settings: { default_payment_method: 'pm_1' } } })],
     });
     const { service } = build();
 
-    expect((await service.trialStatus('cus_1'))?.hasCard).toBe(true);
+    expect((await service.trialStatus(customer))?.hasCard).toBe(true);
     expect(listMethods).not.toHaveBeenCalled();
   });
 
@@ -98,10 +107,31 @@ describe('a card added during a trial that did not become the default', () => {
     listSubscriptions.mockResolvedValue({ data: [same] });
     const { service } = build();
 
-    await service.trialStatus('cus_1');
-    await service.trialStatus('cus_1');
+    await service.trialStatus(customer);
+    await service.trialStatus(customer);
 
     expect(listMethods).toHaveBeenCalledTimes(1);
+  });
+
+  it('a card left from before the trial is not taken for it', async () => {
+    listSubscriptions.mockResolvedValue({ data: [trial()] });
+    listMethods.mockResolvedValue({ data: [twoCards.data[0]] });
+    const { service } = build();
+
+    expect((await service.trialStatus(customer))?.hasCard).toBe(false);
+    expect(updateCustomer).not.toHaveBeenCalled();
+  });
+
+  it('after a visit to the portal the trial bar looks again at once', async () => {
+    listSubscriptions.mockResolvedValue({ data: [trial()] });
+    const { service } = build();
+
+    expect((await service.trialStatus(customer))?.hasCard).toBe(false);
+    await service.createBillingPortalLink(customer, 'card');
+    listMethods.mockResolvedValue(twoCards);
+
+    expect((await service.trialStatus(customer))?.hasCard).toBe(true);
+    expect(listMethods).toHaveBeenCalledTimes(2);
   });
 
   it('a Stripe error while looking leaves the answer "no card"', async () => {
@@ -109,7 +139,7 @@ describe('a card added during a trial that did not become the default', () => {
     listMethods.mockRejectedValue(new Error('stripe down'));
     const { service } = build();
 
-    expect((await service.trialStatus('cus_1'))?.hasCard).toBe(false);
+    expect((await service.trialStatus(customer))?.hasCard).toBe(false);
   });
 
   it('"End the trial now" charges the adopted card instead of asking for one', async () => {
@@ -119,9 +149,9 @@ describe('a card added during a trial that did not become the default', () => {
     updateSubscription.mockResolvedValue({ status: 'active' });
     const { service } = build();
 
-    const result = await service.finishTrial('cus_1');
+    const result = await service.finishTrial(customer);
 
-    expect(updateCustomer).toHaveBeenCalledWith('cus_1', { invoice_settings: { default_payment_method: 'pm_new' } });
+    expect(updateCustomer).toHaveBeenCalledWith(customer, { invoice_settings: { default_payment_method: 'pm_new' } });
     expect(updateSubscription).toHaveBeenCalledWith(current.id, { trial_end: 'now', expand: ['latest_invoice'] });
     expect(result).toEqual({ finish: true });
   });
@@ -131,14 +161,14 @@ describe('a card added during a trial that did not become the default', () => {
     process.env.FRONTEND_URL = 'https://app.example.test';
     retrieveSubscription.mockResolvedValue(trial());
     listMethods.mockResolvedValue(twoCards);
-    retrieveCustomer.mockResolvedValue({ id: 'cus_1', invoice_settings: { default_payment_method: { id: 'pm_new', card: { last4: '5290' } } } });
+    retrieveCustomer.mockResolvedValue({ id: customer, invoice_settings: { default_payment_method: { id: 'pm_new', card: { last4: '5290' } } } });
     createPreview.mockResolvedValue({ amount_due: 1900 });
     const { service, notificationService } = build();
 
-    await service.trialWillEnd({ id: 'evt_1', type: 'customer.subscription.trial_will_end', data: { object: { id: 'sub_1', customer: 'cus_1' } } } as any);
+    await service.trialWillEnd({ id: 'evt_1', type: 'customer.subscription.trial_will_end', data: { object: { id: 'sub_1', customer } } } as any);
 
     process.env.FRONTEND_URL = frontend;
-    expect(updateCustomer).toHaveBeenCalledWith('cus_1', { invoice_settings: { default_payment_method: 'pm_new' } });
+    expect(updateCustomer).toHaveBeenCalledWith(customer, { invoice_settings: { default_payment_method: 'pm_new' } });
     const text = notificationService.inAppNotification.mock.calls[0][2];
     expect(text).toContain('your card ending 5290 will be charged £19 a month');
     expect(text).not.toContain('add a card');
