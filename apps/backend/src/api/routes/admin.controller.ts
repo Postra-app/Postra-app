@@ -1104,7 +1104,7 @@ export class AdminController {
             cancelAt: true,
             createdAt: true,
             organization: {
-              select: { id: true, name: true, paymentId: true },
+              select: { id: true, name: true, paymentId: true, isTrailing: true },
             },
           },
         })),
