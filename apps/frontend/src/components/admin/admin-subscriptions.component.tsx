@@ -10,6 +10,7 @@ interface SubscriptionOrg {
   id: string;
   name: string;
   paymentId: string | null;
+  isTrailing?: boolean;
 }
 
 interface RecentSubscription {
@@ -224,6 +225,15 @@ export const AdminSubscriptionsComponent = () => {
                         <span className={tierBadgeClass(sub.subscriptionTier)}>
                           {tierName(sub.subscriptionTier)}
                         </span>
+                        {/* A free trial has the plan's row too: nothing is paid yet. */}
+                        {sub.organization.isTrailing ? (
+                          <span
+                            data-testid="subscription-trial"
+                            className="ms-[6px] rounded-[6px] border border-amber-400/40 px-[6px] py-[2px] text-[11px] text-amber-300"
+                          >
+                            {t('admin_trial', 'Trial')}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="p-[12px] text-[13px] text-newTextColor/70">
                         {sub.period}

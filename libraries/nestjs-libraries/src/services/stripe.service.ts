@@ -125,6 +125,10 @@ export const trialRanOutWithoutCard = (s: Stripe.Subscription) =>
   !!s.canceled_at &&
   s.canceled_at >= s.trial_end;
 
+// Set while the trial bar has just looked for a card added on the portal
+// (hasPaymentMethod); cleared when the customer opens the portal.
+const trialCardLookKey = (customer: string) => `trial-card-adopt:${customer}`;
+
 @Injectable()
 export class StripeService {
   private readonly _logger = new Logger(StripeService.name);
@@ -868,7 +872,12 @@ export class StripeService {
       month: 'long',
       timeZone: 'Europe/London',
     }).format(new Date(current.trial_end * 1000));
-    const last4 = this.cardOfSubscription(current);
+    let last4 = this.cardOfSubscription(current);
+    // A card added on the portal that did not become the default
+    // (adoptAttachedCard) counts: the reminder names it.
+    if (!last4 && !this.hasExpandedPaymentMethod(current)) {
+      last4 = await this.adoptedCardLast4(customerId, current.created);
+    }
 
     // A trial started without a card that still has none is not charged:
     // Stripe cancels it at the end. It is told how to keep the plan.
@@ -963,6 +972,28 @@ export class StripeService {
       return !!(full.invoice_settings?.default_payment_method || full.default_source);
     }
     return false;
+  }
+
+  // The last four digits of a card that adoptAttachedCard has just made the
+  // customer's default, or null when there was none to adopt.
+  private async adoptedCardLast4(
+    customer: string,
+    since: number
+  ): Promise<string | null> {
+    if (!(await this.adoptAttachedCard(customer, since))) {
+      return null;
+    }
+    const full = await stripe.customers.retrieve(customer, {
+      expand: ['invoice_settings.default_payment_method'],
+    });
+    if (!full || full.deleted) {
+      return null;
+    }
+    const method = (full as Stripe.Customer).invoice_settings
+      ?.default_payment_method;
+    return method && typeof method === 'object'
+      ? method.card?.last4 || null
+      : null;
   }
 
   // The card the trial will be charged to: the subscription's own payment
@@ -1863,6 +1894,9 @@ export class StripeService {
     flow?: 'card' | 'card-now'
   ): Promise<Stripe.Response<Stripe.BillingPortal.Session>> {
     const configuration = await this.portalConfiguration();
+    // The customer is on the way to add or change a card: the trial bar
+    // looks for it on their return, not up to 30 seconds later.
+    await ioRedis.del(trialCardLookKey(customer)).catch((): null => null);
     return stripe.billingPortal.sessions.create({
       customer,
       ...(configuration ? { configuration } : {}),
@@ -2073,7 +2107,7 @@ export class StripeService {
     }
     // Without a card Stripe has no invoice to preview (it would cancel the
     // trial): the dialog asks for a card first, and shows the plan's price.
-    if (!(await this.hasPaymentMethod(trialing))) {
+    if (!(await this.hasPaymentMethod(trialing, 'always'))) {
       const price = trialing.items?.data?.[0]?.price;
       return {
         amount: price?.unit_amount ?? null,
@@ -2148,7 +2182,7 @@ export class StripeService {
     }
     return {
       endsAt: trialing.trial_end * 1000,
-      hasCard: await this.hasPaymentMethod(trialing),
+      hasCard: await this.hasPaymentMethod(trialing, 'throttled'),
       // Cancelled from Billing: the plan ends with the trial, card or not.
       cancelled: !!(trialing.cancel_at_period_end || trialing.cancel_at),
     };
@@ -2172,7 +2206,7 @@ export class StripeService {
     // A trial without a card ends cancelled, not charged: Stripe applies
     // missing_payment_method at once (measured on the sandbox, 26 Nov 2026).
     // The customer adds a card first.
-    if (!(await this.hasPaymentMethod(trialing))) {
+    if (!(await this.hasPaymentMethod(trialing, 'always'))) {
       return { finish: false, reason: 'no-card' };
     }
 
@@ -2394,7 +2428,14 @@ export class StripeService {
   // subscription's own payment method or the customer's default for
   // invoices (what the portal's "add a card" sets). Stripe checks the same
   // two, and the old default_source, before applying missing_payment_method.
-  private async hasPaymentMethod(subscription: Stripe.Subscription) {
+  //
+  // `adopt` also looks for a card that is attached to the customer but is
+  // nobody's default (adoptAttachedCard): 'always', or 'throttled' for the
+  // trial bar, which asks on every page.
+  private async hasPaymentMethod(
+    subscription: Stripe.Subscription,
+    adopt?: 'always' | 'throttled'
+  ) {
     if (subscription.default_payment_method || subscription.default_source) {
       return true;
     }
@@ -2407,9 +2448,60 @@ export class StripeService {
       return false;
     }
     const full = customer as Stripe.Customer;
-    return !!(
-      full.invoice_settings?.default_payment_method || full.default_source
-    );
+    if (full.invoice_settings?.default_payment_method || full.default_source) {
+      return true;
+    }
+    if (!adopt || subscription.status !== 'trialing') {
+      return false;
+    }
+    if (
+      adopt === 'throttled' &&
+      (await ioRedis.set(trialCardLookKey(full.id), '1', 'EX', 30, 'NX')) !==
+        'OK'
+    ) {
+      return false;
+    }
+    return this.adoptAttachedCard(full.id, subscription.created);
+  }
+
+  // A trial without a card gets one on the portal's "add a card" page, which
+  // is documented to make it the customer's default for invoices. When the
+  // card ends up attached and nobody's default, Stripe sees no payment method
+  // and cancels the trial at its end, although the customer gave a card. The
+  // newest card the customer attached is made that default here. Only a card
+  // added since the trial began (`since`, the subscription's start): an older
+  // one, left from an earlier plan, was not given for this trial.
+  private async adoptAttachedCard(
+    customer: string,
+    since: number
+  ): Promise<boolean> {
+    try {
+      const { data } = await stripe.paymentMethods.list({
+        customer,
+        type: 'card',
+        limit: 100,
+      });
+      const newest = data
+        .filter((method) => method.created >= since)
+        .sort((a, b) => b.created - a.created)[0];
+      if (!newest) {
+        return false;
+      }
+      await stripe.customers.update(customer, {
+        invoice_settings: { default_payment_method: newest.id },
+      });
+      this._logger.warn(
+        `Customer ${customer}: a card added during the trial had not become the default, set now`
+      );
+      return true;
+    } catch (err) {
+      this._logger.warn(
+        `Customer ${customer}: could not look for a card added during the trial (${
+          err instanceof Error ? err.message : String(err)
+        })`
+      );
+      return false;
+    }
   }
 
   // The free trial starts here, without a card (sign-ups stopped at the card
