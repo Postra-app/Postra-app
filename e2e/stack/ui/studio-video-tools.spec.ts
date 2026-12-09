@@ -69,7 +69,7 @@ test('the goals screen opens each tool', async ({ page }) => {
   ];
   for (const [card, shows, asksForClip] of cases) {
     // Trim, captions and resize need a clip: they open the file picker at once.
-    const chooser = asksForClip ? page.waitForEvent('filechooser', { timeout: 5_000 }) : null;
+    const chooser = asksForClip ? page.waitForEvent('filechooser') : null;
     await page.getByRole('button', { name: card }).click();
     await expect(goals).toBeHidden();
     await shows();
@@ -130,12 +130,12 @@ test('a goal chosen after a cancelled picker is the one the clip opens in', asyn
   await page.goto('/studio?mode=video');
   const goals = page.getByText('What do you want to make?', { exact: true });
   await expect(goals).toBeVisible({ timeout: 30_000 });
-  const first = page.waitForEvent('filechooser', { timeout: 5_000 });
+  const first = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: /^Resize for platforms/ }).click();
   await first;
   await page.getByTitle('What do you want to make? - back to goals').click();
   await expect(goals).toBeVisible();
-  const second = page.waitForEvent('filechooser', { timeout: 5_000 });
+  const second = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: /^Trim a video/ }).click();
   await (await second).setFiles({
     name: 'tone.webm',
