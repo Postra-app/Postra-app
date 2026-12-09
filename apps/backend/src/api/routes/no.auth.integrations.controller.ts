@@ -901,6 +901,11 @@ export class NoAuthIntegrationsController {
           () => this._permissionsService.canAddChannel(org)
         )
       : await this._integrationService.saveProviderPage(org.id, id, body);
+    // Nothing saved from several pages: the picker stays open, and the
+    // invitee may choose again.
+    if ('saved' in saved && saved.saved === 0) {
+      return saved;
+    }
     await ioRedis.del(`invited-page:${body.state}`);
     return saved;
   }

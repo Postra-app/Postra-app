@@ -83,7 +83,7 @@ describe('saveProviderPages: several pages of one login', () => {
       [page('p1'), page('p2'), page('p3')],
       async () => true
     );
-    expect(result).toEqual({ success: true, failed: [] });
+    expect(result).toEqual({ success: true, saved: 3, failed: [] });
     expect(repository.copyInBetweenIntegration).toHaveBeenCalledTimes(2);
     expect(saved).toEqual([
       { row: 'copy-1', page: 'p2' },
@@ -101,7 +101,7 @@ describe('saveProviderPages: several pages of one login', () => {
       canAddChannel
     );
     // The login row takes p2 (the new one), p1 goes through a copy without a slot.
-    expect(result).toEqual({ success: true, failed: [] });
+    expect(result).toEqual({ success: true, saved: 2, failed: [] });
     expect(saved).toEqual([
       { row: 'copy-1', page: 'p1' },
       { row: LOGIN, page: 'p2' },
@@ -159,6 +159,68 @@ describe('saveProviderPages: several pages of one login', () => {
         async () => true
       )
     ).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe('saveProviderPages: the plan slot is taken under the channel lock', () => {
+  const { ioRedis } = jest.requireMock('@gitroom/nestjs-libraries/redis/redis.service');
+  afterEach(() => {
+    ioRedis.set.mockReset().mockResolvedValue('OK');
+    ioRedis.del.mockReset().mockResolvedValue(1);
+  });
+
+  it('checks the limit and makes the copy while holding channels-enable, then lets go', async () => {
+    const order: string[] = [];
+    ioRedis.set.mockImplementation(async (key: string) => {
+      order.push(`lock ${key}`);
+      return 'OK';
+    });
+    ioRedis.del.mockImplementation(async (key: string) => {
+      order.push(`unlock ${key}`);
+      return 1;
+    });
+    const { service, repository } = build();
+    repository.copyInBetweenIntegration.mockImplementation(async () => {
+      order.push('copy');
+      return { id: 'copy-1' };
+    });
+    await service.saveProviderPages('org-1', LOGIN, [page('p1'), page('p2')], async () => {
+      order.push('check');
+      return true;
+    });
+    expect(order).toEqual([
+      'lock channels-enable:org-1',
+      'check',
+      'copy',
+      'unlock channels-enable:org-1',
+    ]);
+  });
+
+  it('another connection holding the lock: the new page is reported, no copy is made', async () => {
+    ioRedis.set.mockResolvedValue(null);
+    const { service, repository, saved } = build();
+    const result = await service.saveProviderPages(
+      'org-1',
+      LOGIN,
+      [page('p1'), page('p2')],
+      async () => true
+    );
+    expect(result.failed).toEqual([
+      { index: 1, error: 'Another channel is being connected. Please try again.' },
+    ]);
+    expect(repository.copyInBetweenIntegration).not.toHaveBeenCalled();
+    expect(saved).toEqual([{ row: LOGIN, page: 'p1' }]);
+  });
+
+  it('says how many pages were saved', async () => {
+    const { service } = build({ unreadable: ['p2'] });
+    const result = await service.saveProviderPages(
+      'org-1',
+      LOGIN,
+      [page('p1'), page('p2')],
+      async () => true
+    );
+    expect(result.saved).toBe(1);
   });
 });
 

@@ -489,9 +489,9 @@ export const ContinueIntegration: FC<{
         // None added keeps the list open with the reason; some added goes on,
         // saying how many were not.
         if (Array.isArray(data?.pages)) {
-          const { failed } = await response.json().catch(() => ({}));
+          const { failed, saved } = await response.json().catch(() => ({}));
           if (Array.isArray(failed) && failed.length) {
-            if (failed.length >= data.pages.length) {
+            if (saved === 0 || failed.length >= data.pages.length) {
               setSaveError(
                 failed[0]?.error ||
                   t(

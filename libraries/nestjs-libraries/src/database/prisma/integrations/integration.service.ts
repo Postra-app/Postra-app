@@ -938,17 +938,40 @@ export class IntegrationService {
       }
       let copy: { id: string } | null = null;
       try {
-        if (!connected[i] && !(await canAddChannel())) {
-          failed.push({
-            index: i,
-            error: 'The channel limit of your plan was reached',
-          });
-          continue;
+        if (connected[i]) {
+          copy = await this._integrationRepository.copyInBetweenIntegration(
+            org,
+            id
+          );
+        } else {
+          // A new page takes a slot: the check and the row that holds the
+          // slot are made under the lock every other way of adding or
+          // switching on a channel takes, so two saves cannot both see the
+          // last free slot. The copy counts as a channel from here on.
+          const lock = await this.takeChannelSlotLock(org);
+          if (!lock) {
+            failed.push({
+              index: i,
+              error: 'Another channel is being connected. Please try again.',
+            });
+            continue;
+          }
+          try {
+            if (!(await canAddChannel())) {
+              failed.push({
+                index: i,
+                error: 'The channel limit of your plan was reached',
+              });
+              continue;
+            }
+            copy = await this._integrationRepository.copyInBetweenIntegration(
+              org,
+              id
+            );
+          } finally {
+            await ioRedis.del(lock).catch((): undefined => undefined);
+          }
         }
-        copy = await this._integrationRepository.copyInBetweenIntegration(
-          org,
-          id
-        );
         if (!copy) {
           fail(i, null);
           continue;
@@ -970,7 +993,21 @@ export class IntegrationService {
       fail(own, err);
     }
 
-    return { success: !failed.length, failed };
+    return { success: !failed.length, saved: pages.length - failed.length, failed };
+  }
+
+  // `channels-enable:<org>` is the lock of the channel cap (the sign-in
+  // callback and switching a channel on take it too). Waits a moment for
+  // another save to finish; undefined when it does not.
+  private async takeChannelSlotLock(org: string) {
+    const key = `channels-enable:${org}`;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if ((await ioRedis.set(key, '1', 'EX', 15, 'NX')) === 'OK') {
+        return key;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    return undefined;
   }
 
   async saveProviderPage(org: string, id: string, data: any) {

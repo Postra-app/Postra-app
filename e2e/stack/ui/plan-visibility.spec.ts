@@ -14,7 +14,7 @@ test('the paywall names the platforms Starter covers', async ({ page, context })
     await context.addCookies((await free.api.storageState()).cookies);
     await context.route(/js\.stripe\.com/, (route) => route.abort());
     await page.goto('/billing');
-    await expect(page.getByText('On Facebook, Instagram, TikTok, LinkedIn, Pinterest', { exact: true }).first()).toBeVisible({
+    await expect(page.getByText('On Facebook, Instagram, TikTok, LinkedIn, LinkedIn Pages, Pinterest', { exact: true }).first()).toBeVisible({
       timeout: 20_000,
     });
   } finally {
