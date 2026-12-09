@@ -230,6 +230,8 @@ export interface SocialProvider
   toolTip?: string;
   oneTimeToken?: boolean;
   isBetweenSteps: boolean;
+  // several pages of one login can be picked at once, each saved as a channel
+  multiAdd?: boolean;
   scopes: string[];
   // Scopes we ask the platform for but must NOT require to finish a connect.
   // Meta grants Standard-access scopes only to accounts holding a role in the

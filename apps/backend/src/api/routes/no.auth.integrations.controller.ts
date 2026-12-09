@@ -31,6 +31,7 @@ import { NotEnoughScopesFilter } from '@gitroom/nestjs-libraries/integrations/in
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { AuthTokenDetails } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { NotEnoughScopes } from '@gitroom/nestjs-libraries/integrations/social.abstract';
+import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 import {
   AuthorizationActions,
   Sections,
@@ -113,7 +114,8 @@ export class NoAuthIntegrationsController {
     private _integrationService: IntegrationService,
     private _refreshIntegrationService: RefreshIntegrationService,
     private _organizationService: OrganizationService,
-    private _subscriptionService: SubscriptionService
+    private _subscriptionService: SubscriptionService,
+    private _permissionsService: PermissionsService
   ) {}
 
   @Get('/')
@@ -761,6 +763,34 @@ export class NoAuthIntegrationsController {
       }
     }
 
+    // Several pages can be picked: the picker marks the pages that are
+    // already live channels (a page id is the channel's internal id) and caps
+    // the others at the free slots plus the one this login holds. Only the
+    // cap reaches the page, not the plan behind it (a connect link's client
+    // sees it too).
+    let maxNew: number | undefined;
+    if (integrationProvider.multiAdd && pages.length) {
+      const live = new Set(
+        (await this._integrationService.getIntegrationsList(org.id))
+          .filter(
+            (channel) =>
+              channel.providerIdentifier === integration &&
+              !channel.disabled &&
+              !channel.inBetweenSteps
+          )
+          .map((channel) => String(channel.internalId))
+      );
+      pages = pages.map((page) => ({
+        ...page,
+        connected: live.has(String(page.id)),
+      }));
+      const left = await this._permissionsService.channelsLeft(
+        org.id,
+        org.isTrailing
+      );
+      maxNew = left === undefined ? undefined : Math.max(1, left + 1);
+    }
+
     const webhookUrl = await ioRedis.get(`webhookUrl:${body.state}`);
     // Same guard as every other server-side request to a user-supplied URL
     // (upstream 1e4c8dd5). Only enterprise.controller sets this key, and those
@@ -829,6 +859,9 @@ export class NoAuthIntegrationsController {
       ...safeIntegration,
       onboarding: onboarding === 'true',
       pages: withoutProviderTokens(pages),
+      ...(integrationProvider.multiAdd && pages.length
+        ? { multiAdd: true, maxNew }
+        : {}),
       ...(returnURL ? { returnURL } : {}),
       ...(extensionToken ? { extensionToken } : {}),
     };
@@ -860,11 +893,14 @@ export class NoAuthIntegrationsController {
 
     const org = await this._organizationService.getOrgById(organization);
 
-    const saved = await this._integrationService.saveProviderPage(
-      org.id,
-      id,
-      body
-    );
+    const saved = Array.isArray(body.pages)
+      ? await this._integrationService.saveProviderPages(
+          org.id,
+          id,
+          body.pages,
+          () => this._permissionsService.canAddChannel(org)
+        )
+      : await this._integrationService.saveProviderPage(org.id, id, body);
     await ioRedis.del(`invited-page:${body.state}`);
     return saved;
   }

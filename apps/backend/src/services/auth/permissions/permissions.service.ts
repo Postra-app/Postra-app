@@ -75,6 +75,47 @@ export class PermissionsService {
     };
   }
 
+  // How many more channels the plan takes, counted like the CHANNEL check
+  // below; undefined while billing is off (no limit).
+  async channelsLeft(orgId: string, isTrailing?: boolean) {
+    if (!process.env.STRIPE_PUBLISHABLE_KEY) {
+      return undefined;
+    }
+    const trialing =
+      isTrailing ??
+      !!(await this._organizationService.getOrgById(orgId))?.isTrailing;
+    const { subscription, options } = await this.getPackageOptions(
+      orgId,
+      trialing
+    );
+    const used = channelsInUse(
+      await this._integrationService.getIntegrationsList(orgId)
+    );
+    const subscriptionChannels = trialing
+      ? Math.min(subscription?.totalChannels || 0, TRIAL_CHANNEL_CAP)
+      : subscription?.totalChannels || 0;
+    return Math.max(options.channel || 0, subscriptionChannels) - used;
+  }
+
+  // The CHANNEL check of the guard, asked again for every extra page of a
+  // multi-page save (each saved page takes a slot).
+  async canAddChannel(org: {
+    id: string;
+    createdAt: Date;
+    isTrailing?: boolean;
+    users?: { role: 'USER' | 'ADMIN' | 'SUPERADMIN' }[];
+  }) {
+    const ability = await this.check(
+      org.id,
+      org.createdAt,
+      org.users?.[0]?.role || 'USER',
+      [[AuthorizationActions.Create, Sections.CHANNEL]],
+      undefined,
+      !!org.isTrailing
+    );
+    return ability.can(AuthorizationActions.Create, Sections.CHANNEL);
+  }
+
   async check(
     orgId: string,
     created_at: Date,

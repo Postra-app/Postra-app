@@ -14,6 +14,8 @@ const picker = readFileSync(
 
 it('the picker lists every page the login returned', () => {
   expect(picker).not.toMatch(/existingId/);
-  expect(picker).not.toMatch(/\.filter\(/);
+  // The grid is drawn from the whole list the login returned.
+  expect(picker).toMatch(/const items = useMemo\(\s*\(\) => \(resolvedData as TItem\[\]\) \|\| \[\]/);
+  expect(picker).toMatch(/\{items\.map\(\(item\)/);
   expect(modal).not.toMatch(/existingId|integrations\/list'\s*,\s*load/);
 });

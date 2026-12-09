@@ -155,6 +155,7 @@ describe('GET /integrations/social/:integration by role', () => {
       manager as any,
       integrations as any,
       {} as any,
+      {} as any,
       {} as any
     )
       .getIntegrationUrl(

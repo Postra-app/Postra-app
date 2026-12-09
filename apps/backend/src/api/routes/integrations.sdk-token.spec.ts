@@ -83,7 +83,8 @@ const setup = (provider: Record<string, any>, state = true) => {
       getSessionMembership: jest.fn(async () => ({ role: 'ADMIN' })),
       getOrgById: jest.fn(async () => ORG),
     } as any,
-    { getSubscriptionByOrganizationId: jest.fn(async (): Promise<null> => null) } as any
+    { getSubscriptionByOrganizationId: jest.fn(async (): Promise<null> => null) } as any,
+    {} as any
   );
   return { controller, integrations };
 };

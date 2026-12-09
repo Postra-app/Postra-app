@@ -34,6 +34,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   identifier = 'facebook';
   name = 'Facebook Page';
   isBetweenSteps = true;
+  multiAdd = true;
   noRefreshBeforeCall = true;
   pageRequiredToPost = true;
   scopes = [

@@ -8,19 +8,19 @@ const connect = (platform: string) => `/integrations/social/${platform}`;
 
 test('Starter cannot connect Pro or Business platforms', async () => {
   const starter = await signedIn('b');
-  for (const platform of ['youtube', 'threads', 'linkedin-page', 'bluesky', 'mastodon', 'telegram', 'x', 'discord']) {
+  for (const platform of ['youtube', 'threads', 'bluesky', 'mastodon', 'telegram', 'x', 'discord']) {
     expect((await starter.get(connect(platform))).status(), platform).toBe(402);
   }
   // The message names the platform as the picker does, not by its identifier
   // ("The youtube channel…").
   expect(await (await starter.get(connect('youtube'))).text()).toContain("The YouTube channel isn't included in your plan");
-  expect(await (await starter.get(connect('linkedin-page'))).text()).toContain('The LinkedIn Page channel');
+  expect(await (await starter.get(connect('x'))).text()).toContain('The X channel');
   await starter.dispose();
 });
 
 test('Starter can start connecting its own platforms', async () => {
   const starter = await signedIn('b');
-  for (const platform of ['facebook', 'instagram', 'tiktok', 'linkedin']) {
+  for (const platform of ['facebook', 'instagram', 'tiktok', 'linkedin', 'linkedin-page']) {
     expect((await starter.get(connect(platform))).status(), platform).not.toBe(402);
   }
   await starter.dispose();
@@ -312,12 +312,12 @@ test('Google Business Profile is offered from Pro, and the other platforms keep 
     ).toMatchObject({ enabled: true, name: 'Instagram\n(with Facebook Page)' });
     expect((await customer.api.get(connect('instagram-standalone'))).status()).toBe(200);
 
-    // LinkedIn Pages are offered on Business only: Pro is sent to upgrade,
-    // and a super admin on Starter follows the plan like anyone.
-    const proAnswer = await pro.api.get(connect('linkedin-page'));
+    // X is offered on Business only: Pro is sent to upgrade, and a super
+    // admin on Starter follows the plan like anyone.
+    const proAnswer = await pro.api.get(connect('x'));
     expect(proAnswer.status(), await proAnswer.text()).toBe(402);
     expect(await proAnswer.text()).toContain("isn't included in your plan");
-    expect((await admin.api.get(connect('linkedin-page'))).status()).toBe(402);
+    expect((await admin.api.get(connect('x'))).status()).toBe(402);
   } finally {
     await customer.remove();
     await pro.remove();
@@ -348,11 +348,59 @@ test('a preview organisation is marked, and with no preview platform it follows 
     for (const who of [reviewer, customer]) {
       expect((await who.api.get(connect('gmb'))).status()).toBe(402);
       expect((await who.api.get(connect('devto'))).status()).toBe(402);
-      expect((await who.api.get(connect('linkedin-page'))).status()).toBe(402);
+      expect((await who.api.get(connect('x'))).status()).toBe(402);
     }
   } finally {
     await reviewer.remove();
     await customer.remove();
+    await prisma.$disconnect();
+  }
+});
+
+// Several pages of one login are saved in one request ({ pages: [...] }).
+// The pages are read from the platform with the login's token, which the
+// stack has not got: every page fails, is reported, and nothing is saved.
+test('several pages of one login: one request, failures reported, nothing half-saved', async () => {
+  const prisma = database();
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 4, channels: 0 });
+  const login = `stack-li-login-${org.orgId}`;
+  try {
+    await prisma.integration.create({
+      data: {
+        id: login,
+        internalId: `person-${org.orgId}`,
+        rootInternalId: `person-${org.orgId}`,
+        organizationId: org.orgId,
+        name: 'Person',
+        providerIdentifier: 'linkedin-page',
+        type: 'social',
+        token: 'fake-token',
+        profile: 'person',
+        inBetweenSteps: true,
+      },
+    });
+    const save = (data: unknown) =>
+      org.api.post(`/integrations/provider/${login}/connect`, { data });
+
+    const res = await save({ pages: [{ page: 'org-1' }, { page: 'org-2' }] });
+    expect(res.status(), await res.text()).toBe(201);
+    const body = await res.json();
+    expect(body.success).toBe(false);
+    expect(body.failed.map((f: { index: number }) => f.index).sort()).toEqual([0, 1]);
+    // No copy of the login is left behind, and the login still waits for a page.
+    const rows = await prisma.integration.findMany({
+      where: { organizationId: org.orgId, deletedAt: null },
+    });
+    expect(rows.map((r) => r.id)).toEqual([login]);
+    expect(rows[0].inBetweenSteps).toBe(true);
+
+    expect((await save({ pages: [] })).status()).toBe(400);
+    expect(
+      (await save({ pages: Array.from({ length: 101 }, (_, i) => ({ page: `o${i}` })) })).status()
+    ).toBe(400);
+  } finally {
+    await prisma.integration.deleteMany({ where: { organizationId: org.orgId } });
+    await org.remove();
     await prisma.$disconnect();
   }
 });

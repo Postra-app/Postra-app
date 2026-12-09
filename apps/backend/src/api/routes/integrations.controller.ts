@@ -49,6 +49,7 @@ import {
 import { uniqBy } from 'lodash';
 import { canPostComments } from '@gitroom/nestjs-libraries/integrations/social/comment.capability';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
+import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 import { TiktokCommentsConnectDto } from '@gitroom/nestjs-libraries/dtos/integrations/tiktok.comments.dto';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import {
@@ -118,7 +119,8 @@ export class IntegrationsController {
     private _integrationManager: IntegrationManager,
     private _integrationService: IntegrationService,
     private _postService: PostsService,
-    private _refreshIntegrationService: RefreshIntegrationService
+    private _refreshIntegrationService: RefreshIntegrationService,
+    private _permissionsService: PermissionsService
   ) {}
 
   @Post('/provider/:id/connect')
@@ -129,6 +131,15 @@ export class IntegrationsController {
     @Param('id') id: string,
     @Body() body: any
   ) {
+    // Several pages of one login: each extra new page needs a free slot.
+    if (Array.isArray(body?.pages)) {
+      return this._integrationService.saveProviderPages(
+        org.id,
+        id,
+        body.pages,
+        () => this._permissionsService.canAddChannel(org as any)
+      );
+    }
     return this._integrationService.saveProviderPage(org.id, id, body);
   }
 

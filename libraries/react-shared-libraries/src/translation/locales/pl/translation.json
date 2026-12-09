@@ -2550,5 +2550,11 @@
   "sign_up_start_trial": "Rozpocznij {{days}}-dniowy okres próbny Postry",
   "auth_register_trial_free": "Za darmo, bez karty.",
   "sign_up_after_provider_accept": "Nie masz jeszcze konta w Postrze: zaakceptuj regulamin, aby je utworzyć. Nazwa firmy jest opcjonalna.",
-  "label_company_optional": "Firma (opcjonalnie)"
+  "label_company_optional": "Firma (opcjonalnie)",
+  "select_pages": "Wybierz stronę lub strony:",
+  "select_locations": "Wybierz lokalizację lub lokalizacje firmy:",
+  "select_instagram_accounts": "Wybierz konto lub konta Instagram:",
+  "select_linkedin_pages": "Wybierz stronę lub strony LinkedIn:",
+  "no_channels_left_in_plan": "W Twoim planie nie ma już miejsca na kolejny kanał",
+  "some_pages_could_not_be_added": "Nie udało się dodać {{count}} z wybranych stron: {{error}}"
 }

@@ -56,6 +56,9 @@ export const LinkedinContinue = withContinueProvider<
   swrKey: 'load-linkedin-pages',
   titleKey: 'select_linkedin_page',
   titleDefault: 'Select Linkedin Page:',
+  titleMultipleKey: 'select_linkedin_pages',
+  titleMultipleDefault: 'Select LinkedIn Page(s):',
+  multiple: true,
   emptyStateMessages: [
     {
       key: 'we_couldn_t_find_any_business_connected_to_your_linkedin_page',

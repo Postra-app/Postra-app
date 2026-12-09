@@ -2550,5 +2550,11 @@
   "sign_up_start_trial": "Start your {{days}}-day Postra trial",
   "auth_register_trial_free": "Free, no card needed.",
   "sign_up_after_provider_accept": "You do not have a Postra account yet: accept the terms to create one. A company name is optional.",
-  "label_company_optional": "Company (optional)"
+  "label_company_optional": "Company (optional)",
+  "select_pages": "Select Page(s):",
+  "select_locations": "Select Business Location(s):",
+  "select_instagram_accounts": "Select Instagram Account(s):",
+  "select_linkedin_pages": "Select LinkedIn Page(s):",
+  "no_channels_left_in_plan": "There are no channels left in your plan for another page",
+  "some_pages_could_not_be_added": "{{count}} of the selected pages could not be added: {{error}}"
 }

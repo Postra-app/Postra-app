@@ -39,6 +39,7 @@ export class LinkedinPageProvider
   override identifier = 'linkedin-page';
   override name = 'LinkedIn Page';
   override isBetweenSteps = true;
+  multiAdd = true;
   pageRequiredToPost = true;
   // Page analytics cost 3 calls and a post's statistics 2; they change daily,
   // so six hours loses nothing a customer would see and spares LinkedIn's

@@ -854,6 +854,125 @@ export class IntegrationService {
     return this._integrationRepository.checkForDeletedOnceAndUpdate(org, page);
   }
 
+  // Several pages of one login (providers with multiAdd). The login's row
+  // takes the first page that is not a channel yet and is saved last; every
+  // other page gets a copy of that row, made and saved one by one while the
+  // row still holds the login's token. A page that is already a live channel
+  // is a reconnect: its save updates that channel and drops the copy, so it
+  // takes no slot. A page that fails leaves the others saved.
+  async saveProviderPages(
+    org: string,
+    id: string,
+    allPages: any[],
+    canAddChannel: () => Promise<boolean>
+  ) {
+    if (allPages.length > 100) {
+      throw new HttpException('Too many pages selected', HttpStatus.BAD_REQUEST);
+    }
+    const pages = allPages.filter(
+      (page, index) =>
+        allPages.findIndex((p) => JSON.stringify(p) === JSON.stringify(page)) ===
+        index
+    );
+    if (!pages.length) {
+      throw new HttpException('Invalid request', HttpStatus.BAD_REQUEST);
+    }
+
+    const getIntegration = await this._integrationRepository.getIntegrationById(
+      org,
+      id
+    );
+    if (!getIntegration) {
+      throw new HttpException('Integration not found', HttpStatus.NOT_FOUND);
+    }
+    const provider = this._integrationManager.getSocialIntegration(
+      getIntegration.providerIdentifier
+    );
+    if (
+      !provider?.multiAdd ||
+      !provider.fetchPageInformation ||
+      !getIntegration.inBetweenSteps ||
+      !this.needsPageSelection(getIntegration)
+    ) {
+      throw new HttpException('Invalid request', HttpStatus.BAD_REQUEST);
+    }
+
+    // One page at a time: the platform rate-limits the login's token.
+    const connected: boolean[] = [];
+    const loaded: boolean[] = [];
+    for (const page of pages) {
+      try {
+        const information = await provider.fetchPageInformation(
+          getIntegration.token,
+          page
+        );
+        const existing = information?.id
+          ? await this._integrationRepository.findLiveChannel(
+              org,
+              getIntegration.providerIdentifier,
+              String(information.id)
+            )
+          : null;
+        // A switched-off channel holds no slot (channelsInUse), so turning
+        // it back on through a re-add needs one.
+        loaded.push(!!information?.id);
+        connected.push(!!existing && !existing.disabled);
+      } catch {
+        loaded.push(false);
+        connected.push(false);
+      }
+    }
+
+    const firstNew = loaded.findIndex((ok, i) => ok && !connected[i]);
+    const own = firstNew > -1 ? firstNew : Math.max(0, loaded.indexOf(true));
+    const failed: { index: number; error: string }[] = [];
+    const fail = (index: number, err: unknown) =>
+      failed.push({
+        index,
+        error: err instanceof HttpException ? err.message : 'Could not add page',
+      });
+
+    for (let i = 0; i < pages.length; i++) {
+      if (i === own) {
+        continue;
+      }
+      let copy: { id: string } | null = null;
+      try {
+        if (!connected[i] && !(await canAddChannel())) {
+          failed.push({
+            index: i,
+            error: 'The channel limit of your plan was reached',
+          });
+          continue;
+        }
+        copy = await this._integrationRepository.copyInBetweenIntegration(
+          org,
+          id
+        );
+        if (!copy) {
+          fail(i, null);
+          continue;
+        }
+        await this.saveProviderPage(org, copy.id, pages[i]);
+      } catch (err) {
+        if (copy) {
+          await this._integrationRepository
+            .removeInBetweenIntegration(org, copy.id)
+            .catch((): null => null);
+        }
+        fail(i, err);
+      }
+    }
+
+    try {
+      await this.saveProviderPage(org, id, pages[own]);
+    } catch (err) {
+      fail(own, err);
+    }
+
+    return { success: !failed.length, failed };
+  }
+
   async saveProviderPage(org: string, id: string, data: any) {
     const getIntegration = await this._integrationRepository.getIntegrationById(
       org,
@@ -887,6 +1006,15 @@ export class IntegrationService {
         }
         throw err;
       });
+
+    // A page the login cannot read comes back without an id; it was saved
+    // as internal id "undefined".
+    if (!getIntegrationInformation?.id) {
+      throw new HttpException(
+        'This page could not be loaded, please try again',
+        HttpStatus.BAD_REQUEST
+      );
+    }
 
     // Instagram through a Page only learns the account id here.
     const accountLock = await this.lockSameAccount(
