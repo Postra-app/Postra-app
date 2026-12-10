@@ -670,9 +670,15 @@ export const ListView = () => {
     return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
   }, [listPosts]);
 
+  // Each state has a key of its own. Without one the small "Loading" line
+  // and the list were the same element to the browser, and the list arriving
+  // counted as that line jumping across the page (a layout shift of 0.13).
   if (loading) {
     return (
-      <div className="flex flex-col flex-1 items-center justify-center">
+      <div
+        key="loading"
+        className="flex flex-col flex-1 items-center justify-center"
+      >
         <div className="text-textColor">{t('loading', 'Loading')}</div>
       </div>
     );
@@ -680,14 +686,17 @@ export const ListView = () => {
 
   if (listPosts.length === 0) {
     return (
-      <div className="flex flex-col flex-1 items-center justify-center">
+      <div
+        key="empty"
+        className="flex flex-col flex-1 items-center justify-center"
+      >
         <div className="text-textColor text-[16px]">{emptyMessage}</div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-[10px] flex-1 relative">
+    <div key="list" className="flex flex-col gap-[10px] flex-1 relative">
       <div className="absolute inset-s-0 top-0 w-full h-full flex flex-col overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
         {groupedPosts.map(([dateKey, datePosts]) => (
           <Fragment key={dateKey}>
@@ -1472,7 +1481,10 @@ const CalendarItem: FC<{
         aria-label={t('delete_post', 'Delete Post')}
         onClick={deletePost}
         >
-          <span className="text-red-500">
+          {/* The bar takes the colour of the channel or of the tag, and a
+              red icon on YouTube's red bar could not be seen. The icon sits
+              on its own white chip, so it reads on any bar. */}
+          <span className="flex items-center justify-center w-[18px] h-[18px] rounded-[4px] bg-white text-red-600">
             <DeletePost />
           </span>
         </button>

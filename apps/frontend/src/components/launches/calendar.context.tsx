@@ -395,7 +395,12 @@ export const CalendarWeekProvider: FC<{
       display: 'week' | 'month' | 'day' | 'list';
       customer: string | null;
     }) => {
-      setDisplaySaved(newFilters.display);
+      // The list a phone is put on is not a choice of the user. Saved, it
+      // made the calendar open as a list on a wide window too, after the
+      // window had once been narrow.
+      if (!window.matchMedia('(max-width: 767px)').matches) {
+        setDisplaySaved(newFilters.display);
+      }
       setFilters(newFilters);
       setInternalData([]);
 
@@ -431,18 +436,43 @@ export const CalendarWeekProvider: FC<{
   // (list) view, as the mobile app does. The list has its own endpoint
   // (/posts/list), so this switches the data too. Desktop (isMobile=false)
   // is untouched.
+  // A window that grows wide again goes back to the view the user chose.
   const isMobile = useIsMobile();
+  const listForced = useRef(false);
   useEffect(() => {
-    if (isMobile && filters.display !== 'list') {
-      const today = newDayjs().format('YYYY-MM-DD');
+    if (isMobile) {
+      if (displaySaved !== 'list') {
+        listForced.current = true;
+      }
+      if (filters.display !== 'list') {
+        const today = newDayjs().format('YYYY-MM-DD');
+        setFiltersWrapper({
+          startDate: today,
+          endDate: today,
+          display: 'list',
+          customer: filters.customer,
+        });
+      }
+      return;
+    }
+    if (!listForced.current) {
+      return;
+    }
+    listForced.current = false;
+    if (filters.display === 'list' && displaySaved !== 'list') {
       setFiltersWrapper({
-        startDate: today,
-        endDate: today,
-        display: 'list',
+        ...getDateRange(displaySaved),
+        display: displaySaved as 'week' | 'month' | 'day',
         customer: filters.customer,
       });
     }
-  }, [isMobile, filters.display, filters.customer, setFiltersWrapper]);
+  }, [
+    isMobile,
+    displaySaved,
+    filters.display,
+    filters.customer,
+    setFiltersWrapper,
+  ]);
 
   const posts = useMemo(() => calendarData?.posts || [], [calendarData?.posts]);
   const comments = useMemo(() => calendarData?.comments || [], [calendarData?.comments]);

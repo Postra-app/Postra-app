@@ -75,6 +75,33 @@ test('a post in the list shows Preview, Duplicate and Delete without hover', asy
       const box = (await action.boundingBox())!;
       expect(box.x + box.width, name).toBeLessThanOrEqual(390);
     }
+    // The bar is the colour of the channel or of the tag. Delete was a red
+    // icon straight on it, invisible on a red bar (YouTube, Pinterest), so it
+    // carries a background of its own.
+    const chip = tile.getByRole('button', { name: 'Delete Post', exact: true }).locator('span').first();
+    const colours = await chip.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext('2d', { willReadFrequently: true })!;
+      const rgba = (colour: string) => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = colour;
+        context.fillRect(0, 0, 1, 1);
+        return Array.from(context.getImageData(0, 0, 1, 1).data);
+      };
+      return { icon: rgba(style.color), behind: rgba(style.backgroundColor) };
+    });
+    expect(colours.behind[3], 'the Delete icon has an opaque background of its own').toBe(255);
+    const luminance = ([r, g, b]: number[]) => {
+      const [x, y, z] = [r, g, b].map((value) => {
+        const channel = value / 255;
+        return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+    };
+    const [light, dark] = [luminance(colours.icon), luminance(colours.behind)].sort((a, b) => b - a);
+    expect((light + 0.05) / (dark + 0.05), 'contrast of the Delete icon').toBeGreaterThanOrEqual(3);
   } finally {
     await prisma.post.delete({ where: { id: post.id } }).catch(() => undefined);
     await prisma.$disconnect();
