@@ -149,8 +149,9 @@ export class NotificationService {
           })
         : '',
     ].join('');
+    let queued = 0;
     try {
-      await this.sendEmailsToOrg(
+      queued = await this.sendEmailsToOrg(
         orgId,
         notice?.subject ?? WELCOME_SUBJECT,
         html,
@@ -162,6 +163,12 @@ export class NotificationService {
       }
       throw err;
     }
+    // Nothing was queued (no mail queue to hand it to, or nobody to send it
+    // to): the welcome was not sent, so the next occasion may send it.
+    if (first && !queued) {
+      await this._organizationRepository.releaseWelcomeMail(orgId);
+      return false;
+    }
     return first;
   }
 
@@ -172,6 +179,8 @@ export class NotificationService {
     type?: NotificationType
   ) {
     const userOrg = await this._organizationRepository.getAllUsersOrgs(orgId);
+    // How many mails the queue took.
+    let queued = 0;
     for (const user of userOrg?.users || []) {
       // 'info' type is always sent regardless of preferences
       if (type !== 'info') {
@@ -183,12 +192,23 @@ export class NotificationService {
           continue;
         }
       }
-      await this.sendEmail(user.user.email, subject, message);
+      if (await this.sendEmail(user.user.email, subject, message)) {
+        queued++;
+      }
     }
+    return queued;
   }
 
+  // Whether the mail queue took it: without a Temporal client there is no
+  // queue, and the mail goes nowhere.
   async sendEmail(to: string, subject: string, html: string, replyTo?: string) {
-    await this._emailService.sendEmail(to, subject, html, 'top', replyTo);
+    return !!(await this._emailService.sendEmail(
+      to,
+      subject,
+      html,
+      'top',
+      replyTo
+    ));
   }
 
   hasEmailProvider() {

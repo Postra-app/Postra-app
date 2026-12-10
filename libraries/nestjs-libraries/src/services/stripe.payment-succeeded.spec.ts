@@ -20,7 +20,7 @@ import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service
 // invoice.payment_succeeded used to look up the subscription and its user to
 // send a purchase event to Meta's pixel. The pixel is gone: a paid invoice
 // only clears the unpaid invoices of cancelled subscriptions when it is the
-// first payment of a new one, and reads nothing about the customer.
+// first payment of a new one, and reads neither the subscription nor its user.
 const invoice = (amount_paid: number, billing_reason = 'subscription_cycle') =>
   ({
     data: {
@@ -85,10 +85,19 @@ it('welcomes the customer on the first payment of a new subscription', async () 
   expect(notificationService.welcome).toHaveBeenCalledWith('org-1');
 });
 
-it('does not welcome on a renewal or on the £0 invoice of a trial', async () => {
+// The first payment after a trial is a renewal to Stripe. The trial's notice
+// carried the welcome; when that mail could not be sent, this payment sends it.
+it('asks again on a later payment, for a welcome that was not sent at the start', async () => {
   const { service, notificationService } = build();
 
   await service.paymentSucceeded(invoice(1900));
+
+  expect(notificationService.welcome).toHaveBeenCalledWith('org-1');
+});
+
+it('does not welcome on the £0 invoice of a trial', async () => {
+  const { service, notificationService } = build();
+
   await service.paymentSucceeded(invoice(0, 'subscription_create'));
 
   expect(notificationService.welcome).not.toHaveBeenCalled();

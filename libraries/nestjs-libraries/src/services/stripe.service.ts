@@ -2850,7 +2850,8 @@ export class StripeService {
   }
 
   // A customer who bought without a trial has had no welcome yet; one who
-  // started with a trial got it then, and is not sent it again. A welcome
+  // started with a trial got it then, and is not sent it again
+  // (NotificationService.welcome sends it once per organisation). A welcome
   // that could not be sent does not fail the payment's webhook.
   private async welcomeNewCustomer(customer: string) {
     try {
@@ -2877,8 +2878,11 @@ export class StripeService {
     // the cancelled ones obsolete.
     if (event.data.object.billing_reason === 'subscription_create') {
       await this.voidUnpaidInvoices(event.data.object.customer as string);
-      await this.welcomeNewCustomer(event.data.object.customer as string);
     }
+    // On every payment, not only the first of a subscription: a welcome that
+    // could not be sent when the trial started is sent with the payment that
+    // follows it. An organisation that has had it gets nothing.
+    await this.welcomeNewCustomer(event.data.object.customer as string);
     return { ok: true };
   }
 

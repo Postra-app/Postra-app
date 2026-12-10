@@ -9,12 +9,16 @@ const NOTICE = {
   message: 'Your 5-day free trial of Postra Starter has started & ends on 15 December.',
 };
 
-function service({ welcomed = false, mailFails = false } = {}) {
+function service({ welcomed = false, mailFails = false, noQueue = false } = {}) {
   const sent: Array<{ to: string; subject: string; html: string }> = [];
   const email = {
     sendEmail: jest.fn(async (to: string, subject: string, html: string) => {
       if (mailFails) throw new Error('the mail queue is down');
+      // Without a Temporal client the mail queue takes nothing and says so
+      // by answering nothing.
+      if (noQueue) return undefined;
       sent.push({ to, subject, html });
+      return { workflowId: 'send_email' };
     }),
   };
   let claimed = welcomed;
@@ -107,6 +111,14 @@ describe('the welcome mail', () => {
     const { s, isClaimed } = service({ mailFails: true });
 
     await expect(s.welcome('org1')).rejects.toThrow('the mail queue is down');
+
+    expect(isClaimed()).toBe(false);
+  });
+
+  it('is not marked as sent when there was no mail queue to take it', async () => {
+    const { s, isClaimed } = service({ noQueue: true });
+
+    await expect(s.welcome('org1')).resolves.toBe(false);
 
     expect(isClaimed()).toBe(false);
   });
