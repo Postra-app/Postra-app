@@ -63,7 +63,7 @@ Writing tests:
   forwarded, e.g.:
 
   ```
-  set -a; . ./backend.env; set +a          # stack.env + STRIPE_* from /postra/sandbox/
+  set -a; . ./backend.env; set +a          # stack.env + Stripe test-mode keys
   stripe listen --api-key "$STRIPE_SECRET_KEY" --forward-to localhost:53000/stripe &
   pnpm e2e:stack:billing
   ```
