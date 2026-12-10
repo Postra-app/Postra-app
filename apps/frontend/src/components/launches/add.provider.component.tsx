@@ -130,6 +130,7 @@ export const AddProviderButton: FC<{
       <button
         className="flex-1 group-[.sidebar]:w-full group-[.sidebar]:flex-none text-btnText bg-btnSimple h-[44px] pt-[12px] pb-[14px] ps-[16px] pe-[20px] justify-center items-center flex rounded-[8px] gap-[8px]"
         onClick={add}
+        aria-label={t('add_channel', 'Add Channel')}
       >
         <div>
           <svg

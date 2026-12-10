@@ -245,11 +245,29 @@ export const CalendarWeekProvider: FC<{
       ? { startDate: initStartDate, endDate: initEndDate }
       : getDateRange(display);
 
-  const [filters, setFilters] = useState({
-    startDate: initialRange.startDate,
-    endDate: initialRange.endDate,
-    customer: initCustomer || null,
-    display,
+  // A phone opens on the list from the first render. It used to open on the
+  // saved view and switch a moment later (the effect further down), and that
+  // switch rewrote the address: a tap on Agent, Media or a menu entry made in
+  // that moment was dropped and the calendar stayed.
+  const [filters, setFilters] = useState(() => {
+    const phone =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(max-width: 767px)').matches;
+    if (phone && display !== 'list') {
+      const today = newDayjs().format('YYYY-MM-DD');
+      return {
+        startDate: today,
+        endDate: today,
+        customer: initCustomer || null,
+        display: 'list',
+      };
+    }
+    return {
+      startDate: initialRange.startDate,
+      endDate: initialRange.endDate,
+      customer: initCustomer || null,
+      display,
+    };
   });
 
   // Another agency client has other channels.
