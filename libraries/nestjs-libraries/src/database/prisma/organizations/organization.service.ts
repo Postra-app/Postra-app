@@ -170,6 +170,14 @@ export class OrganizationService {
     return this._organizationRepository.endTrialOffer(orgId);
   }
 
+  claimWelcomeMail(orgId: string) {
+    return this._organizationRepository.claimWelcomeMail(orgId);
+  }
+
+  releaseWelcomeMail(orgId: string) {
+    return this._organizationRepository.releaseWelcomeMail(orgId);
+  }
+
   getMailRecipients(orgId: string) {
     return this._organizationRepository.getAllUsersOrgs(orgId);
   }

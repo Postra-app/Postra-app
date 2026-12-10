@@ -36,11 +36,13 @@ const invoice = (amount_paid: number, billing_reason = 'subscription_cycle') =>
 
 const build = () => {
   const userService = { getUserById: jest.fn() };
-  const service = new StripeService({} as any, {} as any, userService as any, {} as any);
+  const organizationService = { getOrgByCustomerId: jest.fn().mockResolvedValue({ id: 'org-1' }) };
+  const notificationService = { welcome: jest.fn().mockResolvedValue(true) };
+  const service = new StripeService({} as any, organizationService as any, userService as any, notificationService as any);
   const voidUnpaid = jest
     .spyOn(service as any, 'voidUnpaidInvoices')
     .mockResolvedValue(undefined);
-  return { service, userService, voidUnpaid };
+  return { service, userService, voidUnpaid, organizationService, notificationService };
 };
 
 beforeEach(() => jest.clearAllMocks());
@@ -69,4 +71,32 @@ it('reads neither the subscription nor the user of a paid invoice', async () => 
   expect(voidUnpaid).not.toHaveBeenCalled();
   expect(retrieveSubscription).not.toHaveBeenCalled();
   expect(userService.getUserById).not.toHaveBeenCalled();
+});
+
+// A customer who buys without a trial is welcomed with the first payment
+// (one who started with a trial was welcomed then; NotificationService.welcome
+// sends it once per organisation).
+it('welcomes the customer on the first payment of a new subscription', async () => {
+  const { service, organizationService, notificationService } = build();
+
+  await service.paymentSucceeded(invoice(1900, 'subscription_create'));
+
+  expect(organizationService.getOrgByCustomerId).toHaveBeenCalledWith('cus_1');
+  expect(notificationService.welcome).toHaveBeenCalledWith('org-1');
+});
+
+it('does not welcome on a renewal or on the £0 invoice of a trial', async () => {
+  const { service, notificationService } = build();
+
+  await service.paymentSucceeded(invoice(1900));
+  await service.paymentSucceeded(invoice(0, 'subscription_create'));
+
+  expect(notificationService.welcome).not.toHaveBeenCalled();
+});
+
+it('a welcome that could not be sent does not fail the webhook', async () => {
+  const { service, notificationService } = build();
+  notificationService.welcome.mockRejectedValue(new Error('the mail queue is down'));
+
+  await expect(service.paymentSucceeded(invoice(1900, 'subscription_create'))).resolves.toEqual({ ok: true });
 });

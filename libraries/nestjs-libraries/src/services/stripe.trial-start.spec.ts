@@ -70,7 +70,7 @@ const build = (allowTrial = true) => {
     getSubscription: jest.fn().mockResolvedValue(null),
     createOrUpdateSubscription: jest.fn().mockResolvedValue({}),
   };
-  const notificationService = { inAppNotification: jest.fn().mockResolvedValue(undefined) };
+  const notificationService = { inAppNotification: jest.fn().mockResolvedValue(undefined), welcome: jest.fn().mockResolvedValue(true) };
   const service = new StripeService(subscriptionService as any, organizationService as any, userService as any, notificationService as any);
   jest.spyOn(service as any, 'createOrGetCustomer').mockResolvedValue('cus_new');
   jest.spyOn(service as any, 'listSubscriptions').mockResolvedValue([]);
@@ -138,14 +138,14 @@ describe('starting the trial', () => {
 
     await service.startTrial('org-1', 'user-1', { billing: 'PRO', period: 'MONTHLY' } as any, true);
 
-    expect(notificationService.inAppNotification).toHaveBeenCalledWith(
-      'org-1',
-      'Your Postra free trial has started',
-      'Your 5-day free trial of Postra Pro has started and ends on 1 December. It includes 2 channels, 15 posts, 10 AI images, 1 AI video, 50 questions to the AI assistant and 100 AI actions a day for writing and editing; your plan\'s full limits start with your first payment. To keep your plan after the trial, add a card in Billing: https://app.example/billing. Without a card, nothing is charged when the trial ends.',
-      true,
-      false,
-      'info'
-    );
+    // One mail: the notice, and under it the welcome when the organisation
+    // has not had one (NotificationService.welcome decides).
+    expect(notificationService.welcome).toHaveBeenCalledWith('org-1', {
+      subject: 'Your Postra free trial has started',
+      message:
+        'Your 5-day free trial of Postra Pro has started and ends on 1 December. It includes 2 channels, 15 posts, 10 AI images, 1 AI video, 50 questions to the AI assistant and 100 AI actions a day for writing and editing; your plan\'s full limits start with your first payment. To keep your plan after the trial, add a card in Billing: https://app.example/billing. Without a card, nothing is charged when the trial ends.',
+    });
+    expect(notificationService.inAppNotification).not.toHaveBeenCalled();
   });
 
   // The subscription exists once Stripe made it: a failed write of the mark

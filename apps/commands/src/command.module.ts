@@ -12,6 +12,7 @@ import { BackfillMediaSize } from './tasks/backfill.media.size';
 import { ScrubErrorSecrets } from './tasks/scrub.error.secrets';
 import { PurgeOldRecords } from './tasks/purge.old.records';
 import { FillVideoPosters } from './tasks/fill.video.posters';
+import { SendWelcomeMail } from './tasks/send.welcome.mail';
 import { AgentModule } from '@gitroom/nestjs-libraries/agent/agent.module';
 import { TemporalStubModule } from './temporal.stub.module';
 
@@ -53,6 +54,7 @@ import { TemporalStubModule } from './temporal.stub.module';
     ScrubErrorSecrets,
     PurgeOldRecords,
     FillVideoPosters,
+    SendWelcomeMail,
   ],
   get exports() {
     return [...this.imports, ...this.providers];
