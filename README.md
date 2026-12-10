@@ -5,7 +5,7 @@
 <h1 align="center">Postra</h1>
 
 <p align="center">
-  <strong>Create a month of social media content in one afternoon.</strong><br/>
+  <strong>Plan a month of social media in one afternoon.</strong><br/>
   AI writes posts, images and video for you — Postra plans, publishes and analyses across every platform.
 </p>
 
@@ -74,7 +74,7 @@ Postra is a derivative of the open-source **[Postiz](https://github.com/gitroomh
 | Backend | NestJS |
 | Scheduler | Temporal |
 | Data | PostgreSQL + Redis |
-| AI | OpenAI (GPT, image generation, Whisper) |
+| AI | OpenAI (text, images, Whisper captions), Veo 3.1 (video) |
 
 ## Monorepo
 

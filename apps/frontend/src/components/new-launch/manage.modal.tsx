@@ -1014,7 +1014,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
   );
 
   return (
-    <div className="w-full h-full flex-1 p-[40px] phone:p-0 flex relative">
+    <div className="w-full h-full flex-1 p-[40px] mobile:p-[16px] phone:p-0 flex relative">
       {/* A solid, framed panel: on the blurred page a see-through one
           had no visible edge. */}
       <div className="flex flex-1 bg-newBgColorInner border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.55)] rounded-[20px] flex-col phone:border-0 phone:rounded-none">
@@ -1183,7 +1183,9 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
           </div>
           <div
             className={clsx(
-              'w-[580px] flex flex-col',
+              // A fixed 580px left the editor about 110px on a tablet in
+              // portrait; up to 1025px the preview takes 40% instead.
+              'w-[580px] mobile:w-[40%] flex flex-col',
               phoneTab === 'preview' ? 'phone:w-full phone:flex-1' : 'phone:hidden'
             )}
           >
@@ -1210,8 +1212,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             </div>
           </div>
         </div>
-        <div className="select-none h-[84px] phone:h-auto phone:flex-col phone:items-stretch phone:gap-[12px] phone:py-[12px] py-[20px] border-t border-newBorder flex items-center">
-          <div className="flex-1 flex phone:flex-wrap phone:justify-center ps-[20px] phone:ps-0 gap-[8px]">
+        <div className="select-none h-[84px] mobile:h-auto mobile:flex-col mobile:items-stretch mobile:gap-[12px] mobile:py-[12px] py-[20px] border-t border-newBorder flex items-center">
+          <div className="flex-1 flex mobile:flex-wrap mobile:justify-center ps-[20px] mobile:px-[16px] phone:px-0 gap-[8px]">
             {!dummy && (
               <TagsComponent
                 name="tags"
@@ -1227,7 +1229,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               <RepeatComponent repeat={repeater} onChange={setRepeater} />
             )}
           </div>
-          <div className="pe-[20px] phone:pe-0 flex items-center justify-end phone:justify-center phone:flex-wrap gap-[8px]">
+          <div className="pe-[20px] mobile:ps-[16px] mobile:pe-[76px] phone:px-0 flex items-center justify-end mobile:justify-center mobile:flex-wrap gap-[8px]">
             {existingData?.integration && !existingData.unsaved && (
               <button
                 onClick={deletePost}

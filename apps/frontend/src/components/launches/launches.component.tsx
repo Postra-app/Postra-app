@@ -27,6 +27,7 @@ import { NewPost } from '@gitroom/frontend/components/launches/new.post';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
 import useCookie from 'react-use-cookie';
+import { useIsMobile } from '@gitroom/frontend/components/ui/use.is.mobile';
 import { Onboarding } from '@gitroom/frontend/components/onboarding/onboarding';
 import { useReconnectChannel } from '@gitroom/frontend/components/launches/helpers/use.reconnect.channel';
 import {
@@ -374,6 +375,12 @@ export const LaunchesComponent = () => {
   const t = useT();
   const [reload, setReload] = useState(false);
   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
+  // On a tablet or a small laptop the full channel column does not fit
+  // beside the calendar: it was squeezed to a 40px sliver that cut the
+  // channel names and the Create Post button. Below 1100px the column is
+  // the narrow one (avatars and icons), whatever the saved choice.
+  const narrowScreen = useIsMobile(1099);
+  const channelsCollapsed = collapseMenu === '1' || narrowScreen;
   const [mode] = useCookie('mode', 'dark');
   const { isLoading, data: integrations, mutate } = useIntegrationList();
 
@@ -528,8 +535,8 @@ export const LaunchesComponent = () => {
       <CalendarWeekProvider integrations={sortedIntegrations}>
         <div
           className={clsx(
-            'flex relative flex-col phone:hidden',
-            collapseMenu === '1' ? 'group sidebar w-[100px]' : 'w-[260px]'
+            'flex relative flex-col shrink-0 phone:hidden',
+            channelsCollapsed ? 'group sidebar w-[100px]' : 'w-[260px]'
           )}
         >
           <div
@@ -547,11 +554,12 @@ export const LaunchesComponent = () => {
                   setCollapseMenu(collapseMenu === '1' ? '0' : '1')
                 }
                 aria-label={
-                  collapseMenu === '1'
+                  channelsCollapsed
                     ? t('expand_channels', 'Expand channels')
                     : t('collapse_channels', 'Collapse channels')
                 }
-                aria-expanded={collapseMenu !== '1'}
+                aria-expanded={!channelsCollapsed}
+                hidden={narrowScreen}
                 className="launches-icon-button group-[.sidebar]:rotate-180 group-[.sidebar]:mx-auto text-btnText bg-white/[0.06] border border-white/10 rounded-[10px] w-[28px] h-[28px] flex items-center justify-center cursor-pointer select-none hover:bg-white/10 transition-colors"
               >
                 <svg
@@ -585,7 +593,7 @@ export const LaunchesComponent = () => {
               </div>
             </div>
             <div className="gap-[32px] flex flex-col select-none flex-1">
-              {sortedIntegrations.length === 0 && collapseMenu === '0' && (
+              {sortedIntegrations.length === 0 && !channelsCollapsed && (
                 <div className="flex-1 max-h-[500px] justify-center items-center flex">
                   <div className="flex flex-col gap-[12px] text-center">
                     <img
@@ -604,7 +612,7 @@ export const LaunchesComponent = () => {
               )}
               {menuIntegrations.map((menu) => (
                 <MenuGroupComponent
-                  collapsed={collapseMenu === '1'}
+                  collapsed={channelsCollapsed}
                   changeItemGroup={changeItemGroup}
                   key={menu.name}
                   group={menu}
@@ -623,7 +631,7 @@ export const LaunchesComponent = () => {
             </div>
           </div>
         </div>
-        <div className="launches-main-panel flex-1 phone:ms-0 ms-[16px] flex-col flex p-[20px] gap-[14px] rounded-[20px] border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.76),rgba(10,14,26,0.9))] backdrop-blur-xl">
+        <div className="launches-main-panel flex-1 min-w-0 phone:ms-0 ms-[16px] flex-col flex p-[20px] gap-[14px] rounded-[20px] border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.76),rgba(10,14,26,0.9))] backdrop-blur-xl">
           {/* The channel column is hidden on a phone, and with it went the
               only Add Channel button: a new account opened the calendar on
               a phone and could neither connect a channel nor start a post. */}

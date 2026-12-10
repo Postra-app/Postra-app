@@ -295,7 +295,7 @@ export const Filters = () => {
   }, [calendar]);
 
   return (
-    <div className="launches-filters text-textColor flex flex-col md:flex-row gap-[10px] items-center select-none rounded-[18px] border border-white/10 bg-white/3 px-[12px] py-[10px] shadow-[0_18px_60px_rgba(2,6,23,0.2)] backdrop-blur-xl">
+    <div className="launches-filters text-textColor flex flex-col md:flex-row md:flex-wrap md:justify-end gap-[10px] items-center select-none rounded-[18px] border border-white/10 bg-white/3 px-[12px] py-[10px] shadow-[0_18px_60px_rgba(2,6,23,0.2)] backdrop-blur-xl">
       {!isListView && (
         <div className="flex grow flex-row phone:flex-col phone:w-full phone:items-stretch items-center gap-[10px]">
           <div className="launches-control-surface phone:w-full h-[42px] border border-white/10 bg-[rgba(15,23,42,0.78)] gap-px flex items-center rounded-[12px] overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">

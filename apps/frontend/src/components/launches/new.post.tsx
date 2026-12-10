@@ -143,6 +143,7 @@ export const NewPost = () => {
   return (
     <button
       onClick={() => createAPost()}
+      aria-label={t('create_new_post', 'Create Post')}
       className="text-[#0a0e1a] flex-1 pt-[12px] pb-[14px] ps-[16px] pe-[20px] group-[.sidebar]:p-0 min-h-[46px] max-h-[46px] rounded-[14px] border border-sky-300/20 bg-[linear-gradient(135deg,#38bdf8,#a78bfa)] shadow-[0_18px_40px_rgba(56,189,248,0.22)] flex justify-center items-center gap-[5px] outline-hidden transition-all hover:-translate-y-px hover:shadow-[0_24px_60px_rgba(56,189,248,0.28)]"
     >
       <svg

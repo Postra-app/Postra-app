@@ -497,7 +497,9 @@ export const WeekView = () => {
       const day = weekStart.add(i, 'day');
       days.push({
         name: day.format('dddd'),
+        shortName: day.format('ddd'),
         day: day.format('L'),
+        shortDay: day.format(isUSCitizen() ? 'M/D' : 'D/M'),
         date: day,
       });
     }
@@ -514,8 +516,14 @@ export const WeekView = () => {
               key={day.name}
               className="launches-calendar-header p-2 text-center flex justify-center items-center flex-col h-[62px] rounded-[14px] border border-white/8 bg-[rgba(15,23,42,0.82)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sticky top-0 z-20 backdrop-blur-xl"
             >
+              {/* A day column is about 60px wide on a tablet: the full weekday
+                  and date ran into the next column. Below 1300px the header
+                  says "Wed" and "9/12". */}
               <div className="text-[13px] font-medium uppercase tracking-[0.08em] text-textColor/55">
-                {day.name}
+                <span className="tablet:hidden">{day.name}</span>
+                <span className="hidden tablet:inline">
+                  {day.shortName}
+                </span>
               </div>
               <div
                 className={clsx(
@@ -526,7 +534,10 @@ export const WeekView = () => {
                 {day.day === newDayjs().format('L') && (
                   <div className="w-[6px] h-[6px] bg-[#38bdf8] rounded-full shadow-[0_0_12px_rgba(56,189,248,0.8)]" />
                 )}
-                {day.day}
+                <span className="tablet:hidden">{day.day}</span>
+                <span className="hidden tablet:inline">
+                  {day.shortDay}
+                </span>
               </div>
             </div>
           ))}
@@ -1342,10 +1353,12 @@ const CalendarItem: FC<{
           'text-white text-[11px] w-full rounded-tr-[10px] rounded-tl-[10px] flex items-center justify-center gap-[10px] px-[5px] bg-btnPrimary overflow-hidden transition-all duration-150',
           // Without tags this used to be a fat empty colour block. Render it as
           // a thin platform-coloured accent instead, and expand it on hover so
-          // the post's action icons still appear.
+          // the post's action icons still appear. A phone has no hover, so
+          // there the bar is always open: Preview, Duplicate and Delete could
+          // not be reached by touch.
           hasTags
             ? 'h-[24px] min-h-[24px] max-h-[24px]'
-            : 'h-[6px] min-h-[6px] max-h-[6px] group-hover:h-[24px] group-hover:min-h-[24px] group-hover:max-h-[24px] group-focus-within:h-[24px] group-focus-within:min-h-[24px] group-focus-within:max-h-[24px]'
+            : 'h-[6px] min-h-[6px] max-h-[6px] phone:h-[24px] phone:min-h-[24px] phone:max-h-[24px] group-hover:h-[24px] group-hover:min-h-[24px] group-hover:max-h-[24px] group-focus-within:h-[24px] group-focus-within:min-h-[24px] group-focus-within:max-h-[24px]'
         )}
         style={{
           background:
@@ -1364,7 +1377,7 @@ const CalendarItem: FC<{
         {copyDebugJson && (
           <button
             className={clsx(
-              'hidden group-hover:block group-focus-within:block hover:underline cursor-pointer',
+              'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
               post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
             )}
             type="button"
@@ -1379,7 +1392,7 @@ const CalendarItem: FC<{
           firstReleaseUrl(post.releaseURL) && (
             <button
               className={clsx(
-                'hidden group-hover:block group-focus-within:block hover:underline cursor-pointer',
+                'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
                 post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
               )}
               type="button"
@@ -1403,7 +1416,7 @@ const CalendarItem: FC<{
         ) : post.releaseId === 'missing' && missingRelease ? (
           <button
             className={clsx(
-              'hidden group-hover:block group-focus-within:block hover:underline cursor-pointer',
+              'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
               post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
             )}
             type="button"
@@ -1415,7 +1428,7 @@ const CalendarItem: FC<{
         ) : post.releaseId !== 'missing' ? (
           <button
             className={clsx(
-              'hidden group-hover:block group-focus-within:block hover:underline cursor-pointer',
+              'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
               post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
             )}
             type="button"
@@ -1429,7 +1442,7 @@ const CalendarItem: FC<{
         )}{' '}
         <button
           className={clsx(
-            'hidden group-hover:block group-focus-within:block hover:underline cursor-pointer',
+            'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
             post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
           )}
           type="button"
@@ -1441,7 +1454,7 @@ const CalendarItem: FC<{
         {/* Delete last, after Preview and Duplicate (upstream adf1a8f5). */}
         <button
           className={clsx(
-            'hidden group-hover:block group-focus-within:block hover:underline cursor-pointer',
+            'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
             post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
           )}
           type="button"
@@ -1452,7 +1465,7 @@ const CalendarItem: FC<{
         </button>
         <button
           className={clsx(
-            'hidden group-hover:block group-focus-within:block hover:underline cursor-pointer',
+            'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
             post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
           )}
           type="button"

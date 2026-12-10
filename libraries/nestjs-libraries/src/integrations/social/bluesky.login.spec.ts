@@ -78,7 +78,7 @@ describe('Bluesky connect with a service URL', () => {
 // wrong credentials too.
 describe('Bluesky login identifier and connect errors', () => {
   it('drops a leading "@" and spaces from the handle', () => {
-    expect(blueskyLoginIdentifier('  @krisrz.bsky.social ')).toBe('krisrz.bsky.social');
+    expect(blueskyLoginIdentifier('  @postra.bsky.social ')).toBe('postra.bsky.social');
     expect(blueskyLoginIdentifier('me@example.com')).toBe('me@example.com');
     expect(blueskyLoginIdentifier(undefined)).toBe('');
   });
