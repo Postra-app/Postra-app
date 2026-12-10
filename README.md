@@ -36,6 +36,7 @@ Postra is a social media management platform with AI built in — made for small
 
 - 🌐 Website: **[postra.co.uk](https://postra.co.uk)** (UK) · **[postra.pl](https://postra.pl)** (Poland)
 - 🚀 App: **[app.postra.co.uk](https://app.postra.co.uk)** — 5-day free trial, no card needed
+- 📱 Phone app: **[App Store](https://apps.apple.com/app/id6821334636)** · **[Google Play](https://play.google.com/store/apps/details?id=uk.co.postra.app)**
 
 ## Features
 
@@ -91,7 +92,7 @@ e2e/             # the whole app on throwaway stores, driven by Playwright
 
 ## Development
 
-You need **Node.js 26.13.1 or newer (below 27)**, **pnpm 10** and **Docker**.
+You need **Node.js 26.14.0 or newer (below 27)**, **pnpm 10** and **Docker**.
 
 ```bash
 pnpm install

@@ -11,6 +11,11 @@ import {
   PushScreen,
 } from '@gitroom/nestjs-libraries/database/prisma/mobile-push/mobile.push.service';
 
+import {
+  WELCOME_SUBJECT,
+  welcomeMailHtml,
+} from '@gitroom/nestjs-libraries/emails/welcome.mail';
+
 export type NotificationType = 'success' | 'fail' | 'info';
 
 export const notificationMailHtml = (message: string) =>
@@ -111,6 +116,62 @@ export class NotificationService {
     await this.sendEmailsToOrg(orgId, subject, message, type);
   }
 
+  /**
+   * The welcome mail, once per organisation. With a `notice` (the trial has
+   * started) the notice is shown in the app and its mail carries the welcome
+   * below it, so a new customer gets one mail, not two; an organisation that
+   * was welcomed before gets the notice alone. Without a notice (a first
+   * payment with no trial) the welcome goes out on its own, or not at all
+   * when it was sent before. Answers whether this call sent the welcome.
+   */
+  async welcome(orgId: string, notice?: { subject: string; message: string }) {
+    if (notice) {
+      await this.inAppNotification(
+        orgId,
+        notice.subject,
+        notice.message,
+        false,
+        false,
+        'info'
+      );
+    }
+    const first = await this._organizationRepository.claimWelcomeMail(orgId);
+    if (!first && !notice) {
+      return false;
+    }
+    const html = [
+      notice ? `<p>${notificationMailHtml(notice.message)}</p>` : '',
+      first
+        ? welcomeMailHtml({
+            frontendUrl: process.env.FRONTEND_URL || '',
+            canReply: !!process.env.EMAIL_REPLY_TO,
+            afterTrialNotice: !!notice,
+          })
+        : '',
+    ].join('');
+    let queued = 0;
+    try {
+      queued = await this.sendEmailsToOrg(
+        orgId,
+        notice?.subject ?? WELCOME_SUBJECT,
+        html,
+        'info'
+      );
+    } catch (err) {
+      if (first) {
+        await this._organizationRepository.releaseWelcomeMail(orgId);
+      }
+      throw err;
+    }
+    // Nothing was queued (no mail queue to hand it to, or nobody to send it
+    // to): the welcome was not sent, so the next occasion may send it.
+    if (first && !queued) {
+      await this._organizationRepository.releaseWelcomeMail(orgId);
+      return false;
+    }
+    return first;
+  }
+
   async sendEmailsToOrg(
     orgId: string,
     subject: string,
@@ -118,6 +179,8 @@ export class NotificationService {
     type?: NotificationType
   ) {
     const userOrg = await this._organizationRepository.getAllUsersOrgs(orgId);
+    // How many mails the queue took.
+    let queued = 0;
     for (const user of userOrg?.users || []) {
       // 'info' type is always sent regardless of preferences
       if (type !== 'info') {
@@ -129,12 +192,23 @@ export class NotificationService {
           continue;
         }
       }
-      await this.sendEmail(user.user.email, subject, message);
+      if (await this.sendEmail(user.user.email, subject, message)) {
+        queued++;
+      }
     }
+    return queued;
   }
 
+  // Whether the mail queue took it: without a Temporal client there is no
+  // queue, and the mail goes nowhere.
   async sendEmail(to: string, subject: string, html: string, replyTo?: string) {
-    await this._emailService.sendEmail(to, subject, html, 'top', replyTo);
+    return !!(await this._emailService.sendEmail(
+      to,
+      subject,
+      html,
+      'top',
+      replyTo
+    ));
   }
 
   hasEmailProvider() {

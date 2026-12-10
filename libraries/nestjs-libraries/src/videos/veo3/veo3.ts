@@ -38,14 +38,15 @@ class Veo3Params {
   images?: Image[];
 }
 
-// Veo 3.1 Fast through kie.ai's Market API (docs.kie.ai/veo3-api/generate-veo-3-video):
-// 8 seconds with sound, 1080p, about $0.33 a clip (65 credits at $0.005,
-// kie.ai/pricing 2026-11-29); it takes the reference pictures too
-// (REFERENCE_2_VIDEO: Fast and Lite). Lite, at 35 credits, made motion that
-// looked jerky beside Fast on the same prompt. The older /api/v1/veo/* endpoints were Veo 3 at $0.40 and
+// Veo 3.1 Lite through kie.ai's Market API (docs.kie.ai/veo3-api/generate-veo-3-video):
+// 8 seconds with sound, 1080p, about $0.18 a clip (35 credits at $0.005,
+// kie.ai/veo-3-1 2026-12-10); it takes the reference pictures too
+// (REFERENCE_2_VIDEO). kie.ai switched Fast and Quality off on 2026-12-09
+// ("no longer available; please use veo3_lite"), so Lite is the only Veo 3.1
+// tier left. The older /api/v1/veo/* endpoints were Veo 3 at $0.40 and
 // reported a failed clip only by never finishing, so a refused prompt held
 // the request for ten minutes. KIEAI_API_URL points the stack tests at a fake.
-const KIE_MODEL = 'veo3_fast';
+const KIE_MODEL = 'veo3_lite';
 const POLL_MS = 10_000;
 // ~20 minutes. kie.ai usually finishes in one to three, but says some clips
 // take longer than ten and to keep asking; a clip given up on is still made

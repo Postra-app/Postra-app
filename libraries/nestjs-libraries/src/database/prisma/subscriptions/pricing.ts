@@ -255,14 +255,14 @@ export const postsCycleWindow = (
   };
 };
 
-// A trial shows AI video with one clip (~$0.33 at kie.ai), whatever the plan.
+// A trial shows AI video with one clip (~$0.18 at kie.ai), whatever the plan.
 export const TRIAL_VIDEO_CLIPS = 1;
 
 // What AI a trial may use, whatever the plan: enough to try every AI
 // feature on the trial's posts, not a paid month's pool before the first
 // payment. The full pool opens with the first payment or "End the trial now".
 // Totals for the whole trial: a trial without a card costs at most about
-// $1.00 of AI (10 images ~$0.53, 1 clip ~$0.33, 50 questions ~$0.13).
+// $0.84 of AI (10 images ~$0.53, 1 clip ~$0.18, 50 questions ~$0.13).
 export const TRIAL_AI_IMAGES = 10;
 export const TRIAL_AGENT_MESSAGES = 50;
 

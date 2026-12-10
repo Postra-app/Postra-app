@@ -274,6 +274,25 @@ export class OrganizationRepository {
     });
   }
 
+  // The welcome mail goes out once per organisation. One statement decides
+  // who sends it, so a webhook Stripe delivers twice, or a trial and a
+  // payment arriving together, cannot both win.
+  async claimWelcomeMail(orgId: string) {
+    const { count } = await this._organization.model.organization.updateMany({
+      where: { id: orgId, welcomeMailAt: null },
+      data: { welcomeMailAt: new Date() },
+    });
+    return count === 1;
+  }
+
+  // The mail could not be handed over: the next occasion may send it.
+  releaseWelcomeMail(orgId: string) {
+    return this._organization.model.organization.updateMany({
+      where: { id: orgId },
+      data: { welcomeMailAt: null },
+    });
+  }
+
   updateApiKey(orgId: string) {
     return this._organization.model.organization.update({
       where: {

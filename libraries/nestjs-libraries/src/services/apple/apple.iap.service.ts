@@ -15,6 +15,7 @@ import {
 import { AppleIapVerifier } from '@gitroom/nestjs-libraries/services/apple/apple.iap.verifier';
 import { AppleNotificationStore } from '@gitroom/nestjs-libraries/services/apple/apple.notification.store';
 import { StripeOpenCheckouts } from '@gitroom/nestjs-libraries/services/apple/stripe.open.checkouts';
+import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 
 /**
  * Plans bought in the iOS app and billed by Apple.
@@ -33,7 +34,8 @@ export class AppleIapService {
     private _store: AppleNotificationStore,
     private _subscriptionService: SubscriptionService,
     private _subscriptionRepository: SubscriptionRepository,
-    private _openCheckouts: StripeOpenCheckouts
+    private _openCheckouts: StripeOpenCheckouts,
+    private _notificationService: NotificationService
   ) {}
 
   /**
@@ -190,6 +192,18 @@ export class AppleIapService {
       } catch (err) {
         Logger.error(
           `Open Stripe checkouts of ${organizationId} were not expired after an App Store purchase`,
+          err instanceof Error ? err.stack : String(err)
+        );
+      }
+      // The welcome mail, once per organisation: a plan bought in the app
+      // never passes Stripe, which sends it for plans bought on the web. A
+      // restored purchase asks again and gets nothing. The purchase stands
+      // whatever happens to the mail.
+      try {
+        await this._notificationService.welcome(organizationId);
+      } catch (err) {
+        Logger.error(
+          `The welcome mail of ${organizationId} was not sent after an App Store purchase`,
           err instanceof Error ? err.stack : String(err)
         );
       }

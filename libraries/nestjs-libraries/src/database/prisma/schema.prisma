@@ -30,6 +30,8 @@ model Organization {
   signupSource        String?
   signupMedium        String?
   signupCampaign      String?
+  // When the welcome mail went out; it is sent once per organisation.
+  welcomeMailAt       DateTime?
   autoPost            AutoPost[]
   Comments            Comments[]
   credits             Credits[]

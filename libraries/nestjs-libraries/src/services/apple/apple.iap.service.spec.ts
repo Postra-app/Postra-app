@@ -68,14 +68,24 @@ const build = (opts: {
     getPaymentId: jest.fn().mockResolvedValue(opts.paymentId ?? null),
     listLapsedApple: jest.fn().mockResolvedValue([]),
   };
+  const notifications = { welcome: jest.fn().mockResolvedValue(true) };
   const service = new AppleIapService(
     verifier as any,
     store as any,
     subscriptions as any,
     repository as any,
-    openCheckouts as any
+    openCheckouts as any,
+    notifications as any
   );
-  return { service, verifier, store, subscriptions, repository, openCheckouts };
+  return {
+    service,
+    verifier,
+    store,
+    subscriptions,
+    repository,
+    openCheckouts,
+    notifications,
+  };
 };
 
 const written = (subscriptions: any) => {
@@ -123,6 +133,31 @@ describe('AppleIapService', () => {
   });
 
   describe('attach (the purchase from the app)', () => {
+    it('asks for the welcome mail of the organisation once the plan is written', async () => {
+      const { service, subscriptions, notifications } = build();
+      await service.attach(ORG, 'a.b.c', TRIAL);
+      expect(notifications.welcome).toHaveBeenCalledTimes(1);
+      expect(notifications.welcome).toHaveBeenCalledWith(ORG);
+      expect(
+        subscriptions.createOrUpdateSubscription.mock.invocationCallOrder[0]
+      ).toBeLessThan(notifications.welcome.mock.invocationCallOrder[0]);
+    });
+
+    it('keeps the purchase when the welcome mail fails', async () => {
+      const { service, notifications } = build();
+      notifications.welcome.mockRejectedValue(new Error('mail is down'));
+      await expect(service.attach(ORG, 'a.b.c', TRIAL)).resolves.toMatchObject({
+        ok: true,
+      });
+    });
+
+    it('sends no welcome mail for a purchase that was refused', async () => {
+      const { service, verifier, notifications } = build();
+      verifier.transaction.mockRejectedValue(new Error('bad signature'));
+      await expect(service.attach(ORG, 'a.b.c', TRIAL)).rejects.toThrow();
+      expect(notifications.welcome).not.toHaveBeenCalled();
+    });
+
     it('writes the plan of the product for the organisation, addressed without a Stripe customer', async () => {
       const { service, subscriptions } = build();
       await expect(service.attach(ORG, 'a.b.c', TRIAL)).resolves.toEqual({
