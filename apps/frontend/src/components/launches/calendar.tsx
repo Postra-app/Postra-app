@@ -670,9 +670,15 @@ export const ListView = () => {
     return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
   }, [listPosts]);
 
+  // Each state has a key of its own. Without one the small "Loading" line
+  // and the list were the same element to the browser, and the list arriving
+  // counted as that line jumping across the page (a layout shift of 0.13).
   if (loading) {
     return (
-      <div className="flex flex-col flex-1 items-center justify-center">
+      <div
+        key="loading"
+        className="flex flex-col flex-1 items-center justify-center"
+      >
         <div className="text-textColor">{t('loading', 'Loading')}</div>
       </div>
     );
@@ -680,14 +686,17 @@ export const ListView = () => {
 
   if (listPosts.length === 0) {
     return (
-      <div className="flex flex-col flex-1 items-center justify-center">
+      <div
+        key="empty"
+        className="flex flex-col flex-1 items-center justify-center"
+      >
         <div className="text-textColor text-[16px]">{emptyMessage}</div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-[10px] flex-1 relative">
+    <div key="list" className="flex flex-col gap-[10px] flex-1 relative">
       <div className="absolute inset-s-0 top-0 w-full h-full flex flex-col overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
         {groupedPosts.map(([dateKey, datePosts]) => (
           <Fragment key={dateKey}>
