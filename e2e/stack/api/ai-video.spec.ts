@@ -59,12 +59,12 @@ test('a clip costs one credit, lands in the library as AI-made and is metered', 
     expect(media.organizationId).toBe(starter.orgId);
     expect(media.aiGenerated).toBe(true);
 
-    // What kie.ai was asked for: Veo 3.1 Fast, vertical, text only.
+    // What kie.ai was asked for: Veo 3.1 Lite, vertical, text only.
     const [task] = await kieTasks(starter.api, prompt);
     expect(task.model).toBe('veo-3-1');
     expect(task.input).toMatchObject({
       prompt,
-      model: 'veo3_fast',
+      model: 'veo3_lite',
       aspect_ratio: '9:16',
       generation_type: 'TEXT_2_VIDEO',
     });
@@ -73,7 +73,7 @@ test('a clip costs one credit, lands in the library as AI-made and is metered', 
       where: { organizationId: starter.orgId, engine: 'video' },
     });
     expect(usage).toHaveLength(1);
-    expect(usage[0]).toMatchObject({ model: 'veo3_fast', unit: 'videos', inputAmount: 1 });
+    expect(usage[0]).toMatchObject({ model: 'veo3_lite', unit: 'videos', inputAmount: 1 });
   } finally {
     await starter.remove();
   }

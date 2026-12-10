@@ -104,15 +104,15 @@ describe('starting a kie.ai clip', () => {
   const veo = new Veo3();
   beforeEach(() => kie.mockReset());
 
-  // Lite's motion looked jerky side by side with Fast on the same prompt;
-  // Fast costs $0.325 a clip instead of $0.175.
-  it('asks for Veo 3.1 Fast at 1080p', async () => {
+  // kie.ai switched Veo 3.1 Fast and Quality off on 2026-12-09; a request
+  // that names them is refused, so Lite is the tier to ask for.
+  it('asks for Veo 3.1 Lite at 1080p', async () => {
     kie.mockResolvedValueOnce(answer({ code: 200, data: { taskId: 't1' } }));
     await expect(veo.start('vertical', { prompt: 'A lighthouse' })).resolves.toBe('t1');
     const sent = JSON.parse(kie.mock.calls[0][1].body);
     expect(sent).toMatchObject({
       model: 'veo-3-1',
-      input: { model: 'veo3_fast', resolution: '1080p', aspect_ratio: '9:16', generation_type: 'TEXT_2_VIDEO' },
+      input: { model: 'veo3_lite', resolution: '1080p', aspect_ratio: '9:16', generation_type: 'TEXT_2_VIDEO' },
     });
   });
 
