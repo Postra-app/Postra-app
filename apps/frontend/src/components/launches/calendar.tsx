@@ -1472,7 +1472,10 @@ const CalendarItem: FC<{
         aria-label={t('delete_post', 'Delete Post')}
         onClick={deletePost}
         >
-          <span className="text-red-500">
+          {/* The bar takes the colour of the channel or of the tag, and a
+              red icon on YouTube's red bar could not be seen. The icon sits
+              on its own white chip, so it reads on any bar. */}
+          <span className="flex items-center justify-center w-[18px] h-[18px] rounded-[4px] bg-white text-red-600">
             <DeletePost />
           </span>
         </button>
