@@ -19,7 +19,7 @@ import {
   NotificationService,
   NotificationType,
 } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
-import { Integration, Post, State } from '@prisma/client';
+import { Integration, Post, Prisma, State } from '@prisma/client';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import {
@@ -747,7 +747,25 @@ export class PostActivity {
 
   @ActivityMethod()
   async changeState(id: string, state: State, err?: any, body?: any) {
-    await this._postService.changeState(id, state, err, body);
+    try {
+      await this._postService.changeState(id, state, err, body);
+    } catch (e) {
+      // P2025: the row is gone. Deleting an account or an organisation takes
+      // its posts with it, and a workflow still waiting for one of them woke
+      // to mark it "No Post", failed, and was retried until the workflow
+      // failed (11 Dec 2026). There is nothing left to mark.
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2025'
+      ) {
+        Logger.log(
+          `post ${id} no longer exists, state ${state} not recorded`,
+          PostActivity.name
+        );
+        return;
+      }
+      throw e;
+    }
   }
 
   @ActivityMethod()

@@ -1880,6 +1880,7 @@
   "platform_shares_no_post_statistics": "This platform doesn't share post statistics with apps, so Postra can't show any for this post.",
   "didnt_receive_email": "Didn't receive the email?",
   "brand_kit_save_rejected": "That value wasn't saved - colours need to be a full hex code like #38bdf8.",
+  "color_code_of": "{{label}} colour code",
   "comments_not_published_on": "Comments won't be published on:",
   "tiktok_settings_failed": "Couldn't load your TikTok settings - reconnect the channel and try again",
   "webhook_paused_over_limit": "Paused - over your plan's webhook limit",

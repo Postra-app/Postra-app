@@ -56,6 +56,9 @@ for (const screen of SCREENS) {
   test(`axe: ${screen}`, async ({ page }) => {
     await page.goto(screen);
     await page.waitForLoadState('networkidle');
+    // /agents moves on to the chat's own address in the browser, and the
+    // title is swapped during that step: axe once ran in between.
+    await expect(page).toHaveTitle(/\S/);
     expect(await violations(page)).toEqual([]);
   });
 }

@@ -98,6 +98,36 @@ describe('waiting for a kie.ai clip', () => {
     await expect(veo.finish('task-4')).rejects.toMatchObject({ status: 422 });
     expect(kie).toHaveBeenCalledTimes(1);
   });
+
+  // kie.ai's codes (docs.kie.ai, Veo3.1 callbacks, "Status Code Details"):
+  // 400 = the prompt or picture was refused, 500 = their own error or a
+  // timeout ("Please try again later"), 501 = failed, cause not given. On
+  // 11 Dec 2026 a paying customer was told to describe the clip differently
+  // after a 500; the same request worked seven minutes later.
+  it("kie.ai's own failure (500) tells the customer to try again, not to change the description", async () => {
+    kie.mockResolvedValueOnce(
+      answer({ code: 200, data: { state: 'fail', failCode: '500', failMsg: 'Internal Error, Please try again later.' } })
+    );
+    const err = await veo.finish('task-5').catch((e) => e);
+    expect(err.getStatus()).toBe(503);
+    expect(err.message).toMatch(/try again/i);
+    expect(err.message).not.toMatch(/describ|real people|brands|explicit/i);
+  });
+
+  it('a failure without a stated cause (501) does not blame the description either', async () => {
+    kie.mockResolvedValueOnce(answer({ code: 200, data: { state: 'fail', failCode: 501, failMsg: 'failed' } }));
+    const err = await veo.finish('task-6').catch((e) => e);
+    expect(err.getStatus()).toBe(502);
+    expect(err.message).toMatch(/try again/i);
+    expect(err.message).not.toMatch(/real people|brands|explicit/i);
+  });
+
+  it('a refused prompt or picture (400) still says what to change', async () => {
+    kie.mockResolvedValueOnce(answer({ code: 200, data: { state: 'fail', failCode: 400, failMsg: 'flagged' } }));
+    const err = await veo.finish('task-7').catch((e) => e);
+    expect(err.getStatus()).toBe(422);
+    expect(err.message).toMatch(/describing it differently/);
+  });
 });
 
 describe('starting a kie.ai clip', () => {
