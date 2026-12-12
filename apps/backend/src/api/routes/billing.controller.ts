@@ -10,7 +10,9 @@ import {
   Param,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
+import { markFeatureOutcome } from '@gitroom/backend/metrics/feature-events.interceptor';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
@@ -149,7 +151,8 @@ export class BillingController {
   @Throttle({ default: { ttl: 300_000, limit: 10 } })
   async finishTrial(
     @GetOrgFromRequest() org: Organization,
-    @GetUserFromRequest() user: User
+    @GetUserFromRequest() user: User,
+    @Req() req?: unknown
   ) {
     if (!org.paymentId) {
       return { finish: false, reason: 'no-trial' };
@@ -170,6 +173,8 @@ export class BillingController {
         `finish-trial failed for org ${org.id}: ${(err as Error)?.message}`,
         'Billing'
       );
+      // 200 with a reason for the page, but the feature did not work.
+      markFeatureOutcome(req, 'failed', 'FINISH_TRIAL_ERROR');
       return { finish: false, reason: 'error' };
     }
   }

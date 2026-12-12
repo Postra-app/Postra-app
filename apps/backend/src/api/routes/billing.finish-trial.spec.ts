@@ -28,4 +28,21 @@ describe('POST /billing/finish-trial', () => {
       metadata: { finish: true, reason: undefined },
     });
   });
+
+  // The page gets a 200 with reason "error"; Admin -> Features must see it
+  // as a failure, not as a trial that ended.
+  it('records a Stripe failure as a failed use', async () => {
+    const controller = new BillingController(
+      {} as any,
+      { finishTrial: jest.fn().mockRejectedValue(new Error('stripe down')) } as any,
+      {} as any,
+      { record: jest.fn() } as any,
+      {} as any, {} as any, {} as any
+    );
+    const req: { featureOutcome?: unknown } = {};
+    await expect(
+      controller.finishTrial({ id: 'org-1', paymentId: 'cus_1' } as any, { id: 'user-1' } as any, req)
+    ).resolves.toEqual({ finish: false, reason: 'error' });
+    expect(req.featureOutcome).toEqual({ outcome: 'failed', code: 'FINISH_TRIAL_ERROR' });
+  });
 });

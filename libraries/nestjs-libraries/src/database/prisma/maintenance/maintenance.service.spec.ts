@@ -31,6 +31,7 @@ const buildPrisma = (data: {
   aiUsage?: number;
   stripeProcessedEvent?: number;
   mobilePushToken?: number;
+  featureEvent?: number;
 }) => {
   const deleted: Record<string, unknown[]> = {};
 
@@ -88,6 +89,7 @@ const buildPrisma = (data: {
       aiUsage: counted(data.aiUsage),
       stripeProcessedEvent: counted(data.stripeProcessedEvent),
       mobilePushToken: counted(data.mobilePushToken),
+      featureEvent: counted(data.featureEvent),
     },
   };
 };
@@ -464,6 +466,30 @@ describe('push tokens of ended sessions', () => {
     const report = await new MaintenanceService(prisma as any).purgeOldRecords(false);
     expect(report.pushTokens).toBe(5);
     expect(prisma.model.mobilePushToken.deleteMany).not.toHaveBeenCalled();
+  });
+});
+
+// Feature events are technical logs: the privacy policy keeps those for up
+// to 90 days, and the table gains a row for every use of a feature.
+describe('feature events past the retention', () => {
+  it('are deleted after 90 days', async () => {
+    const prisma = buildPrisma({ featureEvent: 12 });
+    const report = await new MaintenanceService(prisma as any).purgeOldRecords(
+      true
+    );
+    expect(report.featureEvents).toBe(12);
+    const where = prisma.model.featureEvent.deleteMany.mock.calls[0][0].where;
+    const days = (Date.now() - where.createdAt.lt.getTime()) / 86_400_000;
+    expect(Math.round(days)).toBe(90);
+  });
+
+  it('are only counted on a dry run', async () => {
+    const prisma = buildPrisma({ featureEvent: 3 });
+    const report = await new MaintenanceService(prisma as any).purgeOldRecords(
+      false
+    );
+    expect(report.featureEvents).toBe(3);
+    expect(prisma.model.featureEvent.deleteMany).not.toHaveBeenCalled();
   });
 });
 

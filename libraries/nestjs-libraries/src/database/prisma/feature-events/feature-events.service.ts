@@ -1,0 +1,138 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
+import { setFeatureEventSink } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
+
+/** How long a feature event is kept: the policy's "technical logs". */
+export const FEATURE_EVENT_RETENTION_DAYS = 90;
+
+export interface FeatureHealthRow {
+  feature: string;
+  ok: number;
+  rejected: number;
+  failed: number;
+  organizations: number;
+  p50Ms: number | null;
+  p95Ms: number | null;
+  lastFailedAt: Date | null;
+  lastFailedCode: string | null;
+}
+
+const toNumber = (value: unknown) =>
+  value === null || value === undefined ? null : Number(value);
+
+@Injectable()
+export class FeatureEventsService {
+  constructor(private _prisma: PrismaService) {
+    // Plug the module-level recorder into the database, in every process
+    // that loads the database module: the backend for requests and assistant
+    // tools, the orchestrator for publishing.
+    setFeatureEventSink((event) =>
+      this._prisma.featureEvent.create({
+        data: {
+          feature: event.feature,
+          outcome: event.outcome,
+          code: event.code ?? null,
+          durationMs: event.durationMs ?? null,
+          client: event.client,
+          source: event.source,
+          provider: event.provider ?? null,
+          organizationId: event.organizationId ?? null,
+          userId: event.userId ?? null,
+          traceId: event.traceId ?? null,
+        },
+      })
+    );
+  }
+
+  /**
+   * Each feature over the last `hours`: uses by outcome, how many
+   * organisations used it, how long it took and its last failure. One query,
+   * so the numbers in a row agree with each other.
+   */
+  async health(hours: number): Promise<FeatureHealthRow[]> {
+    const since = new Date(Date.now() - hours * 3_600_000);
+    const rows = await this._prisma.$queryRaw<Record<string, unknown>[]>`
+      SELECT
+        "feature",
+        count(*) FILTER (WHERE "outcome" = 'ok') AS "ok",
+        count(*) FILTER (WHERE "outcome" = 'rejected') AS "rejected",
+        count(*) FILTER (WHERE "outcome" = 'failed') AS "failed",
+        count(DISTINCT "organizationId") AS "organizations",
+        percentile_cont(0.5) WITHIN GROUP (ORDER BY "durationMs") AS "p50Ms",
+        percentile_cont(0.95) WITHIN GROUP (ORDER BY "durationMs") AS "p95Ms",
+        max("createdAt") FILTER (WHERE "outcome" = 'failed') AS "lastFailedAt",
+        (array_agg("code" ORDER BY "createdAt" DESC)
+          FILTER (WHERE "outcome" = 'failed'))[1] AS "lastFailedCode"
+      FROM "FeatureEvent"
+      WHERE "createdAt" >= ${since}
+      GROUP BY "feature"
+      ORDER BY "failed" DESC, "rejected" DESC, "feature" ASC
+    `;
+    return rows.map((r) => ({
+      feature: String(r.feature),
+      ok: Number(r.ok),
+      rejected: Number(r.rejected),
+      failed: Number(r.failed),
+      organizations: Number(r.organizations),
+      p50Ms: toNumber(r.p50Ms) === null ? null : Math.round(Number(r.p50Ms)),
+      p95Ms: toNumber(r.p95Ms) === null ? null : Math.round(Number(r.p95Ms)),
+      lastFailedAt: (r.lastFailedAt as Date) ?? null,
+      lastFailedCode: (r.lastFailedCode as string) ?? null,
+    }));
+  }
+
+  /** The uses behind a row: newest first, with the organisation's name. */
+  async events(options: {
+    hours: number;
+    feature?: string;
+    outcome?: string;
+    organizationId?: string;
+    skip: number;
+    limit: number;
+  }) {
+    const where = {
+      createdAt: { gte: new Date(Date.now() - options.hours * 3_600_000) },
+      ...(options.feature ? { feature: options.feature } : {}),
+      ...(options.outcome ? { outcome: options.outcome } : {}),
+      ...(options.organizationId
+        ? { organizationId: options.organizationId }
+        : {}),
+    };
+    const [rows, total] = await Promise.all([
+      this._prisma.featureEvent.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: options.skip,
+        take: options.limit,
+      }),
+      this._prisma.featureEvent.count({ where }),
+    ]);
+    const orgIds = [
+      ...new Set(rows.map((r) => r.organizationId).filter(Boolean)),
+    ] as string[];
+    const orgs = orgIds.length
+      ? await this._prisma.organization.findMany({
+          where: { id: { in: orgIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const names = new Map(orgs.map((o) => [o.id, o.name]));
+    return {
+      total,
+      items: rows.map((r) => ({
+        ...r,
+        organizationName: r.organizationId
+          ? names.get(r.organizationId) ?? null
+          : null,
+      })),
+    };
+  }
+
+  /** Housekeeping: rows past the retention period go. */
+  async purgeOlderThan(days = FEATURE_EVENT_RETENTION_DAYS) {
+    const { count } = await this._prisma.featureEvent.deleteMany({
+      where: { createdAt: { lt: new Date(Date.now() - days * 86_400_000) } },
+    });
+    return count;
+  }
+}

@@ -120,3 +120,29 @@ test('Studio → Use in post → alt text set from the keyboard', { tag: '@safar
   expect(res.status()).toBeLessThan(300);
   expect((await res.json()).alt).toBe(alt);
 });
+
+// Studio runs in the browser, so whether an export worked is known only
+// there: the page reports it to /telemetry/events, batched a moment later
+// (Admin -> Features). Under production's policy, through the proxy.
+test('a Studio export is reported as a use that worked', async ({ page }) => {
+  const reported = page.waitForResponse(
+    (res) =>
+      res.url().endsWith('/telemetry/events') &&
+      res.request().method() === 'POST' &&
+      (res.request().postData() ?? '').includes('studio.export.image'),
+    { timeout: 30_000 }
+  );
+
+  await openComposer(page, 'bluesky', 'Reported export from Studio');
+  const editor = page.getByRole('dialog', { name: 'Post editor' });
+  await editor.getByRole('button', { name: 'Studio', exact: true }).click();
+  await page.getByText('Blank canvas').click();
+  await page.getByRole('button', { name: 'Use in post' }).click();
+
+  const res = await reported;
+  expect(res.status()).toBe(204);
+  const body = JSON.parse(res.request().postData()!);
+  expect(body.events).toContainEqual(
+    expect.objectContaining({ feature: 'studio.export.image', outcome: 'ok', durationMs: expect.any(Number) })
+  );
+});

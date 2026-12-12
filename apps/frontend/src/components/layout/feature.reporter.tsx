@@ -1,0 +1,41 @@
+'use client';
+
+import { useEffect } from 'react';
+import { customFetch } from '@gitroom/helpers/utils/custom.fetch.func';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
+import {
+  flushFeatureEvents,
+  setFeatureReporter,
+} from '@gitroom/react/helpers/report.feature';
+
+/**
+ * Sends the browser's feature events (reportFeature) to the API, with the
+ * session the rest of the app uses. Mounted once, app-wide.
+ *
+ * Deliberately not the app's useFetch: its response hook sends a 401 to the
+ * sign-in page and puts a toast on a 429 or 5xx. A report sent from the
+ * sign-in page itself (no session yet, 401) would loop, and a refused report
+ * is nothing the customer should see. A page that is being left sends what
+ * is still queued (keepalive lets the request outlive the page).
+ */
+export const FeatureReporter = (): null => {
+  const { backendUrl, isSecured } = useVariables();
+  useEffect((): (() => void) | undefined => {
+    if (!backendUrl) return undefined;
+    const send = customFetch({ baseUrl: backendUrl }, undefined, undefined, isSecured);
+    setFeatureReporter((events) =>
+      send('/telemetry/events', {
+        method: 'POST',
+        body: JSON.stringify({ events }),
+        keepalive: true,
+      })
+    );
+    const leave = () => flushFeatureEvents();
+    window.addEventListener('pagehide', leave);
+    return () => {
+      window.removeEventListener('pagehide', leave);
+      setFeatureReporter(undefined);
+    };
+  }, [backendUrl, isSecured]);
+  return null;
+};

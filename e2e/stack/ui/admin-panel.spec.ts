@@ -23,6 +23,7 @@ const TABS = [
   '/admin/audit',
   '/admin/channels',
   '/admin/dashboards',
+  '/admin/features',
 ];
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -207,6 +208,37 @@ test('Errors → Copy copies the debug code', async ({ page }) => {
     await page.getByRole('button', { name: 'Copy', exact: true }).first().click({ timeout: 30_000 });
     await expect(page.getByText('Debug code copied to clipboard')).toBeVisible();
   } finally {
+    await staff.remove();
+    await prisma.$disconnect();
+  }
+});
+
+// Admin -> Features: whether each feature customers use works, and for a
+// failing one the uses themselves, who and with what code.
+test('Features lists a failing feature first and opens its failures', async ({ page }) => {
+  test.setTimeout(180_000);
+  const prisma = database();
+  const staff = await signInAsAdmin(page, prisma);
+  try {
+    // Recorded straight in the table: the UI is what is under test here,
+    // the recording paths have their own specs (api/feature-events.spec.ts).
+    await prisma.featureEvent.createMany({
+      data: [
+        { feature: 'studio.export.image', outcome: 'ok', durationMs: 900, client: 'web', source: 'browser', organizationId: staff.orgId },
+        { feature: 'studio.export.image', outcome: 'failed', code: 'TypeError:studio', client: 'web', source: 'browser', organizationId: staff.orgId },
+      ],
+    });
+    await page.goto('/admin/features');
+    await expect(page.getByRole('heading', { name: 'Features', level: 2 })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/features failed in this period/)).toBeVisible();
+
+    const row = page.getByRole('button', { name: /studio\.export\.image/ });
+    await expect(row).toHaveAttribute('aria-expanded', 'false');
+    await row.click();
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText('TypeError:studio').last()).toBeVisible();
+  } finally {
+    await prisma.featureEvent.deleteMany({ where: { organizationId: staff.orgId } });
     await staff.remove();
     await prisma.$disconnect();
   }

@@ -35,6 +35,8 @@ export interface RetentionWindows {
   mediaGraceDays: number;
   /** A phone's push token not refreshed for this long belongs to an ended session. */
   pushTokenDays: number;
+  /** One customer use of a feature and its outcome (FeatureEvent). */
+  featureEventsDays: number;
 }
 
 export const DEFAULT_RETENTION: RetentionWindows = {
@@ -59,6 +61,8 @@ export const DEFAULT_RETENTION: RetentionWindows = {
   // so an older token is a phone that has signed out without
   // telling us: reinstalled, wiped or abandoned.
   pushTokenDays: 30,
+  // Feature events are technical logs: the policy's 90 days.
+  featureEventsDays: 90,
 };
 
 export interface PurgeReport {
@@ -69,6 +73,7 @@ export interface PurgeReport {
   aiUsage: number;
   stripeEvents: number;
   pushTokens: number;
+  featureEvents: number;
 }
 
 export interface SweepReport {
@@ -112,6 +117,7 @@ export class MaintenanceService {
       | 'errors'
       | 'auditLog'
       | 'aiUsage'
+      | 'featureEvent'
       | 'media'
       | 'post'
       | 'brandKit'
@@ -188,9 +194,12 @@ export class MaintenanceService {
     const pushTokensWhere = {
       updatedAt: { lt: cutoff(windows.pushTokenDays) },
     };
+    const featureEventsWhere = {
+      createdAt: { lt: cutoff(windows.featureEventsDays) },
+    };
 
     if (!apply) {
-      const [errors, auditLog, aiUsage, stripeEvents, pushTokens] =
+      const [errors, auditLog, aiUsage, stripeEvents, pushTokens, featureEvents] =
         await Promise.all([
           this._prisma.model.errors.count({ where: errorsWhere }),
           this._prisma.model.auditLog.count({ where: auditWhere }),
@@ -199,6 +208,7 @@ export class MaintenanceService {
             where: stripeEventsWhere,
           }),
           this._prisma.model.mobilePushToken.count({ where: pushTokensWhere }),
+          this._prisma.model.featureEvent.count({ where: featureEventsWhere }),
         ]);
       return {
         apply,
@@ -208,10 +218,11 @@ export class MaintenanceService {
         aiUsage,
         stripeEvents,
         pushTokens,
+        featureEvents,
       };
     }
 
-    const [errors, auditLog, aiUsage, stripeEvents, pushTokens] =
+    const [errors, auditLog, aiUsage, stripeEvents, pushTokens, featureEvents] =
       await Promise.all([
         this._prisma.model.errors.deleteMany({ where: errorsWhere }),
         this._prisma.model.auditLog.deleteMany({ where: auditWhere }),
@@ -221,6 +232,9 @@ export class MaintenanceService {
         }),
         this._prisma.model.mobilePushToken.deleteMany({
           where: pushTokensWhere,
+        }),
+        this._prisma.model.featureEvent.deleteMany({
+          where: featureEventsWhere,
         }),
       ]);
 
@@ -232,6 +246,7 @@ export class MaintenanceService {
       aiUsage: aiUsage.count,
       stripeEvents: stripeEvents.count,
       pushTokens: pushTokens.count,
+      featureEvents: featureEvents.count,
     };
   }
 

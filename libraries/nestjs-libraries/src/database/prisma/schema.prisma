@@ -1255,6 +1255,32 @@ model MobilePushToken {
   @@index([userId])
 }
 
+// One customer use of a feature and whether it worked (feature-events.record.ts):
+// what the admin panel's Features tab, the daily check and our analyses read.
+// No post text, prompts or platform messages. Scalar ids, no relations, so a
+// deleted organisation does not block or lose the history of failures; the
+// daily housekeeping removes rows after 90 days (the privacy policy's
+// retention for technical logs).
+model FeatureEvent {
+  id             String   @id @default(uuid())
+  createdAt      DateTime @default(now())
+  feature        String
+  outcome        String
+  code           String?
+  durationMs     Int?
+  client         String
+  source         String   @default("server")
+  provider       String?
+  organizationId String?
+  userId         String?
+  traceId        String?
+
+  @@index([createdAt])
+  @@index([feature, createdAt])
+  @@index([outcome, createdAt])
+  @@index([organizationId, createdAt])
+}
+
 // Append-only security audit trail (O5): login/impersonation/password/token/
 // subscription events. Scalar ids (no relations) so rows survive user/org
 // deletion — the trail must outlive its subjects.

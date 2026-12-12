@@ -30,7 +30,9 @@ const cookies = Buffer.from(JSON.stringify({ session: 'x' })).toString(
   'base64'
 );
 
-const setup = (opts: { member?: boolean; allowed?: string[] } = {}) => {
+const setup = (
+  opts: { member?: boolean; allowed?: string[]; account?: string } = {}
+) => {
   const createOrUpdateIntegration = jest.fn(async () => ({}));
   const getSessionMembership = jest.fn(async () =>
     opts.member === false ? null : { id: 'uo-1' }
@@ -41,7 +43,7 @@ const setup = (opts: { member?: boolean; allowed?: string[] } = {}) => {
       getSocialIntegration: () => ({
         isChromeExtension: true,
         authenticate: jest.fn(async () => ({
-          id: 'acct-1',
+          id: opts.account ?? 'acct-1',
           accessToken: 'access',
           expiresIn: 3600,
         })),
@@ -89,6 +91,23 @@ describe('POST /integrations/extension-refresh', () => {
     ).resolves.toEqual({ success: true });
     expect(getSessionMembership).toHaveBeenCalledWith('u1', 'org-1', 0);
     expect(createOrUpdateIntegration).toHaveBeenCalled();
+  });
+
+  // Admin -> Features: the extension gets a 200, but the channel was not
+  // refreshed, so the use is recorded as refused, not as one that worked.
+  it('records a refresh from another account as refused', async () => {
+    const { controller, createOrUpdateIntegration } = setup({
+      account: 'acct-2',
+    });
+    const req: { featureOutcome?: unknown } = {};
+    await expect(
+      controller.extensionRefreshCookies({ jwt: token(), cookies }, req as any)
+    ).resolves.toEqual({ success: false, reason: 'account_mismatch' });
+    expect(req.featureOutcome).toEqual({
+      outcome: 'rejected',
+      code: 'ACCOUNT_MISMATCH',
+    });
+    expect(createOrUpdateIntegration).not.toHaveBeenCalled();
   });
 
   it('refuses whoever connected it once they are no longer a member', async () => {

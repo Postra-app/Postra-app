@@ -105,6 +105,11 @@ const TEMPLATE_EMBED_CACHE_TTL = 60 * 60 * 24 * 30; // 30 days
 const RECENT_POSTS_FOR_VOICE = 5;
 
 import { fromBuffer as fileTypeFromBuffer } from '@gitroom/nestjs-libraries/upload/file.type';
+import {
+  codeOf,
+  outcomeOfStatus,
+  recordFeatureEvent,
+} from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
 
 // See generateVideo: how long a clip being made blocks the same request
 // (longer than the ~10 minute poll), and how long a finished one is reused.
@@ -1119,6 +1124,14 @@ export class MediaService {
     instance: VideoAbstract<any>,
     media: { id: string }
   ) {
+    recordFeatureEvent({
+      feature: 'studio.video.job',
+      outcome: 'ok',
+      durationMs: await this.videoJobAge(key),
+      client: 'system',
+      provider: body.type,
+      organizationId: orgId,
+    });
     try {
       // What the clip cost us, for the margin guard (images and text are
       // logged where they are made; a clip only once it is in the library).
@@ -1151,6 +1164,14 @@ export class MediaService {
 
   private async videoFailed(orgId: string, key: string, err: unknown) {
     const status = err instanceof HttpException ? err.getStatus() : 500;
+    recordFeatureEvent({
+      feature: 'studio.video.job',
+      outcome: outcomeOfStatus(status),
+      code: codeOf(status, err),
+      durationMs: await this.videoJobAge(key),
+      client: 'system',
+      organizationId: orgId,
+    });
     // Our own words reach the customer (a refused prompt, the model being
     // down); anything else stays in the log.
     const message =
@@ -1182,6 +1203,17 @@ export class MediaService {
       this._videoLogger.error(
         `AI video ${this.videoJobId(key)}: recording the failure failed: ${(e as Error)?.message}`
       );
+    }
+  }
+
+  /** How long the job has run, from its record, for the feature event. */
+  private async videoJobAge(key: string) {
+    try {
+      const raw = await ioRedis.get(this.videoJobPath(key));
+      const startedAt = raw ? (JSON.parse(raw) as VideoJob).startedAt : 0;
+      return startedAt ? Date.now() - startedAt : undefined;
+    } catch {
+      return undefined;
     }
   }
 
