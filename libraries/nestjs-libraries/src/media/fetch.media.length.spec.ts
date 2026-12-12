@@ -64,7 +64,11 @@ describe('fetchMediaStreamWithLength', () => {
     const got = await fetchMediaStreamWithLength('https://cdn.example.com/v.mp4');
     expect(got.length).toBe(1000);
     expect((await read(got.stream)).equals(Buffer.concat(parts))).toBe(true);
-    await new Promise((r) => setTimeout(r, 20));
+    // The folder is removed when the stream closes, not at a fixed moment:
+    // 20 ms was too short on a busy machine.
+    for (let i = 0; i < 100 && ourTempDirs().length > before.length; i++) {
+      await new Promise((r) => setTimeout(r, 20));
+    }
     expect(ourTempDirs()).toEqual(before);
   });
 

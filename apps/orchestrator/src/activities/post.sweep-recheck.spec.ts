@@ -5,6 +5,7 @@ jest.mock('@gitroom/nestjs-libraries/redis/redis.service', () => {
   return jest.requireActual('@gitroom/nestjs-libraries/redis/redis.service');
 });
 
+import { Logger } from '@nestjs/common';
 import { PostActivity } from './post.activity';
 
 // The missing-post sweep loads the overdue QUEUE posts once, then starts a
@@ -40,5 +41,61 @@ describe('missing-post sweep', () => {
 
     expect(signalWithStart).toHaveBeenCalledTimes(1);
     expect(signalWithStart.mock.calls[0][1].workflowId).toBe('post_waiting');
+  });
+
+  // A run whose activity sits on a queue no worker reads is not woken by a
+  // signal: the post stayed "scheduled" past its time while the sweep
+  // signalled it. Such a run is replaced by one on the channel's queue.
+  const sweep = (pendingActivities: object[], status = 'RUNNING') => {
+    const signalWithStart = jest.fn().mockResolvedValue(undefined);
+    const start = jest.fn().mockResolvedValue(undefined);
+    const describe = jest.fn().mockResolvedValue({ status: { name: status }, raw: { pendingActivities } });
+    const activity = Object.create(PostActivity.prototype) as any;
+    Object.assign(activity, {
+      _postService: {
+        searchForMissingThreeHoursPosts: jest.fn().mockResolvedValue([
+          { id: 'late', organizationId: 'o1', integration: { providerIdentifier: 'instagram-standalone' } },
+        ]),
+        getCurrentState: jest.fn().mockResolvedValue({ state: 'QUEUE' }),
+      },
+      _temporalService: {
+        client: { getRawClient: () => ({ workflow: { signalWithStart, start, getHandle: () => ({ describe }) } }) },
+      },
+    });
+    return { activity, signalWithStart, start };
+  };
+  const minutesAgo = (minutes: number) => ({ seconds: Math.floor((Date.now() - minutes * 60_000) / 1000) });
+
+  it('starts again a run whose activity no worker ever took', async () => {
+    const error = jest.spyOn(Logger, 'error').mockImplementation(() => undefined);
+    const { activity, signalWithStart, start } = sweep([{ state: 1, scheduledTime: minutesAgo(32) }]);
+    await activity.searchForMissingThreeHoursPosts();
+    expect(signalWithStart).not.toHaveBeenCalled();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(start.mock.calls[0][1]).toMatchObject({
+      workflowId: 'post_late',
+      taskQueue: 'main',
+      workflowIdConflictPolicy: 'TERMINATE_EXISTING',
+      args: [{ taskQueue: 'instagram', postId: 'late', organizationId: 'o1' }],
+    });
+    expect(error.mock.calls.flat().join(' ')).toContain('late');
+    error.mockRestore();
+  });
+
+  it.each([
+    ['is publishing', [{ state: 2, scheduledTime: minutesAgo(32), lastStartedTime: minutesAgo(31) }]],
+    ['waits for its next attempt', [{ state: 1, scheduledTime: minutesAgo(32), lastStartedTime: minutesAgo(20) }]],
+    ['was scheduled a moment ago', [{ state: 1, scheduledTime: minutesAgo(3) }]],
+    ['has nothing pending', []],
+  ])('only signals a run that %s', async (_name, pending) => {
+    const { activity, signalWithStart, start } = sweep(pending);
+    await activity.searchForMissingThreeHoursPosts();
+    expect(start).not.toHaveBeenCalled();
+    expect(signalWithStart).toHaveBeenCalledTimes(1);
+    expect(signalWithStart.mock.calls[0][1]).toMatchObject({
+      workflowId: 'post_late',
+      workflowIdConflictPolicy: 'USE_EXISTING',
+      args: [{ taskQueue: 'instagram' }],
+    });
   });
 });

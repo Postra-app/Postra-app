@@ -136,7 +136,7 @@ describe('agent post cap passed to createPost', () => {
 // it failed and was retried in the web editor, the editor's empty select sent
 // '' and validation refused it ("post_type must be one of the following
 // values: post, story") until "Post" was picked by hand.
-import { withDefaultSettings } from './integration.schedule.post';
+import { settingsFromAgent, withDefaultSettings } from './integration.schedule.post';
 
 describe('settings the agent leaves out', () => {
   it.each(['facebook', 'instagram', 'instagram-standalone'])(
@@ -156,5 +156,53 @@ describe('settings the agent leaves out', () => {
 
   it('adds nothing for other platforms', () => {
     expect(withDefaultSettings('x', { who_can_reply_post: 'everyone' })).toEqual({ who_can_reply_post: 'everyone' });
+  });
+});
+
+// An assistant sent `__type: "post"` among the settings. That key names the
+// platform; replaced, the post went to a publish queue called "post", which
+// no worker reads, and stayed "scheduled" past its time.
+describe('the platform of a post the agent schedules', () => {
+  it('is not a setting the agent can pass', () => {
+    expect(
+      settingsFromAgent([
+        { key: 'post_type', value: 'story' },
+        { key: '__type', value: 'post' },
+      ])
+    ).toEqual({ post_type: 'story' });
+  });
+
+  it("is the channel's in the post that is saved", async () => {
+    const createPost = jest.fn().mockResolvedValue([{ postId: 'p1', integration: 'c1' }]);
+    const tool = new IntegrationSchedulePostTool(
+      {
+        createPost,
+        validatePosts: jest.fn().mockResolvedValue([{ valid: true, errors: true, name: 'Channel' }]),
+      } as any,
+      { getIntegrationById: jest.fn().mockResolvedValue({ id: 'c1', providerIdentifier: 'instagram' }) } as any,
+      { postCap: jest.fn().mockResolvedValue(undefined) } as any
+    ) as any;
+    const organization = JSON.stringify({ id: 'o1', createdAt: new Date().toISOString() });
+    const result = await tool.run().execute(
+      {
+        socialPost: [
+          {
+            integrationId: 'c1',
+            isPremium: false,
+            date: new Date(Date.now() + 3_600_000).toISOString(),
+            shortLink: false,
+            type: 'schedule',
+            settings: [
+              { key: 'post_type', value: 'story' },
+              { key: '__type', value: 'post' },
+            ],
+            postsAndComments: [{ content: '<p>Hello</p>', attachments: [] }],
+          },
+        ],
+      },
+      { requestContext: { get: () => organization, set: () => undefined } }
+    );
+    expect(result.errors).toBeUndefined();
+    expect(createPost.mock.calls[0][1].posts[0].settings).toEqual({ post_type: 'story', __type: 'instagram' });
   });
 });

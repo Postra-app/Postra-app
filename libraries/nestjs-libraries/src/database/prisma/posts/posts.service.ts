@@ -16,6 +16,11 @@ import {
   saveTypeOfPost,
 } from '@gitroom/nestjs-libraries/dtos/posts/create.post.dto';
 import dayjs from 'dayjs';
+import { registerPostsOverdueGauge } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.overdue.metric';
+import {
+  isPublishQueue,
+  publishQueueOf,
+} from '@gitroom/nestjs-libraries/temporal/publish.queue';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import {
   Integration,
@@ -114,7 +119,11 @@ export class PostsService {
     private _openaiService: OpenaiService,
     private _temporalService: TemporalService,
     private _refreshIntegrationService: RefreshIntegrationService
-  ) {}
+  ) {
+    registerPostsOverdueGauge((before) =>
+      this._postRepository.countOverdue(before)
+    );
+  }
 
   getCurrentState(id: string) {
     return this._postRepository.getCurrentState(id);
@@ -1141,6 +1150,26 @@ export class PostsService {
       return;
     }
 
+    // Only a queue a worker reads. Anything else is taken from the post's
+    // channel: a run started on an unknown queue waits there for ever.
+    let queue = taskQueue;
+    if (!isPublishQueue(queue)) {
+      let fromChannel = '';
+      try {
+        fromChannel = publishQueueOf(
+          (await this._postRepository.getPostById(postId, orgId))?.integration
+            ?.providerIdentifier
+        );
+      } catch (err) {}
+      console.error(
+        `[posts] "${taskQueue}" is not a publish queue (post ${postId}); the channel's is "${fromChannel}"`
+      );
+      if (!isPublishQueue(fromChannel)) {
+        return;
+      }
+      queue = fromChannel;
+    }
+
     try {
       await this._temporalService.client
         .getRawClient()
@@ -1150,7 +1179,7 @@ export class PostsService {
           workflowIdConflictPolicy: 'TERMINATE_EXISTING',
           args: [
             {
-              taskQueue: taskQueue,
+              taskQueue: queue,
               postId: postId,
               organizationId: orgId,
             },
@@ -1561,7 +1590,7 @@ export class PostsService {
 
       if (kind !== 'update') {
         this.startWorkflow(
-          post.settings.__type.split('-')[0].toLowerCase(),
+          publishQueueOf(post.settings.__type),
           posts[0].id,
           orgId,
           posts[0].state
@@ -1626,7 +1655,7 @@ export class PostsService {
 
     try {
       await this.startWorkflow(
-        getPostById.integration.providerIdentifier.split('-')[0].toLowerCase(),
+        publishQueueOf(getPostById.integration.providerIdentifier),
         getPostById.id,
         orgId,
         state
@@ -1712,9 +1741,7 @@ export class PostsService {
     if (action === 'schedule' || waiting) {
       try {
         await this.startWorkflow(
-          getPostById.integration.providerIdentifier
-            .split('-')[0]
-            .toLowerCase(),
+          publishQueueOf(getPostById.integration.providerIdentifier),
           getPostById.id,
           orgId,
           getPostById.state === 'DRAFT' ? 'DRAFT' : 'QUEUE'

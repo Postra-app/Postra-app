@@ -14,6 +14,10 @@ import {
   ActivityMethod,
   TemporalService,
 } from 'nestjs-temporal-core';
+import {
+  isPublishQueue,
+  publishQueueOf,
+} from '@gitroom/nestjs-libraries/temporal/publish.queue';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import {
   NotificationService,
@@ -122,6 +126,11 @@ function slimPost(post: any) {
 export const PAGE_NOT_SELECTED =
   "This channel isn't fully connected yet: no page was chosen. Open Channels, finish connecting it and pick the page to post to, then try again.";
 
+// A publish activity waits for a free worker slot for seconds, minutes when a
+// platform's queue is busy. Past this, with no worker having taken it at
+// all, nobody is reading its queue.
+export const NEVER_PICKED_UP_MS = 15 * 60_000;
+
 @Injectable()
 @Activity()
 export class PostActivity {
@@ -158,34 +167,87 @@ export class PostActivity {
       if (current?.state !== 'QUEUE') {
         continue;
       }
-      await this._temporalService.client
-        .getRawClient()
-        .workflow.signalWithStart('postWorkflowV109', {
-          workflowId: `post_${post.id}`,
-          taskQueue: 'main',
-          signal: 'poke',
-          workflowIdConflictPolicy: 'USE_EXISTING',
-          signalArgs: [],
-          args: [
-            {
-              taskQueue: post.integration.providerIdentifier
-                .split('-')[0]
-                .toLowerCase(),
-              postId: post.id,
-              organizationId: post.organizationId,
-            },
-          ],
-          typedSearchAttributes: new TypedSearchAttributes([
-            {
-              key: postIdSearchParam,
-              value: post.id,
-            },
-            {
-              key: organizationId,
-              value: post.organizationId,
-            },
-          ]),
+      const queue = publishQueueOf(post.integration.providerIdentifier);
+      if (!isPublishQueue(queue)) {
+        Logger.error(
+          `Post ${post.id} is overdue and its channel has no publish queue ("${queue}")`,
+          'MissingPostSweep'
+        );
+        continue;
+      }
+      const workflowId = `post_${post.id}`;
+      const run = {
+        workflowId,
+        taskQueue: 'main',
+        args: [
+          {
+            taskQueue: queue,
+            postId: post.id,
+            organizationId: post.organizationId,
+          },
+        ] as [{ taskQueue: string; postId: string; organizationId: string }],
+        typedSearchAttributes: new TypedSearchAttributes([
+          {
+            key: postIdSearchParam,
+            value: post.id,
+          },
+          {
+            key: organizationId,
+            value: post.organizationId,
+          },
+        ]),
+      };
+      const workflow = this._temporalService.client.getRawClient().workflow;
+      // A run whose activity no worker took is not woken by a signal: it
+      // keeps waiting where it is. It gets a fresh run on the channel's queue
+      // instead. Nothing of it reached the platform, since it never started;
+      // should a worker take it at this very moment, the publish lock in
+      // postSocial makes the new run wait and return the saved release.
+      if (await this.neverPickedUp(workflowId)) {
+        Logger.error(
+          `Post ${post.id} is overdue: no worker took its activity for ${
+            NEVER_PICKED_UP_MS / 60_000
+          } minutes; started again on "${queue}"`,
+          'MissingPostSweep'
+        );
+        await workflow.start('postWorkflowV109', {
+          ...run,
+          workflowIdConflictPolicy: 'TERMINATE_EXISTING',
         });
+        continue;
+      }
+      await workflow.signalWithStart('postWorkflowV109', {
+        ...run,
+        signal: 'poke',
+        workflowIdConflictPolicy: 'USE_EXISTING',
+        signalArgs: [],
+      });
+    }
+  }
+
+  // Whether the running workflow has an activity that was scheduled long ago
+  // and never started: its task queue has no worker (a queue name that is
+  // not a platform's), so retries and timeouts never begin.
+  private async neverPickedUp(workflowId: string, now = Date.now()) {
+    try {
+      const described = await this._temporalService.client
+        .getRawClient()
+        .workflow.getHandle(workflowId)
+        .describe();
+      if (described.status.name !== 'RUNNING') {
+        return false;
+      }
+      return (described.raw.pendingActivities || []).some(
+        (activity) =>
+          // PENDING_ACTIVITY_STATE_SCHEDULED
+          activity.state === 1 &&
+          !activity.lastStartedTime &&
+          now - Number(activity.scheduledTime?.seconds || 0) * 1000 >
+            NEVER_PICKED_UP_MS
+      );
+    } catch (err) {
+      // No such workflow (it is started below), or Temporal did not answer.
+      return false;
     }
   }
 

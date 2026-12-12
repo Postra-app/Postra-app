@@ -35,6 +35,18 @@ export const withDefaultSettings = <T extends object>(
   provider: string,
   settings: T
 ): T => ({ ...(DEFAULT_SETTINGS[provider] || {}), ...settings } as T);
+
+// The settings the agent passed, as an object. `__type` is not one of them:
+// it names the platform, which is the channel's. An agent that sent
+// `__type: "post"` replaced it, and the post waited on a publish queue no
+// worker reads, still shown as scheduled.
+export const settingsFromAgent = (
+  pairs: { key: string; value: any }[]
+): AllProvidersSettings =>
+  (pairs || []).reduce(
+    (acc, s) => (s.key === '__type' ? acc : { ...acc, [s.key]: s.value }),
+    {} as AllProvidersSettings
+  );
 const validUrlPath = new ValidUrlPath();
 
 // Same URL validation as MediaDto (valid.url.path) - each attachment must
@@ -236,13 +248,7 @@ If the tools return errors, you would need to rerun it with the right parameters
           // (settings DTO + media checkValidity + empty / too-long content).
           const settings = withDefaultSettings(
             integrations[platform.integrationId]?.providerIdentifier || '',
-            platform.settings.reduce(
-              (acc: AllProvidersSettings, s: { key: string; value: any }) => ({
-                ...acc,
-                [s.key]: s.value,
-              }),
-              {} as AllProvidersSettings
-            )
+            settingsFromAgent(platform.settings)
           );
 
           const [validation] = await this._postsService.validatePosts(
@@ -312,18 +318,10 @@ If the tools return errors, you would need to rerun it with the right parameters
                     group: makeId(10),
                     settings: withDefaultSettings(
                       integration.providerIdentifier,
-                      post.settings.reduce(
-                        (
-                          acc: AllProvidersSettings,
-                          s: { key: string; value: any }
-                        ) => ({
-                          ...acc,
-                          [s.key]: s.value,
-                        }),
-                        {
-                          __type: integration.providerIdentifier,
-                        } as AllProvidersSettings
-                      )
+                      {
+                        ...settingsFromAgent(post.settings),
+                        __type: integration.providerIdentifier,
+                      } as AllProvidersSettings
                     ),
                     value: post.postsAndComments.map((p: any) => ({
                       content: sanitizePostContent(p.content),
