@@ -1,4 +1,5 @@
 import type { BrowserFeature } from '@gitroom/nestjs-libraries/feature-events/feature.catalog';
+import { routeTemplate } from './plausible.event';
 
 /**
  * Whether a step that ends in the browser worked: a Studio export, a
@@ -88,3 +89,46 @@ export const reportFeature = (
     /* never in the way */
   }
 };
+
+// A page that is being left cancels its requests, and each cancelled request
+// looks like a network failure. FeatureReporter says when the page leaves
+// (and when it is shown again from the back/forward cache).
+let leaving = false;
+export const setPageLeaving = (value: boolean) => {
+  leaving = value;
+};
+
+/** "/posts/cmh2x9k1z0001abcd?x=1" -> "/posts/:id": no ids, no query. */
+const routeOf = (url: string) => {
+  const path = url.split(/[?#]/)[0].replace(/^https?:\/\/[^/]+/, '');
+  return routeTemplate(path.startsWith('/') ? path : `/${path}`);
+};
+
+/**
+ * A request of the app that got no answer from the API (customFetch's
+ * onUnanswered). The server has no record of it, so this is the only one.
+ */
+export const reportUnansweredRequest = (request: {
+  url: string;
+  method: string;
+  reason: string;
+}) => {
+  if (leaving) return;
+  // The report itself going unanswered must not make another report.
+  if (request.url.includes('/telemetry/events')) return;
+  reportFeature('client.request.unanswered', 'failed', {
+    code: `${request.reason}:${request.method}:${routeOf(request.url)}`,
+  });
+};
+
+/** An error message was shown to the customer on this page (no text sent). */
+export const reportErrorShown = (pathname: string) =>
+  reportFeature('ui.error.shown', 'rejected', {
+    code: routeTemplate(pathname),
+  });
+
+/** The app rendered "Page not found" for this address. */
+export const reportPageNotFound = (pathname: string) =>
+  reportFeature('page.not_found', 'rejected', {
+    code: routeTemplate(pathname),
+  });

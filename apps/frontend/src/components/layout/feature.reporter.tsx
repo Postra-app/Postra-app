@@ -6,6 +6,7 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import {
   flushFeatureEvents,
   setFeatureReporter,
+  setPageLeaving,
 } from '@gitroom/react/helpers/report.feature';
 
 /**
@@ -30,10 +31,20 @@ export const FeatureReporter = (): null => {
         keepalive: true,
       })
     );
-    const leave = () => flushFeatureEvents();
+    // From here on the browser cancels the page's requests; those are not
+    // requests that went unanswered (reportUnansweredRequest).
+    const leave = () => {
+      setPageLeaving(true);
+      flushFeatureEvents();
+    };
+    const back = () => setPageLeaving(false);
     window.addEventListener('pagehide', leave);
+    window.addEventListener('beforeunload', leave);
+    window.addEventListener('pageshow', back);
     return () => {
       window.removeEventListener('pagehide', leave);
+      window.removeEventListener('beforeunload', leave);
+      window.removeEventListener('pageshow', back);
       setFeatureReporter(undefined);
     };
   }, [backendUrl, isSecured]);

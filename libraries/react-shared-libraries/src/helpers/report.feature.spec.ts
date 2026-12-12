@@ -1,8 +1,12 @@
 import {
   codeOfError,
   flushFeatureEvents,
+  reportErrorShown,
   reportFeature,
+  reportPageNotFound,
+  reportUnansweredRequest,
   setFeatureReporter,
+  setPageLeaving,
 } from './report.feature';
 
 describe('reportFeature', () => {
@@ -54,5 +58,74 @@ describe('reportFeature', () => {
     );
     expect(codeOfError('boom')).toBe('Error');
     expect(codeOfError({ name: 'Abort Error!' })).toBe('Abort_Error_');
+  });
+});
+
+describe('what only the browser can report', () => {
+  const sentBy = () => {
+    const sent = jest.fn().mockResolvedValue(undefined);
+    setFeatureReporter(sent);
+    return () => sent.mock.calls.flatMap((c) => c[0]);
+  };
+  beforeEach(() => {
+    jest.useFakeTimers();
+    setFeatureReporter(undefined);
+    flushFeatureEvents();
+    setPageLeaving(false);
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('reports a request that got no answer, by reason, method and route', () => {
+    const events = sentBy();
+    reportUnansweredRequest({
+      url: '/posts/cmh2x9k1z0001abcd?preview=true',
+      method: 'GET',
+      reason: 'timeout',
+    });
+    reportUnansweredRequest({ url: '/media', method: 'POST', reason: 'http_502' });
+    jest.advanceTimersByTime(2000);
+    expect(events()).toEqual([
+      {
+        feature: 'client.request.unanswered',
+        outcome: 'failed',
+        code: 'timeout:GET:_posts_:id',
+      },
+      {
+        feature: 'client.request.unanswered',
+        outcome: 'failed',
+        code: 'http_502:POST:_media',
+      },
+    ]);
+  });
+
+  it('does not count requests the browser cancels while the page leaves', () => {
+    const events = sentBy();
+    setPageLeaving(true);
+    reportUnansweredRequest({ url: '/posts', method: 'GET', reason: 'network' });
+    setPageLeaving(false);
+    jest.advanceTimersByTime(2000);
+    expect(events()).toEqual([]);
+  });
+
+  it('does not report its own report going unanswered', () => {
+    const events = sentBy();
+    reportUnansweredRequest({
+      url: '/telemetry/events',
+      method: 'POST',
+      reason: 'network',
+    });
+    jest.advanceTimersByTime(2000);
+    expect(events()).toEqual([]);
+  });
+
+  it('reports an error shown and a page not found by page, without ids', () => {
+    const events = sentBy();
+    reportErrorShown('/launches');
+    reportPageNotFound('/p/cmh2x9k1z0001abcd/edit');
+    jest.advanceTimersByTime(2000);
+    expect(events()).toEqual([
+      { feature: 'ui.error.shown', outcome: 'rejected', code: '_launches' },
+      { feature: 'page.not_found', outcome: 'rejected', code: '_p_:id_edit' },
+    ]);
   });
 });

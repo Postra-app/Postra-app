@@ -411,7 +411,26 @@ export const BROWSER_FEATURES = [
   'media.upload.browser',
   // A screen fell over (the route error boundary); the code names the page.
   'page.crash',
+  // A request that got no answer from our API: no network, a timeout, or an
+  // answer from something in front of it (the load balancer, the firewall).
+  // The server never saw it, so only the browser can say. The code is
+  // `<reason>:<METHOD>:<route>`.
+  'client.request.unanswered',
+  // An error message was put in front of the customer (the warning toast).
+  // The code is the page it was shown on, never the text.
+  'ui.error.shown',
+  // The app's "Page not found" was rendered; the code is the address asked
+  // for, with ids replaced.
+  'page.not_found',
 ] as const;
+
+/** Browser features that are only ever reported when something went wrong. */
+export const BROWSER_FAILURES_ONLY: readonly BrowserFeature[] = [
+  'page.crash',
+  'client.request.unanswered',
+  'ui.error.shown',
+  'page.not_found',
+];
 
 export type BrowserFeature = (typeof BROWSER_FEATURES)[number];
 
@@ -505,8 +524,9 @@ export const failuresOnlyFeatures = (): Set<string> => {
     }
     note(`${entry.feature}.other`, record);
   }
-  return new Set(
-    [...records].filter(([, r]) => !r.has('all')).map(([feature]) => feature)
-  );
+  return new Set([
+    ...[...records].filter(([, r]) => !r.has('all')).map(([feature]) => feature),
+    ...BROWSER_FAILURES_ONLY,
+  ]);
 };
 

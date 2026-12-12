@@ -37,6 +37,11 @@ describe('which features are recorded only when they fail', () => {
     // Browser and worker features are not routes: recorded on every use.
     expect(failuresOnly.has('studio.export.carousel')).toBe(false);
     expect(failuresOnly.has('publish.post')).toBe(false);
+    // Reported by the browser only when something went wrong.
+    expect(failuresOnly.has('page.crash')).toBe(true);
+    expect(failuresOnly.has('client.request.unanswered')).toBe(true);
+    expect(failuresOnly.has('ui.error.shown')).toBe(true);
+    expect(failuresOnly.has('page.not_found')).toBe(true);
   });
 
   it('marks each health row', () => {

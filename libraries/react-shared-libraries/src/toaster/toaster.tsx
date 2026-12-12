@@ -1,5 +1,6 @@
 'use client';
 
+import { reportErrorShown } from '@gitroom/react/helpers/report.feature';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import EventEmitter from 'events';
 import clsx from 'clsx';
@@ -179,6 +180,9 @@ export const useToaster = () => {
         plausibleEvent('error_shown', {
           page: routeTemplate(window.location.pathname),
         });
+        // The same moment in our own feature events, where it has the
+        // organisation and sits next to what the server recorded.
+        reportErrorShown(window.location.pathname);
       }
       toaster.emit('show', {
         text,

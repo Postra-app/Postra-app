@@ -13,7 +13,27 @@ export interface Params {
     options: RequestInit,
     response: Response
   ) => Promise<boolean>;
+  /**
+   * The request got no answer from the API: the network failed, it timed
+   * out, or something in front of the API answered instead. Told once per
+   * request, never awaited; the request still rejects or resolves as before.
+   */
+  onUnanswered?: (request: UnansweredRequest) => void;
 }
+
+export interface UnansweredRequest {
+  url: string;
+  method: string;
+  /** 'timeout', 'offline', 'network', or 'http_<status>' from in front of the API. */
+  reason: string;
+}
+
+// Statuses the load balancer, the proxy or the firewall give on their own.
+// The API answers in JSON; an answer with one of these and no JSON is theirs.
+const EDGE_STATUSES = [403, 502, 503, 504];
+const answeredByEdge = (response: Response) =>
+  EDGE_STATUSES.includes(response?.status) &&
+  !(response.headers?.get?.('content-type') || '').includes('json');
 export const customFetch = (
   params: Params,
   auth?: string,
@@ -88,14 +108,34 @@ export const customFetch = (
         ...(controller ? { signal: controller.signal } : {}),
       });
     } catch (e) {
+      const method = String(
+        (newRequestObject || options).method || 'GET'
+      ).toUpperCase();
       if (controller?.signal.aborted) {
+        tell(params, { url, method, reason: 'timeout' });
         throw new FetchTimeoutError(url);
+      }
+      // The caller cancelled its own request: not a failure.
+      if (!callerSignal?.aborted) {
+        const offline =
+          typeof navigator !== 'undefined' && navigator.onLine === false;
+        tell(params, { url, method, reason: offline ? 'offline' : 'network' });
       }
       throw e;
     } finally {
       if (timeout) {
         clearTimeout(timeout);
       }
+    }
+
+    if (answeredByEdge(fetchRequest)) {
+      tell(params, {
+        url,
+        method: String(
+          (newRequestObject || options).method || 'GET'
+        ).toUpperCase(),
+        reason: `http_${fetchRequest.status}`,
+      });
     }
 
     if (
@@ -110,6 +150,14 @@ export const customFetch = (
     // finally/catch can clear its loading state; GlobalErrorLogger swallows it.
     return Promise.reject(new FetchHandledError(fetchRequest.status));
   };
+};
+
+const tell = (params: Params, request: UnansweredRequest) => {
+  try {
+    params?.onUnanswered?.(request);
+  } catch {
+    /* reporting never changes what the request does */
+  }
 };
 
 export const fetchBackend = customFetch({
