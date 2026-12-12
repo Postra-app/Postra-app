@@ -11,11 +11,11 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { BROWSER_FEATURES } from '@gitroom/nestjs-libraries/feature-events/feature.catalog';
+import { CLIENT_FEATURES } from '@gitroom/nestjs-libraries/feature-events/feature.catalog';
 
 export class BrowserFeatureEventDto {
-  // Only names the catalog lists: a browser cannot invent labels.
-  @IsIn(BROWSER_FEATURES as unknown as string[])
+  // Only names the catalog lists: a browser or the app cannot invent labels.
+  @IsIn(CLIENT_FEATURES as string[])
   feature: string;
 
   @IsIn(['ok', 'rejected', 'failed'])

@@ -1,5 +1,6 @@
 'use client';
 
+import { reportUnansweredRequest } from '@gitroom/react/helpers/report.feature';
 import { ReactNode, useCallback, useRef } from 'react';
 import { sameOriginUrl } from '@gitroom/frontend/components/layout/safe.url';
 import { FetchWrapperComponent } from '@gitroom/helpers/utils/custom.fetch';
@@ -302,7 +303,11 @@ function LayoutContextInner(params: { children: ReactNode }) {
     []
   );
   return (
-    <FetchWrapperComponent baseUrl={backendUrl} afterRequest={afterRequest}>
+    <FetchWrapperComponent
+      baseUrl={backendUrl}
+      afterRequest={afterRequest}
+      onUnanswered={reportUnansweredRequest}
+    >
       {params?.children || <></>}
     </FetchWrapperComponent>
   );

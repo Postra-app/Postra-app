@@ -88,3 +88,123 @@ export const reportFeature = (
     /* never in the way */
   }
 };
+
+// A page that is being left cancels its requests, and each cancelled request
+// looks like a network failure. FeatureReporter says when the page leaves
+// (and when it is shown again from the back/forward cache).
+let leaving = false;
+export const setPageLeaving = (value: boolean) => {
+  leaving = value;
+};
+
+// Only words we wrote ourselves go into a code. An address can carry
+// anything in a segment (a mistyped link with an email in it, a token
+// without digits), so a segment is kept only when it is a plain lowercase
+// word; everything else becomes ":x".
+const PLAIN_WORD = /^[a-z]+(-[a-z]+)*$/;
+
+/**
+ * The first parts of the app's own addresses (the folders under app/; the
+ * list is checked against them in not-found.report.spec.ts). A page address
+ * keeps only these: what somebody typed after them is theirs, not ours.
+ */
+export const APP_SEGMENTS: ReadonlySet<string> = new Set([
+  'activate',
+  'admin',
+  'agents',
+  'ai-usage',
+  'analytics',
+  'announcements',
+  'api',
+  'audit',
+  'auth',
+  'authorize',
+  'autopost',
+  'billing',
+  'channels',
+  'connect',
+  'dashboards',
+  'delete-account',
+  'err',
+  'errors',
+  'features',
+  'forgot',
+  'growth',
+  'health',
+  'help',
+  'integrations',
+  'join',
+  'launches',
+  'login',
+  'login-required',
+  'media',
+  'modal',
+  'oauth',
+  'organizations',
+  'p',
+  'plugs',
+  'register',
+  'settings',
+  'social',
+  'stats',
+  'studio',
+  'subscriptions',
+  'third-party',
+  'two-factor',
+  'uploads',
+  'users',
+  'well-known',
+  'apple-app-site-association',
+  'assetlinks',
+]);
+
+const segmentsOf = (url: string) =>
+  url
+    .split(/[?#]/)[0]
+    .replace(/^https?:\/\/[^/]+/, '')
+    .split('/')
+    .filter(Boolean)
+    .slice(0, 8);
+
+/** A page of the app: "/p/cmh2x9k1z0001abcd/alice@example.com" -> "/p/:x/:x". */
+export const pageOf = (pathname: string) =>
+  '/' +
+  segmentsOf(pathname)
+    .map((seg) => (APP_SEGMENTS.has(seg) ? seg : ':x'))
+    .join('/');
+
+/**
+ * A route of the API: "/posts/cmh2x9k1z0001abcd?x=1" -> "/posts/:x". The
+ * API's paths are built by our code from route words and ids, so a short
+ * plain word is a route word; ids, tokens and anything else are not kept.
+ */
+const routeOf = (url: string) =>
+  '/' +
+  segmentsOf(url)
+    .map((seg) => (PLAIN_WORD.test(seg) && seg.length <= 24 ? seg : ':x'))
+    .join('/');
+
+/**
+ * A request of the app that got no answer from the API (customFetch's
+ * onUnanswered). The server has no record of it, so this is the only one.
+ */
+export const reportUnansweredRequest = (request: {
+  url: string;
+  method: string;
+  reason: string;
+}) => {
+  if (leaving) return;
+  // The report itself going unanswered must not make another report.
+  if (request.url.includes('/telemetry/events')) return;
+  reportFeature('client.request.unanswered', 'failed', {
+    code: `${request.reason}:${request.method}:${routeOf(request.url)}`,
+  });
+};
+
+/** An error message was shown to the customer on this page (no text sent). */
+export const reportErrorShown = (pathname: string) =>
+  reportFeature('ui.error.shown', 'rejected', { code: pageOf(pathname) });
+
+/** The app rendered "Page not found" for this address. */
+export const reportPageNotFound = (pathname: string) =>
+  reportFeature('page.not_found', 'rejected', { code: pageOf(pathname) });

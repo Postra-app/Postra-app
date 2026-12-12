@@ -95,4 +95,101 @@ describe('customFetch', () => {
     await jest.advanceTimersByTimeAsync(120_000);
     await expect(pending).rejects.toBeInstanceOf(FetchTimeoutError);
   });
+
+  describe('a request that got no answer from the API', () => {
+    const html = (status: number) =>
+      ({
+        status,
+        ok: false,
+        headers: new Headers({ 'content-type': 'text/html' }),
+      }) as Response;
+    const json = (status: number) =>
+      ({
+        status,
+        ok: status < 400,
+        headers: new Headers({ 'content-type': 'application/json; charset=utf-8' }),
+      }) as Response;
+
+    it('tells onUnanswered when the network fails, and still rejects', async () => {
+      const onUnanswered = jest.fn();
+      global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+      const fn = customFetch({ baseUrl, onUnanswered });
+      await expect(fn('/posts', { method: 'post' })).rejects.toThrow(
+        'Failed to fetch'
+      );
+      expect(onUnanswered).toHaveBeenCalledWith({
+        url: '/posts',
+        method: 'POST',
+        reason: 'network',
+      });
+    });
+
+    it('tells onUnanswered about a timeout', async () => {
+      jest.useFakeTimers();
+      const onUnanswered = jest.fn();
+      global.fetch = jest.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal!.addEventListener('abort', () =>
+              reject(new Error('aborted'))
+            );
+          })
+      ) as any;
+      const fn = customFetch({ baseUrl, onUnanswered });
+      const pending = fn('/media');
+      const settled = expect(pending).rejects.toBeInstanceOf(FetchTimeoutError);
+      await jest.advanceTimersByTimeAsync(120000);
+      await settled;
+      expect(onUnanswered).toHaveBeenCalledWith({
+        url: '/media',
+        method: 'GET',
+        reason: 'timeout',
+      });
+    });
+
+    it('says nothing when the caller cancelled its own request', async () => {
+      const onUnanswered = jest.fn();
+      const controller = new AbortController();
+      controller.abort();
+      global.fetch = jest.fn().mockRejectedValue(new Error('aborted'));
+      const fn = customFetch({ baseUrl, onUnanswered });
+      await expect(fn('/posts', { signal: controller.signal })).rejects.toThrow();
+      expect(onUnanswered).not.toHaveBeenCalled();
+    });
+
+    it('tells onUnanswered when the load balancer or firewall answered instead', async () => {
+      const onUnanswered = jest.fn();
+      const fn = customFetch({ baseUrl, onUnanswered });
+      global.fetch = jest.fn().mockResolvedValue(html(502));
+      await fn('/user/self');
+      global.fetch = jest.fn().mockResolvedValue(html(403));
+      await fn('/media', { method: 'POST' });
+      expect(onUnanswered.mock.calls.map((c) => c[0])).toEqual([
+        { url: '/user/self', method: 'GET', reason: 'http_502' },
+        { url: '/media', method: 'POST', reason: 'http_403' },
+      ]);
+    });
+
+    it('says nothing when the API itself answered, whatever the status', async () => {
+      const onUnanswered = jest.fn();
+      const fn = customFetch({ baseUrl, onUnanswered });
+      for (const res of [json(200), json(403), json(502), html(404)]) {
+        global.fetch = jest.fn().mockResolvedValue(res);
+        await fn('/user/self');
+      }
+      expect(onUnanswered).not.toHaveBeenCalled();
+    });
+
+    it('is not broken by a reporter that throws', async () => {
+      const res = html(503);
+      global.fetch = jest.fn().mockResolvedValue(res);
+      const fn = customFetch({
+        baseUrl,
+        onUnanswered: () => {
+          throw new Error('reporter');
+        },
+      });
+      await expect(fn('/user/self')).resolves.toBe(res);
+    });
+  });
 });

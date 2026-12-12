@@ -6,6 +6,7 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import {
   flushFeatureEvents,
   setFeatureReporter,
+  setPageLeaving,
 } from '@gitroom/react/helpers/report.feature';
 
 /**
@@ -18,11 +19,28 @@ import {
  * is nothing the customer should see. A page that is being left sends what
  * is still queued (keepalive lets the request outlive the page).
  */
+const STAYED_AFTER_MS = 5000;
+
 export const FeatureReporter = (): null => {
   const { backendUrl, isSecured } = useVariables();
+  useFeatureReporter(backendUrl, isSecured);
+  return null;
+};
+
+/**
+ * The same sender for a page outside the app's layout (the global "Page not
+ * found" is its own document, with no providers): it is given the address
+ * of the API instead of reading it from the app's context.
+ */
+export const useFeatureReporter = (backendUrl: string, isSecured: boolean) => {
   useEffect((): (() => void) | undefined => {
     if (!backendUrl) return undefined;
-    const send = customFetch({ baseUrl: backendUrl }, undefined, undefined, isSecured);
+    const send = customFetch(
+      { baseUrl: backendUrl },
+      undefined,
+      undefined,
+      isSecured
+    );
     setFeatureReporter((events) =>
       send('/telemetry/events', {
         method: 'POST',
@@ -30,12 +48,31 @@ export const FeatureReporter = (): null => {
         keepalive: true,
       })
     );
-    const leave = () => flushFeatureEvents();
+    // From here on the browser cancels the page's requests; those are not
+    // requests that went unanswered (reportUnansweredRequest).
+    const leave = () => {
+      setPageLeaving(true);
+      flushFeatureEvents();
+    };
+    const back = () => setPageLeaving(false);
+    // `beforeunload` comes first, but the customer can still stay (a "leave
+    // without saving?" prompt): a page that is still here a moment later
+    // did not leave, and its requests count again.
+    let stayed: ReturnType<typeof setTimeout> | undefined;
+    const mayLeave = () => {
+      leave();
+      clearTimeout(stayed);
+      stayed = setTimeout(back, STAYED_AFTER_MS);
+    };
     window.addEventListener('pagehide', leave);
+    window.addEventListener('beforeunload', mayLeave);
+    window.addEventListener('pageshow', back);
     return () => {
+      clearTimeout(stayed);
       window.removeEventListener('pagehide', leave);
+      window.removeEventListener('beforeunload', mayLeave);
+      window.removeEventListener('pageshow', back);
       setFeatureReporter(undefined);
     };
   }, [backendUrl, isSecured]);
-  return null;
 };

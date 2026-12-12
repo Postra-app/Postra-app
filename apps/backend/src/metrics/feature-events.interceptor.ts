@@ -68,6 +68,17 @@ const clientOf = (req: Request, feature: string): FeatureClient => {
   return req.headers?.['x-client'] === 'mobile' ? 'mobile' : 'web';
 };
 
+// The platform a channel step is about (`/integrations/social/:integration`
+// and its return): the route's own parameter, kept only when it looks like
+// one of our provider identifiers, so it can never carry anything else.
+const providerOf = (req: Request, feature: string): string | undefined => {
+  if (!/^(api\.)?channels\./.test(feature)) return undefined;
+  const value = req.params?.integration;
+  return typeof value === 'string' && /^[a-z0-9-]{1,40}$/.test(value)
+    ? value
+    : undefined;
+};
+
 /**
  * Starts recording one use of a feature: the route's name from the catalog,
  * and on response `finish` (like the RED histogram, so the status is the
@@ -100,6 +111,7 @@ const trackFeatureUse = (context: ExecutionContext) => {
       code: marked?.code ?? codeOf(res.statusCode, req.featureError),
       durationMs: performance.now() - started,
       client: clientOf(req, feature),
+      provider: providerOf(req, feature),
       organizationId: req.org?.id,
       userId: req.user?.id,
       traceId,

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
+import { GlobalNotFoundReport } from '@gitroom/frontend/components/layout/not-found.report';
 
 // Global 404 for URLs that match no route. Because the app uses multiple root
 // layouts (route groups), this convention (gated by experimental.globalNotFound
@@ -32,6 +33,11 @@ export default async function GlobalNotFound() {
           padding: '24px',
         }}
       >
+        {/* Tells our feature events which address was asked for. */}
+        <GlobalNotFoundReport
+          backendUrl={process.env.NEXT_PUBLIC_BACKEND_URL!}
+          isSecured={!process.env.NOT_SECURED}
+        />
         <div style={{ maxWidth: '420px' }}>
           <div
             style={{

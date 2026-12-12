@@ -27,15 +27,14 @@ describe('POST /telemetry/events', () => {
     new TelemetryController().record(
       { id: 'org-1' } as any,
       { id: 'user-1' } as any,
-      body,
-      'mobile'
+      body
     );
     expect(events).toEqual([
       expect.objectContaining({
         feature: 'studio.export.image',
         outcome: 'ok',
         source: 'browser',
-        client: 'mobile',
+        client: 'web',
         organizationId: 'org-1',
         userId: 'user-1',
       }),
@@ -43,6 +42,41 @@ describe('POST /telemetry/events', () => {
         feature: 'media.upload.browser',
         outcome: 'failed',
         code: 'NetworkError',
+      }),
+    ]);
+  });
+
+  it('records what the phone app reports as coming from the device', async () => {
+    events.length = 0;
+    const body = await validate({
+      events: [
+        { feature: 'mobile.purchase', outcome: 'rejected', code: 'cancelled' },
+        {
+          feature: 'client.request.unanswered',
+          outcome: 'failed',
+          code: 'timeout:POST:_posts',
+        },
+      ],
+    });
+    new TelemetryController().record(
+      { id: 'org-1' } as any,
+      { id: 'user-1' } as any,
+      body,
+      'mobile'
+    );
+    expect(events).toEqual([
+      expect.objectContaining({
+        feature: 'mobile.purchase',
+        outcome: 'rejected',
+        code: 'cancelled',
+        client: 'mobile',
+        source: 'device',
+        organizationId: 'org-1',
+      }),
+      expect.objectContaining({
+        feature: 'client.request.unanswered',
+        client: 'mobile',
+        source: 'device',
       }),
     ]);
   });
