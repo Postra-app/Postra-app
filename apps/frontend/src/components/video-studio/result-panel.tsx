@@ -22,6 +22,8 @@ interface ResultPanelProps {
   onUseInPost: (media: UploadedMedia) => void;
   /** Called after a "save only", with everything that was stored. */
   onSaved?: (media: UploadedMedia[]) => void;
+  /** Keep editing the selected result in the other tools (Trim, Text). */
+  onEdit?: (blob: Blob, name: string) => void;
 }
 
 /**
@@ -38,6 +40,7 @@ export const ResultPanel: FC<ResultPanelProps> = ({
   fileNameFor,
   onUseInPost,
   onSaved,
+  onEdit,
 }) => {
   const t = useT();
   const toaster = useToaster();
@@ -179,6 +182,16 @@ export const ResultPanel: FC<ResultPanelProps> = ({
         >
           {t('save_to_library_btn', 'Save to library')}
         </button>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={() => onEdit(selected.blob, `${fileNameFor(selected)}.mp4`)}
+            disabled={uploading}
+            className="text-xs px-3 h-[30px] rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-50"
+          >
+            {t('video_result_edit', 'Trim or add text')}
+          </button>
+        )}
         {previewUrl && (
           <a
             href={previewUrl}

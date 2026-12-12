@@ -248,4 +248,113 @@ test('AI Captions on a clip without speech says so', { tag: '@safari' }, async (
   await expect(page.getByText('No speech found in this clip', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Burn into video', exact: true })).toBeDisabled();
 });
+
+  // Studio brought back the clip from an earlier visit in Trim and Text, and
+  // nothing let the user get rid of it.
+  test('a clip from the last session can be removed, and it does not come back', { tag: '@safari' }, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const up = await page.request.post('/api/media/upload-simple', {
+      multipart: {
+        file: {
+          name: 'last-session.mp4',
+          mimeType: 'video/mp4',
+          buffer: readFileSync(`${__dirname}/fixtures/tone-two-seconds.mp4`),
+        },
+      },
+    });
+    expect(up.status(), await up.text()).toBe(201);
+    const drafts = () =>
+      page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('postra:video-draft:')));
+
+    await page.goto('/studio?mode=video');
+    await page.getByRole('button', { name: 'From library', exact: true }).first().click();
+    await page.getByTitle('Edit this clip').first().click();
+    await expect.poll(drafts).toHaveLength(1);
+
+    // The next visit opens on that clip.
+    await page.reload();
+    await expect(page.getByText('Restored the clip from your last session.')).toBeVisible({ timeout: 30_000 });
+    const remove = page.getByRole('button', { name: 'Remove clip', exact: true });
+    await remove.click();
+    await expect(page.getByText('Choose a video file to get started.', { exact: true })).toBeVisible();
+    await expect(remove).toHaveCount(0);
+    await page.getByRole('button', { name: 'Text', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Burn text into video' })).toBeDisabled();
+    expect(await drafts()).toEqual([]);
+
+    await page.reload();
+    await expect(page.getByText('What do you want to make?')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Restoring the clip from your last session…')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Trim', exact: true }).click();
+    await expect(page.getByText('Choose a video file to get started.', { exact: true })).toBeVisible();
+  });
+
+  // Text opens on the same clip, so it can end it too.
+  test('Remove clip on Text ends the clip Trim was showing as well', async ({ page }) => {
+    test.setTimeout(60_000);
+    await loadClip(page);
+    await page.getByRole('button', { name: 'Text', exact: true }).click();
+    await page.getByRole('button', { name: 'Remove clip', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Burn text into video' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Trim', exact: true }).click();
+    await expect(page.getByText('Choose a video file to get started.', { exact: true })).toBeVisible();
+    await expect(page.getByTitle('tone.webm')).toHaveCount(0);
+  });
+
+  // The restore checked only "is a file open?", so a clip chosen and then
+  // removed while the old one was still downloading let the old one in.
+  test('a clip removed while the last session is still loading does not come back', { tag: '@safari' }, async ({
+    page,
+    browserName,
+  }) => {
+    test.setTimeout(90_000);
+    const up = await page.request.post('/api/media/upload-simple', {
+      multipart: {
+        file: {
+          name: 'last-session.mp4',
+          mimeType: 'video/mp4',
+          buffer: readFileSync(`${__dirname}/fixtures/tone-two-seconds.mp4`),
+        },
+      },
+    });
+    expect(up.status(), await up.text()).toBe(201);
+    const stored = String((await up.json()).path).split('/').pop()!;
+    const drafts = () =>
+      page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('postra:video-draft:')));
+
+    await page.goto('/studio?mode=video');
+    await page.getByRole('button', { name: 'From library', exact: true }).first().click();
+    await page.getByTitle('Edit this clip').first().click();
+    await expect.poll(drafts).toHaveLength(1);
+
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route(
+      (url) => url.pathname.endsWith(stored),
+      async (route) => {
+        await gate;
+        await route.continue();
+      }
+    );
+    await page.reload();
+    await expect(page.getByText('Restoring the clip from your last session…')).toBeVisible({ timeout: 30_000 });
+    await page
+      .locator('input[type="file"][accept="video/*"]')
+      .first()
+      .setInputFiles(
+        browserName === 'webkit'
+          ? { name: 'picked.mp4', mimeType: 'video/mp4', buffer: readFileSync(`${__dirname}/fixtures/tone-two-seconds.mp4`) }
+          : { name: 'picked.webm', mimeType: 'video/webm', buffer: clip }
+      );
+    await page.getByRole('button', { name: 'Trim', exact: true }).click();
+    await page.getByRole('button', { name: 'Remove clip', exact: true }).click();
+    release();
+
+    await expect(page.getByText('Restoring the clip from your last session…')).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.getByText('Choose a video file to get started.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove clip', exact: true })).toHaveCount(0);
+    expect(await drafts()).toEqual([]);
+  });
 });

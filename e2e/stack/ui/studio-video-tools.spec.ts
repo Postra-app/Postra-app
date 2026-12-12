@@ -145,3 +145,38 @@ test('a goal chosen after a cancelled picker is the one the clip opens in', asyn
   await expect(page.getByText(/^End: [12]\.\d\ds$/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('button', { name: 'Export 4 formats', exact: true })).toBeHidden();
 });
+
+// After making a video from new photos, Trim and Text still showed the clip
+// from before, with no way to bring the new one over. It goes there in one
+// click now.
+test('a video made from photos replaces the clip open in Trim and Text', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto('/studio?mode=video');
+  await page
+    .locator('input[type="file"][accept="video/*"]')
+    .first()
+    .setInputFiles({
+      name: 'earlier.webm',
+      mimeType: 'video/webm',
+      buffer: readFileSync(`${__dirname}/fixtures/tone-two-seconds.webm`),
+    });
+  await page.getByRole('button', { name: 'Trim', exact: true }).click();
+  await expect(page.getByTitle('earlier.webm')).toBeVisible({ timeout: 30_000 });
+
+  await page.getByRole('button', { name: /Photos → video/ }).first().click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Add photos (0/10)' }).click({ timeout: 30_000 });
+  await (await chooser).setFiles(await photos(2));
+  await page.locator('select:has(option[value="square-1-1"])').selectOption('square-1-1');
+  await seconds(page).selectOption('1.5');
+  await build(page).click();
+  const edit = page.getByRole('button', { name: 'Trim or add text', exact: true });
+  await expect(edit).toBeVisible({ timeout: 120_000 });
+  await edit.click();
+
+  await expect(page.getByTitle(/^postra-slideshow-\d+\.mp4$/)).toBeVisible();
+  await expect(page.getByTitle('earlier.webm')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Text', exact: true }).click();
+  await expect(page.getByText(/postra-slideshow-\d+\.mp4/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Burn text into video' })).toBeEnabled();
+});

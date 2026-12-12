@@ -211,12 +211,26 @@ export const VideoStudio: FC<VideoStudioProps> = ({
       // private mode / quota — persistence is best-effort
     }
   }, [uploadedMedia]);
+  // The saved clip has to go as soon as the user moves on from it: left in
+  // place, Studio kept bringing the old video back on every visit, and there
+  // was no way to get rid of it.
+  const forgetDraft = () => {
+    try {
+      window.localStorage.removeItem(videoDraftKey());
+    } catch {
+      // private mode - nothing was saved
+    }
+  };
 
   // Coming back to Studio should show the clip you were editing, not an empty
   // "choose a file" screen. Restore once per mount, only if the user hasn't
   // loaded anything themselves — the download takes seconds, so re-check
   // after every await and keep a visible "restoring" state the whole time.
   const restoreAttemptedRef = useRef(false);
+  // Bumped by every clip the user chooses or removes. A restore that started
+  // before that is stale: "is a file open?" alone let a clip removed during
+  // the download come back once it finished.
+  const clipChoiceRef = useRef(0);
   const [restoringClip, setRestoringClip] = useState(false);
   useEffect(() => {
     if (!user || restoreAttemptedRef.current) return;
@@ -232,17 +246,19 @@ export const VideoStudio: FC<VideoStudioProps> = ({
     // downloading up to 200 MB of clip it cannot edit only cost the user
     // their data plan.
     if (!hasWebCodecs()) return;
+    const choice = clipChoiceRef.current;
+    const overtaken = () => !!fileRef.current || clipChoiceRef.current !== choice;
     (async () => {
       setRestoringClip(true);
       try {
         const media = await (await fetch(`/media/${draft.id}`)).json();
         if (!media?.path) throw new Error('deleted');
-        if (fileRef.current) return;
+        if (overtaken()) return;
         // Don't spend a 200 MB download on someone who opened Studio to build a
         // slideshow or browse stock — those tabs never touch the shared clip.
         if (!wantsSharedClip()) return;
         const loaded = await fetchLibraryVideoAsFile(mediaDirectory.set(media.path));
-        if (fileRef.current) return; // user loaded their own clip meanwhile
+        if (overtaken()) return; // the user chose or removed a clip meanwhile
         if (!wantsSharedClip()) return;
         setFile(loaded);
         setTrimmedBlob(null);
@@ -293,10 +309,45 @@ export const VideoStudio: FC<VideoStudioProps> = ({
       );
       return;
     }
+    clipChoiceRef.current++;
     setFile(f);
     setTrimmedBlob(null);
     setUploadedMedia(null);
+    forgetDraft();
     setTab('trim');
+  };
+
+  // "Remove clip": back to an empty Studio. The clip itself stays in the
+  // media library if it was ever saved there; only the editing session ends.
+  const removeClip = () => {
+    clipChoiceRef.current++;
+    setFile(null);
+    setTrimmedBlob(null);
+    setUploadedMedia(null);
+    setPendingGoal(null);
+    forgetDraft();
+    // Text has its own clip picker, so it stays open; the tabs that need the
+    // shared clip go back to the picker on Trim.
+    setTab((current) => (current === 'text' ? current : 'trim'));
+  };
+
+  // A video made in Photos → video becomes the clip Trim, Text, Formats and
+  // AI Captions work on. It used to stop at the result panel, so going on to
+  // Trim or Text showed whatever clip was open before.
+  const editResult = (blob: Blob, name: string) => {
+    clipChoiceRef.current++;
+    setFile(new File([blob], name, { type: blob.type || 'video/mp4' }));
+    setTrimmedBlob(null);
+    setUploadedMedia(null);
+    setPendingGoal(null);
+    forgetDraft();
+    setShowLibrary(false);
+    setShowGoals(false);
+    setTab('trim');
+    toaster.show(
+      t('video_result_editing', 'Your new video is open in Trim - you can also add text to it in Text.'),
+      'success'
+    );
   };
 
   const loadFromLibrary = useCallback(
@@ -304,6 +355,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
       setIsImportingLibrary(true);
       try {
         const loaded = await fetchLibraryVideoAsFile(mediaDirectory.set(media.path));
+        clipChoiceRef.current++;
         setFile(loaded);
         setTrimmedBlob(null);
         // It already lives in the library, so remember its id/path — "Use in
@@ -671,12 +723,26 @@ export const VideoStudio: FC<VideoStudioProps> = ({
               said which one that was - after "From library" or a restored
               session the user had to guess. Text names its own clip. */}
           {file && !showGoals && ['trim', 'formats', 'captions'].includes(tab) && (
-            <span
-              className="self-center min-w-0 max-w-[240px] truncate text-[11px] text-textColor/60"
-              title={file.name}
-            >
-              <StudioIcon name="done" size={12} className="inline-block" /> {file.name}
-            </span>
+            <>
+              <span
+                className="self-center min-w-0 max-w-[240px] truncate text-[11px] text-textColor/60"
+                title={file.name}
+              >
+                <StudioIcon name="done" size={12} className="inline-block" /> {file.name}
+              </span>
+              <button
+                type="button"
+                onClick={removeClip}
+                disabled={isUploading || isConverting}
+                title={t(
+                  'video_clip_remove_hint',
+                  'Close this clip and start with another one. Your media library stays as it is.'
+                )}
+                className="text-xs px-3 py-1 rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-40"
+              >
+                {t('video_clip_remove', 'Remove clip')}
+              </button>
+            </>
           )}
           <input
             ref={fileInputRef}
@@ -849,6 +915,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
             <VideoTextOverlay
               key={sourceKey}
               source={source}
+              onRemoveSource={removeClip}
               onReady={(media) => handleComposedReady(media, 'text')}
             />
           </div>
@@ -857,6 +924,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
           <div hidden={showGoals || tab !== 'slideshow'}>
             <VideoSlideshow
               onReady={(media) => handleComposedReady(media, 'slideshow')}
+              onEdit={editResult}
             />
           </div>
         )}
