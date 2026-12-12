@@ -21,6 +21,16 @@ import {
  */
 export const FeatureReporter = (): null => {
   const { backendUrl, isSecured } = useVariables();
+  useFeatureReporter(backendUrl, isSecured);
+  return null;
+};
+
+/**
+ * The same sender for a page outside the app's layout (the global "Page not
+ * found" is its own document, with no providers): it is given the address
+ * of the API instead of reading it from the app's context.
+ */
+export const useFeatureReporter = (backendUrl: string, isSecured: boolean) => {
   useEffect((): (() => void) | undefined => {
     if (!backendUrl) return undefined;
     const send = customFetch({ baseUrl: backendUrl }, undefined, undefined, isSecured);
@@ -48,5 +58,4 @@ export const FeatureReporter = (): null => {
       setFeatureReporter(undefined);
     };
   }, [backendUrl, isSecured]);
-  return null;
 };

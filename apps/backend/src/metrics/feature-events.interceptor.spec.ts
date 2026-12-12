@@ -78,6 +78,19 @@ class FakePostsController {
   }
 }
 
+@Controller('/integrations')
+class FakeIntegrationsController {
+  @Get('/social/:integration')
+  start() {
+    return { url: 'https://platform.test/authorize' };
+  }
+
+  @Post('/social-connect/:integration')
+  finish() {
+    throw new ForbiddenException('The platform refused');
+  }
+}
+
 @Controller('/admin')
 class FakeAdminController {
   @Delete('/delete-user')
@@ -96,7 +109,11 @@ describe('FeatureEventsInterceptor', () => {
       events.push(event);
     });
     const moduleRef = await Test.createTestingModule({
-      controllers: [FakePostsController, FakeAdminController],
+      controllers: [
+        FakePostsController,
+        FakeIntegrationsController,
+        FakeAdminController,
+      ],
     }).compile();
     app = moduleRef.createNestApplication({ logger: false });
     app.useGlobalGuards(new FeatureEventsGuard());
@@ -166,6 +183,34 @@ describe('FeatureEventsInterceptor', () => {
       feature: 'composer.post.draft',
       client: 'mobile',
     });
+  });
+
+  it('says which platform a channel was being connected to', async () => {
+    expect(await call('GET', '/integrations/social/linkedin-page')).toBe(200);
+    expect(await call('POST', '/integrations/social-connect/tiktok', {})).toBe(
+      403
+    );
+    expect(events).toEqual([
+      expect.objectContaining({
+        feature: 'channels.connect.start',
+        outcome: 'ok',
+        provider: 'linkedin-page',
+      }),
+      expect.objectContaining({
+        feature: 'channels.connect',
+        outcome: 'rejected',
+        code: 'HTTP_403',
+        provider: 'tiktok',
+      }),
+    ]);
+  });
+
+  it('keeps anything that is not a provider name out of the platform', async () => {
+    await call('GET', '/integrations/social/Not%20A%20Provider%3Cscript%3E');
+    expect(events[0].feature).toBe('channels.connect.start');
+    expect(events[0].provider).toBeUndefined();
+    await call('POST', '/posts', { type: 'draft' });
+    expect(events[1].provider).toBeUndefined();
   });
 
   it('records a refused request as rejected with its status', async () => {
