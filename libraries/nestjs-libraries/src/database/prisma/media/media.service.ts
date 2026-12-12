@@ -195,6 +195,10 @@ export class MediaService {
     return this._mediaRepository.getMediaByIdOrg(org, id);
   }
 
+  getMediaByPathOrg(org: string, path: string) {
+    return this._mediaRepository.getMediaByPathOrg(org, path);
+  }
+
   /**
    * Every raw AI image in the product goes through here — the composer's AI
    * Image, Studio's "AI Img" tab and the agent's generateImageTool — so this is
@@ -635,8 +639,13 @@ export class MediaService {
     return this._mediaRepository.getTemplates(org);
   }
 
-  getMediaForEdit(org: string, id: string) {
-    return this._mediaRepository.getMediaByIdForOrg(org, id);
+  // A picture the assistant put in a post may carry an id that is not the
+  // library's; its address still names the file.
+  async getMediaForEdit(org: string, id: string, path?: string) {
+    return (
+      (await this._mediaRepository.getMediaByIdForOrg(org, id)) ||
+      (path ? this._mediaRepository.getMediaByPathForOrg(org, path) : null)
+    );
   }
 
   // Pixabay CDN is host-pinned by the controller regex (not SSRF), but the

@@ -6,6 +6,8 @@
 //                               json_schema (structured outputs), or plain
 //                               text; usage as OpenAI reports it (streams
 //                               only with stream_options.include_usage)
+//                               Parameters are refused as OpenAI refuses
+//                               them (see refusedParam)
 //   GET  /__requests            every request received so far
 //   GET  /__seen?text=t         how many /v1 requests carried t in their
 //                               body — a spec counts its own calls by a
@@ -46,6 +48,25 @@
 //                                 data: URL under the documented
 //                                 resultJson.resultUrls
 import { createServer } from 'node:http';
+
+// Measured on the API on 2026-12-12. From GPT-5 a model reasons unless told
+// not to, and then takes no temperature and thinks inside the answer's token
+// limit; the models before it do not know reasoning_effort.
+const refusedParam = (body) => {
+  const reasons = /^gpt-([5-9]|[1-9]\d)/.test(body.model ?? '');
+  if (!reasons) {
+    return body.reasoning_effort === undefined
+      ? null
+      : 'Unrecognized request argument supplied: reasoning_effort';
+  }
+  if (body.max_tokens !== undefined) {
+    return "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.";
+  }
+  const thinks = body.reasoning_effort !== 'none';
+  return thinks && body.temperature !== undefined && body.temperature !== 1
+    ? `Unsupported value: 'temperature' does not support ${body.temperature} with this model. Only the default (1) value is supported.`
+    : null;
+};
 
 const PORT = Number(process.env.FAKE_OPENAI_PORT || 58090);
 export const TEXT = 'Stack AI answer.';
@@ -150,6 +171,10 @@ createServer((req, res) => {
         failNext = false;
         return json(res, 500, { error: { message: 'The server had an error', type: 'server_error' } });
       }
+      const refused = refusedParam(body);
+      if (refused) {
+        return json(res, 400, { error: { message: refused, type: 'invalid_request_error' } });
+      }
       const schema = body.response_format?.json_schema?.schema;
       const chat =
         body.response_format?.json_schema?.name === 'composeChat' &&
@@ -216,6 +241,9 @@ createServer((req, res) => {
       const lastText = JSON.stringify(last?.content ?? '');
       const manual = /stack-manual-posting ([A-Za-z0-9_-]+)/.exec(lastText);
       const offersTool = (body.tools || []).some((t) => t.name === 'manualPosting');
+      // `stack-picture <address>` puts a library file in that post, under an
+      // id the model made up.
+      const picture = /stack-picture ([^\s"\\]+)/.exec(lastText);
       if (body.stream && manual && offersTool && last?.role === 'user') {
         const args = JSON.stringify({
           list: [
@@ -223,7 +251,12 @@ createServer((req, res) => {
               integrationId: manual[1],
               date: '2031-01-06T10:00:00.000Z',
               settings: {},
-              posts: [{ content: 'Stack post from the assistant', attachments: [] }],
+              posts: [
+                {
+                  content: 'Stack post from the assistant',
+                  attachments: picture ? [{ id: 'iTByqfiS3g', path: picture[1] }] : [],
+                },
+              ],
             },
           ],
         });

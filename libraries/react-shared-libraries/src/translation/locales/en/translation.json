@@ -2561,5 +2561,14 @@
   "video_clip_remove": "Remove clip",
   "video_clip_remove_hint": "Close this clip and start with another one. Your media library stays as it is.",
   "video_result_edit": "Trim or add text",
-  "video_result_editing": "Your new video is open in Trim - you can also add text to it in Text."
+  "video_result_editing": "Your new video is open in Trim - you can also add text to it in Text.",
+  "search_posts": "Search posts",
+  "search_posts_placeholder": "A word or phrase from the post",
+  "search_posts_from": "From",
+  "search_posts_to": "To",
+  "search_posts_hint": "Type at least 2 characters to search your posts",
+  "search_posts_failed": "The search did not go through. Please try again.",
+  "no_posts_found": "No posts found",
+  "no_more_posts_found": "No more posts found here",
+  "load_more": "Load more"
 }

@@ -58,6 +58,11 @@ describe('OpenaiService.autocomplete', () => {
     expect(body).not.toHaveProperty('max_tokens');
   });
 
+  it('asks for the answer without reasoning, which would use up the 80 tokens', async () => {
+    await new OpenaiService().autocomplete('post', 'Hi', '', 'org-1');
+    expect(create.mock.calls[0][0].reasoning_effort).toBe('none');
+  });
+
   it('answers nothing when the model cut its answer short', async () => {
     create.mockResolvedValue({ choices: [{ message: { content: '{"completion": " wi' } }] });
     expect(await new OpenaiService().autocomplete('post', 'Hi', '', 'org-1')).toBe('');

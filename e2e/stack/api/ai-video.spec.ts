@@ -1,5 +1,5 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 import Redis from 'ioredis';
 import { database, throwawayOrg } from '../helpers';
 
@@ -48,7 +48,7 @@ test('a clip costs one credit, lands in the library as AI-made and is metered', 
     const options = await (await starter.api.get('/media/video-options')).json();
     expect(options.map((o: any) => o.identifier)).toContain('veo3');
 
-    const prompt = `A barista pours latte art in slow motion ${Date.now()}`;
+    const prompt = `A barista pours latte art in slow motion ${randomUUID()}`;
     const res = await generate(starter.api, prompt);
     expect(res.status(), await res.text()).toBe(201);
     const { id, path } = await res.json();
@@ -90,9 +90,9 @@ test('a trial makes its one clip, and the second is refused with 402', async () 
     expect(
       (await trial.api.get('/media/generate-video/veo3/allowed')).status()
     ).toBe(200);
-    const first = await generate(trial.api, `Trial clip one ${Date.now()}`);
+    const first = await generate(trial.api, `Trial clip one ${randomUUID()}`);
     expect(first.status(), await first.text()).toBe(201);
-    const second = await generate(trial.api, `Trial clip two ${Date.now()}`);
+    const second = await generate(trial.api, `Trial clip two ${randomUUID()}`);
     expect(second.status()).toBe(402);
     // The trial's limit, said as such, with "End the trial now" in the app.
     expect(await second.json()).toMatchObject({
@@ -108,7 +108,7 @@ test('a trial makes its one clip, and the second is refused with 402', async () 
 test('a clip kie.ai fails: 422 with a reason, the credit is kept, nothing metered', async () => {
   const pro = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 0 });
   try {
-    const res = await generate(pro.api, `stack-kie-fail ${Date.now()}`, 'horizontal');
+    const res = await generate(pro.api, `stack-kie-fail ${randomUUID()}`, 'horizontal');
     expect(res.status()).toBe(422);
     expect((await res.json()).message).toContain('could not make this video');
     expect(await videosLeft(pro.api)).toBe(30);
@@ -126,7 +126,7 @@ test('one poll kie.ai refuses does not lose the clip', async () => {
   test.setTimeout(60_000);
   const pro = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 0 });
   try {
-    const res = await generate(pro.api, `stack-kie-blip A market in Norwich ${Date.now()}`);
+    const res = await generate(pro.api, `stack-kie-blip A market in Norwich ${randomUUID()}`);
     expect(res.status(), await res.text()).toBe(201);
     expect((await res.json()).path).toMatch(/\.mp4$/);
     expect(await videosLeft(pro.api)).toBe(29);
@@ -143,7 +143,7 @@ test('the same clip asked for twice is made and paid for once', async () => {
   test.setTimeout(60_000);
   const pro = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 0 });
   try {
-    const prompt = `stack-kie-slow A sunrise over Bristol harbour ${Date.now()}`;
+    const prompt = `stack-kie-slow A sunrise over Bristol harbour ${randomUUID()}`;
     const first = generate(pro.api, prompt);
     // The first is in flight (its first poll says "generating").
     await expect.poll(async () => (await kieTasks(pro.api, prompt)).length).toBe(1);
@@ -174,7 +174,7 @@ test('the same clip asked for twice is made and paid for once', async () => {
 test('a clip deleted from the library can be made again', async () => {
   const pro = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 0 });
   try {
-    const prompt = `A kite over the Downs ${Date.now()}`;
+    const prompt = `A kite over the Downs ${randomUUID()}`;
     const first = await generate(pro.api, prompt);
     expect(first.status(), await first.text()).toBe(201);
     const { id } = await first.json();
@@ -202,7 +202,7 @@ test('asking for a clip’s result never makes one', async () => {
     });
   let first: Promise<unknown> | undefined;
   try {
-    const slow = `stack-kie-slow A tram in Manchester ${Date.now()}`;
+    const slow = `stack-kie-slow A tram in Manchester ${randomUUID()}`;
     first = generate(pro.api, slow);
     await expect.poll(async () => (await kieTasks(pro.api, slow)).length).toBe(1);
     const during = await result(slow);
@@ -215,12 +215,12 @@ test('asking for a clip’s result never makes one', async () => {
     expect(after.status).toBe('done');
     expect(after.media.id).toBe((await done.json()).id);
 
-    const failed = `stack-kie-fail A ferry at Dover ${Date.now()}`;
+    const failed = `stack-kie-fail A ferry at Dover ${randomUUID()}`;
     expect((await generate(pro.api, failed)).status()).toBe(422);
     const failure = await (await result(failed)).json();
     expect(failure.status).toBe('failed');
     expect(failure.message).toContain('could not make this video');
-    expect((await (await result(`never asked ${Date.now()}`)).json()).status).toBe('none');
+    expect((await (await result(`never asked ${randomUUID()}`)).json()).status).toBe('none');
 
     expect(await kieTasks(pro.api, slow)).toHaveLength(1);
     expect(await kieTasks(pro.api, failed)).toHaveLength(1);
@@ -264,7 +264,7 @@ test('starting a clip answers at once; the server saves it to the library and an
   test.setTimeout(60_000);
   const pro = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 0 });
   try {
-    const prompt = `stack-kie-slow A narrowboat in Birmingham ${Date.now()}`;
+    const prompt = `stack-kie-slow A narrowboat in Birmingham ${randomUUID()}`;
     const asked = Date.now();
     const res = await start(pro.api, prompt);
     expect(res.status(), await res.text()).toBe(200);
@@ -308,7 +308,7 @@ test('a clip that fails after it started: the reason, the credit back, a notific
   test.setTimeout(60_000);
   const pro = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 0 });
   try {
-    const prompt = `stack-kie-fail A pier in Brighton ${Date.now()}`;
+    const prompt = `stack-kie-fail A pier in Brighton ${randomUUID()}`;
     const res = await start(pro.api, prompt);
     expect(res.status(), await res.text()).toBe(200);
     expect((await res.json()).status).toBe('pending');
@@ -325,7 +325,8 @@ test('a clip that fails after it started: the reason, the credit back, a notific
     // A failed clip does not block trying again.
     const retry = await start(pro.api, prompt);
     expect((await retry.json()).status).toBe('pending');
-    expect(await kieTasks(pro.api, prompt)).toHaveLength(2);
+    // The answer comes before the order reaches kie.ai.
+    await expect.poll(async () => (await kieTasks(pro.api, prompt)).length).toBe(2);
     await settled(pro.api, prompt);
   } finally {
     await pro.remove();
@@ -335,9 +336,9 @@ test('a clip that fails after it started: the reason, the credit back, a notific
 test('starting a clip with no credits left is refused at once with 402', async () => {
   const trial = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 0, isTrailing: true });
   try {
-    const first = await start(trial.api, `Trial start one ${Date.now()}`);
+    const first = await start(trial.api, `Trial start one ${randomUUID()}`);
     expect((await first.json()).status).toBe('pending');
-    const second = await start(trial.api, `Trial start two ${Date.now()}`);
+    const second = await start(trial.api, `Trial start two ${randomUUID()}`);
     expect(second.status()).toBe(402);
   } finally {
     await trial.remove();
@@ -354,7 +355,7 @@ test('public API: start answers with an id, the id answers where the clip stands
     const headers = { Authorization: await key(pro.orgId) };
     const res = await pro.api.post('/public/v1/generate-video/start', {
       headers,
-      data: { type: 'veo3', output: 'horizontal', customParams: { prompt: `stack-kie-slow A bus in Leeds ${Date.now()}`, images: [] } },
+      data: { type: 'veo3', output: 'horizontal', customParams: { prompt: `stack-kie-slow A bus in Leeds ${randomUUID()}`, images: [] } },
     });
     expect(res.status(), await res.text()).toBe(200);
     const { status, id } = await res.json();
@@ -381,7 +382,7 @@ test('public API: start answers with an id, the id answers where the clip stands
     // How another organisation's clip failed is not theirs to read either.
     const failing = await pro.api.post('/public/v1/generate-video/start', {
       headers,
-      data: { type: 'veo3', output: 'vertical', customParams: { prompt: `stack-kie-fail A tram in Sheffield ${Date.now()}`, images: [] } },
+      data: { type: 'veo3', output: 'vertical', customParams: { prompt: `stack-kie-fail A tram in Sheffield ${randomUUID()}`, images: [] } },
     });
     const failedId = (await failing.json()).id;
     const failedAt = (h: Record<string, string>) => pro.api.get(`/public/v1/generate-video/${failedId}`, { headers: h });
@@ -408,7 +409,7 @@ test('a trial that signed up minutes ago makes its clip through the public API a
   });
   try {
     const { apiKey } = await prisma.organization.findUniqueOrThrow({ where: { id: fresh.orgId } });
-    const marker = `Fresh trial clip ${Date.now()}`;
+    const marker = `Fresh trial clip ${randomUUID()}`;
     const res = await fresh.api.post('/public/v1/generate-video/start', {
       headers: { Authorization: apiKey! },
       data: { type: 'veo3', output: 'vertical', customParams: { prompt: marker, images: [] } },

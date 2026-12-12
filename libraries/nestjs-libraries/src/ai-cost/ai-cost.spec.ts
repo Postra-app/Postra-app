@@ -8,6 +8,7 @@ import {
 // price is a deliberate change here.
 describe('AI cost', () => {
   it('prices the assistant model and the text models per 1M tokens', () => {
+    expect(AI_PRICES_USD['gpt-6-luna']).toEqual({ input: 0.1, cached: 0.01, output: 0.5 });
     expect(AI_PRICES_USD['gpt-5.6-luna']).toEqual({ input: 0.2, cached: 0.02, output: 1.2 });
     expect(AI_PRICES_USD['gpt-5.5']).toEqual({ input: 5, cached: 0.5, output: 30 });
     expect(AI_PRICES_USD['gpt-4.1']).toEqual({ input: 2, cached: 0.5, output: 8 });

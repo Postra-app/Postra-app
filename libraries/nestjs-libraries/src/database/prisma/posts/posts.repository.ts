@@ -16,6 +16,8 @@ import { readablePostError } from '@gitroom/nestjs-libraries/database/prisma/pos
 import { recordFeatureEvent } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
 import { publishFailure } from '@gitroom/nestjs-libraries/feature-events/publish.outcome';
 import { GetPostsListDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.list.dto';
+import { SearchPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/search.posts.dto';
+import striptags from 'striptags';
 import dayjs from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
 import weekOfYear from 'dayjs/plugin/weekOfYear';
@@ -451,6 +453,173 @@ export class PostsRepository {
       limit,
       hasMore: skip + posts.length < total,
     };
+  }
+
+  // Posts by their text (upstream 52ccf484e, with its fixes d34fca248,
+  // c00481725 and 8463b05e0). A word found in a reply of a thread answers with
+  // the post the thread starts with. One request reads at most 1,000 rows, so
+  // a word that is mostly markup ("strong") cannot keep the database busy;
+  // `cursor` is where the next page goes on.
+  async searchPosts(orgId: string, query: SearchPostsDto) {
+    const limit = 20;
+    const batch = 100;
+    const rounds = 10;
+    const oneLine = (value: string) =>
+      value.replace(/\s+/g, ' ').trim().toLowerCase();
+    const keywords = oneLine(query.keywords);
+    // \ % and _ are pattern characters in the database's `contains`.
+    const like = (value: string) => value.replace(/[\\%_]/g, '\\$&');
+    // The editor stores & < > as HTML entities, and pasted text quotes too.
+    const stored = (word: string) => {
+      const escaped = word
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      const quoted = escaped.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      return [...new Set([word, escaped, quoted])];
+    };
+    // The database looks for the words, not the phrase: bold text, a hard space
+    // or a new paragraph can stand between two words of it. The longest ten
+    // are enough to narrow the rows; `isMatch` decides.
+    const words = [...new Set(keywords.split(' '))]
+      .sort((one, two) => two.length - one.length)
+      .slice(0, 10)
+      .map((word) => ({
+        OR: stored(word).map((value) => ({
+          content: { contains: like(value), mode: 'insensitive' as const },
+        })),
+      }));
+    // The phrase in the text as people read it, without its markup.
+    const isMatch = (content?: string | null) =>
+      oneLine(
+        striptags((content || '').replace(/<(?:br|\/(?:p|h[1-6]|li|div))\b/gi, ' $&'))
+          .replace(/&gt;/gi, '>')
+          .replace(/&lt;/gi, '<')
+          .replace(/&nbsp;/gi, ' ')
+          .replace(/&quot;/gi, '"')
+          .replace(/&#39;/gi, "'")
+          // Last, so that a typed "&lt;" is not decoded twice.
+          .replace(/&amp;/gi, '&')
+      ).includes(keywords);
+
+    const where = {
+      organizationId: orgId,
+      deletedAt: null as Date | null,
+      ...(query.startDate || query.endDate
+        ? {
+            publishDate: {
+              ...(query.startDate
+                ? { gte: dayjs.utc(query.startDate).toDate() }
+                : {}),
+              ...(query.endDate
+                ? { lte: dayjs.utc(query.endDate).toDate() }
+                : {}),
+            },
+          }
+        : {}),
+      integration: {
+        deletedAt: null as Date | null,
+        organizationId: orgId,
+        ...(query.customer ? { customerId: query.customer } : {}),
+        ...(query.integrations ? { id: { in: query.integrations } } : {}),
+      },
+      AND: words,
+    };
+
+    const keys: { group: string; integrationId: string }[] = [];
+    const seen = new Set<string>();
+    let lastKey = '';
+    let cursor = query.cursor || 0;
+    let hasMore = true;
+    let done = false;
+    for (let round = 0; round < rounds && !done; round++) {
+      const rows = await this._post.model.post.findMany({
+        where,
+        // A post and its thread replies share group, channel and date, so this
+        // order keeps the rows of one post together.
+        orderBy: [
+          { publishDate: 'desc' },
+          { group: 'asc' },
+          { integrationId: 'asc' },
+          { id: 'asc' },
+        ],
+        skip: cursor,
+        take: batch,
+        select: { group: true, integrationId: true, content: true },
+      });
+      for (const row of rows) {
+        const key = `${row.group}:${row.integrationId}`;
+        // The page is full; the rest of the last post's rows still belong to it.
+        if (keys.length === limit && key !== lastKey) {
+          done = true;
+          break;
+        }
+        cursor++;
+        if (!seen.has(key) && isMatch(row.content)) {
+          seen.add(key);
+          lastKey = key;
+          keys.push({ group: row.group, integrationId: row.integrationId });
+        }
+      }
+      if (!done && rows.length < batch) {
+        hasMore = false;
+        done = true;
+      }
+    }
+
+    const roots = keys.length
+      ? await this._post.model.post.findMany({
+          where: {
+            organizationId: orgId,
+            deletedAt: null,
+            parentPostId: null,
+            OR: keys,
+          },
+          select: {
+            integrationId: true,
+            id: true,
+            content: true,
+            publishDate: true,
+            releaseURL: true,
+            releaseId: true,
+            state: true,
+            error: true,
+            intervalInDays: true,
+            group: true,
+            creationMethod: true,
+            tags: {
+              where: { tag: { deletedAt: null } },
+              select: { tag: true },
+            },
+            integration: {
+              select: {
+                id: true,
+                providerIdentifier: true,
+                name: true,
+                picture: true,
+              },
+            },
+          },
+        })
+      : [];
+
+    const posts = keys.flatMap((key) => {
+      const root = roots.find(
+        (p) => p.group === key.group && p.integrationId === key.integrationId
+      );
+      if (!root) {
+        return [];
+      }
+      const { integrationId, ...post } = root;
+      return [
+        {
+          ...post,
+          error: post.state === 'ERROR' ? readablePostError(post.error) : null,
+        },
+      ];
+    });
+
+    return { posts, hasMore, cursor };
   }
 
   async deletePost(orgId: string, group: string) {

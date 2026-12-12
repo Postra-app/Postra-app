@@ -12,19 +12,17 @@
  */
 export const AI_MODEL_DEFAULTS = {
   /** Short and long texts: post ideas, hashtags, rewrites, the post creator,
-   *  Studio copy. gpt-4.1 retires 14 Jan 2027. */
-  text: 'gpt-4.1',
-  /** Cheap texts at volume: AutoPost captions from an article.
-   *  gpt-4.1-mini retires 14 Jan 2027. */
-  textLight: 'gpt-4.1-mini',
-  /** Reading pictures: Studio layouts and alt text. gpt-4o retires
-   *  14 Jan 2027. */
-  vision: 'gpt-4o',
+   *  Studio copy. */
+  text: 'gpt-6-luna',
+  /** Texts at volume: AutoPost captions from an article. */
+  textLight: 'gpt-6-luna',
+  /** Reading pictures: Studio layouts and alt text. */
+  vision: 'gpt-6-luna',
   /** Reading a photo cheaply, at 512 px with detail "low": the retouch
    *  decision. */
-  visionLight: 'gpt-4.1-mini',
+  visionLight: 'gpt-6-luna',
   /** Structured output for the graph that inserts generated posts. */
-  structured: 'gpt-4o-2024-08-06',
+  structured: 'gpt-6-luna',
   /** Captions from speech. whisper-1 retires 26 Feb 2027; its successor does
    *  not document segment timestamps, which the captions are built from, so
    *  changing this needs a code change too, not only a name. */
@@ -56,3 +54,18 @@ export const aiModel = (
   };
   return override[job]?.trim() || AI_MODEL_DEFAULTS[job];
 };
+
+/** GPT-5 and later think before they answer unless told not to. */
+const REASONS = /^gpt-([5-9]|[1-9]\d)/;
+
+/**
+ * A chat request with the parameters its model takes. Our texts are short
+ * and the person is waiting, so a reasoning model is asked to answer
+ * straight away. Left at its default effort it spends the answer's token
+ * limit on thinking (ghost text came back empty, with no error) and refuses
+ * `temperature`; the models before GPT-5 refuse `reasoning_effort`.
+ */
+export const withModelParams = <T extends { model?: string }>(body: T): T =>
+  REASONS.test(body.model ?? '')
+    ? { reasoning_effort: 'none', ...body }
+    : body;

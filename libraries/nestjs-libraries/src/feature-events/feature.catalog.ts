@@ -189,6 +189,7 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   // ── Calendar and composer ──────────────────────────────────────────────
   'GET /posts': f('calendar.load'),
   'GET /posts/list': f('calendar.list.load'),
+  'GET /posts/search': all('calendar.search'),
   'GET /posts/old': f('calendar.old.load'),
   'GET /posts/:id': f('composer.post.open'),
   'GET /posts/group/:group': f('composer.group.open'),

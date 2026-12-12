@@ -92,7 +92,7 @@ e2e/             # the whole app on throwaway stores, driven by Playwright
 
 ## Development
 
-You need **Node.js 26.14.0 or newer (below 27)**, **pnpm 10** and **Docker**.
+You need **Node.js 26.15.0 or newer (below 27)**, **pnpm 10** and **Docker**.
 
 ```bash
 pnpm install

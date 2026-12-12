@@ -478,10 +478,15 @@ export class MediaController {
   @Get('/:id')
   async getMediaForEdit(
     @GetOrgFromRequest() org: Organization,
-    @Param('id') id: string
+    @Param('id') id: string,
+    @Query('path') path?: unknown
   ) {
     // Was 200 with an empty body for an unknown, foreign or deleted id.
-    const media = await this._mediaService.getMediaForEdit(org.id, id);
+    const media = await this._mediaService.getMediaForEdit(
+      org.id,
+      id,
+      typeof path === 'string' ? path.replace(/\0/g, '') : undefined
+    );
     if (!media) {
       throw new HttpException('Media not found', 404);
     }

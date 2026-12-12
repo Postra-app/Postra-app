@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, Request, test } from '@playwright/test';
 import { database } from '../helpers';
 import { USERS } from '../seed';
 
@@ -96,10 +96,13 @@ test('a question asked before the history arrives stays, after the history', asy
   const old = { format: 2, parts: [{ type: 'text', text: 'An older question' }], content: 'An older question' };
   await prisma.$executeRaw`INSERT INTO mastra_threads (id, "resourceId", title, metadata, "createdAt", "updatedAt") VALUES (${thread}, ${org.id}, 'Late history', '{}', ${at}, ${at})`;
   await prisma.$executeRaw`INSERT INTO mastra_messages (id, thread_id, content, role, type, "createdAt", "resourceId") VALUES (${randomUUID()}, ${thread}, ${JSON.stringify(old)}, 'user', 'v2', ${at}, ${org.id})`;
-  await page.route(`**/api/copilot/${thread}/list`, async (route) => {
-    await new Promise((r) => setTimeout(r, 4_000));
-    await route.continue();
-  });
+  // A slower processor widens the moment in which the question used to go out
+  // ahead of the history.
+  const calls = (method: string) => (request: Request) =>
+    request.url().includes('/copilot/agent') && !!request.postData()?.includes(`"${method}"`);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const asked = page.waitForRequest(calls('agent/run'), { timeout: 60_000 });
   try {
     await page.goto(`/agents/${thread}`);
     const chat = page.locator('.copilotKitMessages');
@@ -107,6 +110,9 @@ test('a question asked before the history arrives stays, after the history', asy
     const input = page.getByPlaceholder(/Write your (post|message)/);
     await input.fill(question);
     await input.press('Enter');
+    // The question goes out with the history in front of it.
+    const sent = JSON.parse((await asked).postData() ?? '{}').body.messages;
+    expect(sent).toHaveLength(2);
     await expect(chat.getByText(question)).toBeVisible({ timeout: 15_000 });
     await expect(chat.getByText('An older question')).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(2_000);

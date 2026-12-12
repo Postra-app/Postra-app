@@ -18,6 +18,9 @@ const RECEIPTS_PER_REQUEST = 1000;
 const RECEIPT_AFTER_MS = 15 * 60_000;
 const RECEIPT_KEPT_MS = 24 * 60 * 60_000;
 export const PUSH_RECEIPTS_KEY = 'mobile-push:receipts';
+// Expo reports it as "DeveloperError", a code its documentation does not
+// list; the reason from Apple is in the message.
+const BAD_DEVICE_TOKEN = /reason: BadDeviceToken\b/;
 const RECEIPTS_LOCK = 'mobile-push:receipts:lock';
 const EXPO_TIMEOUT_MS = 10_000;
 
@@ -267,6 +270,7 @@ export class MobilePushService {
       // Only receipts Expo has: one not ready yet is asked for again next
       // minute, until the day Expo keeps them is over.
       const read: string[] = [];
+      let badToken = 0;
       sent.forEach(({ id, token }, i) => {
         const receipt = receipts[id];
         if (!receipt) {
@@ -279,12 +283,23 @@ export class MobilePushService {
         const code = receipt.details?.error || 'unknown';
         if (code === 'DeviceNotRegistered') {
           dead.push(token);
+        } else if (BAD_DEVICE_TOKEN.test(receipt.message || '')) {
+          // Apple: "the specified device token is invalid" or belongs to the
+          // other environment (a development build). It never becomes valid;
+          // the app registers a fresh token on its next start.
+          dead.push(token);
+          badToken++;
         } else {
           failed[code] = (failed[code] || 0) + 1;
           if (receipt.message && !said[code]) said[code] = receipt.message;
         }
       });
       await this.forget(dead);
+      if (badToken) {
+        this._logger.warn(
+          `Expo push receipts: ${badToken} device token(s) Apple calls invalid (BadDeviceToken) were removed`
+        );
+      }
       this.warnFailures('push receipts', failed, said);
       if (read.length) {
         await ioRedis.zrem(PUSH_RECEIPTS_KEY, ...read);

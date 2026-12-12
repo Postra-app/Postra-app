@@ -94,7 +94,7 @@ test('a light retouch makes a new library photo, keeps the source and costs no c
   expect(await imagesLeft()).toBe(credits);
   const usage = await usageRows();
   expect(usage).toHaveLength(1);
-  expect(usage[0].model).toBe('gpt-4.1-mini');
+  expect(usage[0].model).toBe('gpt-6-luna');
 });
 
 test('black and white comes back grey, and a redo at another level reuses the decision', async () => {

@@ -17,6 +17,7 @@ import {
   applyPatch,
   validatePatchAgainstSpec,
 } from './studio-spec';
+import { cutAtWord } from '@gitroom/helpers/utils/split.text';
 import { aiModel } from '@gitroom/nestjs-libraries/openai/models';
 
 /**
@@ -239,9 +240,9 @@ Rules:
       ).choices[0].message.parsed;
     };
 
-    // Vision (gpt-4o) gives visual context but intermittently returns an
-    // empty/refusal response for structured outputs (→ "no patch"). Fall back
-    // to reliable text-only gpt-4.1 — the spec JSON already carries every
+    // With the screenshot the model sees the design, but a picture can also
+    // bring an empty or refused answer (→ "no patch"). Fall back to the text
+    // alone: the spec JSON already carries every
     // layer's text/colors/positions, which is enough for most edits.
     let parsed = await callModel(!!screenshotDataUrl);
     if (!parsed && screenshotDataUrl) {
@@ -264,7 +265,7 @@ Rules:
 
   /**
    * Score a caption against the user's recent posts + brand tone. Used in
-   * the composer as a soft signal (ribbon). Cheap: text-only GPT-4.1 call.
+   * the composer as a soft signal (ribbon). Cheap: one text-only call.
    */
   async checkBrandVoice(
     input: BrandVoiceInput,
@@ -335,7 +336,7 @@ Return concise feedback (2 short sentences, actionable). Tags = up to 4 short la
 
     const system = `You write alt text for an image attached to a social media post.
 Rules:
-- One sentence, at most 125 characters.
+- One short sentence, at most 110 characters.
 - Describe what is actually visible: subject, action, setting. Nothing you cannot see.
 - No "image of", "picture of", "photo showing" - screen readers already say that.
 - Read any prominent text in the image out loud as part of the sentence.
@@ -358,7 +359,7 @@ Rules:
     ).choices[0].message.parsed;
 
     if (!parsed) throw new Error('AI returned no alt text');
-    return { alt: parsed.alt.trim().slice(0, 125) };
+    return { alt: cutAtWord(parsed.alt, 125) };
   }
 
   async suggestHashtags(

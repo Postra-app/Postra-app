@@ -162,8 +162,12 @@ const DayNowLine: FC<{ now: dayjs.Dayjs; className?: string }> = ({
   </div>
 );
 
-// Shared hook for post actions (edit, delete, statistics)
-const usePostActions = (onMutate?: () => void) => {
+// Shared hook for post actions (edit, delete, statistics). `closeEditor`:
+// what the editor does when it is done, when not everything should close.
+export const usePostActions = (
+  onMutate?: () => void,
+  closeEditor?: () => void
+) => {
   const t = useT();
   const fetch = useFetch();
   const modal = useModals();
@@ -226,6 +230,7 @@ const usePostActions = (onMutate?: () => void) => {
               allIntegrations={integrations.map((p) => ({ ...p }))}
               reopenModal={editPost(post)}
               mutate={mutate}
+              onClose={closeEditor}
               integrations={
                 isDuplicate
                   ? integrations
@@ -245,7 +250,7 @@ const usePostActions = (onMutate?: () => void) => {
         title: ``,
       });
     },
-    [integrations, fetch, modal, mutate]
+    [integrations, fetch, modal, mutate, closeEditor]
   );
 
   const copyDebugJson = useCallback(
@@ -1249,7 +1254,7 @@ const PLATFORM_BAR_BG: Record<string, string> = {
 const platformBarBg = (identifier?: string) =>
   (identifier && PLATFORM_BAR_BG[identifier]) || undefined;
 
-const CalendarItem: FC<{
+export const CalendarItem: FC<{
   date: dayjs.Dayjs;
   isBeforeNow: boolean;
   editPost: () => void;
@@ -1508,7 +1513,7 @@ const CalendarItem: FC<{
           }
         }}
         className={clsx(
-          'gap-[5px] w-full flex h-full flex-1 rounded-br-[10px] rounded-bl-[10px] p-[8px] text-[14px] bg-[rgba(15,23,42,0.92)] transition-all hover:bg-[rgba(30,41,59,0.95)]',
+          'launches-post-tile gap-[5px] w-full flex h-full flex-1 rounded-br-[10px] rounded-bl-[10px] p-[8px] text-[14px] bg-[rgba(15,23,42,0.92)] transition-all hover:bg-[rgba(30,41,59,0.95)]',
           'relative',
           isBeforeNow && 'grayscale!'
         )}

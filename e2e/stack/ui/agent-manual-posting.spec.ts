@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
 import { database, throwawayOrg } from '../helpers';
 import { watchForErrors } from './ui-helpers';
 
@@ -55,6 +56,39 @@ test('a channel that is not connected says so instead of waiting', async ({ page
     await input.press('Enter');
     await expect(page.getByText('That channel is not connected any more')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('dialog', { name: 'Post editor' })).toHaveCount(0);
+  } finally {
+    await org.remove();
+    await prisma.$disconnect();
+  }
+});
+
+// The model gave the picture an id of its own, and "Edit design" answered
+// "This design is no longer in your media library" about a file that is there.
+test('a picture in the draft of the assistant opens in the design editor', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  const prisma = database();
+  const org = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 5, channels: 1, provider: 'bluesky' });
+  try {
+    const buffer = await sharp({ create: { width: 400, height: 400, channels: 3, background: '#336699' } }).png().toBuffer();
+    const { path } = await (
+      await org.api.post('/media/upload-simple', { multipart: { file: { name: 'draft.png', mimeType: 'image/png', buffer } } })
+    ).json();
+    await context.addCookies((await org.api.storageState()).cookies);
+    await page.goto('/agents');
+    await expect(page).toHaveURL(/\/agents\/[0-9a-f-]{36}$/);
+    const input = page.getByPlaceholder(/Write your (post|message)/);
+    await input.fill(`Prepare a post stack-manual-posting ${org.channelIds[0]} stack-picture ${path}`);
+    await input.press('Enter');
+
+    const editor = page.getByRole('dialog', { name: 'Post editor' });
+    const tile = editor.locator('.sortable-container > div').first();
+    await expect(tile).toBeVisible({ timeout: 30_000 });
+    const opened = page.waitForResponse((r) => r.url().includes('/media/iTByqfiS3g'));
+    await tile.hover();
+    await tile.getByRole('button', { name: 'Edit design - open in Studio' }).click();
+    expect((await opened).status()).toBe(200);
+    await expect(page.getByRole('dialog', { name: 'Edit design' }).locator('canvas').first()).toBeVisible();
+    await expect(page.getByText('no longer in your media library')).toHaveCount(0);
   } finally {
     await org.remove();
     await prisma.$disconnect();

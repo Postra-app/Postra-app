@@ -11,12 +11,10 @@ import React, {
 } from 'react';
 import clsx from 'clsx';
 import useCookie from 'react-use-cookie';
-import useSWR from 'swr';
 import { orderBy } from 'lodash';
 import { SVGLine } from '@gitroom/frontend/components/launches/launches.component';
 import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
 import SafeImage from '@gitroom/react/helpers/safe.image';
-import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
 import { useWaitForClass } from '@gitroom/helpers/utils/use.wait.for.class';
 import { MultiMediaComponent } from '@gitroom/frontend/components/media/media.component';
@@ -28,6 +26,7 @@ import {
   AgentThread,
   AgentThreadItem,
 } from '@gitroom/frontend/components/agents/agent.thread.item';
+import { useAgentThreads } from '@gitroom/frontend/components/agents/use.agent.threads';
 
 export const MediaPortal: FC<{
   media: { path: string; id: string }[];
@@ -211,15 +210,11 @@ export const Agent: FC<{ children: ReactNode }> = ({ children }) => {
 };
 
 const Threads: FC = () => {
-  const fetch = useFetch();
   const pathname = usePathname();
   const t = useT();
-  const threads = useCallback(async () => {
-    return (await fetch('/copilot/list')).json();
-  }, []);
   const { id } = useParams<{ id: string }>();
 
-  const { data, mutate } = useSWR('threads', threads);
+  const { data, mutate } = useAgentThreads();
 
   // A thread only exists server-side once the user sends their first message,
   // so a chat started in this session is missing from the list that was fetched

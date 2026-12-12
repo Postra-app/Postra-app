@@ -1123,6 +1123,7 @@ export const MultiMediaComponent: FC<{
                             children: (close) => (
                               <PostDesignEditor
                                 loadMediaId={media.id}
+                                loadMediaPath={media.path}
                                 setMedia={(replacements) => {
                                   if (!replacements?.length) return;
                                   const repl = replacements[0];
