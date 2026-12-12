@@ -184,7 +184,7 @@ describe('text on the video', () => {
   });
 
   it("keeps the kit's text colour on the end card only when it can be read on the kit's background", () => {
-    // A real kit: white text, light grey second colour.
+    // White text on a light grey second colour: nothing to read.
     expect(cardTextColour('#ffffff', '#d3d7de')).toBe('#0a0e1a');
     expect(cardTextColour('#111111', '#101418')).toBe('#ffffff');
     // Readable pairs stay as the kit has them.

@@ -264,7 +264,7 @@ export const CARD_LIGHT = '#ffffff';
 /**
  * The colour of the end card's line. A Brand Kit's text colour is chosen for
  * its own page, not for the kit's second colour, which is the card's
- * background: white on light grey is a pair real kits have. The kit's colour
+ * background: white on light grey is a pair a kit can have. The kit's colour
  * is kept when it can be read on the background (3:1, the WCAG floor for
  * large text); otherwise the line is dark or white, whichever reads better.
  */
