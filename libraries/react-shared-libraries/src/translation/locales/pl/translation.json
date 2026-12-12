@@ -2557,5 +2557,9 @@
   "select_instagram_accounts": "Wybierz konto lub konta Instagram:",
   "select_linkedin_pages": "Wybierz stronę lub strony LinkedIn:",
   "no_channels_left_in_plan": "W Twoim planie nie ma już miejsca na kolejny kanał",
-  "some_pages_could_not_be_added": "Nie udało się dodać {{count}} z wybranych stron: {{error}}"
+  "some_pages_could_not_be_added": "Nie udało się dodać {{count}} z wybranych stron: {{error}}",
+  "video_clip_remove": "Usuń klip",
+  "video_clip_remove_hint": "Zamknij ten klip i zacznij od innego. Biblioteka multimediów zostaje bez zmian.",
+  "video_result_edit": "Wytnij lub dodaj tekst",
+  "video_result_editing": "Nowe wideo jest otwarte w zakładce Wytnij - tekst dodasz do niego w zakładce Tekst."
 }

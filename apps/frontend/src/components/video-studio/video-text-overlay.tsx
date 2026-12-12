@@ -37,6 +37,9 @@ interface VideoTextOverlayProps {
   source?: Blob | null;
   /** Hand the rendered clip (already uploaded) back to the post. */
   onReady: (media: { id: string; path: string }) => void;
+  /** End the Studio's shared clip (the "Remove clip" button, when the clip
+   *  open here is that one). */
+  onRemoveSource?: () => void;
 }
 
 const POSITIONS: { key: TextPosition; label: string; icon: StudioIconName }[] = [
@@ -58,7 +61,11 @@ const SIZES: { key: string; label: string; scale: number }[] = [
  * the branded band → re-encode runs through the shared compositor pipeline,
  * with the original audio carried through untouched.
  */
-export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({ source = null, onReady }) => {
+export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({
+  source = null,
+  onReady,
+  onRemoveSource,
+}) => {
   const t = useT();
   const fetch = useFetch();
   const toaster = useToaster();
@@ -232,8 +239,30 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({ source = null, onR
           {t('video_source_library', 'From library')}
         </button>
       </div>
-      {file instanceof File && (
-        <div className="text-[11px] text-textColor/60 truncate"><StudioIcon name="done" size={12} className="inline-block" /> {file.name}</div>
+      {file && (
+        <div className="flex items-center gap-2 min-w-0">
+          {file instanceof File && (
+            <div className="min-w-0 text-[11px] text-textColor/60 truncate"><StudioIcon name="done" size={12} className="inline-block" /> {file.name}</div>
+          )}
+          {/* Text opens on the clip shared with Trim; removing that one ends it
+              there too, so the two tabs never disagree about what is open. */}
+          <button
+            type="button"
+            onClick={() => {
+              resetResult();
+              if (file === source && onRemoveSource) onRemoveSource();
+              else setFile(null);
+            }}
+            disabled={busy || importing}
+            title={t(
+              'video_clip_remove_hint',
+              'Close this clip and start with another one. Your media library stays as it is.'
+            )}
+            className="shrink-0 text-xs px-3 py-1 rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-50"
+          >
+            {t('video_clip_remove', 'Remove clip')}
+          </button>
+        </div>
       )}
 
       {file && !resultBlob && (

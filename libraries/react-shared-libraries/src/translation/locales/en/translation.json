@@ -2557,5 +2557,9 @@
   "select_instagram_accounts": "Select Instagram Account(s):",
   "select_linkedin_pages": "Select LinkedIn Page(s):",
   "no_channels_left_in_plan": "There are no channels left in your plan for another page",
-  "some_pages_could_not_be_added": "{{count}} of the selected pages could not be added: {{error}}"
+  "some_pages_could_not_be_added": "{{count}} of the selected pages could not be added: {{error}}",
+  "video_clip_remove": "Remove clip",
+  "video_clip_remove_hint": "Close this clip and start with another one. Your media library stays as it is.",
+  "video_result_edit": "Trim or add text",
+  "video_result_editing": "Your new video is open in Trim - you can also add text to it in Text."
 }

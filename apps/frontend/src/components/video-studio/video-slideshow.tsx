@@ -24,6 +24,8 @@ import { useMediaDirectory } from '@gitroom/react/helpers/use.media.directory';
 
 interface VideoSlideshowProps {
   onReady: (media: { id: string; path: string }) => void;
+  /** Open the finished video in Trim and Text. */
+  onEdit?: (blob: Blob, name: string) => void;
 }
 
 interface Picked {
@@ -50,7 +52,7 @@ let pickedSeq = 0;
  * compositor output as the rest of Postra Clip; the headline reads the active
  * Brand Kit. Built for the shop owner who has photos, not footage.
  */
-export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady }) => {
+export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady, onEdit }) => {
   const t = useT();
   const fetch = useFetch();
   const toaster = useToaster();
@@ -500,6 +502,7 @@ export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady }) => {
           ]}
           fileNameFor={() => `postra-slideshow-${Date.now()}`}
           onUseInPost={onReady}
+          onEdit={onEdit}
         />
       )}
     </div>

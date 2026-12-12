@@ -248,4 +248,58 @@ test('AI Captions on a clip without speech says so', { tag: '@safari' }, async (
   await expect(page.getByText('No speech found in this clip', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Burn into video', exact: true })).toBeDisabled();
 });
+
+  // A customer's report (2026-12-12): Studio brought back the clip from an
+  // earlier visit in Trim and Text, and nothing let her get rid of it.
+  test('a clip from the last session can be removed, and it does not come back', { tag: '@safari' }, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const up = await page.request.post('/api/media/upload-simple', {
+      multipart: {
+        file: {
+          name: 'last-session.mp4',
+          mimeType: 'video/mp4',
+          buffer: readFileSync(`${__dirname}/fixtures/tone-two-seconds.mp4`),
+        },
+      },
+    });
+    expect(up.status(), await up.text()).toBe(201);
+    const drafts = () =>
+      page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('postra:video-draft:')));
+
+    await page.goto('/studio?mode=video');
+    await page.getByRole('button', { name: 'From library', exact: true }).first().click();
+    await page.getByTitle('Edit this clip').first().click();
+    await expect.poll(drafts).toHaveLength(1);
+
+    // The next visit opens on that clip, as it did for her.
+    await page.reload();
+    await expect(page.getByText('Restored the clip from your last session.')).toBeVisible({ timeout: 30_000 });
+    const remove = page.getByRole('button', { name: 'Remove clip', exact: true });
+    await remove.click();
+    await expect(page.getByText('Choose a video file to get started.', { exact: true })).toBeVisible();
+    await expect(remove).toHaveCount(0);
+    await page.getByRole('button', { name: 'Text', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Burn text into video' })).toBeDisabled();
+    expect(await drafts()).toEqual([]);
+
+    await page.reload();
+    await expect(page.getByText('What do you want to make?')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Restoring the clip from your last session…')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Trim', exact: true }).click();
+    await expect(page.getByText('Choose a video file to get started.', { exact: true })).toBeVisible();
+  });
+
+  // Text opens on the same clip, so it can end it too.
+  test('Remove clip on Text ends the clip Trim was showing as well', async ({ page }) => {
+    test.setTimeout(60_000);
+    await loadClip(page);
+    await page.getByRole('button', { name: 'Text', exact: true }).click();
+    await page.getByRole('button', { name: 'Remove clip', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Burn text into video' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Trim', exact: true }).click();
+    await expect(page.getByText('Choose a video file to get started.', { exact: true })).toBeVisible();
+    await expect(page.getByTitle('tone.webm')).toHaveCount(0);
+  });
 });
