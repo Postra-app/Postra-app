@@ -1839,6 +1839,7 @@
   "platform_shares_no_post_statistics": "Esta plataforma no comparte estadísticas de publicaciones con las aplicaciones, así que Postra no puede mostrar ninguna para esta publicación.",
   "didnt_receive_email": "¿No has recibido el correo?",
   "brand_kit_save_rejected": "Ese valor no se ha guardado - los colores deben ser un código hexadecimal completo, como #38bdf8.",
+  "color_code_of": "{{label}}: código de color",
   "comments_not_published_on": "Los comentarios no se publicarán en:",
   "tiktok_settings_failed": "No se pudo cargar tu configuración de TikTok - vuelve a conectar el canal e inténtalo de nuevo",
   "webhook_paused_over_limit": "En pausa - supera el límite de webhooks de tu plan",

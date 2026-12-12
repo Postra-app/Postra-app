@@ -216,10 +216,27 @@ export class Veo3 extends VideoAbstract<Veo3Params> {
         this._logger.warn(
           `kie.ai task ${taskId} failed: ${info.data.failCode} ${info.data.failMsg}`
         );
-        // Mostly a prompt or picture Google's filter refused.
+        // kie.ai's codes (docs.kie.ai, Veo3.1 callbacks, "Status Code
+        // Details"): 400 = the prompt or a picture was refused, 500 = their
+        // own error or a timeout, 501 = failed with no cause given. Only a
+        // refusal is the description's fault; a failed clip never uses the
+        // customer's video credit (useCredit hands it back).
+        const code = String(info.data.failCode ?? '');
+        if (code === '400') {
+          throw new HttpException(
+            'The video model could not make this video. Try describing it differently, without real people, brands or anything explicit.',
+            422
+          );
+        }
+        if (code === '500') {
+          throw new HttpException(
+            'The video service had a temporary problem and could not finish this clip. Please try again in a few minutes. No video credit was used.',
+            503
+          );
+        }
         throw new HttpException(
-          'The video model could not make this video. Try describing it differently, without real people, brands or anything explicit.',
-          422
+          'The video model could not finish this clip. Please try again. No video credit was used.',
+          502
         );
       }
 

@@ -373,28 +373,32 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       );
     }
 
-    const info: any = await (
-      await fetch(
-        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,avatar_url,display_name,union_id,username',
-        {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-          },
-        }
-      )
+    // TikTok replaces the refresh token on every refresh and revokes the old
+    // one, so from here on the new tokens are the only ones that work. Only
+    // they are saved after a refresh; the account is read for the record. A
+    // failed read used to throw them away, leaving the channel with a
+    // revoked refresh token.
+    const info: any = await fetch(
+      'https://open.tiktokapis.com/v2/user/info/?fields=open_id,avatar_url,display_name,union_id,username',
+      {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+        },
+      }
     )
-      .json()
+      .then((res) => res.json())
       .catch(() => ({}));
     const user = info?.data?.user;
     if (!user?.open_id) {
-      throw new Error(
+      console.warn(
         `TikTok did not return the account after a refresh (${String(
           info?.error?.code || 'no user'
-        ).slice(0, 60)})`
+        ).slice(0, 60)}); the new tokens are kept`
       );
     }
-    const { avatar_url, display_name, open_id, username } = user;
+    const { avatar_url = '', display_name = '', open_id = '', username = '' } =
+      user || {};
 
     return {
       refreshToken: refresh_token,

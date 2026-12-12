@@ -23,6 +23,13 @@ const EXPO_TIMEOUT_MS = 10_000;
 
 type Ticket = { status?: string; id?: string; message?: string; details?: { error?: string } };
 
+// An Expo message can quote the token it could not deliver to; the log keeps
+// what went wrong, not who it was for.
+const withoutTokens = (text: string) =>
+  text
+    .replace(/Expo(nent)?PushToken\[[^\]]*\]/g, '[token]')
+    .replace(/\b[0-9a-f]{64}\b/gi, '[token]');
+
 /**
  * Push notifications for the Postra Mobile app (companion).
  * Tokens are Expo push tokens; sending goes through the Expo Push API (no key needed).
@@ -254,6 +261,9 @@ export class MobilePushService {
       const receipts: Record<string, Ticket> = json?.data || {};
       const dead: string[] = [];
       const failed: Record<string, number> = {};
+      // What Expo said, the first time per code: a code alone ("DeveloperError",
+      // not in Expo's list) left nothing to go on.
+      const said: Record<string, string> = {};
       // Only receipts Expo has: one not ready yet is asked for again next
       // minute, until the day Expo keeps them is over.
       const read: string[] = [];
@@ -271,10 +281,11 @@ export class MobilePushService {
           dead.push(token);
         } else {
           failed[code] = (failed[code] || 0) + 1;
+          if (receipt.message && !said[code]) said[code] = receipt.message;
         }
       });
       await this.forget(dead);
-      this.warnFailures('push receipts', failed);
+      this.warnFailures('push receipts', failed, said);
       if (read.length) {
         await ioRedis.zrem(PUSH_RECEIPTS_KEY, ...read);
       }
@@ -291,12 +302,22 @@ export class MobilePushService {
     }
   }
 
-  // Counts per error code, never the tokens.
-  private warnFailures(what: string, failed: Record<string, number>) {
+  // Counts per error code and what Expo said, never the tokens.
+  private warnFailures(
+    what: string,
+    failed: Record<string, number>,
+    said: Record<string, string> = {}
+  ) {
     const entries = Object.entries(failed);
     if (entries.length) {
       this._logger.warn(
-        `Expo ${what} with errors: ${entries.map(([code, n]) => `${code} ×${n}`).join(', ')}`
+        `Expo ${what} with errors: ${entries
+          .map(([code, n]) =>
+            said[code]
+              ? `${code} ×${n} ("${withoutTokens(said[code]).slice(0, 300)}")`
+              : `${code} ×${n}`
+          )
+          .join(', ')}`
       );
     }
   }

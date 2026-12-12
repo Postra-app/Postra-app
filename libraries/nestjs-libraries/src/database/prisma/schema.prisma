@@ -994,13 +994,14 @@ model mastra_threads {
   id         String    @id
   resourceId String
   title      String
-  metadata   String?
+  metadata   Json?     @db.JsonB
   createdAt  DateTime  @db.Timestamp(6)
   updatedAt  DateTime  @db.Timestamp(6)
   createdAtZ DateTime? @default(now()) @db.Timestamptz(6)
   updatedAtZ DateTime? @default(now()) @db.Timestamptz(6)
 
   @@index([resourceId, createdAt(sort: Desc)], map: "public_mastra_threads_resourceid_createdat_idx")
+  @@index([metadata(ops: JsonbPathOps)], map: "mastra_threads_metadata_gin_idx", type: Gin)
 }
 
 model mastra_traces {

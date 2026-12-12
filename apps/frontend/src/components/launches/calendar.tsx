@@ -527,12 +527,14 @@ export const WeekView = () => {
               </div>
               <div
                 className={clsx(
-                  'text-[14px] font-bold flex items-center justify-center gap-[6px] text-textColor/85',
+                  // Under 1024px a column is about 50px: "10/12" with
+                  // today's dot was wider than that in Firefox.
+                  'text-[14px] max-lg:text-[12px] font-bold flex items-center justify-center gap-[6px] max-lg:gap-[2px] text-textColor/85',
                   day.day === newDayjs().format('L') && 'text-[#a78bfa]'
                 )}
               >
                 {day.day === newDayjs().format('L') && (
-                  <div className="w-[6px] h-[6px] bg-[#38bdf8] rounded-full shadow-[0_0_12px_rgba(56,189,248,0.8)]" />
+                  <div className="w-[6px] h-[6px] max-lg:w-[4px] max-lg:h-[4px] shrink-0 bg-[#38bdf8] rounded-full shadow-[0_0_12px_rgba(56,189,248,0.8)]" />
                 )}
                 <span className="tablet:hidden">{day.day}</span>
                 <span className="hidden tablet:inline">

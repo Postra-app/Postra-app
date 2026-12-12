@@ -357,36 +357,81 @@ export const BrandKitPanel: FC = () => {
   );
 };
 
+// A whole code, as the server takes it. While typing, only six digits are
+// whole: "#1f5" is valid too, but it is also the first half of "#1f5fa8".
+const SIX_DIGITS = /^#[0-9a-f]{6}$/i;
+const THREE_DIGITS = /^#[0-9a-f]{3}$/i;
+const asHex = (raw: string) => {
+  const v = raw.trim();
+  return v.startsWith('#') ? v : `#${v}`;
+};
+
 const ColorRow: FC<{
   label: string;
   hint: string;
   value: string;
   onChange: (v: string) => void;
-}> = ({ label, hint, value, onChange }) => (
-  <div className="flex items-center gap-2">
-    <div className="relative w-9 h-9 shrink-0">
-      <div
-        className="absolute inset-0 rounded-md border border-newBorder shadow-inner pointer-events-none"
-        style={{ backgroundColor: value }}
-      />
+}> = ({ label, hint, value, onChange }) => {
+  const t = useT();
+  // What is in the field while it is being typed. Each pause longer than the
+  // save delay sent the half-typed code, the server refused it and the panel
+  // warned "That value wasn't saved". Now only a whole code is saved, and a
+  // field left half-typed goes back to the saved colour.
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const code = asHex(draft);
+  const whole = SIX_DIGITS.test(code) || THREE_DIGITS.test(code);
+  return (
+    <div className="flex items-center gap-2">
+      <div className="relative w-9 h-9 shrink-0">
+        <div
+          className="absolute inset-0 rounded-md border border-newBorder shadow-inner pointer-events-none"
+          style={{ backgroundColor: value }}
+        />
+        <input
+          type="color"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          aria-label={label}
+          title={label}
+        />
+      </div>
       <input
-        type="color"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-        aria-label={label}
-        title={label}
+        type="text"
+        value={draft}
+        aria-label={t('color_code_of', '{{label}} colour code', { label })}
+        aria-invalid={!whole}
+        spellCheck={false}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          const next = asHex(e.target.value).toLowerCase();
+          if (SIX_DIGITS.test(next) && next !== value.toLowerCase()) {
+            onChange(next);
+          }
+        }}
+        onBlur={() => {
+          if (THREE_DIGITS.test(code)) {
+            // "#f60" is "#ff6600": saved whole, as the colour picker shows it.
+            const full = `#${code
+              .slice(1)
+              .split('')
+              .map((c) => c + c)
+              .join('')}`.toLowerCase();
+            setDraft(full);
+            if (full !== value.toLowerCase()) onChange(full);
+          } else if (!SIX_DIGITS.test(code)) {
+            setDraft(value);
+          }
+        }}
+        className={`w-20 min-w-0 text-xs px-2 py-1 rounded-sm bg-newColColor border text-textColor focus:outline-hidden font-mono ${
+          whole ? 'border-newBorder focus:border-forth' : 'border-red-500'
+        }`}
       />
+      <div className="flex-1 min-w-0 flex flex-col text-right">
+        <span className="text-[11px] text-textColor/80">{label}</span>
+        <span className="text-[11px] text-textColor/65 leading-tight">{hint}</span>
+      </div>
     </div>
-    <input
-      type="text"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-20 min-w-0 text-xs px-2 py-1 rounded-sm bg-newColColor border border-newBorder text-textColor focus:outline-hidden focus:border-forth font-mono"
-    />
-    <div className="flex-1 min-w-0 flex flex-col text-right">
-      <span className="text-[11px] text-textColor/80">{label}</span>
-      <span className="text-[11px] text-textColor/65 leading-tight">{hint}</span>
-    </div>
-  </div>
-);
+  );
+};

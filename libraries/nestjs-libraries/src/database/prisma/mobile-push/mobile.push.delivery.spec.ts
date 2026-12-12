@@ -132,3 +132,34 @@ it('asks again next minute for a receipt Expo does not have yet', async () => {
   expect(model.deleteMany).toHaveBeenCalledWith({ where: { token: { in: ['ExponentPushToken[t1]'] } } });
   expect(zset.size).toBe(0);
 });
+
+// "DeveloperError ×28" in the log, a code Expo's docs do not list, and
+// nothing else to go on: the receipt's own message, which says
+// what Apple, Google or Expo objected to, was dropped. It is kept now, one
+// per code, with any push token in it cut out.
+it("logs what Expo said for a receipt error, once per code, without the token", async () => {
+  const { service } = make(3);
+  jest.spyOn(global, 'fetch').mockResolvedValueOnce(
+    reply(200, { data: [0, 1, 2].map((i) => ({ status: 'ok', id: `r${i}` })) }) as any
+  );
+  await service.notifyOrg('o', 'Title', 'Body');
+  const sentAt = Date.now();
+  jest.spyOn(global, 'fetch').mockResolvedValueOnce(
+    reply(200, {
+      data: {
+        r0: {
+          status: 'error',
+          message: 'Could not send to "ExponentPushToken[t0]": the experience belongs to another project.',
+          details: { error: 'DeveloperError' },
+        },
+        r1: { status: 'error', message: 'second one, not repeated', details: { error: 'DeveloperError' } },
+        r2: { status: 'error', details: { error: 'InvalidCredentials' } },
+      },
+    }) as any
+  );
+  await service.checkReceipts(sentAt + 16 * 60_000);
+  expect(warn.mock.calls.map(([m]) => m)).toEqual([
+    'Expo push receipts with errors: DeveloperError ×2 ("Could not send to "[token]": the experience belongs to another project."), InvalidCredentials ×1',
+  ]);
+  expect(warn.mock.calls[0][0]).not.toContain('ExponentPushToken');
+});

@@ -131,7 +131,7 @@ describe('CI workflows', () => {
     );
     // The global install must leave the module to pm2.
     expect(docker).toMatch(/filter\(\(\[n\]\) => n !== 'pm2-logrotate'\)/);
-    expect(nginx).toMatch(/^\s*access_log\s+\/dev\/stdout;/m);
+    expect(nginx).toMatch(/^\s*access_log\s+\/dev\/stdout(\s+\w+)?;/m);
     expect(nginx).toMatch(/^\s*error_log\s+\/dev\/stderr/m);
     expect(nginx).not.toMatch(/\/var\/log\/nginx\/access\.log/);
   });

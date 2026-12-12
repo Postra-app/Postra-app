@@ -72,6 +72,48 @@ test.describe('in its own organisation', () => {
     await s.clean();
   });
 
+  // A colour typed by hand: every pause longer than the 600 ms save delay
+  // sent the half-typed code ("#1f5"), the server refused it and the panel
+  // warned "That value wasn't saved", while the finished code a second later
+  // saved fine.
+  test('Brand Kit: a colour typed by hand is saved once it is a whole code, with no warning on the way', async ({ page }) => {
+    const s = await studio(page);
+    await s.open('Brand Kit');
+    await expect(page.getByText('Loading brand kit…')).toHaveCount(0);
+    const saves: { status: number; primary: unknown }[] = [];
+    page.on('response', (r) => {
+      if (r.request().method() === 'PUT' && /\/brand-kit$/.test(new URL(r.url()).pathname)) {
+        saves.push({ status: r.status(), primary: r.request().postDataJSON()?.primaryColor });
+      }
+    });
+    const field = page.getByRole('textbox', { name: 'Primary colour code' });
+    await field.click();
+    await field.press('ControlOrMeta+a');
+    const finished = page.waitForResponse(
+      (r) =>
+        r.request().method() === 'PUT' &&
+        /\/brand-kit$/.test(new URL(r.url()).pathname) &&
+        r.request().postDataJSON()?.primaryColor === '#1f5fa8'
+    );
+    // Slower than the save delay between keys, as a person looking up a code.
+    await field.pressSequentially('#1f5fa8', { delay: 700 });
+    expect((await finished).status()).toBe(200);
+    await page.waitForTimeout(1000);
+    expect(saves.filter((x) => x.status !== 200)).toEqual([]);
+    expect(saves.map((x) => x.primary)).toEqual(['#1f5fa8']);
+    await expect(page.getByText(/wasn't saved/)).toHaveCount(0);
+    expect((await (await page.request.get('/api/brand-kit')).json()).primaryColor).toBe('#1f5fa8');
+
+    // Left half-typed, the field goes back to the saved colour and sends nothing.
+    await field.press('ControlOrMeta+a');
+    await field.pressSequentially('#12', { delay: 100 });
+    await field.blur();
+    await expect(field).toHaveValue('#1f5fa8');
+    await page.waitForTimeout(1000);
+    expect(saves).toHaveLength(1);
+    await s.clean();
+  });
+
   test('Templates: one of Your templates replaces the canvas, and Remove from templates drops it from the list only', async ({
     page,
   }) => {

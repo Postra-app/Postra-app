@@ -47,16 +47,27 @@ for (const width of WIDTHS) {
         expect(await canBeClicked(button), name).toBe(true);
       }
 
-      // Each day's heading fits its own column.
+      // Each day's heading fits its own column: everything in it stays at
+      // least 2px inside the column's edges (today's dot used to sit on the
+      // border). Measured on the boxes: scrollWidth differs by engine, for an
+      // inline element and for content that reaches into the padding.
       const week = page.getByLabel('Week', { exact: true });
       const headings = await week.evaluate((grid) =>
-        [...grid.children].slice(1, 8).map((cell) => ({
-          text: (cell as HTMLElement).innerText.replace(/\s+/g, ' ').trim(),
-          spill: Math.max(...[cell, ...cell.querySelectorAll('*')].map((el) => el.scrollWidth - el.clientWidth)),
-        }))
+        [...grid.children].slice(1, 8).map((cell) => {
+          const column = cell.getBoundingClientRect();
+          return {
+            text: (cell as HTMLElement).innerText.replace(/\s+/g, ' ').trim(),
+            spill: Math.max(
+              ...[...cell.querySelectorAll('*')].map((el) => {
+                const box = el.getBoundingClientRect();
+                return box.width ? Math.round(Math.max(box.right - column.right, column.left - box.left)) + 2 : 0;
+              })
+            ),
+          };
+        })
       );
       expect(headings).toHaveLength(7);
-      expect(headings.filter((h) => h.spill > 1)).toEqual([]);
+      expect(headings.filter((h) => h.spill > 0)).toEqual([]);
     });
 
     test(`${width} px: the composer leaves room to write and keeps its buttons whole`, async ({ page }) => {
