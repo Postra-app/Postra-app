@@ -16,6 +16,7 @@ import { runWithContext } from './async.storage';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { createOAuthMiddleware } from './oauth-middleware';
 import { askAgentTool } from './ask.agent.tool';
+import { recordToolUses } from '@gitroom/nestjs-libraries/feature-events/tool.events';
 import {
   DIRECTORY_INSTRUCTIONS,
   directoryTools,
@@ -196,10 +197,22 @@ export const startMcp = async (app: INestApplication) => {
   const serverConfig = {
     name: 'Postra MCP',
     version: '1.0.0',
-    tools: { ...tools, ask_postra: askAgentTool('postra', agent) },
+    tools: {
+      ...tools,
+      ask_postra: recordToolUses('ask_postra', askAgentTool('postra', agent)),
+    },
   };
 
   const server = new MCPServer(serverConfig);
+
+  // The directory server's own tools are recorded as feature uses too
+  // (tool.events.ts); the shared ones already are, by loadTools.
+  const recordDirectoryToolUses = <T extends Record<string, any>>(actions: T) => {
+    for (const [name, tool] of Object.entries(actions)) {
+      recordToolUses(name, tool);
+    }
+    return actions;
+  };
 
   // The connector as directories of MCP connectors list it (mcp.directory.ts).
   const directoryServer = new MCPServer({
@@ -207,7 +220,7 @@ export const startMcp = async (app: INestApplication) => {
     version: '1.0.0',
     tools: directoryTools(
       tools,
-      directoryActionTools({
+      recordDirectoryToolUses(directoryActionTools({
         postFacts: app.get(PostFactsReader, { strict: false }),
         posts: app.get(PostsService, { strict: false }),
         postCap: (organizationId, createdAt) =>
@@ -217,7 +230,7 @@ export const startMcp = async (app: INestApplication) => {
         integrations: app.get(IntegrationService, { strict: false }),
         runLookup: (input, context) =>
           (tools.triggerTool as any).execute(input, context),
-      }) as unknown as typeof tools
+      })) as unknown as typeof tools
     ),
     instructions: DIRECTORY_INSTRUCTIONS,
   });

@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import * as Sentry from '@sentry/nextjs';
+import { codeOfError, reportFeature } from '@gitroom/react/helpers/report.feature';
 
 /**
  * Shared render-crash boundary UI for the route-group `error.tsx` files.
@@ -32,6 +33,14 @@ export function RouteError({
     console.error('[Postra:error-boundary] stack:', error?.stack || error);
     /* eslint-enable no-console */
     Sentry.captureException(error);
+    // Which screen fell over, by its first path segment (no ids, no query).
+    const page =
+      typeof window !== 'undefined'
+        ? window.location.pathname.split('/').filter(Boolean)[0] || 'home'
+        : 'ssr';
+    reportFeature('page.crash', 'failed', {
+      code: `${codeOfError(error)}:${page}`,
+    });
   }, [error, segment]);
 
   return (

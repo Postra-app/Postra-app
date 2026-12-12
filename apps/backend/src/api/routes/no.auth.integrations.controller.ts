@@ -20,6 +20,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { markFeatureOutcome } from '@gitroom/backend/metrics/feature-events.interceptor';
 import { randomBytes } from 'crypto';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { ConnectIntegrationDto } from '@gitroom/nestjs-libraries/dtos/integrations/connect.integration.dto';
@@ -912,7 +913,8 @@ export class NoAuthIntegrationsController {
 
   @Post('/extension-refresh')
   async extensionRefreshCookies(
-    @Body() body: { jwt: string; cookies: string }
+    @Body() body: { jwt: string; cookies: string },
+    @Req() req?: Request
   ) {
     let payload: any;
     try {
@@ -988,6 +990,8 @@ export class NoAuthIntegrationsController {
         organizationId,
         integrationId
       );
+      // 200 for the extension, but the channel was not refreshed.
+      markFeatureOutcome(req, 'rejected', 'ACCOUNT_MISMATCH');
       return { success: false, reason: 'account_mismatch' };
     }
 

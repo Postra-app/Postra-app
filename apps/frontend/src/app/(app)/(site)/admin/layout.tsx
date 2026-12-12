@@ -14,6 +14,7 @@ const tabs = [
   { key: 'subscriptions', path: '/admin/subscriptions', icon: '💳', i18n: 'admin_subscriptions', fallback: 'Subscriptions' },
   { key: 'ai-usage', path: '/admin/ai-usage', icon: '✨', i18n: 'admin_ai_usage', fallback: 'AI Usage' },
   { key: 'health', path: '/admin/health', icon: '❤️', i18n: 'admin_health', fallback: 'System Health' },
+  { key: 'features', path: '/admin/features', icon: '🧭', i18n: 'admin_features', fallback: 'Features', isNew: true },
   { key: 'errors', path: '/admin/errors', icon: '🐞', i18n: 'admin_errors', fallback: 'Errors' },
   { key: 'users', path: '/admin/users', icon: '👤', i18n: 'admin_users', fallback: 'Users' },
   { key: 'announcements', path: '/admin/announcements', icon: '📣', i18n: 'admin_announcements', fallback: 'Announcements' },

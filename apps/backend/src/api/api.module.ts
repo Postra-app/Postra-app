@@ -40,6 +40,7 @@ import { OAuthController, OAuthAuthorizedController } from '@gitroom/backend/api
 import { AnnouncementsController } from '@gitroom/backend/api/routes/announcements.controller';
 import { AdminController } from '@gitroom/backend/api/routes/admin.controller';
 import { AdminMfaController } from '@gitroom/backend/api/routes/admin-mfa.controller';
+import { TelemetryController } from '@gitroom/backend/api/routes/telemetry.controller';
 import { AdminMfaService } from '@gitroom/backend/services/auth/admin-mfa.service';
 import { AuthProviderManager } from '@gitroom/backend/services/auth/providers/providers.manager';
 import { AiVideoJobsService } from '@gitroom/backend/services/media/ai-video-jobs.service';
@@ -72,6 +73,7 @@ const authenticatedController = [
   AnnouncementsController,
   AdminController,
   AdminMfaController,
+  TelemetryController,
 ];
 @Module({
   imports: [UploadModule],

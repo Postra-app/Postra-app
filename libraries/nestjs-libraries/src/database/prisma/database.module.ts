@@ -56,6 +56,7 @@ import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/adm
 import { MobilePushService } from '@gitroom/nestjs-libraries/database/prisma/mobile-push/mobile.push.service';
 import { AuditService } from '@gitroom/nestjs-libraries/database/prisma/audit/audit.service';
 import { AiUsageService } from '@gitroom/nestjs-libraries/database/prisma/ai-usage/ai-usage.service';
+import { FeatureEventsService } from '@gitroom/nestjs-libraries/database/prisma/feature-events/feature-events.service';
 
 @Global()
 @Module({
@@ -120,6 +121,7 @@ import { AiUsageService } from '@gitroom/nestjs-libraries/database/prisma/ai-usa
     MobilePushService,
     AuditService,
     AiUsageService,
+    FeatureEventsService,
     SecretsUpgradeService,
   ],
   get exports() {

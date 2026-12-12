@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { DatabaseModule } from '@gitroom/nestjs-libraries/database/prisma/database.module';
 import { ApiModule } from '@gitroom/backend/api/api.module';
 import { APP_GUARD } from '@nestjs/core';
+import { FeatureEventsGuard } from './metrics/feature-events.interceptor';
 import { PoliciesGuard } from '@gitroom/backend/services/auth/permissions/permissions.guard';
 import { PublicApiModule } from '@gitroom/backend/public-api/public.api.module';
 import { ThrottlerBehindProxyGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
@@ -49,6 +50,12 @@ import { TracingModule } from '@gitroom/nestjs-libraries/tracing/tracing.module'
   controllers: [],
   providers: [
     FILTER,
+    // First, so a use another guard refuses is still recorded
+    // (metrics/feature-events.interceptor.ts).
+    {
+      provide: APP_GUARD,
+      useClass: FeatureEventsGuard,
+    },
     {
       provide: APP_GUARD,
       useClass: ThrottlerBehindProxyGuard,

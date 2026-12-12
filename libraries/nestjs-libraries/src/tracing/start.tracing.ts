@@ -46,9 +46,19 @@ const UNTRACED_PATHS = [
   /^\/metrics$/,
 ];
 
+// The path without its trailing slashes, in a loop: `/\/+$/` is quadratic
+// on a long run of slashes in a request path (CodeQL js/polynomial-redos).
+// The same as helpers' trimTrailingSlashes, which this file cannot import:
+// it is loaded before the app, without the path aliases.
+const trimTrailingSlashes = (value: string) => {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1;
+  return value.slice(0, end);
+};
+
 /** True for a request path (query string allowed) that gets no trace. */
 export const isUntracedPath = (url: string | undefined | null) => {
-  const path = (url ?? '').split(/[?#]/)[0].replace(/\/+$/, '');
+  const path = trimTrailingSlashes((url ?? '').split(/[?#]/)[0]);
   return UNTRACED_PATHS.some((untraced) => untraced.test(path));
 };
 

@@ -45,6 +45,7 @@ import { ChangeDirClient } from '@gitroom/frontend/components/new-layout/change.
 import { GlobalErrorLogger } from '@gitroom/frontend/components/layout/global-error-logger.client';
 import { SwrProvider } from '@gitroom/frontend/components/layout/swr.provider';
 import { ConnectionStatus } from '@gitroom/frontend/components/layout/connection.status';
+import { FeatureReporter } from '@gitroom/frontend/components/layout/feature.reporter';
 import { PostraMantineProvider } from '@gitroom/frontend/components/layout/mantine.provider';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -139,6 +140,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               <LayoutContext>
                 <UtmSaver />
                 <ConnectionStatus />
+                <FeatureReporter />
                 <SwrProvider>{children}</SwrProvider>
               </LayoutContext>
             </PostraMantineProvider>

@@ -61,6 +61,7 @@ import {
 import { loadCanvasFonts } from './utils/font-loading';
 import { stampPlatform, readStampedPlatform, sameSurface } from './utils/canvas-format';
 import { SaveIndicator, SaveState } from './save-indicator';
+import { codeOfError, reportFeature } from '@gitroom/react/helpers/report.feature';
 
 const MultiFormatModal = lazy(() =>
   import('./multi-format-modal').then((m) => ({ default: m.MultiFormatModal }))
@@ -852,10 +853,14 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
   const handleExport = useCallback(async () => {
     if (!fabricRef.current) return;
     setExporting(true);
+    const startedAt = Date.now();
+    let feature: 'studio.export.image' | 'studio.export.carousel' =
+      'studio.export.image';
 
     try {
       const carouselState = useCarouselStore.getState();
       const isCarousel = carouselState.isCarouselMode && carouselState.slides.length > 1;
+      if (isCarousel) feature = 'studio.export.carousel';
 
       if (isCarousel) {
         const currentJson = JSON.stringify(fabricRef.current.toJSON());
@@ -876,6 +881,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
         }
 
         useCarouselStore.getState().exitCarouselMode();
+        reportFeature(feature, 'ok', { startedAt });
         finishExport(uploaded);
         return;
       }
@@ -888,8 +894,11 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
         useEditorStore.getState().platform
       );
       const blob = dataUrlToBlob(dataUrl);
-      finishExport([await uploadDesign(fetch, blob, 'design.jpg', canvasJson)]);
+      const uploaded = await uploadDesign(fetch, blob, 'design.jpg', canvasJson);
+      reportFeature(feature, 'ok', { startedAt });
+      finishExport([uploaded]);
     } catch (err) {
+      reportFeature(feature, 'failed', { code: codeOfError(err), startedAt });
       // Studio, the design and its draft stay; only the export did not happen.
       toaster.show(
         t(
@@ -905,13 +914,23 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
 
   const handleDownload = useCallback(async () => {
     if (!fabricRef.current) return;
-    const dataUrl = await exportCurrent('png');
-    const link = document.createElement('a');
-    link.download = `postra-design-${Date.now()}.png`;
-    link.href = dataUrl;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const startedAt = Date.now();
+    try {
+      const dataUrl = await exportCurrent('png');
+      const link = document.createElement('a');
+      link.download = `postra-design-${Date.now()}.png`;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      reportFeature('studio.download', 'ok', { startedAt });
+    } catch (err) {
+      reportFeature('studio.download', 'failed', {
+        code: codeOfError(err),
+        startedAt,
+      });
+      throw err;
+    }
   }, [exportCurrent]);
 
   // Save the design into the media library (so it's reusable in any post)

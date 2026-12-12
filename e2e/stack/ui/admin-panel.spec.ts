@@ -23,6 +23,7 @@ const TABS = [
   '/admin/audit',
   '/admin/channels',
   '/admin/dashboards',
+  '/admin/features',
 ];
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -207,6 +208,74 @@ test('Errors → Copy copies the debug code', async ({ page }) => {
     await page.getByRole('button', { name: 'Copy', exact: true }).first().click({ timeout: 30_000 });
     await expect(page.getByText('Debug code copied to clipboard')).toBeVisible();
   } finally {
+    await staff.remove();
+    await prisma.$disconnect();
+  }
+});
+
+// Admin -> Features: whether each feature customers use works, and for a
+// failing one the uses themselves, who and with what code.
+test('Features lists a failing feature first and opens its failures', async ({ page }) => {
+  test.setTimeout(180_000);
+  const prisma = database();
+  const staff = await signInAsAdmin(page, prisma);
+  try {
+    // Recorded straight in the table: the UI is what is under test here,
+    // the recording paths have their own specs (api/feature-events.spec.ts).
+    await prisma.featureEvent.createMany({
+      data: [
+        { feature: 'studio.export.image', outcome: 'ok', durationMs: 900, client: 'web', source: 'browser', organizationId: staff.orgId },
+        { feature: 'studio.export.image', outcome: 'failed', code: 'TypeError:studio', client: 'web', source: 'browser', organizationId: staff.orgId },
+      ],
+    });
+    await page.goto('/admin/features');
+    await expect(page.getByRole('heading', { name: 'Features', level: 2 })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/features failed in this period/)).toBeVisible();
+
+    const row = page.getByRole('button', { name: /studio\.export\.image/ });
+    await expect(row).toHaveAttribute('aria-expanded', 'false');
+    await row.click();
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText('TypeError:studio').last()).toBeVisible();
+  } finally {
+    await prisma.featureEvent.deleteMany({ where: { organizationId: staff.orgId } });
+    await staff.remove();
+    await prisma.$disconnect();
+  }
+});
+
+// A feature recorded on every use that never worked shows 0%, not "-" like
+// a read recorded only on failure; and more failures than one page are
+// reachable page by page.
+test('Features shows 0% for a feature that never worked and pages through its failures', async ({ page }) => {
+  test.setTimeout(180_000);
+  const prisma = database();
+  const staff = await signInAsAdmin(page, prisma);
+  try {
+    await prisma.featureEvent.createMany({
+      data: Array.from({ length: 30 }, (_, i) => ({
+        feature: 'studio.export.carousel',
+        outcome: 'failed',
+        code: i === 0 ? 'OLDEST_FAILURE' : 'TypeError',
+        client: 'web',
+        source: 'browser',
+        organizationId: staff.orgId,
+        createdAt: new Date(Date.now() - (30 - i) * 60_000),
+      })),
+    });
+    await page.goto('/admin/features');
+    const row = page.getByRole('row', { name: /studio\.export\.carousel/ });
+    await expect(row.getByRole('cell', { name: '0%', exact: true })).toBeVisible({ timeout: 30_000 });
+
+    await page.getByRole('button', { name: /studio\.export\.carousel/ }).click();
+    await expect(page.getByText('1 / 2')).toBeVisible();
+    await expect(page.getByText('OLDEST_FAILURE')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Older', exact: true }).click();
+    await expect(page.getByText('2 / 2')).toBeVisible();
+    await expect(page.getByText('OLDEST_FAILURE')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Older', exact: true })).toBeDisabled();
+  } finally {
+    await prisma.featureEvent.deleteMany({ where: { organizationId: staff.orgId } });
     await staff.remove();
     await prisma.$disconnect();
   }

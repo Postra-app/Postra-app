@@ -17,9 +17,10 @@ describe('every admin tab', () => {
   // Twelve since channels got a tab of its own: the panel showed no token
   // state at all, so "my channel keeps disconnecting" could only be answered
   // by running a command over SSM. Thirteen with comps (end dates, plans
-  // promised to an email), shown under Subscriptions.
-  it('there are thirteen of them', () => {
-    expect(tabs).toHaveLength(13);
+  // promised to an email), shown under Subscriptions. Fourteen with
+  // features: whether each feature customers use works.
+  it('there are fourteen of them', () => {
+    expect(tabs).toHaveLength(14);
   });
 
   // Four of them had no heading element at all, and the rest mixed h1 with

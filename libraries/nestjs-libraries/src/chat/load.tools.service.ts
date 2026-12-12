@@ -8,6 +8,7 @@ import { pStore } from '@gitroom/nestjs-libraries/chat/mastra.store';
 import { array, object, string } from 'zod';
 import { ModuleRef } from '@nestjs/core';
 import { toolList } from '@gitroom/nestjs-libraries/chat/tools/tool.list';
+import { recordToolUses } from '@gitroom/nestjs-libraries/feature-events/tool.events';
 import dayjs from 'dayjs';
 import { buildBrandAgentPrompt } from '@gitroom/nestjs-libraries/openai/brand-prompt';
 import { languageRule } from '@gitroom/nestjs-libraries/openai/language-rule';
@@ -93,7 +94,10 @@ export class LoadToolsService {
           .map((p) => this._moduleRef.get(p, { strict: false }))
           .map(async (p) => ({
             name: p.name as string,
-            tool: await p.run(),
+            // Each call is recorded as a feature use (tool.events.ts): the
+            // in-app assistant and MCP clients reach these tools outside
+            // any controller.
+            tool: recordToolUses(p.name as string, await p.run()),
           }))
       )
     ).reduce(

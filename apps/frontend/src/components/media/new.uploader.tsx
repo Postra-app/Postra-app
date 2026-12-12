@@ -12,6 +12,7 @@ import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { uniqBy } from 'lodash';
 import { describeAllowed } from '@gitroom/frontend/components/media/describe-allowed';
+import { codeOfError, reportFeature } from '@gitroom/react/helpers/report.feature';
 
 // Shrunk to at most 2048 px in the browser before upload (see the size
 // check). 1000 px was below Instagram's 1080 and soft everywhere, so 2048.
@@ -265,6 +266,9 @@ export function useUppyUploader(props: {
       });
     });
     uppy2.on('error', (result) => {
+      reportFeature('media.upload.browser', 'failed', {
+        code: codeOfError(result),
+      });
       // One file of a batch failed: the rest are still uploading, and
       // 'complete' reports this one with them. Resetting here dropped every
       // other file of the batch (upstream 29478ed6).
@@ -314,6 +318,14 @@ export function useUppyUploader(props: {
     uppy2.on('complete', async (result) => {
       finishing++;
       const failed = result.failed || [];
+      if (result.successful?.length) {
+        reportFeature('media.upload.browser', 'ok');
+      }
+      if (failed.length) {
+        reportFeature('media.upload.browser', 'failed', {
+          code: 'PARTIAL_BATCH',
+        });
+      }
       // Failed files go too, or the next upload would quietly retry them.
       for (const file of [...result.successful, ...failed]) {
         uppy2.removeFile(file.id);

@@ -26,6 +26,12 @@ import {
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { withLiveSubscription } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/live.subscription';
 import { AuditService } from '@gitroom/nestjs-libraries/database/prisma/audit/audit.service';
+import { FeatureEventsService } from '@gitroom/nestjs-libraries/database/prisma/feature-events/feature-events.service';
+import {
+  parseFeatureHours,
+  traceUrl,
+  withRecordMode,
+} from '@gitroom/backend/api/routes/admin.features';
 import { AiUsageService } from '@gitroom/nestjs-libraries/database/prisma/ai-usage/ai-usage.service';
 import dayjs from 'dayjs';
 import { fetch } from 'undici';
@@ -77,7 +83,8 @@ export class AdminController {
     private _stripeService: StripeService,
     private _userService: UsersService,
     private _integrationManager: IntegrationManager,
-    private _organizationService?: OrganizationService
+    private _organizationService?: OrganizationService,
+    private _featureEvents?: FeatureEventsService
   ) {}
 
   private assertSuperAdmin(user: User) {
@@ -1189,6 +1196,60 @@ export class AdminController {
 
     return {
       ...result,
+      page: paging.page,
+      limit: paging.limit,
+      hasMore: paging.skip + result.items.length < result.total,
+    };
+  }
+
+  /**
+   * Whether what customers use works: each feature over the last hours,
+   * with uses by outcome, how many organisations, how long it took and its
+   * last failure (feature-events.record.ts).
+   */
+  @Get('/feature-health')
+  async featureHealth(
+    @GetUserFromRequest() user: User,
+    @Query('hours') hours?: string
+  ) {
+    this.assertSuperAdmin(user);
+    const span = parseFeatureHours(hours);
+    return {
+      hours: span,
+      features: withRecordMode(await this._featureEvents!.health(span)),
+    };
+  }
+
+  /** The uses behind a feature's row, newest first, with their trace. */
+  @Get('/feature-events')
+  async featureEvents(
+    @GetUserFromRequest() user: User,
+    @Query('hours') hours?: string,
+    @Query('feature') feature?: string,
+    @Query('outcome') outcome?: string,
+    @Query('organizationId') organizationId?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string
+  ) {
+    this.assertSuperAdmin(user);
+    const paging = parsePaging(page, limit);
+    if (outcome && !['ok', 'rejected', 'failed'].includes(outcome)) {
+      throw new HttpException(`Invalid outcome: "${outcome}"`, 400);
+    }
+    const result = await this._featureEvents!.events({
+      hours: parseFeatureHours(hours),
+      feature: feature || undefined,
+      outcome: outcome || undefined,
+      organizationId: organizationId || undefined,
+      skip: paging.skip,
+      limit: paging.limit,
+    });
+    return {
+      total: result.total,
+      items: result.items.map((item) => ({
+        ...item,
+        traceUrl: traceUrl(item.traceId),
+      })),
       page: paging.page,
       limit: paging.limit,
       hasMore: paging.skip + result.items.length < result.total,

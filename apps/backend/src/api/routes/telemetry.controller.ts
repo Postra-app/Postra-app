@@ -1,0 +1,40 @@
+import { Body, Controller, Headers, HttpCode, Post } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { Organization, User } from '@prisma/client';
+import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
+import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
+import { FeatureEventsDto } from '@gitroom/nestjs-libraries/dtos/telemetry/feature.events.dto';
+import { recordFeatureEvent } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
+
+/**
+ * Steps that end in the browser (a Studio export, a file going straight to
+ * storage, a screen that fell over) report whether they worked here, so they
+ * sit in the same feature events as everything the API records itself.
+ */
+@ApiTags('Telemetry')
+@Controller('/telemetry')
+export class TelemetryController {
+  @Post('/events')
+  @HttpCode(204)
+  @Throttle({ default: { ttl: 300_000, limit: 120 } })
+  record(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Body() body: FeatureEventsDto,
+    @Headers('x-client') client?: string
+  ) {
+    for (const event of body.events) {
+      recordFeatureEvent({
+        feature: event.feature,
+        outcome: event.outcome,
+        code: event.code,
+        durationMs: event.durationMs,
+        client: client === 'mobile' ? 'mobile' : 'web',
+        source: 'browser',
+        organizationId: org?.id,
+        userId: user?.id,
+      });
+    }
+  }
+}

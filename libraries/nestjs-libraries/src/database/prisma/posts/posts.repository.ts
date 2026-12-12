@@ -13,6 +13,8 @@ import {
 } from '@prisma/client';
 import { GetPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.dto';
 import { readablePostError } from '@gitroom/nestjs-libraries/database/prisma/posts/post.error.message';
+import { recordFeatureEvent } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
+import { publishFailure } from '@gitroom/nestjs-libraries/feature-events/publish.outcome';
 import { GetPostsListDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.list.dto';
 import dayjs from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
@@ -572,8 +574,23 @@ export class PostsRepository {
     });
   }
 
-  updatePost(id: string, postId: string, releaseURL: string, orgId?: string) {
-    return this._post.model.post.update({
+  async updatePost(
+    id: string,
+    postId: string,
+    releaseURL: string,
+    orgId?: string
+  ) {
+    // The publish activity records the platform's answer at once, and the
+    // workflow's own updatePost records it again as a second chance. The
+    // second call must not move publishedAt to its own, later time (the
+    // daily check reads lateness from it) nor count the publish twice.
+    const before = await this._post.model.post.findFirst({
+      where: { id, ...(orgId ? { organizationId: orgId } : {}) },
+      select: { state: true, publishedAt: true },
+    });
+    const firstTime = !(before?.state === 'PUBLISHED' && before.publishedAt);
+    const publishedAt = firstTime ? new Date() : before!.publishedAt!;
+    const post = await this._post.model.post.update({
       where: {
         id,
         ...(orgId ? { organizationId: orgId } : {}),
@@ -584,11 +601,28 @@ export class PostsRepository {
         releaseId: postId,
         // When it really went out: publishDate is only when it was due, and
         // the daily check measures how late posts are from the difference.
-        publishedAt: new Date(),
+        publishedAt,
         // Published: what an earlier attempt failed with is no longer true.
         error: null,
       },
+      include: { integration: { select: { providerIdentifier: true } } },
     });
+    if (!firstTime) {
+      return post;
+    }
+    // The customer's post went out. Its duration is how late it went,
+    // after the time it was due.
+    recordFeatureEvent({
+      feature: post.parentPostId ? 'publish.comment' : 'publish.post',
+      outcome: 'ok',
+      durationMs: post.publishDate
+        ? Math.max(0, publishedAt.getTime() - post.publishDate.getTime())
+        : undefined,
+      client: 'system',
+      provider: post.integration?.providerIdentifier,
+      organizationId: post.organizationId,
+    });
+    return post;
   }
 
   // By id, not by group: every save moves the posts to a new group.
@@ -738,6 +772,18 @@ export class PostsRepository {
         },
       },
     });
+
+    if (state === 'ERROR') {
+      const { outcome, code } = publishFailure(err);
+      recordFeatureEvent({
+        feature: update.parentPostId ? 'publish.comment' : 'publish.post',
+        outcome,
+        code,
+        client: 'system',
+        provider: update.integration?.providerIdentifier,
+        organizationId: update.organizationId,
+      });
+    }
 
     if (state === 'ERROR' && err && body) {
       try {
