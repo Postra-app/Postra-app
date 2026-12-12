@@ -31,7 +31,7 @@ const response = () => {
 // sign parts into, abort or complete the upload.
 describe('multipart upload steps', () => {
   const media = { assertStorage: jest.fn(async (): Promise<undefined> => undefined), saveFile: jest.fn(async () => ({ id: 'm1' })) };
-  const controller = new MediaController(media as any, {} as any, {} as any);
+  const controller = new MediaController(media as any, {} as any, {} as any, {} as any);
   beforeEach(() => {
     store.clear();
     s3.mockReset();
@@ -108,7 +108,7 @@ describe('multipart upload and the media storage', () => {
 
   it('a start that would not fit is refused before S3 is asked', async () => {
     const media = { assertStorage: jest.fn(async () => { throw full; }) };
-    const controller = new MediaController(media as any, {} as any, {} as any);
+    const controller = new MediaController(media as any, {} as any, {} as any, {} as any);
     await expect(
       controller.uploadFile({ id: 'org-a' } as any, { body: { file: { name: 'a.mp4', size: 900_000_000 } } } as any, response(), 'create-multipart-upload')
     ).rejects.toBe(full);
@@ -123,7 +123,7 @@ describe('multipart upload and the media storage', () => {
       }),
       saveFile: jest.fn(),
     };
-    const controller = new MediaController(media as any, {} as any, {} as any);
+    const controller = new MediaController(media as any, {} as any, {} as any, {} as any);
     const removeFile = jest.fn(async (): Promise<undefined> => undefined);
     (controller as any).storage = { removeFile };
     s3.mockImplementation(async (_e: string, _req: any, res: any) =>
@@ -148,7 +148,7 @@ describe('multipart upload and the media storage', () => {
       saveFile: jest.fn(async () => ({ id: 'm2' })),
       storedSize: jest.fn(async () => 7777),
     };
-    const controller = new MediaController(media as any, {} as any, {} as any);
+    const controller = new MediaController(media as any, {} as any, {} as any, {} as any);
     s3.mockImplementation(async (_e: string, _req: any, res: any) =>
       res.status(200).json({ uploadId: 'up-r2', key: 'r2.mp4' })
     );
@@ -163,7 +163,7 @@ describe('multipart upload and the media storage', () => {
 
   it('a completion that fits is saved with its real size', async () => {
     const media = { assertStorage: jest.fn(async (): Promise<undefined> => undefined), saveFile: jest.fn(async () => ({ id: 'm1' })) };
-    const controller = new MediaController(media as any, {} as any, {} as any);
+    const controller = new MediaController(media as any, {} as any, {} as any, {} as any);
     s3.mockImplementation(async (_e: string, _req: any, res: any) =>
       res.status(200).json({ uploadId: 'up-8', key: '2026/11/05/y.mp4' })
     );
@@ -179,7 +179,7 @@ describe('multipart upload and the media storage', () => {
 
 describe('sign-part goes only within the declared size', () => {
   const media = { assertStorage: jest.fn(async (): Promise<undefined> => undefined) };
-  const controller = new MediaController(media as any, {} as any, {} as any);
+  const controller = new MediaController(media as any, {} as any, {} as any, {} as any);
   beforeEach(() => {
     store.clear();
     hashes.clear();
@@ -219,7 +219,7 @@ describe('after a completed upload', () => {
     saveFile: jest.fn(async () => ({ id: 'm1' })),
     storedSize: jest.fn(async () => 10),
   };
-  const controller = new MediaController(media as any, {} as any, {} as any);
+  const controller = new MediaController(media as any, {} as any, {} as any, {} as any);
   beforeEach(() => {
     store.clear();
     hashes.clear();
@@ -266,7 +266,7 @@ describe('a thumbnail upload (preventSave)', () => {
       }),
       saveFile: jest.fn(),
     };
-    const controller = new MediaController(media as any, {} as any, {} as any);
+    const controller = new MediaController(media as any, {} as any, {} as any, {} as any);
     const uploadFile = jest.fn(async (f: any) => ({ path: `https://cdn/2026/11/08/${f.originalname}`, originalname: f.originalname }));
     (controller as any).storage = { uploadFile };
     return { controller, media, uploadFile };

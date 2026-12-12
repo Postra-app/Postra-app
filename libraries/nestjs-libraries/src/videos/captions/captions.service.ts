@@ -1,5 +1,4 @@
 import { Injectable, HttpException } from '@nestjs/common';
-import { spawn } from 'child_process';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { writeFile, unlink, readFile } from 'fs/promises';
@@ -8,15 +7,9 @@ import { Readable, Transform } from 'stream';
 import { pipeline } from 'stream/promises';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
-import pLimit from 'p-limit';
+import { runFfmpeg, runTool } from '@gitroom/nestjs-libraries/videos/ffmpeg.run';
 import { fetch } from 'undici';
 import { ssrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
-
-// ffmpeg transcodes run inside the HTTP request on a small box — serialize
-// them per process (pm2 runs 3 workers) so concurrent requests can't
-// saturate CPU/RAM, and kill anything that runs away.
-const ffmpegLimit = pLimit(1);
-const FFMPEG_TIMEOUT_MS = 5 * 60 * 1000;
 
 // Both entry points take a media id and fetch whatever it points at. The
 // browser editor keeps clips under 200 MB, but the library can hold a 4 GB
@@ -25,40 +18,6 @@ const FFMPEG_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_SOURCE_BYTES = 250 * 1024 * 1024;
 
 const FFPROBE_TIMEOUT_MS = 30 * 1000;
-
-// Runs ffmpeg or ffprobe and resolves with what it printed on stdout.
-const runTool = (
-  tool: 'ffmpeg' | 'ffprobe',
-  args: string[],
-  timeoutMs: number
-): Promise<string> =>
-  new Promise<string>((resolve, reject) => {
-    const proc = spawn(tool, args, { stdio: 'pipe' });
-    let stdout = '';
-    let stderr = '';
-    const timeout = setTimeout(() => {
-      proc.kill('SIGKILL');
-      reject(new Error(`${tool} timed out after ${timeoutMs}ms`));
-    }, timeoutMs);
-    proc.stdout.on('data', (chunk) => {
-      stdout += chunk.toString();
-    });
-    proc.stderr.on('data', (chunk) => {
-      stderr += chunk.toString();
-    });
-    proc.on('error', (err) => {
-      clearTimeout(timeout);
-      reject(err);
-    });
-    proc.on('close', (code) => {
-      clearTimeout(timeout);
-      if (code === 0) resolve(stdout);
-      else reject(new Error(`${tool} exit ${code}: ${stderr.slice(-500)}`));
-    });
-  });
-
-const runFfmpeg = (args: string[]): Promise<void> =>
-  ffmpegLimit(() => runTool('ffmpeg', args, FFMPEG_TIMEOUT_MS)).then((): void => undefined);
 
 // A clip with no audio stream (a screen recording, an export from the
 // browser editor without sound) has nothing to transcribe, and asking ffmpeg

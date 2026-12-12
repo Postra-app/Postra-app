@@ -1,0 +1,248 @@
+import {
+  assColour,
+  assText,
+  captionAss,
+  checkMontageRequest,
+  ClipProbe,
+  concatList,
+  endCardArgs,
+  endCardAss,
+  endCardSeconds,
+  ffmpegColour,
+  MONTAGE_LIMITS,
+  MontageRequest,
+  montageSeconds,
+  planSegments,
+  readProbe,
+  segmentArgs,
+} from '@gitroom/nestjs-libraries/videos/montage/montage.plan';
+
+const clip = (duration: number, extra: Partial<ClipProbe> = {}): ClipProbe => ({
+  duration,
+  width: 1080,
+  height: 1920,
+  hasVideo: true,
+  hasAudio: true,
+  ...extra,
+});
+
+const message = (run: () => unknown) => {
+  try {
+    run();
+  } catch (err) {
+    return `${(err as { getStatus(): number }).getStatus()} ${(err as Error).message}`;
+  }
+  return 'no error';
+};
+
+describe('what a request to put a video together may ask for', () => {
+  const ok: MontageRequest = { output: 'vertical', clips: [{ id: 'a' }, { path: 'https://cdn/b.mp4' }] };
+
+  it('takes clips by id or by address', () => {
+    expect(message(() => checkMontageRequest(ok))).toBe('no error');
+  });
+
+  it('refuses no clips, too many clips and a clip that names nothing', () => {
+    expect(message(() => checkMontageRequest({ output: 'vertical', clips: [] }))).toContain('400 Name at least one clip');
+    const many = Array.from({ length: MONTAGE_LIMITS.clips + 1 }, () => ({ id: 'a' }));
+    expect(message(() => checkMontageRequest({ output: 'vertical', clips: many }))).toContain(
+      `at most ${MONTAGE_LIMITS.clips} clips; ${MONTAGE_LIMITS.clips + 1} were given`
+    );
+    expect(message(() => checkMontageRequest({ output: 'vertical', clips: [{}] }))).toContain('Clip 1 has no id');
+  });
+
+  it('refuses a part that ends before it starts, by the number of the clip', () => {
+    expect(
+      message(() => checkMontageRequest({ output: 'square', clips: [{ id: 'a' }, { id: 'b', start: 5, end: 2 }] }))
+    ).toBe('400 Clip 2: the end must be after the start.');
+    expect(message(() => checkMontageRequest({ output: 'square', clips: [{ id: 'a', start: -1 }] }))).toContain(
+      'Clip 1: the start'
+    );
+    expect(
+      message(() => checkMontageRequest({ output: 'square', clips: [{ id: 'a', start: Number.NaN }] }))
+    ).toContain('Clip 1: the start');
+  });
+
+  it('refuses a shape or a fit it does not know, and text that is too long', () => {
+    expect(message(() => checkMontageRequest({ ...ok, output: 'round' as never }))).toContain('vertical, horizontal or square');
+    expect(message(() => checkMontageRequest({ ...ok, fit: 'stretch' as never }))).toContain('cover or contain');
+    expect(
+      message(() => checkMontageRequest({ output: 'vertical', clips: [{ id: 'a', caption: 'x'.repeat(141) }] }))
+    ).toContain('Clip 1: the text is longer than 140');
+    expect(message(() => checkMontageRequest({ ...ok, endCard: { text: 'x'.repeat(81) } }))).toContain('longer than 80');
+  });
+});
+
+describe('the part of each clip that goes into the video', () => {
+  it('uses the whole clip when no part is named, and the named part otherwise', () => {
+    const request: MontageRequest = {
+      output: 'vertical',
+      clips: [{ id: 'a' }, { id: 'b', start: 2, end: 5.5, caption: '  Hello  ' }, { id: 'c', start: 20 }],
+    };
+    const segments = planSegments(request, [clip(8), clip(8), clip(24.333, { hasAudio: false })]);
+    expect(segments).toEqual([
+      { index: 0, start: 0, duration: 8, hasAudio: true },
+      { index: 1, start: 2, duration: 3.5, hasAudio: true, caption: 'Hello' },
+      { index: 2, start: 20, duration: 4.333, hasAudio: false },
+    ]);
+    expect(montageSeconds(request, segments)).toBe(15.833);
+  });
+
+  it('ends a part at the end of the clip when asked for more than there is', () => {
+    const [segment] = planSegments({ output: 'vertical', clips: [{ id: 'a', start: 6, end: 30 }] }, [clip(8)]);
+    expect(segment.duration).toBe(2);
+  });
+
+  it('refuses a start past the end of the clip and a part too short to see', () => {
+    expect(message(() => planSegments({ output: 'vertical', clips: [{ id: 'a', start: 9 }] }, [clip(8)]))).toBe(
+      '400 Clip 1 is 8 s long; it cannot start at 9 s.'
+    );
+    expect(
+      message(() => planSegments({ output: 'vertical', clips: [{ id: 'a', start: 1, end: 1.2 }] }, [clip(8)]))
+    ).toContain('the shortest is 0.5 s');
+  });
+
+  it('refuses a file with no picture and one larger than 4K', () => {
+    expect(
+      message(() => planSegments({ output: 'vertical', clips: [{ id: 'a' }] }, [clip(8, { hasVideo: false })]))
+    ).toBe('400 Clip 1 is not a video.');
+    expect(
+      message(() => planSegments({ output: 'vertical', clips: [{ id: 'a' }] }, [clip(8, { width: 7680, height: 4320 })]))
+    ).toContain('Clip 1 is 7680×4320');
+  });
+
+  it('counts the end card in the length and refuses a video past the limit, with the numbers', () => {
+    const clips = Array.from({ length: 3 }, () => ({ id: 'a' }));
+    const probes = clips.map(() => clip(30));
+    expect(planSegments({ output: 'vertical', clips }, probes)).toHaveLength(3);
+    expect(message(() => planSegments({ output: 'vertical', clips, endCard: { text: 'x' } }, probes))).toBe(
+      `400 The video would be 92.5 s long; the longest is ${MONTAGE_LIMITS.seconds} s. Use shorter parts or fewer clips.`
+    );
+  });
+
+  it('keeps the end card between a second and a half and five seconds', () => {
+    const base: MontageRequest = { output: 'vertical', clips: [{ id: 'a' }] };
+    expect(endCardSeconds(base)).toBe(0);
+    expect(endCardSeconds({ ...base, endCard: {} })).toBe(2.5);
+    expect(endCardSeconds({ ...base, endCard: { seconds: 60 } })).toBe(5);
+    expect(endCardSeconds({ ...base, endCard: { seconds: 0 } })).toBe(1.5);
+  });
+});
+
+describe('text on the video', () => {
+  it("shows a customer's text as written, never as ASS commands", () => {
+    expect(assText('Half price {\\fs200}today\\Nonly')).toBe('Half price (/fs200)today/Nonly');
+    expect(assText('First line\n  \nSecond line')).toBe('First line\\NSecond line');
+  });
+
+  it('writes colours the way ASS and ffmpeg read them', () => {
+    expect(assColour('#38bdf8')).toBe('&H00F8BD38');
+    expect(assColour('red')).toBe('&H00FFFFFF');
+    expect(ffmpegColour('#0A0E1A')).toBe('0x0A0E1A');
+    expect(ffmpegColour('javascript:1')).toBe('0x0a0e1a');
+  });
+
+  it('keeps a caption above the strip the platforms cover on a vertical video', () => {
+    const ass = captionAss('Open late on Fridays', 3.5, { width: 1080, height: 1920 });
+    expect(ass).toContain('PlayResX: 1080');
+    expect(ass).toContain('PlayResY: 1920');
+    // bottom margin: a fifth of the height
+    expect(ass).toMatch(/Style: Caption,.*,2,86,86,384,1\n/);
+    expect(ass).toContain('Dialogue: 0,0:00:00.00,0:00:03.50,Caption,,0,0,0,,Open late on Fridays');
+  });
+
+  it("puts the end card's line under the logo, or in the middle without one", () => {
+    const size = { width: 1080, height: 1920 };
+    expect(endCardAss('postra.co.uk', 2.5, size, '#ffffff', true)).toContain('\\pos(540,1267)}postra.co.uk');
+    expect(endCardAss('postra.co.uk', 2.5, size, '#ffffff', false)).toContain('\\pos(540,960)}postra.co.uk');
+  });
+});
+
+describe('the ffmpeg runs', () => {
+  const segment = { index: 0, start: 2, duration: 3.5, hasAudio: true };
+
+  it('reads only the part asked for and frames it for the output', () => {
+    const args = segmentArgs({ source: 'https://cdn/a.mp4', segment, output: 'vertical', fit: 'cover', out: '/t/p.mp4' });
+    expect(args.slice(args.indexOf('-ss'), args.indexOf('-i') + 2)).toEqual(['-ss', '2', '-t', '3.5', '-i', 'https://cdn/a.mp4']);
+    const graph = args[args.indexOf('-filter_complex') + 1];
+    expect(graph).toContain('scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920');
+    expect(graph).toContain('[0:a:0]aresample=44100');
+    expect(args).toEqual(expect.arrayContaining(['libx264', 'yuv420p', 'aac']));
+    expect(args[args.length - 1]).toBe('/t/p.mp4');
+  });
+
+  it('shows the whole clip with bars when asked to contain it', () => {
+    const args = segmentArgs({ source: 'a.mp4', segment, output: 'horizontal', fit: 'contain', out: 'p.mp4' });
+    expect(args[args.indexOf('-filter_complex') + 1]).toContain(
+      'scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:black'
+    );
+  });
+
+  it('gives a clip without sound a silent track, so every part joins', () => {
+    const args = segmentArgs({
+      source: 'a.mp4',
+      segment: { ...segment, hasAudio: false },
+      output: 'square',
+      fit: 'cover',
+      out: 'p.mp4',
+    });
+    expect(args).toEqual(expect.arrayContaining(['anullsrc=r=44100:cl=stereo']));
+    expect(args[args.indexOf('-filter_complex') + 1]).toContain('[1:a:0]aresample=44100');
+  });
+
+  it('burns the text in from its file, with the path escaped for the filter', () => {
+    const args = segmentArgs({
+      source: 'a.mp4',
+      segment,
+      output: 'vertical',
+      fit: 'cover',
+      assPath: "/tmp/it's:here/part.ass",
+      out: 'p.mp4',
+    });
+    expect(args[args.indexOf('-filter_complex') + 1]).toContain("ass='/tmp/it\\'s\\:here/part.ass'");
+  });
+
+  it('builds the end card with and without a logo', () => {
+    const withLogo = endCardArgs({ seconds: 2.5, output: 'vertical', background: '#0a0e1a', logoPath: '/t/logo.png', assPath: '/t/card.ass', out: '/t/card.mp4' });
+    expect(withLogo).toEqual(expect.arrayContaining(['color=c=0x0a0e1a:s=1080x1920:r=30', '/t/logo.png']));
+    expect(withLogo[withLogo.indexOf('-filter_complex') + 1]).toContain('[0:v][1:v]overlay=(W-w)/2:806-h/2');
+    expect(withLogo[withLogo.indexOf('-filter_complex') + 1]).toContain('[2:a:0]');
+    const textOnly = endCardArgs({ seconds: 2.5, output: 'square', background: 'nonsense', assPath: '/t/card.ass', out: '/t/card.mp4' });
+    expect(textOnly).toEqual(expect.arrayContaining(['color=c=0x0a0e1a:s=1080x1080:r=30']));
+    expect(textOnly[textOnly.indexOf('-filter_complex') + 1]).toContain('[1:a:0]');
+  });
+
+  it('lists the parts in order for the join', () => {
+    expect(concatList(['/t/part-0.mp4', "/t/o'k.mp4"])).toBe("file '/t/part-0.mp4'\nfile '/t/o'\\''k.mp4'\n");
+  });
+});
+
+describe("what ffprobe's answer means", () => {
+  it('reads length, size and whether there is sound', () => {
+    const probe = readProbe(
+      JSON.stringify({
+        format: { duration: '8.000000' },
+        streams: [
+          { codec_type: 'video', width: 1080, height: 1920 },
+          { codec_type: 'audio' },
+        ],
+      })
+    );
+    expect(probe).toEqual({ duration: 8, width: 1080, height: 1920, hasVideo: true, hasAudio: true });
+  });
+
+  it("turns a phone's sideways clip upright", () => {
+    const probe = readProbe(
+      JSON.stringify({
+        format: { duration: '3.2' },
+        streams: [{ codec_type: 'video', width: 1920, height: 1080, side_data_list: [{ rotation: -90 }] }],
+      })
+    );
+    expect(probe).toMatchObject({ width: 1080, height: 1920, hasAudio: false });
+  });
+
+  it('calls a sound file and nonsense not a video', () => {
+    expect(readProbe(JSON.stringify({ format: { duration: '3' }, streams: [{ codec_type: 'audio' }] })).hasVideo).toBe(false);
+    expect(readProbe('not json')).toMatchObject({ hasVideo: false, duration: 0 });
+  });
+});

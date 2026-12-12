@@ -27,6 +27,7 @@ const controllerWith = (credits: number, generated: string | null) => {
   const controller = new MediaController(
     media as any,
     subscription as any,
+    {} as any,
     {} as any
   );
   return { controller, media };

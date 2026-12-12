@@ -188,11 +188,25 @@ describe('what the assistant knows about the video editor', () => {
 
   it('says what the assistant cannot do itself, and not to pretend', () => {
     const rule = videoEditorRule('https://app.postra.co.uk');
-    expect(rule).toContain('You have no tool that trims');
+    expect(rule).toContain('You have no tool that transcribes speech into captions');
     expect(rule).toContain('name the tab of the video editor');
+    expect(rule).toContain('Captions that follow what is said are the AI Captions tab');
     expect(rule).toContain('never say a video was trimmed');
     expect(rule).toContain('cannot record a screen');
     expect(rule).toContain('replace what is shown on a screen');
+  });
+
+  it('says it can put a video together from library clips, and that it cannot watch one', () => {
+    const rule = videoEditorRule('https://app.postra.co.uk');
+    expect(rule).toContain('assembleVideoTool');
+    expect(rule).toContain('Find the clips with mediaListTool first');
+    expect(rule).toContain('The tool only starts the work');
+    expect(rule).toContain('You cannot watch a video');
+    expect(rule).toContain('Never guess seconds or the text for a clip');
+    // The tool the rule names is one the assistant really has.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const list = readFileSync(join(__dirname, 'tools/tool.list.ts'), 'utf8');
+    expect(list).toContain('AssembleVideoTool,');
   });
 
   it('is part of the instructions the assistant runs with, in the app and through MCP alike', () => {
