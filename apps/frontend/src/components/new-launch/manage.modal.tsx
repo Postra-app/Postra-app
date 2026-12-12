@@ -82,7 +82,11 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
   const [settingsPulse, setSettingsPulse] = useState(false);
   const { data: shortlinkPreferenceData } = useShortlinkPreference();
 
-  const { addEditSets, mutate, customClose, dummy } = props;
+  const { addEditSets, mutate, customClose, onClose, dummy } = props;
+  const closeEditor = useCallback(
+    () => (onClose || modal.closeAll)(),
+    [onClose, modal.closeAll]
+  );
   const { disableComposerChat } = useVariables();
 
   const {
@@ -261,7 +265,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
         customClose();
         return;
       }
-      modal.closeAll();
+      closeEditor();
       return;
     }
 
@@ -278,9 +282,9 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
         customClose();
         return;
       }
-      modal.closeAll();
+      closeEditor();
     }
-  }, [activateExitButton, dummy, hasUnsavedWork, customClose]);
+  }, [activateExitButton, dummy, hasUnsavedWork, customClose, closeEditor]);
 
   const deletePost = useCallback(async () => {
     setLoading(true);
@@ -368,7 +372,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
         }
       }
       mutate();
-      modal.closeAll();
+      closeEditor();
     } catch (e) {
       console.error('[Postra:posts] delete failed', e);
       toaster.show(
@@ -937,7 +941,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               );
               if (!overwrite) {
                 mutate();
-                modal.closeAll();
+                closeEditor();
                 return;
               }
               delete request.expectedUpdatedAt;
@@ -978,7 +982,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
           }
 
           if (!addEditSets) {
-            modal.closeAll();
+            closeEditor();
           }
         }
       } catch (e) {

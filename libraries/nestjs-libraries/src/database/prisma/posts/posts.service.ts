@@ -45,6 +45,7 @@ import {
 } from '@gitroom/nestjs-libraries/services/auth/permission.exception.class';
 import { GetPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.dto';
 import { GetPostsListDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.list.dto';
+import { SearchPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/search.posts.dto';
 import { groupBy, shuffle, uniqBy } from 'lodash';
 import {
   PostingTime,
@@ -524,6 +525,11 @@ export class PostsService {
     return minifyPostsList(
       await this._postRepository.getPostsList(orgId, query)
     );
+  }
+
+  // Not minified: one page of twenty posts, asked for by hand.
+  searchPosts(orgId: string, query: SearchPostsDto) {
+    return this._postRepository.searchPosts(orgId, query);
   }
 
   async updateMedia(

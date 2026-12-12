@@ -9,6 +9,8 @@ import { SelectChannels } from '@gitroom/frontend/components/launches/select.cha
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import i18next from 'i18next';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
+import { useModals } from '@gitroom/frontend/components/layout/new-modal';
+import { SearchPostsModal } from '@gitroom/frontend/components/launches/search.posts.modal';
 
 // Helper function to get start and end dates based on display type
 function getDateRange(
@@ -44,6 +46,19 @@ function getDateRange(
 export const Filters = () => {
   const calendar = useCalendar();
   const t = useT();
+  const modal = useModals();
+
+  const openSearch = useCallback(() => {
+    modal.openModal({
+      id: 'search-posts',
+      title: t('search_posts', 'Search posts'),
+      withCloseButton: true,
+      size: '760px',
+      maxSize: '95vw',
+      top: 40,
+      children: <SearchPostsModal calendar={calendar} />,
+    });
+  }, [modal, calendar, t]);
 
   // Set dayjs locale based on current language
   const currentLanguage = i18next.resolvedLanguage || 'en';
@@ -453,7 +468,34 @@ export const Filters = () => {
         onChange={(customer: string) => setCustomer(customer)}
         integrations={calendar.integrations}
       />
-      <SelectChannels />
+      <div className="flex items-center gap-[10px]">
+        <SelectChannels />
+        <button
+          type="button"
+          onClick={openSearch}
+          aria-label={t('search_posts', 'Search posts')}
+          aria-haspopup="dialog"
+          data-tooltip-id="tooltip"
+          data-tooltip-content={t('search_posts', 'Search posts')}
+          className="launches-control-surface cursor-pointer h-[42px] w-[42px] rounded-[12px] border border-white/10 hover:border-white/20 flex items-center justify-center bg-[rgba(15,23,42,0.74)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M20 20l-4.2-4.2M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0z"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
       {!isListView && (
         <div className="launches-toggle-surface flex flex-row p-[4px] border border-white/10 bg-[rgba(15,23,42,0.74)] rounded-[12px] text-[14px] font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
           <button

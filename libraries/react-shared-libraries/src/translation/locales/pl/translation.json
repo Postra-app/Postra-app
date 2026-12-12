@@ -2561,5 +2561,14 @@
   "video_clip_remove": "Usuń klip",
   "video_clip_remove_hint": "Zamknij ten klip i zacznij od innego. Biblioteka multimediów zostaje bez zmian.",
   "video_result_edit": "Wytnij lub dodaj tekst",
-  "video_result_editing": "Nowe wideo jest otwarte w zakładce Wytnij - tekst dodasz do niego w zakładce Tekst."
+  "video_result_editing": "Nowe wideo jest otwarte w zakładce Wytnij - tekst dodasz do niego w zakładce Tekst.",
+  "search_posts": "Szukaj postów",
+  "search_posts_placeholder": "Słowo lub fraza z posta",
+  "search_posts_from": "Od",
+  "search_posts_to": "Do",
+  "search_posts_hint": "Wpisz co najmniej 2 znaki, aby przeszukać swoje posty",
+  "search_posts_failed": "Wyszukiwanie nie powiodło się. Spróbuj ponownie.",
+  "no_posts_found": "Nie znaleziono postów",
+  "no_more_posts_found": "Nie ma tu więcej postów",
+  "load_more": "Pokaż więcej"
 }

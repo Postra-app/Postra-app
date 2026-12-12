@@ -39,7 +39,7 @@ export const MissingReleaseModal: FC<{
         body: JSON.stringify({ releaseId: selected }),
       });
       onSuccess();
-      modal.closeAll();
+      modal.closeCurrent();
       modal.openModal({
         title: t('statistics', 'Statistics'),
         closeOnClickOutside: true,
@@ -110,7 +110,7 @@ export const MissingReleaseModal: FC<{
       <div className="flex justify-end gap-[10px] pt-[8px] border-t border-tableBorder">
         <Button
           type="button"
-          onClick={() => modal.closeAll()}
+          onClick={() => modal.closeCurrent()}
           className="bg-transparent border border-tableBorder text-textColor"
         >
           {t('cancel', 'Cancel')}

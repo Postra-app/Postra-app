@@ -29,6 +29,9 @@ export interface AddEditModalProps {
   mutate: () => void;
   padding?: string;
   customClose?: () => void;
+  // How to close the editor when it was opened over another window (the post
+  // search): that window stays. Without it everything open closes.
+  onClose?: () => void;
   onlyValues?: Array<{
     content: string;
     id?: string;
@@ -108,7 +111,7 @@ export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
           ),
           'warning'
         );
-        modal.closeAll();
+        (props.onClose || modal.closeAll)();
         return;
       }
       addOrRemoveSelectedIntegration(integration, existingData.settings);
