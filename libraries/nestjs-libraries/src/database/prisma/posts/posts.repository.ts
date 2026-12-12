@@ -939,6 +939,18 @@ export class PostsRepository {
     });
   }
 
+  // Posts still waiting in the queue that were due before `before`.
+  countOverdue(before: Date) {
+    return this._post.model.post.count({
+      where: {
+        state: 'QUEUE',
+        deletedAt: null,
+        parentPostId: null,
+        publishDate: { lt: before },
+      },
+    });
+  }
+
   countPostsFromDay(orgId: string, date: Date) {
     return this._post.model.post.count({
       where: {

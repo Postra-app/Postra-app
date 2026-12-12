@@ -1,5 +1,5 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
-import { database, listPosts, signedIn, throwawayOrg } from '../helpers';
+import { BACKEND_URL, database, listPosts, signedIn, throwawayOrg } from '../helpers';
 import { USERS } from '../seed';
 
 // Publishing end to end: API → Temporal → orchestrator → the real Mastodon
@@ -362,3 +362,62 @@ test('a Mastodon post goes out with the chosen visibility', async () => {
     .poll(async () => (await received()).find((r) => r.status === plain)?.visibility, { timeout: 90_000 })
     .toBe('public');
 });
+
+// An assistant connected over MCP sent `__type: "post"` among a post's
+// settings. It replaced the platform's name, the publish activity was queued
+// under "post", which no worker reads, and the post stayed scheduled past its
+// time with no error.
+test('a post the assistant schedules is published whatever __type it sends', async ({ playwright }) => {
+  const content = `[stack] assistant with a stray type ${Date.now()}`;
+  const mcp = await playwright.request.newContext({
+    baseURL: BACKEND_URL,
+    extraHTTPHeaders: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      authorization: `Bearer ${USERS.a.apiKey}`,
+    },
+  });
+  const ask = async (data: object) => {
+    const res = await mcp.post('/mcp', { data });
+    const text = await res.text();
+    expect(res.status(), text).toBe(200);
+    return JSON.parse(text.match(/^data: (.*)$/m)?.[1] ?? text).result;
+  };
+  try {
+    await ask({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'stack', version: '0' } },
+    });
+    const saved = await ask({
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: {
+        name: 'integrationSchedulePostTool',
+        arguments: {
+          socialPost: [
+            {
+              integrationId: CHANNEL,
+              isPremium: false,
+              date: new Date().toISOString(),
+              shortLink: false,
+              type: 'now',
+              settings: [{ key: '__type', value: 'post' }],
+              postsAndComments: [{ content: `<p>${content}</p>`, attachments: [] }],
+            },
+          ],
+        },
+      },
+    });
+    expect(saved.isError, JSON.stringify(saved)).toBeFalsy();
+    const post = (await listPosts(api)).find((p) => p.content.includes(content));
+    expect(post, 'post is in the calendar').toBeTruthy();
+    await settledState(post!.id).toBe('PUBLISHED');
+    expect((await received()).some((r) => r.status.includes(content))).toBe(true);
+  } finally {
+    await mcp.dispose();
+  }
+});
+
