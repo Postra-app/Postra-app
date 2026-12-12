@@ -146,9 +146,9 @@ test('a goal chosen after a cancelled picker is the one the clip opens in', asyn
   await expect(page.getByRole('button', { name: 'Export 4 formats', exact: true })).toBeHidden();
 });
 
-// A customer's report (2026-12-12): after making a video from new photos, Trim
-// and Text still showed the clip from before, with no way to bring the new one
-// over. It goes there in one click now.
+// After making a video from new photos, Trim and Text still showed the clip
+// from before, with no way to bring the new one over. It goes there in one
+// click now.
 test('a video made from photos replaces the clip open in Trim and Text', async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto('/studio?mode=video');
