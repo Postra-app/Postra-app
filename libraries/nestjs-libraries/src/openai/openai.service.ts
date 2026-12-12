@@ -30,6 +30,7 @@ import {
   normalizeOrientation,
   sizeForOrientation,
 } from './image-orientation';
+import { splitText } from '@gitroom/helpers/utils/split.text';
 import { aiModel } from '@gitroom/nestjs-libraries/openai/models';
 
 const openai = new OpenAI({
@@ -317,10 +318,6 @@ export class OpenaiService {
       posts: z.array(z.string()),
     });
 
-    const SeparatePostPrompt = z.object({
-      post: z.string().max(maxLen),
-    });
-
     const posts =
       (
         await this.parseChat('composer', {
@@ -345,46 +342,10 @@ export class OpenaiService {
         }, orgId)
       ).choices[0].message.parsed?.posts || [];
 
+    // A model counts characters badly, so a part can come back too long. Cut
+    // it here: asking the model to shorten it threw away the end of the text.
     return {
-      posts: await Promise.all(
-        posts.map(async (post: any) => {
-          if (post.length <= maxLen) {
-            return post;
-          }
-
-          let retries = 4;
-          while (retries) {
-            try {
-              return (
-                (
-                  await this.parseChat('composer', {
-                    model: aiModel('text'),
-                    messages: [
-                      {
-                        role: 'system',
-                        content: `You are an assistant that take a social media post and shrink it to be maximum ${maxLen} characters, keeping the exact wording and break lines`,
-                      },
-                      {
-                        role: 'user',
-                        content: post,
-                      },
-                    ],
-                    response_format: zodResponseFormat(
-                      SeparatePostPrompt,
-                      'separatePost'
-                    ),
-                  }, orgId)
-                ).choices[0].message.parsed?.post || ''
-              );
-            } catch (e) {
-              if (isAiOutage(e)) throw e;
-              retries--;
-            }
-          }
-
-          return post;
-        })
-      ),
+      posts: posts.flatMap((post: string) => splitText(post, maxLen)),
     };
   }
 

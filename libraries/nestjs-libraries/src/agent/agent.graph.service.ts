@@ -36,10 +36,13 @@ const toolNode = new ToolNode(tools as unknown as ConstructorParameters<typeof T
 const model = new ChatOpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
   model: aiModel('text'),
+  // Sent to reasoning models only; without it they refuse the temperature.
+  reasoning: { effort: 'none' },
   temperature: 0.7,
   // A hung OpenAI call otherwise pins the streaming /posts/generator response
-  // forever (same 90s/2-retries budget as OpenaiService).
-  timeout: 90000,
+  // forever. A step answers in a few seconds, so a stalled call is given up
+  // after 30 and tried again.
+  timeout: 30000,
   maxRetries: 2,
 });
 

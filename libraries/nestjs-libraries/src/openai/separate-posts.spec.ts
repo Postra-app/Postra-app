@@ -29,4 +29,17 @@ describe('OpenaiService.separatePosts', () => {
     expect(system).toContain('except the last');
     expect(system).not.toMatch(/minimum/i);
   });
+
+  it('splits a part that came back too long instead of dropping its end', async () => {
+    const long = 'Write down the last three complaints. Read them again a month later. They are useful.';
+    create.mockResolvedValue({
+      choices: [{ message: { content: JSON.stringify({ posts: [long] }) } }],
+    });
+    const { posts } = await new OpenaiService().separatePosts(long, 70, 'org-1');
+    expect(posts).toEqual([
+      'Write down the last three complaints. Read them again a month later.',
+      'They are useful.',
+    ]);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
 });

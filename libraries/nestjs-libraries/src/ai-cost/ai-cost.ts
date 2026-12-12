@@ -6,18 +6,19 @@ import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions
  * of its plan price is one to look at before it eats the margin.
  *
  * Text prices per 1M tokens from developers.openai.com/api/docs/pricing
- * (2026-10-08, standard tier). Per unit: an image ≈ $0.053 (OpenAI's image
+ * (2026-12-12, standard tier). Per unit: an image ≈ $0.053 (OpenAI's image
  * calculator, the plan's analysis), a Veo 3.1 Lite clip at 1080p 35 kie.ai
  * credits = $0.175 (Fast, switched off by kie.ai on 2026-12-09, was 65 credits = $0.325), Whisper $0.006 a minute. Change a price here and in the
  * spec together.
  */
 export const AI_PRICES_USD: Record<string, { input: number; cached: number; output: number }> = {
+  'gpt-6-luna': { input: 0.1, cached: 0.01, output: 0.5 },
   'gpt-5.6-luna': { input: 0.2, cached: 0.02, output: 1.2 },
   'gpt-5.6-terra': { input: 2, cached: 0.2, output: 12 },
   'gpt-5.5': { input: 5, cached: 0.5, output: 30 },
   'gpt-5.4-mini': { input: 0.75, cached: 0.075, output: 4.5 },
   'gpt-4.1': { input: 2, cached: 0.5, output: 8 },
-  // Studio's vision call (studio-ai.service.ts MODEL_VISION).
+  // The models before gpt-6-luna stay for the usage rows they left.
   'gpt-4o': { input: 2.5, cached: 1.25, output: 10 },
   'gpt-4.1-mini': { input: 0.4, cached: 0.1, output: 1.6 },
   'text-embedding-3-small': { input: 0.02, cached: 0.02, output: 0 },

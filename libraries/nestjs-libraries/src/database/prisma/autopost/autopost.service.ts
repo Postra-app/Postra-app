@@ -76,9 +76,9 @@ interface WorkflowChannelsState {
 
 const model = new ChatOpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
-  // gpt-4.1-mini: ~5x cheaper than gpt-4.1 with negligible quality drop for
-  // short social captions generated from an article (no complex reasoning).
   model: aiModel('textLight'),
+  // Sent to reasoning models only; without it they refuse the temperature.
+  reasoning: { effort: 'none' },
   temperature: 0.7,
   // A hung OpenAI call otherwise pins the Temporal activity until its
   // startToClose timeout (same 90s/2-retries budget as OpenaiService).

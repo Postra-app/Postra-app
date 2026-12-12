@@ -13,6 +13,8 @@ import { aiModel } from '@gitroom/nestjs-libraries/openai/models';
 const model = new ChatOpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
   model: aiModel('structured'),
+  // Sent to reasoning models only; without it they refuse the temperature.
+  reasoning: { effort: 'none' },
   temperature: 0,
   // Bound the external call like the sibling graphs — the SDK default is a
   // 10-minute open await.

@@ -5,6 +5,27 @@ import {
   recordAiUsage,
 } from '@gitroom/nestjs-libraries/services/ai-usage.record';
 import { timeAiCall } from '@gitroom/nestjs-libraries/ai-cost/ai-call.metric';
+import { isAiOutage } from '@gitroom/nestjs-libraries/openai/ai-outage';
+import { withModelParams } from '@gitroom/nestjs-libraries/openai/models';
+
+// About one call in 300 stalls at OpenAI (measured 2026-12-12, on gpt-4.1 and
+// gpt-6-luna alike), while a normal one answers in 1 to 6 seconds. Waiting out
+// the client's whole timeout left a customer looking at a spinner for a minute
+// and a half. The first try gets less; the next keep the client's timeout, for
+// the rare answer that really takes that long. Three tries in all, the number
+// the SDK makes by default, with its first pause between them.
+const FIRST_TRY_MS = 30_000;
+const PAUSE_MS = 500;
+
+const createUnlessStalled = async (openai: OpenAI, body: any) => {
+  try {
+    return await openai.chat.completions.create(body, { timeout: FIRST_TRY_MS, maxRetries: 0 });
+  } catch (err) {
+    if (!isAiOutage(err)) throw err;
+    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+    return openai.chat.completions.create(body, { maxRetries: 1 });
+  }
+};
 
 /**
  * openai-node 6.x: `chat.completions.parse()` rejects `response_format`
@@ -30,7 +51,7 @@ export async function parseChat(
   const completion = (await timeAiCall(
     meter?.engine ?? 'unmetered',
     body?.model ?? 'unknown',
-    () => openai.chat.completions.create(body)
+    () => createUnlessStalled(openai, withModelParams(body))
   )) as unknown as {
     choices: Array<{ message: { content: string | null } }>;
     usage?: {
