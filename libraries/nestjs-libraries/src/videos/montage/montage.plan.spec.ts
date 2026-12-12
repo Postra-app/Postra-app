@@ -2,6 +2,8 @@ import {
   assColour,
   assText,
   captionAss,
+  cardTextColour,
+  contrast,
   checkMontageRequest,
   ClipProbe,
   concatList,
@@ -179,6 +181,18 @@ describe('text on the video', () => {
     // bottom margin: a fifth of the height
     expect(ass).toMatch(/Style: Caption,.*,2,86,86,384,1\n/);
     expect(ass).toContain('Dialogue: 0,0:00:00.00,0:00:03.50,Caption,,0,0,0,,Open late on Fridays');
+  });
+
+  it("keeps the kit's text colour on the end card only when it can be read on the kit's background", () => {
+    // White text on a light grey second colour: nothing to read.
+    expect(cardTextColour('#ffffff', '#d3d7de')).toBe('#0a0e1a');
+    expect(cardTextColour('#111111', '#101418')).toBe('#ffffff');
+    // Readable pairs stay as the kit has them.
+    expect(cardTextColour('#ffffff', '#0a0e1a')).toBe('#ffffff');
+    expect(cardTextColour('#c2185b', '#ffffff')).toBe('#c2185b');
+    // Nonsense in the kit: white on the dark default.
+    expect(cardTextColour('', 'blue')).toBe('#ffffff');
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 0);
   });
 
   it("puts the end card's line under the logo, or in the middle without one", () => {

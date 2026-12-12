@@ -242,6 +242,38 @@ export const assColour = (hex: string, fallback = '#ffffff') => {
   return `&H00${b}${g}${r}`;
 };
 
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** WCAG relative luminance of `#rrggbb`, 0 (black) to 1 (white). */
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5]
+    .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** WCAG contrast of two colours, 1 (the same) to 21 (black on white). */
+export const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+export const CARD_DARK = '#0a0e1a';
+export const CARD_LIGHT = '#ffffff';
+
+/**
+ * The colour of the end card's line. A Brand Kit's text colour is chosen for
+ * its own page, not for the kit's second colour, which is the card's
+ * background: white on light grey is a pair a kit can have. The kit's colour
+ * is kept when it can be read on the background (3:1, the WCAG floor for
+ * large text); otherwise the line is dark or white, whichever reads better.
+ */
+export const cardTextColour = (text: string, background: string) => {
+  const ground = HEX.test(background || '') ? background : CARD_DARK;
+  if (HEX.test(text || '') && contrast(text, ground) >= 3) return text;
+  return contrast(CARD_DARK, ground) >= contrast(CARD_LIGHT, ground) ? CARD_DARK : CARD_LIGHT;
+};
+
 /** `#rrggbb` as ffmpeg's `color` source takes it. */
 export const ffmpegColour = (hex: string, fallback = '#0a0e1a') =>
   `0x${(/^#[0-9a-f]{6}$/i.test(hex || '') ? hex : fallback).slice(1)}`;

@@ -26,6 +26,7 @@ import {
   endCardAss,
   endCardLogoBox,
   endCardSeconds,
+  cardTextColour,
   MONTAGE_LIMITS,
   MONTAGE_SIZES,
   MontageRequest,
@@ -347,7 +348,13 @@ export class VideoMontageService {
           assPath = join(dir, 'card.ass');
           await writeFile(
             assPath,
-            endCardAss(text, seconds, size, kit?.colors.text ?? '#ffffff', !!logoPath),
+            endCardAss(
+              text,
+              seconds,
+              size,
+              cardTextColour(kit?.colors.text ?? '#ffffff', kit?.colors.secondary ?? '#0a0e1a'),
+              !!logoPath
+            ),
             'utf8'
           );
         }
