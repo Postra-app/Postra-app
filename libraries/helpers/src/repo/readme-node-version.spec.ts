@@ -4,7 +4,7 @@ import { join } from 'path';
 const ROOT = join(__dirname, '../../../..');
 
 // The README told people to install a Node.js older than the one
-// package.json accepts ("26.13.1 or newer" beside engines >=26.14.0).
+// package.json accepts ("26.13.1 or newer" beside a newer engines.node).
 describe('README', () => {
   it('asks for the Node.js version package.json accepts', () => {
     const { engines } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
