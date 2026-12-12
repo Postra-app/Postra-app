@@ -107,6 +107,9 @@ export const MAX_POSTS_PER_REQUEST = 50;
 export const MAX_ITEMS_PER_POST = 100;
 export const MAX_MEDIA_PER_ITEM = 20;
 
+// What the media library gives its rows (Prisma's uuid()).
+const LIBRARY_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 @Injectable()
 export class PostsService {
   private readonly _logger = new Logger(PostsService.name);
@@ -557,11 +560,16 @@ export class PostsService {
               // to be told about synthetic media, and the library row is the
               // only place that knows, so ask it rather than publish blind.
               if (p.id && p.aiGenerated === undefined) {
-                const row = await this._mediaService.getMediaByIdOrg(
-                  orgId,
-                  p.id
-                );
-                return { ...p, aiGenerated: !!row?.aiGenerated };
+                const row =
+                  (await this._mediaService.getMediaByIdOrg(orgId, p.id)) ||
+                  (await this._mediaService.getMediaByPathOrg(orgId, p.path));
+                return {
+                  ...p,
+                  // The assistant's posts were saved with made-up ids: the
+                  // editor needs the library's own to open the design.
+                  ...(row && !row.deletedAt ? { id: row.id } : {}),
+                  aiGenerated: !!row?.aiGenerated,
+                };
               }
 
               return p;
@@ -1454,6 +1462,28 @@ export class PostsService {
     }
   }
 
+  // The assistant and Auto Post name a picture by its address, with an id made
+  // up on the way. Saved as it came, "Edit design" could not find the file,
+  // and the assistant copied the same id into the next post.
+  private async useLibraryIds(orgId: string, body: CreatePostDto) {
+    for (const post of body.posts || []) {
+      for (const value of post.value || []) {
+        value.image = await Promise.all(
+          (value.image || []).map(async (picture) => {
+            if (!picture?.path || LIBRARY_ID.test(picture.id)) {
+              return picture;
+            }
+            const row = await this._mediaService.getMediaByPathOrg(
+              orgId,
+              picture.path
+            );
+            return row && !row.deletedAt ? { ...picture, id: row.id } : picture;
+          })
+        );
+      }
+    }
+  }
+
   async createPost(
     orgId: string,
     body: CreatePostDto,
@@ -1506,6 +1536,8 @@ export class PostsService {
         }
       }
     }
+
+    await this.useLibraryIds(orgId, body);
 
     // Content first: shortening links calls out, and that must not happen
     // while the rows are locked.

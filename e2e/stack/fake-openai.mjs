@@ -241,6 +241,9 @@ createServer((req, res) => {
       const lastText = JSON.stringify(last?.content ?? '');
       const manual = /stack-manual-posting ([A-Za-z0-9_-]+)/.exec(lastText);
       const offersTool = (body.tools || []).some((t) => t.name === 'manualPosting');
+      // `stack-picture <address>` puts a library file in that post, under an
+      // id the model made up.
+      const picture = /stack-picture ([^\s"\\]+)/.exec(lastText);
       if (body.stream && manual && offersTool && last?.role === 'user') {
         const args = JSON.stringify({
           list: [
@@ -248,7 +251,12 @@ createServer((req, res) => {
               integrationId: manual[1],
               date: '2031-01-06T10:00:00.000Z',
               settings: {},
-              posts: [{ content: 'Stack post from the assistant', attachments: [] }],
+              posts: [
+                {
+                  content: 'Stack post from the assistant',
+                  attachments: picture ? [{ id: 'iTByqfiS3g', path: picture[1] }] : [],
+                },
+              ],
             },
           ],
         });

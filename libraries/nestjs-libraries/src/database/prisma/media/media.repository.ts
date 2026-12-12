@@ -182,6 +182,22 @@ export class MediaRepository {
     });
   }
 
+  getMediaByPathForOrg(org: string, path: string) {
+    return this._media.model.media.findFirst({
+      where: { path, organizationId: org, deletedAt: null },
+      select: { id: true, path: true, canvasJson: true, designSpec: true },
+    });
+  }
+
+  // The same file by its address, the live row before a deleted one: a post
+  // the assistant made names its pictures by address, not by library id.
+  getMediaByPathOrg(org: string, path: string) {
+    return this._media.model.media.findFirst({
+      where: { path, organizationId: org },
+      orderBy: { deletedAt: { sort: 'desc', nulls: 'first' } },
+    });
+  }
+
   // Full row, org-scoped — for post-media resolution where the caller must
   // never reach another org's asset by id.
   getMediaByIdOrg(org: string, id: string) {

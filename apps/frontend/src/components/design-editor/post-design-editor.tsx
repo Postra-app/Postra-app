@@ -76,6 +76,8 @@ interface PostDesignEditorProps {
   height?: number;
   mode?: 'composer' | 'studio';
   loadMediaId?: string;
+  /** The file's address, for a picture whose id is not the library's. */
+  loadMediaPath?: string;
 }
 
 // How much of the canvas area the artboard is allowed to take when fitted, so
@@ -130,6 +132,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
   height,
   mode = 'composer',
   loadMediaId,
+  loadMediaPath,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fabricRef = useRef<fabric.Canvas | null>(null);
@@ -594,7 +597,11 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
     let cancelled = false;
     const load = async () => {
       try {
-        const res = await fetch(`/media/${loadMediaId}`);
+        const res = await fetch(
+          `/media/${loadMediaId}${
+            loadMediaPath ? `?path=${encodeURIComponent(loadMediaPath)}` : ''
+          }`
+        );
         if (cancelled || !fabricRef.current) return;
         // A deleted (or foreign) item is a 404 with a JSON body: read as data
         // it had no design and no path, so Studio opened blank without a word.
