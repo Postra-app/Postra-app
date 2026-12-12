@@ -77,7 +77,6 @@ model BrandKit {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
-  @@index([organizationId])
 }
 
 model Tags {
@@ -104,7 +103,6 @@ model TagsPosts {
   tag       Tags     @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
   @@id([postId, tagId])
-  @@unique([postId, tagId])
 }
 
 model User {
@@ -379,9 +377,7 @@ model SocialMediaAgency {
   user             User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   niches           SocialMediaAgencyNiche[]
 
-  @@index([userId])
   @@index([deletedAt])
-  @@index([id])
 }
 
 model SocialMediaAgencyNiche {
@@ -439,7 +435,6 @@ model Subscription {
   deletedAt        DateTime?
   organization     Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
-  @@index([organizationId])
   @@index([deletedAt])
   @@index([compEndsAt])
 }
@@ -773,7 +768,6 @@ model IntegrationsWebhooks {
   webhook       Webhooks    @relation(fields: [webhookId], references: [id], onDelete: Cascade)
 
   @@id([integrationId, webhookId])
-  @@unique([integrationId, webhookId])
   @@index([integrationId])
   @@index([webhookId])
 }
@@ -903,10 +897,10 @@ model mastra_ai_spans {
   createdAtZ   DateTime? @default(now()) @db.Timestamptz(6)
   updatedAtZ   DateTime? @default(now()) @db.Timestamptz(6)
 
-  @@index([name], map: "public_mastra_ai_spans_name_idx")
-  @@index([parentSpanId, startedAt(sort: Desc)], map: "public_mastra_ai_spans_parentspanid_startedat_idx")
-  @@index([spanType, startedAt(sort: Desc)], map: "public_mastra_ai_spans_spantype_startedat_idx")
-  @@index([traceId, startedAt(sort: Desc)], map: "public_mastra_ai_spans_traceid_startedat_idx")
+  @@index([name], map: "mastra_ai_spans_name_idx")
+  @@index([parentSpanId, startedAt(sort: Desc)], map: "mastra_ai_spans_parentspanid_startedat_idx")
+  @@index([spanType, startedAt(sort: Desc)], map: "mastra_ai_spans_spantype_startedat_idx")
+  @@index([traceId, startedAt(sort: Desc)], map: "mastra_ai_spans_traceid_startedat_idx")
   @@ignore
 }
 
@@ -940,7 +934,7 @@ model mastra_messages {
   resourceId String?
   createdAtZ DateTime? @default(now()) @db.Timestamptz(6)
 
-  @@index([thread_id, createdAt(sort: Desc)], map: "public_mastra_messages_thread_id_createdat_idx")
+  @@index([thread_id, createdAt(sort: Desc)], map: "mastra_messages_thread_id_createdat_idx")
 }
 
 model mastra_resources {
@@ -987,7 +981,7 @@ model mastra_scorers {
   updatedAtZ           DateTime? @default(now()) @db.Timestamptz(6)
   spanId               String?
 
-  @@index([traceId, spanId, createdAt(sort: Desc)], map: "public_mastra_scores_trace_id_span_id_created_at_idx")
+  @@index([traceId, spanId, createdAt(sort: Desc)], map: "mastra_scores_trace_id_span_id_created_at_idx")
 }
 
 model mastra_threads {
@@ -1000,7 +994,7 @@ model mastra_threads {
   createdAtZ DateTime? @default(now()) @db.Timestamptz(6)
   updatedAtZ DateTime? @default(now()) @db.Timestamptz(6)
 
-  @@index([resourceId, createdAt(sort: Desc)], map: "public_mastra_threads_resourceid_createdat_idx")
+  @@index([resourceId, createdAt(sort: Desc)], map: "mastra_threads_resourceid_createdat_idx")
   @@index([metadata(ops: JsonbPathOps)], map: "mastra_threads_metadata_gin_idx", type: Gin)
 }
 
@@ -1061,7 +1055,6 @@ model OAuthApp {
   authorizations          OAuthAuthorization[]
 
   @@unique([organizationId, deletedAt])
-  @@index([clientId])
   @@index([organizationId])
   @@index([deletedAt])
   @@index([dynamic])
