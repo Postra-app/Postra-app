@@ -3,7 +3,7 @@ import { database } from '../helpers';
 
 // Mastra keeps thread metadata as jsonb and indexes it with GIN
 // (jsonb_path_ops). Ours was text, so the index failed on every boot and
-// lookups by metadata scanned the table (E2E-11-514).
+// lookups by metadata scanned the table.
 const prisma = database();
 test.afterAll(() => prisma.$disconnect());
 

@@ -72,10 +72,10 @@ test.describe('in its own organisation', () => {
     await s.clean();
   });
 
-  // 11 Dec 2026: a paying customer typed his colours by hand; every pause
-  // longer than the 600 ms save delay sent the half-typed code ("#1f5"), the
-  // server refused it and the panel warned "That value wasn't saved" three
-  // times, while the finished code a second later saved fine.
+  // A colour typed by hand: every pause longer than the 600 ms save delay
+  // sent the half-typed code ("#1f5"), the server refused it and the panel
+  // warned "That value wasn't saved", while the finished code a second later
+  // saved fine.
   test('Brand Kit: a colour typed by hand is saved once it is a whole code, with no warning on the way', async ({ page }) => {
     const s = await studio(page);
     await s.open('Brand Kit');

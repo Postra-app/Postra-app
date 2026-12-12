@@ -133,8 +133,8 @@ it('asks again next minute for a receipt Expo does not have yet', async () => {
   expect(zset.size).toBe(0);
 });
 
-// 11 Dec 2026: "DeveloperError ×28" in the log, a code Expo's docs do not
-// list, and nothing else to go on: the receipt's own message, which says
+// "DeveloperError ×28" in the log, a code Expo's docs do not list, and
+// nothing else to go on: the receipt's own message, which says
 // what Apple, Google or Expo objected to, was dropped. It is kept now, one
 // per code, with any push token in it cut out.
 it("logs what Expo said for a receipt error, once per code, without the token", async () => {

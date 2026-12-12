@@ -753,7 +753,7 @@ export class PostActivity {
       // P2025: the row is gone. Deleting an account or an organisation takes
       // its posts with it, and a workflow still waiting for one of them woke
       // to mark it "No Post", failed, and was retried until the workflow
-      // failed (11 Dec 2026). There is nothing left to mark.
+      // failed. There is nothing left to mark.
       if (
         e instanceof Prisma.PrismaClientKnownRequestError &&
         e.code === 'P2025'

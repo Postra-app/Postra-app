@@ -101,9 +101,9 @@ describe('waiting for a kie.ai clip', () => {
 
   // kie.ai's codes (docs.kie.ai, Veo3.1 callbacks, "Status Code Details"):
   // 400 = the prompt or picture was refused, 500 = their own error or a
-  // timeout ("Please try again later"), 501 = failed, cause not given. On
-  // 11 Dec 2026 a paying customer was told to describe the clip differently
-  // after a 500; the same request worked seven minutes later.
+  // timeout ("Please try again later"), 501 = failed, cause not given. A
+  // 500 used to tell the customer to describe the clip differently, though
+  // the same request could work minutes later.
   it("kie.ai's own failure (500) tells the customer to try again, not to change the description", async () => {
     kie.mockResolvedValueOnce(
       answer({ code: 200, data: { state: 'fail', failCode: '500', failMsg: 'Internal Error, Please try again later.' } })

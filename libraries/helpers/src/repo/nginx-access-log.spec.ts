@@ -4,7 +4,7 @@ import { join } from 'path';
 // The access log went to CloudWatch with nginx's default "combined" format,
 // which writes the whole request line and Referer: the one-time code from
 // Google's return to /auth/register?provider=google&code=... sat in the logs
-// for 30 days (E2E-11-504). Logged now: the same fields in the same order,
+// for as long as the logs are kept. Logged now: the same fields in the same order,
 // with the path only, never the query string, for both.
 
 const conf = readFileSync(

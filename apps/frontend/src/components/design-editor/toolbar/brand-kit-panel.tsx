@@ -375,8 +375,7 @@ const ColorRow: FC<{
   const t = useT();
   // What is in the field while it is being typed. Each pause longer than the
   // save delay sent the half-typed code, the server refused it and the panel
-  // warned "That value wasn't saved" - three times for a paying customer
-  // typing his colours on 11 Dec 2026. Now only a whole code is saved, and a
+  // warned "That value wasn't saved". Now only a whole code is saved, and a
   // field left half-typed goes back to the saved colour.
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);

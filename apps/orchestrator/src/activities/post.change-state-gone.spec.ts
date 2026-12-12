@@ -13,9 +13,9 @@ import { Prisma } from '@prisma/client';
 import { PostActivity } from './post.activity';
 
 // A post whose organisation was deleted (its posts go with it, row and all)
-// still had its workflow waiting. On 11 Dec 2026 one woke at its time, found
-// no post, and its "No Post" mark threw P2025 three times until the workflow
-// failed: an alert-shaped error for a post nobody has any more.
+// still had its workflow waiting. It woke at its time, found no post, and
+// its "No Post" mark threw P2025 on every retry until the workflow failed:
+// an alert-shaped error for a post nobody has any more.
 const gone = () =>
   new Prisma.PrismaClientKnownRequestError(
     'No record was found for an update.',

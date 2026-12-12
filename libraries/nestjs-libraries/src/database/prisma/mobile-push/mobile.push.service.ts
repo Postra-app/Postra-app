@@ -262,7 +262,7 @@ export class MobilePushService {
       const dead: string[] = [];
       const failed: Record<string, number> = {};
       // What Expo said, the first time per code: a code alone ("DeveloperError",
-      // not in Expo's list) left nothing to go on (11 Dec 2026).
+      // not in Expo's list) left nothing to go on.
       const said: Record<string, string> = {};
       // Only receipts Expo has: one not ready yet is asked for again next
       // minute, until the day Expo keeps them is over.
