@@ -72,6 +72,16 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
   // "Post now" opened by its arrow: on a touch screen there is no hover, and
   // a tap on the main button schedules at once.
   const [postNowOpen, setPostNowOpen] = useState(false);
+  // The assistant's panel sits right above this button. While it is open,
+  // "Post now" must not unfold under a passing cursor: it would cover the
+  // message field and a click meant for the chat would publish the post.
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const assistantOpenChange = useCallback((open: boolean) => {
+    setAssistantOpen(open);
+    if (open) {
+      setPostNowOpen(false);
+    }
+  }, []);
   const toaster = useToaster();
   const fireEvents = useFireEvents();
   const modal = useModals();
@@ -1332,7 +1342,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   >
                     <DropdownArrowSmallIcon
                       className={clsx(
-                        'group-hover:rotate-180 text-white',
+                        'text-white',
+                        !assistantOpen && 'group-hover:rotate-180',
                         postNowOpen && 'rotate-180'
                       )}
                     />
@@ -1347,7 +1358,9 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                     }
                     data-testid="post-now"
                     className={clsx(
-                      'rounded-[8px] z-300 disabled:cursor-not-allowed disabled:opacity-80 hidden group-hover:flex group-focus-within:flex absolute bottom-full left-[-12px] p-[12px] w-[206px] bg-white/3',
+                      'rounded-[8px] z-300 disabled:cursor-not-allowed disabled:opacity-80 hidden absolute bottom-full left-[-12px] p-[12px] w-[206px] bg-white/3',
+                      !assistantOpen &&
+                        'group-hover:flex group-focus-within:flex',
                       postNowOpen && 'flex!'
                     )}
                   >
@@ -1361,7 +1374,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
           </div>
         </div>
       </div>
-      {!dummy && !disableComposerChat && <ComposerChat />}
+      {!dummy && !disableComposerChat && <ComposerChat onOpenChange={assistantOpenChange} />}
     </div>
   );
 };
