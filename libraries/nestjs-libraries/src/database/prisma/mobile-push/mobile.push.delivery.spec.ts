@@ -163,3 +163,33 @@ it("logs what Expo said for a receipt error, once per code, without the token", 
   ]);
   expect(warn.mock.calls[0][0]).not.toContain('ExponentPushToken');
 });
+
+// Every post sent 27 pushes to tokens of development builds: Apple answered
+// BadDeviceToken each time, Expo passed it on as "DeveloperError", and the
+// tokens stayed, to fail again on the next post.
+it('drops a token Apple calls invalid, and says how many', async () => {
+  const { service, model } = make(2);
+  const sentAt = Date.now();
+  jest.spyOn(global, 'fetch').mockResolvedValueOnce(
+    reply(200, { data: [{ status: 'ok', id: 'r0' }, { status: 'ok', id: 'r1' }] }) as any
+  );
+  await service.notifyOrg('o', 'Title', 'Body');
+  jest.spyOn(global, 'fetch').mockResolvedValueOnce(
+    reply(200, {
+      data: {
+        r0: { status: 'ok' },
+        r1: {
+          status: 'error',
+          message: 'The Apple Push Notification service failed to send the notification (reason: BadDeviceToken, status code: 400).',
+          details: { error: 'DeveloperError' },
+        },
+      },
+    }) as any
+  );
+  await service.checkReceipts(sentAt + 16 * 60_000);
+  expect(model.deleteMany).toHaveBeenCalledWith({ where: { token: { in: ['ExponentPushToken[t1]'] } } });
+  expect(warn.mock.calls.map(([m]) => m)).toEqual([
+    'Expo push receipts: 1 device token(s) Apple calls invalid (BadDeviceToken) were removed',
+  ]);
+});
+
