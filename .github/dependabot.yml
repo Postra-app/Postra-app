@@ -58,7 +58,7 @@ updates:
       ai:
         applies-to: version-updates
         update-types: ["minor", "patch"]
-        patterns: ["@ag-ui/*", "@copilotkit/*", "@langchain/*", "@mastra/*", "mastra", "openai", "@ai-sdk/*"]
+        patterns: ["@ag-ui/*", "@copilotkit/*", "@langchain/*", "@mastra/*", "openai", "@ai-sdk/*"]
       temporal:
         applies-to: version-updates
         update-types: ["minor", "patch"]
@@ -71,12 +71,12 @@ updates:
         applies-to: version-updates
         dependency-type: "production"
         update-types: ["minor", "patch"]
-        exclude-patterns: ["@ag-ui/*", "@copilotkit/*", "@langchain/*", "@mastra/*", "mastra", "openai", "@ai-sdk/*", "@temporalio/*", "nestjs-temporal-core", "react", "react-dom", "next", "@types/react", "@types/react-dom", "eslint-config-next", "swr", "react-*"]
+        exclude-patterns: ["@ag-ui/*", "@copilotkit/*", "@langchain/*", "@mastra/*", "openai", "@ai-sdk/*", "@temporalio/*", "nestjs-temporal-core", "react", "react-dom", "next", "@types/react", "@types/react-dom", "eslint-config-next", "swr", "react-*"]
       development:
         applies-to: version-updates
         dependency-type: "development"
         update-types: ["minor", "patch"]
-        exclude-patterns: ["@ag-ui/*", "@copilotkit/*", "@langchain/*", "@mastra/*", "mastra", "openai", "@ai-sdk/*", "@temporalio/*", "nestjs-temporal-core", "react", "react-dom", "next", "@types/react", "@types/react-dom", "eslint-config-next", "swr", "react-*"]
+        exclude-patterns: ["@ag-ui/*", "@copilotkit/*", "@langchain/*", "@mastra/*", "openai", "@ai-sdk/*", "@temporalio/*", "nestjs-temporal-core", "react", "react-dom", "next", "@types/react", "@types/react-dom", "eslint-config-next", "swr", "react-*"]
   # The Node image of Dockerfile.dev. Its version has to equal volta.node in
   # package.json (ci-workflows.spec.ts). Node majors move by hand when they
   # reach LTS (Node 26: 2026-10-28), together with volta.node.
