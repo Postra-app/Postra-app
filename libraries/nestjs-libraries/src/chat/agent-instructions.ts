@@ -73,6 +73,32 @@ export const editorResultRule = (ui: boolean): string =>
       ].join('\n      ')
     : '';
 
+/**
+ * The video editor (Studio, Video) and what the assistant cannot do to a
+ * video. The assistant makes a new AI clip and attaches a video to a post,
+ * nothing else; asked to trim a clip or add captions it offered to
+ * "generate" a new one or said Postra could not do it, while the editor a
+ * click away does both. The address is the app's own, so the link works for
+ * a self-hosted Postra too. The same text serves the app chat and MCP: the
+ * editor is a page, not a tool.
+ */
+export const videoEditorAddress = (frontendUrl?: string): string =>
+  `${(frontendUrl || '').replace(/\/+$/, '')}/studio?mode=video`;
+
+export const videoEditorRule = (frontendUrl?: string): string =>
+  [
+    `- Postra has a video editor, in Studio under Video: ${videoEditorAddress(frontendUrl)} . The user works in it themselves, on a clip from their Media library or from their device, and what they make there is saved to the Media library. It has these tabs:`,
+    '  - Trim: cut a clip to the part they want.',
+    '  - Formats: re-frame one clip for Reels, TikTok and the feed.',
+    '  - AI Captions: transcribe the speech and burn the subtitles into the video.',
+    '  - Text: put a line of text over a video in the brand style.',
+    '  - Stock B-roll: find free stock clips.',
+    '  - Photos → video: turn a few photos into a video with motion.',
+    '- You have no tool that trims, crops or re-frames a video, transcribes speech into captions or puts text over an existing video. When the user asks for one of these, say in one sentence that you cannot do it from the chat, name the tab of the video editor that does it and give the address above as a link. Do not offer to generate a new AI video instead unless they ask for a new clip, and never say a video was trimmed, captioned or changed when no tool did it.',
+    '- You cannot record a screen or an app, and you cannot replace what is shown on a screen inside a video (a laptop or phone screen, for example). Say so plainly when asked; the user can record their screen themselves, upload the recording to the Media library and use it like any other clip.',
+    '- Once the edited video is in the Media library you can find it with mediaListTool and attach it to a post.',
+  ].join('\n      ');
+
 export type RunChannel = { id: string; platform: string };
 
 const CHANNEL_ID = /^[A-Za-z0-9_-]{1,64}$/;

@@ -155,3 +155,48 @@ describe('the assistant is given both', () => {
     );
   });
 });
+
+// Asked to trim a clip or add captions, the assistant offered a new AI video
+// or said Postra could not do it: its instructions never mentioned the video
+// editor in Studio, which does both.
+describe('what the assistant knows about the video editor', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { videoEditorRule, videoEditorAddress } = require('@gitroom/nestjs-libraries/chat/agent-instructions');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { readFileSync } = require('fs');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { join } = require('path');
+
+  it('links to the editor on the address of this Postra', () => {
+    expect(videoEditorAddress('https://app.postra.co.uk')).toBe('https://app.postra.co.uk/studio?mode=video');
+    expect(videoEditorAddress('https://app.postra.co.uk/')).toBe('https://app.postra.co.uk/studio?mode=video');
+    expect(videoEditorRule('https://self.hosted.example')).toContain('https://self.hosted.example/studio?mode=video');
+  });
+
+  it('names every tab the editor has, in the words the editor uses', () => {
+    const rule = videoEditorRule('https://app.postra.co.uk');
+    const editor = readFileSync(
+      join(__dirname, '../../../../apps/frontend/src/components/video-studio/video-studio.tsx'),
+      'utf8'
+    );
+    const labels = [...editor.matchAll(/label: t\('video_tab_[a-z]+', '([^']+)'\)/g)].map((m: RegExpMatchArray) => m[1]);
+    expect(labels.length).toBeGreaterThanOrEqual(6);
+    for (const label of labels) {
+      expect(rule).toContain(`  - ${label}:`);
+    }
+  });
+
+  it('says what the assistant cannot do itself, and not to pretend', () => {
+    const rule = videoEditorRule('https://app.postra.co.uk');
+    expect(rule).toContain('You have no tool that trims');
+    expect(rule).toContain('name the tab of the video editor');
+    expect(rule).toContain('never say a video was trimmed');
+    expect(rule).toContain('cannot record a screen');
+    expect(rule).toContain('replace what is shown on a screen');
+  });
+
+  it('is part of the instructions the assistant runs with, in the app and through MCP alike', () => {
+    const service = readFileSync(join(__dirname, 'load.tools.service.ts'), 'utf8');
+    expect(service).toContain('${videoEditorRule(process.env.FRONTEND_URL)}');
+  });
+});
