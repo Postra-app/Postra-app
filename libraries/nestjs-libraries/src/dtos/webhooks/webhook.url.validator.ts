@@ -8,6 +8,7 @@ import {
 import { URL } from 'node:url';
 import dns from 'node:dns/promises';
 import net from 'node:net';
+import { trimTrailingSlashes } from '@gitroom/helpers/utils/trim.trailing.slashes';
 
 const blockedIPv4Ranges: [string, number][] = [
   ['0.0.0.0', 8],
@@ -134,7 +135,7 @@ export async function assertSafeInstanceUrl(
     throw new Error(`${provider}: instance URL must be a public HTTPS host`);
   }
 
-  return (value as string).replace(/\/+$/, '');
+  return trimTrailingSlashes(value as string);
 }
 
 @ValidatorConstraint({ name: 'IsSafeWebhookUrl', async: true })
