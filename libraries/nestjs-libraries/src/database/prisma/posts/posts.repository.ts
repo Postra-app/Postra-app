@@ -464,29 +464,43 @@ export class PostsRepository {
     const limit = 20;
     const batch = 100;
     const rounds = 10;
-    const keywords = query.keywords.toLowerCase();
+    const oneLine = (value: string) =>
+      value.replace(/\s+/g, ' ').trim().toLowerCase();
+    const keywords = oneLine(query.keywords);
     // \ % and _ are pattern characters in the database's `contains`.
     const like = (value: string) => value.replace(/[\\%_]/g, '\\$&');
-    // The editor stores & < > as HTML entities.
-    const escaped = query.keywords
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-    const contains = [...new Set([query.keywords, escaped])].map((value) => ({
-      content: { contains: like(value), mode: 'insensitive' as const },
-    }));
-    // Drops the rows where only the HTML markup matched.
+    // The editor stores & < > as HTML entities, and pasted text quotes too.
+    const stored = (word: string) => {
+      const escaped = word
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      const quoted = escaped.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      return [...new Set([word, escaped, quoted])];
+    };
+    // The database looks for the words, not the phrase: bold text, a hard space
+    // or a new paragraph can stand between two words of it. The longest ten
+    // are enough to narrow the rows; `isMatch` decides.
+    const words = [...new Set(keywords.split(' '))]
+      .sort((one, two) => two.length - one.length)
+      .slice(0, 10)
+      .map((word) => ({
+        OR: stored(word).map((value) => ({
+          content: { contains: like(value), mode: 'insensitive' as const },
+        })),
+      }));
+    // The phrase in the text as people read it, without its markup.
     const isMatch = (content?: string | null) =>
-      striptags(content || '')
-        .replace(/&gt;/gi, '>')
-        .replace(/&lt;/gi, '<')
-        .replace(/&nbsp;/gi, ' ')
-        .replace(/&quot;/gi, '"')
-        .replace(/&#39;/gi, "'")
-        // Last, so that a typed "&lt;" is not decoded twice.
-        .replace(/&amp;/gi, '&')
-        .toLowerCase()
-        .includes(keywords);
+      oneLine(
+        striptags((content || '').replace(/<(?:br|\/(?:p|h[1-6]|li|div))\b/gi, ' $&'))
+          .replace(/&gt;/gi, '>')
+          .replace(/&lt;/gi, '<')
+          .replace(/&nbsp;/gi, ' ')
+          .replace(/&quot;/gi, '"')
+          .replace(/&#39;/gi, "'")
+          // Last, so that a typed "&lt;" is not decoded twice.
+          .replace(/&amp;/gi, '&')
+      ).includes(keywords);
 
     const where = {
       organizationId: orgId,
@@ -509,7 +523,7 @@ export class PostsRepository {
         ...(query.customer ? { customerId: query.customer } : {}),
         ...(query.integrations ? { id: { in: query.integrations } } : {}),
       },
-      OR: contains,
+      AND: words,
     };
 
     const keys: { group: string; integrationId: string }[] = [];

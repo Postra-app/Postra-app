@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -15,13 +16,18 @@ export class SearchPostsDto {
   @IsString()
   @MinLength(2)
   @MaxLength(200)
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  // Without NUL, which the database refuses in text.
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.replace(/\0/g, '').trim() : value
+  )
   keywords: string;
 
   // Where the previous page stopped, as the answer before gave it.
   @IsOptional()
   @IsNumber()
   @Min(0)
+  // Past any real number of rows, and within what the database can skip.
+  @Max(1_000_000_000)
   @Transform(({ value }) => parseInt(value, 10))
   cursor?: number = 0;
 

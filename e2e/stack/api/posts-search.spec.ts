@@ -92,6 +92,31 @@ test('characters with a meaning of their own are searched as they are', async ()
   expect(ids(await search(a, { keywords: `${tag} fish & chips <3` }))).toEqual([amp.id]);
 });
 
+test('a phrase is found whatever stands between its words', async () => {
+  const made: string[] = [];
+  for (const content of [
+    `<p>${tag}Between hello <strong>world</strong></p>`,
+    `<p>${tag}Between&nbsp;hello&nbsp;world</p>`,
+    `<p>${tag}Between hello</p><p>world</p>`,
+    `<p>${tag}Between <em>hello</em><br>world</p>`,
+  ]) {
+    made.push((await add({ content, daysAhead: made.length })).id);
+  }
+  // The same words in another order are another phrase.
+  await add({ content: `<p>${tag}Between world hello</p>` });
+  expect(ids(await search(a, { keywords: `${tag}Between hello  world` }))).toEqual(made.reverse());
+
+  const quotes = await add({ content: `<p>${tag}Quote &quot;it&#39;s open&quot;</p>` });
+  expect(ids(await search(a, { keywords: `${tag}Quote "it's open"` }))).toEqual([quotes.id]);
+});
+
+test('a cursor past any list and a NUL in the words are not server errors', async () => {
+  const far = await a.get('/posts/search?keywords=hello&cursor=99999999999999999999');
+  expect(far.status()).toBe(400);
+  expect((await a.get('/posts/search?keywords=hello&cursor=1000000000')).status()).toBe(200);
+  expect((await a.get('/posts/search?keywords=hel%00lo')).status()).toBe(200);
+});
+
 test('markup is not text: "strong" does not find every bold post', async () => {
   const bold = await add({ content: `<p><strong>${tag}Bold</strong></p>` });
   expect(ids(await search(a, { keywords: `${tag}Bold` }))).toEqual([bold.id]);
