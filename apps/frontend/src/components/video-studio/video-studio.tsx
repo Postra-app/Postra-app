@@ -19,6 +19,7 @@ import { VideoCaptions } from './video-captions';
 import { VideoStock } from './video-stock';
 import { VideoTextOverlay } from './video-text-overlay';
 import { VideoSlideshow } from './video-slideshow';
+import { VideoJoin } from '@gitroom/frontend/components/video-studio/video-join';
 import { VideoLibraryPicker, LibraryMedia } from './video-library-picker';
 import {
   fetchLibraryVideoAsFile,
@@ -44,7 +45,7 @@ interface VideoStudioProps {
   showGoalsSignal?: number;
 }
 
-type Tab = 'trim' | 'formats' | 'captions' | 'stock' | 'text' | 'slideshow';
+type Tab = 'trim' | 'formats' | 'captions' | 'stock' | 'text' | 'slideshow' | 'join';
 
 /** Why an upload produced no media row — each reason gets its own message. */
 type UploadFailure = 'too_large' | 'rejected' | 'network';
@@ -668,6 +669,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
     { key: 'stock', label: t('video_tab_stock', 'Stock B-roll'), icon: 'brollStock', needsClip: false },
     { key: 'text', label: t('video_tab_text', 'Text'), icon: 'textOnVideo', needsClip: false },
     { key: 'slideshow', label: t('video_tab_slideshow', 'Photos → video'), icon: 'photosToVideo', needsClip: false },
+    { key: 'join', label: t('video_tab_join', 'Join clips'), icon: 'layers', needsClip: false },
   ];
 
   return (
@@ -833,6 +835,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
                   // with — "I have a clip, I need it in the shape this platform
                   // wants" — was the only one this screen never offered.
                   { goal: 'formats' as Tab, icon: 'formats' as StudioIconName, label: t('video_goal_formats', 'Resize for platforms'), desc: t('video_goal_formats_desc', 'One clip, re-framed for Reels, TikTok, Feed') },
+                  { goal: 'join' as Tab, icon: 'layers' as StudioIconName, label: t('video_goal_join', 'Join clips'), desc: t('video_goal_join_desc', 'Several clips become one video, with text and your logo') },
                 ]
               ).map((g) => (
                 <button
@@ -926,6 +929,11 @@ export const VideoStudio: FC<VideoStudioProps> = ({
               onReady={(media) => handleComposedReady(media, 'slideshow')}
               onEdit={editResult}
             />
+          </div>
+        )}
+        {visited.has('join') && (
+          <div hidden={showGoals || tab !== 'join'}>
+            <VideoJoin onReady={(media) => handleComposedReady(media, 'join')} />
           </div>
         )}
       </div>
