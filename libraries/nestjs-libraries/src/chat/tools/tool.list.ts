@@ -13,6 +13,7 @@ import { ReschedulePostTool } from '@gitroom/nestjs-libraries/chat/tools/resched
 import { DeletePostTool } from '@gitroom/nestjs-libraries/chat/tools/delete.post.tool';
 import { GetAnalyticsTool } from '@gitroom/nestjs-libraries/chat/tools/get.analytics.tool';
 import { CreateBrandedDraftTool } from '@gitroom/nestjs-libraries/chat/tools/create.branded.draft.tool';
+import { AssembleVideoTool } from '@gitroom/nestjs-libraries/chat/tools/assemble.video.tool';
 
 export const toolList = [
   IntegrationListTool,
@@ -22,6 +23,7 @@ export const toolList = [
   GenerateVideoOptionsTool,
   VideoFunctionTool,
   GenerateVideoTool,
+  AssembleVideoTool,
   GenerateImageTool,
   CreateBrandedDraftTool,
   UploadFromUrlTool,

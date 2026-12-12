@@ -51,6 +51,8 @@ import { VideoFunctionDto } from '@gitroom/nestjs-libraries/dtos/videos/video.fu
 import { GeneratePostDesignDto } from '@gitroom/nestjs-libraries/dtos/media/generate.post.design.dto';
 import { GeneratePostCarouselDto } from '@gitroom/nestjs-libraries/dtos/media/generate.post.carousel.dto';
 import { CaptionsService } from '@gitroom/nestjs-libraries/videos/captions/captions.service';
+import { VideoMontageService } from '@gitroom/nestjs-libraries/videos/montage/montage.service';
+import { MontageRequest } from '@gitroom/nestjs-libraries/videos/montage/montage.plan';
 import { createHash } from 'crypto';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import {
@@ -125,7 +127,8 @@ export class MediaController {
   constructor(
     private _mediaService: MediaService,
     private _subscriptionService: SubscriptionService,
-    private _captionsService: CaptionsService
+    private _captionsService: CaptionsService,
+    private _montage: VideoMontageService
   ) {}
 
   @Delete('/:id')
@@ -167,6 +170,37 @@ export class MediaController {
     @Body() body: VideoDto
   ) {
     return this._mediaService.videoResult(org, body);
+  }
+
+  // Puts one video together from clips of the library (order, a part of
+  // each, a line of text, an end card) and answers at once; the server
+  // encodes it, saves it to the library and tells the organisation. The
+  // assistant's assembleVideoTool starts the same job.
+  @Post('/video-montage/start')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 300000, limit: 30 } })
+  @UseGuards(AccountAgeGuard)
+  startVideoMontage(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: MontageRequest
+  ) {
+    return this._montage.start(org.id, {
+      clips: body?.clips,
+      output: body?.output,
+      fit: body?.fit,
+      endCard: body?.endCard,
+    });
+  }
+
+  // Read-only: where a video started above stands.
+  @Post('/video-montage/result')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 300000, limit: 120 } })
+  videoMontageResult(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: { id: string }
+  ) {
+    return this._montage.result(org.id, String(body?.id ?? ''));
   }
 
   @Post('/generate-image')

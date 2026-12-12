@@ -298,6 +298,8 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'POST /media/generate-video/start': f('studio.video.start'),
   'POST /media/generate-video/result': failures('studio.video.poll'),
   'POST /media/video/function': f('studio.video.function'),
+  'POST /media/video-montage/start': f('studio.video.montage.start'),
+  'POST /media/video-montage/result': failures('studio.video.montage.poll'),
   'GET /brand-kit': f('brand_kit.load'),
   'PUT /brand-kit': f('brand_kit.save'),
 
@@ -474,6 +476,8 @@ export const BACKGROUND_FEATURES = [
   'publish.comment',
   // An AI clip the server made after the request had answered.
   'studio.video.job',
+  // A video put together from library clips after the request had answered.
+  'studio.video.montage',
 ] as const;
 
 /** The prefix of every tool the assistant and MCP clients call. */

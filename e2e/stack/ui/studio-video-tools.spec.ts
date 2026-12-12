@@ -66,6 +66,7 @@ test('the goals screen opens each tool', async ({ page }) => {
     // Resize opened on a line of text while Trim and Captions opened the
     // picker.
     [/^Resize for platforms/, () => expect(page.getByText('Choose a video to resize.')).toBeVisible(), true],
+    [/^Join clips\s*Several/, () => expect(page.getByRole('button', { name: 'Add a clip (0/10)' })).toBeVisible(), false],
   ];
   for (const [card, shows, asksForClip] of cases) {
     // Trim, captions and resize need a clip: they open the file picker at once.

@@ -73,6 +73,38 @@ export const editorResultRule = (ui: boolean): string =>
       ].join('\n      ')
     : '';
 
+/**
+ * What the assistant can do to a video, what the video editor (Studio,
+ * Video) does, and what neither does. The assistant made a new AI clip and
+ * attached a video to a post, nothing else; asked to trim a clip or add
+ * captions it offered to "generate" a new one or said Postra could not do
+ * it, while the editor a click away does both. It now also puts a video
+ * together from library clips (assembleVideoTool). It cannot watch a video,
+ * so it never knows what second something happens at: it asks, or sends the
+ * person to the editor, where they see what they cut.
+ * The address is the app's own, so the link works for a self-hosted Postra
+ * too. The same text serves the app chat and MCP: the editor is a page, not
+ * a tool.
+ */
+export const videoEditorAddress = (frontendUrl?: string): string =>
+  `${(frontendUrl || '').replace(/\/+$/, '')}/studio?mode=video`;
+
+export const videoEditorRule = (frontendUrl?: string): string =>
+  [
+    '- You can put a video together from clips in the Media library with assembleVideoTool: the clips play in the order given, each can be cut to a part of itself (start and end in seconds), each can carry one line of text, and the video can end with a card showing the Brand Kit logo and a line of text. Shortening one clip is the same tool with one clip. Find the clips with mediaListTool first and use the ids it returns. The tool only starts the work: tell the user the video is being put together and will be in their Media library, with a notification, in a minute or two; do not wait for it or call the tool again for the same video. Once it is there you can attach it to a post.',
+    '- You cannot watch a video: you do not know what is in a clip, how long it is or at which second something happens. Never guess seconds or the text for a clip - use what the user told you, and when they did not say, ask, or send them to the Trim tab of the video editor, where they see what they cut.',
+    `- Postra also has a video editor, in Studio under Video: ${videoEditorAddress(frontendUrl)} . The user works in it themselves, on a clip from their Media library or from their device, and what they make there is saved to the Media library. It has these tabs:`,
+    '  - Trim: cut a clip to the part they want, by eye.',
+    '  - Formats: re-frame one clip for Reels, TikTok and the feed.',
+    '  - AI Captions: transcribe the speech and burn the subtitles into the video.',
+    '  - Text: put a line of text over a video in the brand style.',
+    '  - Stock B-roll: find free stock clips.',
+    '  - Photos → video: turn a few photos into a video with motion.',
+    '  - Join clips: the same joining you do with assembleVideoTool, done by hand - pick clips, order them, set start and end, add text and the logo card.',
+    '- You have no tool that transcribes speech into captions, re-frames a clip by what is in it, adds music or a voice, or turns photos into a video. When the user asks for one of these, say in one sentence that you cannot do it from the chat, name the tab of the video editor that does it when there is one, and give the address above as a link. Captions that follow what is said are the AI Captions tab; a line of text the user gives you is something you can add yourself with assembleVideoTool. Do not offer to generate a new AI video instead unless they ask for a new clip, and never say a video was trimmed, captioned or changed when no tool did it.',
+    '- You cannot record a screen or an app, and you cannot replace what is shown on a screen inside a video (a laptop or phone screen, for example). Say so plainly when asked; the user can record their screen themselves, upload the recording to the Media library and use it like any other clip.',
+  ].join('\n      ');
+
 export type RunChannel = { id: string; platform: string };
 
 const CHANNEL_ID = /^[A-Za-z0-9_-]{1,64}$/;

@@ -15,6 +15,7 @@ export interface LibraryMedia {
   path: string;
   thumbnail?: string | null;
   poster?: string | null;
+  originalName?: string | null;
 }
 
 interface VideoLibraryPickerProps {
@@ -116,7 +117,15 @@ export const VideoLibraryPicker: FC<VideoLibraryPickerProps> = ({
                 key={media.id}
                 type="button"
                 disabled={busy}
-                onClick={() => onPick({ id: media.id, path: media.path })}
+                onClick={() =>
+                  onPick({
+                    id: media.id,
+                    path: media.path,
+                    thumbnail: media.thumbnail,
+                    poster: media.poster,
+                    originalName: media.originalName,
+                  })
+                }
                 className="group relative aspect-video rounded-sm overflow-hidden border border-newBorder hover:border-newAccent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 title={t('video_library_edit', 'Edit this clip')}
               >

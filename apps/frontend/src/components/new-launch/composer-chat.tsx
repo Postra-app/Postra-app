@@ -51,7 +51,10 @@ interface Used {
   after: ComposerValue[];
 }
 
-export const ComposerChat: FC = () => {
+export const ComposerChat: FC<{
+  /** Tells the composer when the panel opens or closes. */
+  onOpenChange?: (open: boolean) => void;
+}> = ({ onOpenChange }) => {
   const fetch = useFetch();
   const t = useT();
 
@@ -89,6 +92,9 @@ export const ComposerChat: FC = () => {
   };
 
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [open, onOpenChange]);
   const [messages, setMessages] = useState<ChatMessage[]>(() =>
     keptChat(storage()?.getItem(storageKey), scope, Date.now())
   );
