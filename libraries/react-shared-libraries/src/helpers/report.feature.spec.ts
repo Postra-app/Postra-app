@@ -88,7 +88,7 @@ describe('what only the browser can report', () => {
       {
         feature: 'client.request.unanswered',
         outcome: 'failed',
-        code: 'timeout:GET:_posts_:id',
+        code: 'timeout:GET:_posts_:x',
       },
       {
         feature: 'client.request.unanswered',
@@ -121,11 +121,38 @@ describe('what only the browser can report', () => {
   it('reports an error shown and a page not found by page, without ids', () => {
     const events = sentBy();
     reportErrorShown('/launches');
-    reportPageNotFound('/p/cmh2x9k1z0001abcd/edit');
+    reportPageNotFound('/p/cmh2x9k1z0001abcd/settings');
     jest.advanceTimersByTime(2000);
     expect(events()).toEqual([
       { feature: 'ui.error.shown', outcome: 'rejected', code: '_launches' },
-      { feature: 'page.not_found', outcome: 'rejected', code: '_p_:id_edit' },
+      { feature: 'page.not_found', outcome: 'rejected', code: '_p_:x_settings' },
+    ]);
+  });
+
+  it('keeps nothing of an address but the words that are ours', () => {
+    const events = sentBy();
+    // A mistyped or pasted link can carry anything: an email, a name, a
+    // token without digits. None of it may reach the code.
+    reportPageNotFound('/alice@example.com');
+    reportPageNotFound('/settings/alice/SecretTokenWithoutDigits');
+    reportErrorShown('/p/abcdefghijklmnop');
+    reportUnansweredRequest({
+      url: 'https://app.test/api/integrations/invite/AbCdEfGhIjKlMnOp?email=alice@example.com',
+      method: 'GET',
+      reason: 'network',
+    });
+    reportUnansweredRequest({
+      url: '/user/alice@example.com/abcdefghijklmnopqrstuvwxyzabcdef',
+      method: 'GET',
+      reason: 'network',
+    });
+    jest.advanceTimersByTime(2000);
+    expect(events().map((e) => e.code)).toEqual([
+      '_:x',
+      '_settings_:x_:x',
+      '_p_:x',
+      'network:GET:_api_integrations_invite_:x',
+      'network:GET:_user_:x_:x',
     ]);
   });
 });

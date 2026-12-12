@@ -24,11 +24,12 @@ const eventsIn = (postData: string | null) =>
     code?: string;
   }[];
 
-test('a page that does not exist is reported with its address, ids replaced', async ({
+test('a page that does not exist is reported, with nothing of its address that is not ours', async ({
   page,
 }) => {
   const reported = reportOf(page, 'page.not_found');
   await page.goto('/no-such-page/cmh2x9k1z0001abcd');
+  // (nothing of this address is ours, so nothing of it is kept)
   await expect(page.getByText('Page not found')).toBeVisible();
 
   const res = await reported;
@@ -36,7 +37,7 @@ test('a page that does not exist is reported with its address, ids replaced', as
   expect(eventsIn(res.request().postData())).toContainEqual({
     feature: 'page.not_found',
     outcome: 'rejected',
-    code: '_no-such-page_:id',
+    code: '_:x_:x',
   });
 });
 

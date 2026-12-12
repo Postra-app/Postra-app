@@ -19,6 +19,8 @@ import {
  * is nothing the customer should see. A page that is being left sends what
  * is still queued (keepalive lets the request outlive the page).
  */
+const STAYED_AFTER_MS = 5000;
+
 export const FeatureReporter = (): null => {
   const { backendUrl, isSecured } = useVariables();
   useFeatureReporter(backendUrl, isSecured);
@@ -33,7 +35,12 @@ export const FeatureReporter = (): null => {
 export const useFeatureReporter = (backendUrl: string, isSecured: boolean) => {
   useEffect((): (() => void) | undefined => {
     if (!backendUrl) return undefined;
-    const send = customFetch({ baseUrl: backendUrl }, undefined, undefined, isSecured);
+    const send = customFetch(
+      { baseUrl: backendUrl },
+      undefined,
+      undefined,
+      isSecured
+    );
     setFeatureReporter((events) =>
       send('/telemetry/events', {
         method: 'POST',
@@ -48,12 +55,22 @@ export const useFeatureReporter = (backendUrl: string, isSecured: boolean) => {
       flushFeatureEvents();
     };
     const back = () => setPageLeaving(false);
+    // `beforeunload` comes first, but the customer can still stay (a "leave
+    // without saving?" prompt): a page that is still here a moment later
+    // did not leave, and its requests count again.
+    let stayed: ReturnType<typeof setTimeout> | undefined;
+    const mayLeave = () => {
+      leave();
+      clearTimeout(stayed);
+      stayed = setTimeout(back, STAYED_AFTER_MS);
+    };
     window.addEventListener('pagehide', leave);
-    window.addEventListener('beforeunload', leave);
+    window.addEventListener('beforeunload', mayLeave);
     window.addEventListener('pageshow', back);
     return () => {
+      clearTimeout(stayed);
       window.removeEventListener('pagehide', leave);
-      window.removeEventListener('beforeunload', leave);
+      window.removeEventListener('beforeunload', mayLeave);
       window.removeEventListener('pageshow', back);
       setFeatureReporter(undefined);
     };
