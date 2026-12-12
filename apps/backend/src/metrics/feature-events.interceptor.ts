@@ -1,5 +1,6 @@
 import {
   CallHandler,
+  CanActivate,
   ExecutionContext,
   HttpException,
   Injectable,
@@ -28,6 +29,7 @@ type FeatureRequest = Request & {
   user?: { id?: string };
   featureError?: unknown;
   featureOutcome?: { outcome: FeatureOutcome; code?: string };
+  featureTracked?: boolean;
 };
 
 /**
@@ -67,11 +69,63 @@ const clientOf = (req: Request, feature: string): FeatureClient => {
 };
 
 /**
- * Records each customer use of a feature: the route's name from the
- * catalog, its outcome and code, how long it took, who used it and the
- * trace to open in Tempo. Recorded on response `finish`, like the RED
- * histogram, so the status is the one the customer got, after exception
- * filters.
+ * Starts recording one use of a feature: the route's name from the catalog,
+ * and on response `finish` (like the RED histogram, so the status is the
+ * one the customer got, after exception filters) its outcome and code, how
+ * long it took, who used it and the trace to open in Tempo. Once per
+ * request.
+ */
+const trackFeatureUse = (context: ExecutionContext) => {
+  if (context.getType() !== 'http') return;
+  const http = context.switchToHttp();
+  const req = http.getRequest<FeatureRequest>();
+  const res = http.getResponse<Response>();
+  if (req.featureTracked) return;
+  req.featureTracked = true;
+
+  const resolved = featureOfRequest(routeKeyOf(context), req);
+  if (!resolved) return;
+  const { feature, record } = resolved;
+  const started = performance.now();
+  trace.getActiveSpan()?.setAttribute('postra.feature', feature);
+  const traceId = currentTraceId();
+
+  res.once('finish', () => {
+    const marked = req.featureOutcome;
+    const outcome = marked?.outcome ?? outcomeOfStatus(res.statusCode);
+    if (record === 'failures' && outcome === 'ok') return;
+    recordFeatureEvent({
+      feature,
+      outcome,
+      code: marked?.code ?? codeOf(res.statusCode, req.featureError),
+      durationMs: performance.now() - started,
+      client: clientOf(req, feature),
+      organizationId: req.org?.id,
+      userId: req.user?.id,
+      traceId,
+    });
+  });
+};
+
+/**
+ * The first global guard (app.module.ts): a request a later guard refuses
+ * (the throttle, a plan limit in PoliciesGuard, a route's AccountAgeGuard or
+ * TrialAiDailyGuard) never reaches an interceptor, and was a customer's use
+ * refused all the same. It only starts the recording; it lets every
+ * request through.
+ */
+@Injectable()
+export class FeatureEventsGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    trackFeatureUse(context);
+    return true;
+  }
+}
+
+/**
+ * Adds what only the handler knows: the error it threw (for the code) and
+ * the outcome on the trace. Starts the recording itself when the guard did
+ * not run (a module without it).
  */
 @Injectable()
 export class FeatureEventsInterceptor implements NestInterceptor {
@@ -79,35 +133,11 @@ export class FeatureEventsInterceptor implements NestInterceptor {
     if (context.getType() !== 'http') {
       return next.handle();
     }
+    trackFeatureUse(context);
     const http = context.switchToHttp();
     const req = http.getRequest<FeatureRequest>();
     const res = http.getResponse<Response>();
-
-    const resolved = featureOfRequest(routeKeyOf(context), req);
-    if (!resolved) {
-      return next.handle();
-    }
-    const { feature, record } = resolved;
-    const started = performance.now();
     const span = trace.getActiveSpan();
-    span?.setAttribute('postra.feature', feature);
-    const traceId = currentTraceId();
-
-    res.once('finish', () => {
-      const marked = req.featureOutcome;
-      const outcome = marked?.outcome ?? outcomeOfStatus(res.statusCode);
-      if (record === 'failures' && outcome === 'ok') return;
-      recordFeatureEvent({
-        feature,
-        outcome,
-        code: marked?.code ?? codeOf(res.statusCode, req.featureError),
-        durationMs: performance.now() - started,
-        client: clientOf(req, feature),
-        organizationId: req.org?.id,
-        userId: req.user?.id,
-        traceId,
-      });
-    });
 
     return next.handle().pipe(
       tap(() => {

@@ -17,6 +17,7 @@ interface FeatureRow {
   p95Ms: number | null;
   lastFailedAt: string | null;
   lastFailedCode: string | null;
+  failuresOnly: boolean;
 }
 
 interface FeatureEventItem {
@@ -53,9 +54,10 @@ const ms = (value: number | null) =>
 
 const successRate = (row: FeatureRow) => {
   const total = row.ok + row.rejected + row.failed;
-  // Reads are recorded only when they fail, so a row with no successes says
-  // nothing about its rate.
-  return total && row.ok ? Math.round((row.ok / total) * 1000) / 10 : null;
+  // Reads are recorded only when they fail, so their rows have no rate. A
+  // feature recorded on every use with no success shows 0%: it did not work.
+  if (!total || row.failuresOnly) return null;
+  return Math.round((row.ok / total) * 1000) / 10;
 };
 
 const outcomeTone = {
@@ -63,6 +65,8 @@ const outcomeTone = {
   rejected: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
   failed: 'bg-red-500/20 text-red-300 border-red-500/30',
 } as const;
+
+const PAGE_SIZE = 25;
 
 const FeatureEvents = ({
   feature,
@@ -74,22 +78,26 @@ const FeatureEvents = ({
   const fetch = useFetch();
   const t = useT();
   const [outcome, setOutcome] = useState('failed');
+  // Pages of PAGE_SIZE, newest first; page 0 is the newest.
+  const [page, setPage] = useState(0);
   const load = useCallback(async () => {
     const params = new URLSearchParams({
       feature,
       hours: String(hours),
-      limit: '25',
+      limit: String(PAGE_SIZE),
+      page: String(page),
       ...(outcome ? { outcome } : {}),
     });
     const res = await fetch(`/admin/feature-events?${params.toString()}`);
     if (!res.ok) throw new Error('Failed to load the uses');
     return res.json() as Promise<{ items: FeatureEventItem[]; total: number }>;
-  }, [feature, hours, outcome]);
+  }, [feature, hours, outcome, page]);
   const { data, error, isLoading } = useSWR(
-    `/admin/feature-events-${feature}-${hours}-${outcome}`,
+    `/admin/feature-events-${feature}-${hours}-${outcome}-${page}`,
     load,
     { revalidateOnFocus: false }
   );
+  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
     <div className="flex flex-col gap-[10px] p-[14px] bg-black/20">
@@ -101,7 +109,10 @@ const FeatureEvents = ({
           aria-labelledby={`outcome-${feature}`}
           className={adminSelect}
           value={outcome}
-          onChange={(e) => setOutcome(e.target.value)}
+          onChange={(e) => {
+            setOutcome(e.target.value);
+            setPage(0);
+          }}
         >
           <option value="failed">{t('admin_features_failed', 'Failed')}</option>
           <option value="rejected">
@@ -114,6 +125,29 @@ const FeatureEvents = ({
           <span className="text-newTextColor/60">
             {data.items.length} / {data.total}
           </span>
+        )}
+        {data && pages > 1 && (
+          <div className="flex items-center gap-[6px] ms-auto">
+            <button
+              type="button"
+              className="px-[10px] h-[30px] rounded-[8px] border border-white/10 bg-white/3 hover:bg-white/[0.06] cursor-pointer disabled:opacity-40 disabled:cursor-default"
+              disabled={page === 0}
+              onClick={() => setPage(page - 1)}
+            >
+              {t('admin_features_newer', 'Newer')}
+            </button>
+            <span className="text-newTextColor/60">
+              {page + 1} / {pages}
+            </span>
+            <button
+              type="button"
+              className="px-[10px] h-[30px] rounded-[8px] border border-white/10 bg-white/3 hover:bg-white/[0.06] cursor-pointer disabled:opacity-40 disabled:cursor-default"
+              disabled={page + 1 >= pages}
+              onClick={() => setPage(page + 1)}
+            >
+              {t('admin_features_older', 'Older')}
+            </button>
+          </div>
         )}
       </div>
       {isLoading && (

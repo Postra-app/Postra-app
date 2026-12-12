@@ -27,7 +27,11 @@ import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/s
 import { withLiveSubscription } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/live.subscription';
 import { AuditService } from '@gitroom/nestjs-libraries/database/prisma/audit/audit.service';
 import { FeatureEventsService } from '@gitroom/nestjs-libraries/database/prisma/feature-events/feature-events.service';
-import { parseFeatureHours, traceUrl } from '@gitroom/backend/api/routes/admin.features';
+import {
+  parseFeatureHours,
+  traceUrl,
+  withRecordMode,
+} from '@gitroom/backend/api/routes/admin.features';
 import { AiUsageService } from '@gitroom/nestjs-libraries/database/prisma/ai-usage/ai-usage.service';
 import dayjs from 'dayjs';
 import { fetch } from 'undici';
@@ -1210,7 +1214,10 @@ export class AdminController {
   ) {
     this.assertSuperAdmin(user);
     const span = parseFeatureHours(hours);
-    return { hours: span, features: await this._featureEvents!.health(span) };
+    return {
+      hours: span,
+      features: withRecordMode(await this._featureEvents!.health(span)),
+    };
   }
 
   /** The uses behind a feature's row, newest first, with their trace. */

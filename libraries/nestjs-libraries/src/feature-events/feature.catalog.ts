@@ -476,3 +476,36 @@ export const featureOfRequest = (
   }
   return { feature, record };
 };
+
+/**
+ * The features recorded only when they fail (reads, polls, upload steps):
+ * for them no success in a period says nothing, while a feature recorded on
+ * every use with no success did not work at all. A name some routes record
+ * fully is not in the set.
+ */
+export const failuresOnlyFeatures = (): Set<string> => {
+  const records = new Map<string, Set<FeatureRecord>>();
+  const note = (feature: string, record: FeatureRecord) => {
+    if (!records.has(feature)) records.set(feature, new Set());
+    records.get(feature)!.add(record);
+  };
+  for (const [key, entry] of Object.entries(FEATURE_ROUTES)) {
+    const method = key.slice(0, key.indexOf(' '));
+    const record = entry.record ?? (method === 'GET' ? 'failures' : 'all');
+    if (!entry.variant) {
+      note(entry.feature, record);
+      continue;
+    }
+    for (const value of entry.variant.values) {
+      note(
+        `${entry.feature}.${value}`,
+        entry.variant.failuresOnly?.includes(value) ? 'failures' : record
+      );
+    }
+    note(`${entry.feature}.other`, record);
+  }
+  return new Set(
+    [...records].filter(([, r]) => !r.has('all')).map(([feature]) => feature)
+  );
+};
+

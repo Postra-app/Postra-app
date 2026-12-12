@@ -1,6 +1,9 @@
 import {
   BadRequestException,
   Body,
+  CanActivate,
+  ForbiddenException,
+  UseGuards,
   Controller,
   Delete,
   Get,
@@ -11,9 +14,18 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
+  FeatureEventsGuard,
   FeatureEventsInterceptor,
   markFeatureOutcome,
 } from './feature-events.interceptor';
+
+// A plan limit or a trial's daily AI allowance refuses in a guard, before
+// any interceptor runs.
+class PlanLimitGuard implements CanActivate {
+  canActivate(): boolean {
+    throw new ForbiddenException('Upgrade your plan');
+  }
+}
 import {
   featureEventsCounter,
   setFeatureEventSink,
@@ -53,6 +65,12 @@ class FakePostsController {
     throw new SlowAiException();
   }
 
+  @Post('/generator/draft')
+  @UseGuards(PlanLimitGuard)
+  draft() {
+    return { ok: true };
+  }
+
   @Post('/separate-posts')
   separate(@Req() req: unknown) {
     markFeatureOutcome(req, 'failed', 'AI_EMPTY');
@@ -81,6 +99,7 @@ describe('FeatureEventsInterceptor', () => {
       controllers: [FakePostsController, FakeAdminController],
     }).compile();
     app = moduleRef.createNestApplication({ logger: false });
+    app.useGlobalGuards(new FeatureEventsGuard());
     app.useGlobalInterceptors(new FeatureEventsInterceptor());
     await app.listen(0, '127.0.0.1');
     base = await app.getUrl();
@@ -111,6 +130,22 @@ describe('FeatureEventsInterceptor', () => {
     await new Promise((r) => setImmediate(r));
     return res.status;
   };
+
+  it('records a use a guard refused, which no interceptor sees', async () => {
+    expect(await call('POST', '/posts/generator/draft', {})).toBe(403);
+    expect(events).toEqual([
+      expect.objectContaining({
+        feature: 'composer.ai.generate_draft',
+        outcome: 'rejected',
+        code: 'HTTP_403',
+      }),
+    ]);
+  });
+
+  it('records a use once, with the guard and the interceptor both on', async () => {
+    expect(await call('POST', '/posts', { type: 'draft' })).toBe(201);
+    expect(events).toHaveLength(1);
+  });
 
   it('records a use that worked, named by the composer action', async () => {
     expect(await call('POST', '/posts', { type: 'schedule' })).toBe(201);

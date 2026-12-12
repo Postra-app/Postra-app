@@ -86,6 +86,33 @@ test('a refused request is recorded as rejected with its status', async () => {
   expect(event.code).toMatch(/^HTTP_400/);
 });
 
+// A plan limit refuses in PoliciesGuard, before any interceptor runs: it
+// was a customer's use all the same, and the kind Admin -> Features exists
+// to show (a limit people keep hitting).
+test('a use a plan limit refused in a guard is recorded as rejected', async () => {
+  const since = new Date();
+  const starter = await signedIn('b');
+  try {
+    expect((await starter.get('/integrations/social/youtube')).status()).toBe(402);
+    await expect
+      .poll(
+        async () =>
+          prisma.featureEvent.findFirst({
+            where: {
+              feature: { startsWith: 'channels.connect.start' },
+              outcome: 'rejected',
+              createdAt: { gte: since },
+              organizationId: { not: orgA },
+            },
+          }),
+        { timeout: 30_000 }
+      )
+      .toMatchObject({ code: expect.stringMatching(/^HTTP_402/), client: 'web' });
+  } finally {
+    await starter.dispose();
+  }
+});
+
 test('a post that went out is recorded with its platform', async () => {
   const since = new Date();
   const content = `[stack] feature event publish ${Date.now()}`;

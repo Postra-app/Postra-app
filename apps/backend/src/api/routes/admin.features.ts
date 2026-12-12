@@ -1,4 +1,15 @@
 import { HttpException } from '@nestjs/common';
+import { failuresOnlyFeatures } from '@gitroom/nestjs-libraries/feature-events/feature.catalog';
+
+const FAILURES_ONLY = failuresOnlyFeatures();
+
+/**
+ * Each row says whether its feature is recorded only when it fails: the
+ * panel shows no success rate for those, and 0% for a feature recorded on
+ * every use that never worked.
+ */
+export const withRecordMode = <T extends { feature: string }>(rows: T[]) =>
+  rows.map((row) => ({ ...row, failuresOnly: FAILURES_ONLY.has(row.feature) }));
 
 /** The spans the Features tab offers: an hour, a day, a week, 30 days. */
 export const FEATURE_HOURS = [1, 24, 168, 720] as const;
