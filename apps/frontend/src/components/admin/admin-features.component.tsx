@@ -201,7 +201,11 @@ const FeatureEvents = ({
                 </td>
                 <td className="p-[6px] text-newTextColor/70">
                   {item.client}
-                  {item.source === 'browser' ? ' · browser' : ''}
+                  {item.source === 'browser'
+                    ? ' · browser'
+                    : item.source === 'device'
+                    ? ' · device'
+                    : ''}
                 </td>
                 <td className="p-[6px] text-newTextColor/70">
                   {item.provider ?? '-'}

@@ -424,6 +424,35 @@ export const BROWSER_FEATURES = [
   'page.not_found',
 ] as const;
 
+/**
+ * Steps that end in the phone app, reported by the app itself through the
+ * same endpoint (it also reports the shared names above: a request that got
+ * no answer, an error shown, a screen that fell over, a screen not found).
+ * The server sees none of these: a purchase is between the phone and the
+ * store, a native sign-in between the phone and the platform's SDK.
+ */
+export const MOBILE_FEATURES = [
+  // The store's purchase sheet: bought, closed by the customer, or refused.
+  'mobile.purchase',
+  // Native sign-in sheets, before our API is asked anything.
+  'mobile.sign_in.google',
+  'mobile.sign_in.apple',
+  // Facebook's SDK sheet when connecting a Facebook or Instagram channel.
+  'mobile.connect.facebook_sdk',
+  // The system's question about notifications: allowed or declined.
+  'mobile.push.permission',
+  // A photo or video going from the phone to storage.
+  'mobile.upload',
+] as const;
+
+export type MobileFeature = (typeof MOBILE_FEATURES)[number];
+
+/** Every name POST /telemetry/events accepts, from a browser or the app. */
+export const CLIENT_FEATURES: readonly string[] = [
+  ...BROWSER_FEATURES,
+  ...MOBILE_FEATURES,
+];
+
 /** Browser features that are only ever reported when something went wrong. */
 export const BROWSER_FAILURES_ONLY: readonly BrowserFeature[] = [
   'page.crash',

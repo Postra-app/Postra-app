@@ -9,8 +9,10 @@ import { recordFeatureEvent } from '@gitroom/nestjs-libraries/feature-events/fea
 
 /**
  * Steps that end in the browser (a Studio export, a file going straight to
- * storage, a screen that fell over) report whether they worked here, so they
- * sit in the same feature events as everything the API records itself.
+ * storage, a screen that fell over) or in the phone app (a purchase in the
+ * store, a native sign-in, a request that never reached us) report whether
+ * they worked here, so they sit in the same feature events as everything the
+ * API records itself.
  */
 @ApiTags('Telemetry')
 @Controller('/telemetry')
@@ -24,14 +26,15 @@ export class TelemetryController {
     @Body() body: FeatureEventsDto,
     @Headers('x-client') client?: string
   ) {
+    const mobile = client === 'mobile';
     for (const event of body.events) {
       recordFeatureEvent({
         feature: event.feature,
         outcome: event.outcome,
         code: event.code,
         durationMs: event.durationMs,
-        client: client === 'mobile' ? 'mobile' : 'web',
-        source: 'browser',
+        client: mobile ? 'mobile' : 'web',
+        source: mobile ? 'device' : 'browser',
         organizationId: org?.id,
         userId: user?.id,
       });

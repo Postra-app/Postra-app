@@ -3,6 +3,7 @@ import { join, relative } from 'path';
 import {
   BACKGROUND_FEATURES,
   BROWSER_FEATURES,
+  MOBILE_FEATURES,
   FEATURE_ROUTES,
   featureOfRequest,
   isNotAFeature,
@@ -90,6 +91,7 @@ describe('feature catalog', () => {
           : [r.feature]
       ),
       ...BROWSER_FEATURES,
+      ...MOBILE_FEATURES,
       ...BACKGROUND_FEATURES,
     ];
     expect(names.filter((n) => !/^[a-z0-9_.-]{1,100}$/.test(n))).toEqual([]);

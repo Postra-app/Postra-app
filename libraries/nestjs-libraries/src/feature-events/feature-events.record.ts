@@ -17,7 +17,8 @@ import { Counter, register } from 'prom-client';
  */
 export type FeatureOutcome = 'ok' | 'rejected' | 'failed';
 export type FeatureClient = 'web' | 'mobile' | 'api' | 'mcp' | 'system';
-export type FeatureSource = 'server' | 'browser';
+// Who says so: our server, the customer's browser, or the phone app itself.
+export type FeatureSource = 'server' | 'browser' | 'device';
 
 export interface FeatureEvent {
   feature: string;
