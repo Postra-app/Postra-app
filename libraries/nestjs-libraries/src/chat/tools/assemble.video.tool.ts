@@ -60,7 +60,10 @@ export class AssembleVideoTool implements AgentToolInterface {
           .describe('The clips in the order they play'),
         output: z
           .enum(['vertical', 'horizontal', 'square'])
-          .describe('vertical (9:16) for Reels, TikTok and Shorts; horizontal (16:9); square (1:1)'),
+          .optional()
+          .describe(
+            'Leave out to keep the shape of the first clip - do that unless the user asked for a shape. vertical (9:16) for Reels, TikTok and Shorts; horizontal (16:9); square (1:1)'
+          ),
         fit: z
           .enum(['cover', 'contain'])
           .optional()
@@ -83,6 +86,7 @@ export class AssembleVideoTool implements AgentToolInterface {
         status: z.enum(['started']),
         id: z.string(),
         seconds: z.number(),
+        output: z.enum(['vertical', 'horizontal', 'square']),
         message: z.string(),
       }),
       execute: async (inputData, context) => {
@@ -98,7 +102,7 @@ export class AssembleVideoTool implements AgentToolInterface {
         });
         return {
           ...started,
-          message: `The video (${started.seconds} seconds) is being put together. It takes a minute or two and will be in the media library, with a notification, when it is ready.`,
+          message: `The ${started.output} video (${started.seconds} seconds) is being put together. It takes a minute or two and will be in the media library, with a notification, when it is ready.`,
         };
       },
     });

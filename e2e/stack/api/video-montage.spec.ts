@@ -110,10 +110,12 @@ test('three parts and an end card become one video in the library, with a notifi
 
     // The workspace is free again.
     const again = await api.post('/media/video-montage/start', {
-      data: { output: 'square', clips: [{ id: first.id, end: 1 }] },
+      data: { clips: [{ id: first.id, end: 1 }] },
     });
     expect(again.status(), await again.text()).toBe(200);
     const next = await again.json();
+    // No shape asked for: the clip's own (the fixture is 160×90).
+    expect(next.output).toBe('horizontal');
     await expect
       .poll(
         async () => (await statusOf(api, next.id)).status,

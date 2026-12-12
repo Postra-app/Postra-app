@@ -91,7 +91,7 @@ describe('putting a video together from library clips', () => {
       output: 'vertical',
       clips: [{ id: 'v1' }, { path: 'https://cdn.example/v2.mp4', start: 2, end: 5 }],
     });
-    expect(started).toMatchObject({ status: 'started', seconds: 11 });
+    expect(started).toMatchObject({ status: 'started', seconds: 11, output: 'vertical' });
     expect(await montage.result('ours', started.id)).toEqual({ status: 'pending' });
     // Another workspace asking with the same id learns nothing.
     expect(await montage.result('theirs', started.id)).toEqual({ status: 'none' });

@@ -56,7 +56,8 @@ export interface MontageClipRequest {
 
 export interface MontageRequest {
   clips: MontageClipRequest[];
-  output: MontageOutput;
+  /** Left out: the shape of the first clip. */
+  output?: MontageOutput;
   fit?: MontageFit;
   endCard?: { text?: string; seconds?: number };
 }
@@ -85,7 +86,7 @@ const isSeconds = (value: unknown): value is number =>
 
 /** What can be said about a request before any file is looked at. */
 export const checkMontageRequest = (request: MontageRequest) => {
-  if (!MONTAGE_SIZES[request?.output]) {
+  if (request?.output !== undefined && !MONTAGE_SIZES[request.output]) {
     throw refuse('The output must be vertical, horizontal or square.');
   }
   if (request.fit !== undefined && !['cover', 'contain'].includes(request.fit)) {
@@ -131,6 +132,20 @@ export const checkMontageRequest = (request: MontageRequest) => {
       throw refuse("The end card's length must be a number of seconds.");
     }
   }
+};
+
+/**
+ * The shape of the video when none was asked for: the first clip's own. The
+ * assistant cannot see a clip, and "shorten this" must not turn a vertical
+ * clip into a horizontal one with most of the picture cropped away.
+ */
+export const outputOf = (request: MontageRequest, probes: ClipProbe[]): MontageOutput => {
+  if (request.output) return request.output;
+  const first = probes[0];
+  const ratio = first && first.height > 0 ? first.width / first.height : 0;
+  if (ratio > 1.2) return 'horizontal';
+  if (ratio > 0 && ratio < 0.84) return 'vertical';
+  return ratio > 0 ? 'square' : 'vertical';
 };
 
 export const endCardSeconds = (request: MontageRequest): number => {

@@ -12,6 +12,7 @@ import {
   MONTAGE_LIMITS,
   MontageRequest,
   montageSeconds,
+  outputOf,
   planSegments,
   readProbe,
   segmentArgs,
@@ -126,6 +127,24 @@ describe('the part of each clip that goes into the video', () => {
     expect(endCardSeconds({ ...base, endCard: {} })).toBe(2.5);
     expect(endCardSeconds({ ...base, endCard: { seconds: 60 } })).toBe(5);
     expect(endCardSeconds({ ...base, endCard: { seconds: 0 } })).toBe(1.5);
+  });
+});
+
+// "Shorten this clip" came out horizontal from a vertical clip: the assistant
+// cannot see a clip and picked a shape.
+describe('the shape of the video when none is asked for', () => {
+  const request: MontageRequest = { clips: [{ id: 'a' }] };
+
+  it("is the first clip's own", () => {
+    expect(outputOf(request, [clip(8)])).toBe('vertical');
+    expect(outputOf(request, [clip(8, { width: 1920, height: 1080 }), clip(8)])).toBe('horizontal');
+    expect(outputOf(request, [clip(8, { width: 1080, height: 1080 })])).toBe('square');
+    expect(outputOf(request, [clip(8, { width: 1080, height: 1350 })])).toBe('vertical');
+  });
+
+  it('is the one asked for when there is one', () => {
+    expect(outputOf({ ...request, output: 'square' }, [clip(8)])).toBe('square');
+    expect(message(() => checkMontageRequest(request))).toBe('no error');
   });
 });
 

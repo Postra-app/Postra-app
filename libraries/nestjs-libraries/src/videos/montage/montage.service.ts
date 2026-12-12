@@ -31,6 +31,8 @@ import {
   MontageRequest,
   MontageSegment,
   montageSeconds,
+  MontageOutput,
+  outputOf,
   planSegments,
   probeArgs,
   readProbe,
@@ -96,7 +98,7 @@ export class VideoMontageService {
   async start(
     orgId: string,
     request: MontageRequest
-  ): Promise<{ status: 'started'; id: string; seconds: number }> {
+  ): Promise<{ status: 'started'; id: string; seconds: number; output: MontageOutput }> {
     checkMontageRequest(request);
     const clips = await this.libraryClips(orgId, request);
     // A full library stops here, before any encoding.
@@ -104,6 +106,7 @@ export class VideoMontageService {
 
     const probes = await this.probe(clips);
     const segments = planSegments(request, probes);
+    const output = outputOf(request, probes);
 
     const kit = request.endCard
       ? await this._brandKitService.getNormalized(orgId)
@@ -138,11 +141,11 @@ export class VideoMontageService {
     }
 
     const started = Date.now();
-    void this.make(orgId, request, clips, segments, kit, started).then(
+    void this.make(orgId, { ...request, output }, clips, segments, kit, started).then(
       (media) => this.made(orgId, id, media.id, started),
       (err) => this.failed(orgId, id, err, started)
     );
-    return { status: 'started', id, seconds: montageSeconds(request, segments) };
+    return { status: 'started', id, seconds: montageSeconds(request, segments), output };
   }
 
   /** Where a video started here stands. Another workspace's id names nothing. */
@@ -250,7 +253,7 @@ export class VideoMontageService {
   /** The Brand Kit's logo as a PNG that fits the end card, or null. */
   private async logo(
     logoPath: string | null | undefined,
-    output: MontageRequest['output'],
+    output: MontageOutput,
     dir: string
   ): Promise<string | null> {
     if (!logoPath || !isOwnMediaUrl(logoPath)) {
@@ -289,7 +292,7 @@ export class VideoMontageService {
 
   private async make(
     orgId: string,
-    request: MontageRequest,
+    request: MontageRequest & { output: MontageOutput },
     clips: LibraryClip[],
     segments: MontageSegment[],
     kit: Awaited<ReturnType<BrandKitService['getNormalized']>>,
