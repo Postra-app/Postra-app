@@ -66,11 +66,13 @@ export const joinRequest = (
     };
   }),
   ...(shape === 'auto' ? {} : { output: shape }),
-  ...(endCard.on ? { endCard: endCard.text.trim() ? { text: endCard.text.trim() } : {} } : {}),
+  ...(endCard.on
+    ? { endCard: endCard.text.trim() ? { text: endCard.text.trim() } : {} }
+    : {}),
 });
 
 /** Moves the row at `from` one place up (-1) or down (+1). */
-export const moveClip = <T,>(clips: T[], from: number, by: -1 | 1): T[] => {
+export const moveClip = <T>(clips: T[], from: number, by: -1 | 1): T[] => {
   const to = from + by;
   if (to < 0 || to >= clips.length) return clips;
   const next = [...clips];

@@ -16,10 +16,19 @@ const MP4 = readFileSync(join(__dirname, 'fixtures/two-seconds.mp4'));
 // Text is burned in through libass. CI's ffmpeg and the app image's have it;
 // Homebrew's default build does not, and there the job could only fail.
 const hasLibass = () =>
-  / ass /.test(execFileSync('ffmpeg', ['-hide_banner', '-filters'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString());
+  / ass /.test(
+    execFileSync('ffmpeg', ['-hide_banner', '-filters'], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).toString()
+  );
 
-test('two library clips are joined into one video, in the order and with the parts chosen', async ({ page }) => {
-  test.skip(!process.env.CI && !hasLibass(), 'this ffmpeg was built without libass');
+test('two library clips are joined into one video, in the order and with the parts chosen', async ({
+  page,
+}) => {
+  test.skip(
+    !process.env.CI && !hasLibass(),
+    'this ffmpeg was built without libass'
+  );
   test.setTimeout(180_000);
   const problems = watchForErrors(page);
   const prisma = database();
@@ -28,19 +37,30 @@ test('two library clips are joined into one video, in the order and with the par
   try {
     for (const name of ['join-first', 'join-second']) {
       const res = await page.request.post('/api/media/upload-simple', {
-        multipart: { file: { name: `${name}-${Date.now()}.mp4`, mimeType: 'video/mp4', buffer: MP4 } },
+        multipart: {
+          file: {
+            name: `${name}-${Date.now()}.mp4`,
+            mimeType: 'video/mp4',
+            buffer: MP4,
+          },
+        },
       });
       expect(res.status(), await res.text()).toBe(201);
       uploaded.push((await res.json()).id);
     }
 
     await page.goto('/studio?mode=video');
-    await page.getByRole('button', { name: /^Join clips\s*Several/ }).click({ timeout: 30_000 });
+    await page
+      .getByRole('button', { name: /^Join clips\s*Several/ })
+      .click({ timeout: 30_000 });
     const tab = page.getByTestId('video-join');
-    const add = (count: number) => tab.getByRole('button', { name: `Add a clip (${count}/10)` });
+    const add = (count: number) =>
+      tab.getByRole('button', { name: `Add a clip (${count}/10)` });
 
     // Nothing to join yet.
-    await expect(tab.getByRole('button', { name: 'Join clips', exact: true })).toBeDisabled();
+    await expect(
+      tab.getByRole('button', { name: 'Join clips', exact: true })
+    ).toBeDisabled();
 
     for (const count of [0, 1]) {
       await add(count).click();
@@ -53,19 +73,44 @@ test('two library clips are joined into one video, in the order and with the par
     await tab.getByLabel('Clip 2: start, in seconds').fill('1,5');
     await tab.getByLabel('Clip 2: end, in seconds').fill('0.5');
     await tab.getByRole('button', { name: 'Join clips', exact: true }).click();
-    await expect(page.getByText('Clip 2: the end must be after the start.')).toBeVisible();
+    await expect(
+      page.getByText('Clip 2: the end must be after the start.')
+    ).toBeVisible();
 
     await tab.getByLabel('Clip 2: start, in seconds').fill('0,5');
     await tab.getByLabel('Clip 2: end, in seconds').fill('1.5');
-    await tab.getByLabel('Clip 2: text on the video').fill('Open late on Fridays');
-    await tab.getByRole('button', { name: 'Join clips', exact: true }).click();
-    await expect(tab.getByRole('status')).toContainText('Putting your video together');
-    await expect(page.getByText('Your video is ready. It is in your media library.').first()).toBeVisible({
+    await tab
+      .getByLabel('Clip 2: text on the video')
+      .fill('Open late on Fridays');
+    // One video at a time per workspace, and the API tests of the same
+    // workspace run beside this one: when theirs is being made, the answer
+    // is "wait", and the form is as it was.
+    await expect(async () => {
+      const answer = page.waitForResponse((res) =>
+        res.url().endsWith('/media/video-montage/start')
+      );
+      await tab
+        .getByRole('button', { name: 'Join clips', exact: true })
+        .click();
+      expect((await answer).status()).toBe(200);
+    }).toPass({ timeout: 90_000, intervals: [3_000] });
+    await expect(tab.getByRole('status')).toContainText(
+      'Putting your video together'
+    );
+    await expect(
+      page
+        .getByText('Your video is ready. It is in your media library.')
+        .first()
+    ).toBeVisible({
       timeout: 120_000,
     });
 
     const made = await prisma.media.findFirstOrThrow({
-      where: { createdAt: { gte: since }, originalName: { startsWith: 'video-' }, deletedAt: null },
+      where: {
+        createdAt: { gte: since },
+        originalName: { startsWith: 'video-' },
+        deletedAt: null,
+      },
       orderBy: { createdAt: 'desc' },
     });
     uploaded.push(made.id);
@@ -85,11 +130,16 @@ test('two library clips are joined into one video, in the order and with the par
     // is horizontal and no shape was picked.
     expect(Number(probe.format.duration)).toBeGreaterThan(2.8);
     expect(Number(probe.format.duration)).toBeLessThan(3.3);
-    expect(probe.streams.find((s: { codec_type: string }) => s.codec_type === 'video')).toMatchObject({
+    expect(
+      probe.streams.find(
+        (s: { codec_type: string }) => s.codec_type === 'video'
+      )
+    ).toMatchObject({
       width: 1920,
       height: 1080,
     });
-    expect(problems).toEqual([]);
+    // The "wait" answers above are the browser's 409 lines, and expected.
+    expect(problems.filter((line) => !/\b409\b/.test(line))).toEqual([]);
   } finally {
     for (const id of uploaded) await page.request.delete(`/api/media/${id}`);
     await prisma.$disconnect();

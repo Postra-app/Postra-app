@@ -2599,5 +2599,6 @@
   "video_join_card_text": "Tekst pod logo",
   "video_join_card_text_short": "Tekst pod logo (opcjonalnie)",
   "video_join_button": "Połącz klipy",
-  "video_join_working": "Składamy Twój film. To potrwa minutę lub dwie; możesz opuścić tę stronę, film będzie w bibliotece mediów."
+  "video_join_working": "Składamy Twój film. To potrwa minutę lub dwie; możesz opuścić tę stronę, film będzie w bibliotece mediów.",
+  "video_join_too_fast": "Za dużo prób w krótkim czasie. Poczekaj minutę i spróbuj ponownie."
 }

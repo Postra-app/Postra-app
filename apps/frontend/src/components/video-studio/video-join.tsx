@@ -85,7 +85,9 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
   const change = useCallback(
     (key: string, field: 'start' | 'end' | 'caption', value: string) =>
       setClips((list) =>
-        list.map((clip) => (clip.key === key ? { ...clip, [field]: value } : clip))
+        list.map((clip) =>
+          clip.key === key ? { ...clip, [field]: value } : clip
+        )
       ),
     []
   );
@@ -95,10 +97,21 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
     if (problem) {
       toaster.show(
         problem.kind === 'empty'
-          ? t('video_join_need_clip', 'Add at least one clip from your library.')
+          ? t(
+              'video_join_need_clip',
+              'Add at least one clip from your library.'
+            )
           : problem.kind === 'number'
-          ? t('video_join_bad_number', 'Clip {{n}}: start and end are seconds, for example 2 or 4.5.', { n: problem.clip })
-          : t('video_join_bad_order', 'Clip {{n}}: the end must be after the start.', { n: problem.clip }),
+          ? t(
+              'video_join_bad_number',
+              'Clip {{n}}: start and end are seconds, for example 2 or 4.5.',
+              { n: problem.clip }
+            )
+          : t(
+              'video_join_bad_order',
+              'Clip {{n}}: the end must be after the start.',
+              { n: problem.clip }
+            ),
         'warning'
       );
       return;
@@ -107,16 +120,27 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
     try {
       const res = await fetch('/media/video-montage/start', {
         method: 'POST',
-        body: JSON.stringify(joinRequest(clips, shape, { on: cardOn, text: cardText })),
+        body: JSON.stringify(
+          joinRequest(clips, shape, { on: cardOn, text: cardText })
+        ),
       });
       const started = await res.json().catch(() => ({}));
       if (!res.ok) {
         // The server's own sentence says what to change (a clip too short,
         // a video too long, another video still being made).
         toaster.show(
-          typeof started?.message === 'string'
-            ? started.message
-            : t('video_join_failed', 'Could not put the video together, please try again.'),
+          typeof started?.message !== 'string'
+            ? t(
+                'video_join_failed',
+                'Could not put the video together, please try again.'
+              )
+            : // The rate limiter answers in its own words, not ours.
+            /^ThrottlerException/.test(started.message)
+            ? t(
+                'video_join_too_fast',
+                'Too many tries in a short time. Wait a minute and try again.'
+              )
+            : started.message,
           'warning'
         );
         return;
@@ -133,21 +157,37 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
           .catch(() => ({}));
         if (result?.status === 'done' && result.media) {
           if (alive.current) {
-            toaster.show(t('video_join_done', 'Your video is ready. It is in your media library.'), 'success');
+            toaster.show(
+              t(
+                'video_join_done',
+                'Your video is ready. It is in your media library.'
+              ),
+              'success'
+            );
             onReady({ id: result.media.id, path: result.media.path });
           }
           return;
         }
         if (result?.status === 'failed' || result?.status === 'none') {
           toaster.show(
-            result.message || t('video_join_failed', 'Could not put the video together, please try again.'),
+            result.message ||
+              t(
+                'video_join_failed',
+                'Could not put the video together, please try again.'
+              ),
             'warning'
           );
           return;
         }
       }
     } catch {
-      toaster.show(t('video_join_failed', 'Could not put the video together, please try again.'), 'warning');
+      toaster.show(
+        t(
+          'video_join_failed',
+          'Could not put the video together, please try again.'
+        ),
+        'warning'
+      );
     } finally {
       if (alive.current) setBusy(false);
     }
@@ -172,20 +212,32 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
             data-testid="video-join-clip"
             className="flex items-center gap-2 p-2 rounded-sm border border-newBorder bg-newColColor/40"
           >
-            <span className="text-xs text-textColor/60 w-[16px] text-center">{index + 1}</span>
+            <span className="text-xs text-textColor/60 w-[16px] text-center">
+              {index + 1}
+            </span>
             <div className="relative w-[64px] h-[64px] shrink-0 rounded-sm overflow-hidden bg-black">
-              <VideoFrame url={mediaDirectory.set(clip.path)} poster={clip.poster} />
+              <VideoFrame
+                url={mediaDirectory.set(clip.path)}
+                poster={clip.poster}
+              />
             </div>
             <div className="flex-1 min-w-0 flex flex-col gap-1">
               <div className="flex items-center gap-2">
                 {clip.name && (
-                  <span className="order-last text-[11px] text-textColor/60 truncate" title={clip.name}>
+                  <span
+                    className="order-last text-[11px] text-textColor/60 truncate"
+                    title={clip.name}
+                  >
                     {clip.name}
                   </span>
                 )}
                 <input
                   inputMode="decimal"
-                  aria-label={t('video_join_start', 'Clip {{n}}: start, in seconds', { n: index + 1 })}
+                  aria-label={t(
+                    'video_join_start',
+                    'Clip {{n}}: start, in seconds',
+                    { n: index + 1 }
+                  )}
                   placeholder={t('video_join_start_short', 'Start (s)')}
                   value={clip.start}
                   disabled={busy}
@@ -194,7 +246,11 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
                 />
                 <input
                   inputMode="decimal"
-                  aria-label={t('video_join_end', 'Clip {{n}}: end, in seconds', { n: index + 1 })}
+                  aria-label={t(
+                    'video_join_end',
+                    'Clip {{n}}: end, in seconds',
+                    { n: index + 1 }
+                  )}
                   placeholder={t('video_join_end_short', 'End (s)')}
                   value={clip.end}
                   disabled={busy}
@@ -203,8 +259,15 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
                 />
               </div>
               <input
-                aria-label={t('video_join_caption', 'Clip {{n}}: text on the video', { n: index + 1 })}
-                placeholder={t('video_join_caption_short', 'Text on this clip (optional)')}
+                aria-label={t(
+                  'video_join_caption',
+                  'Clip {{n}}: text on the video',
+                  { n: index + 1 }
+                )}
+                placeholder={t(
+                  'video_join_caption_short',
+                  'Text on this clip (optional)'
+                )}
                 maxLength={140}
                 value={clip.caption}
                 disabled={busy}
@@ -215,7 +278,9 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
             <div className="flex flex-col gap-1 shrink-0">
               <button
                 type="button"
-                aria-label={t('video_join_up', 'Move clip {{n}} up', { n: index + 1 })}
+                aria-label={t('video_join_up', 'Move clip {{n}} up', {
+                  n: index + 1,
+                })}
                 disabled={busy || index === 0}
                 onClick={() => setClips((list) => moveClip(list, index, -1))}
                 className="text-xs w-[26px] h-[20px] rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30"
@@ -224,7 +289,9 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
               </button>
               <button
                 type="button"
-                aria-label={t('video_join_down', 'Move clip {{n}} down', { n: index + 1 })}
+                aria-label={t('video_join_down', 'Move clip {{n}} down', {
+                  n: index + 1,
+                })}
                 disabled={busy || index === clips.length - 1}
                 onClick={() => setClips((list) => moveClip(list, index, 1))}
                 className="text-xs w-[26px] h-[20px] rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30"
@@ -234,9 +301,13 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
             </div>
             <button
               type="button"
-              aria-label={t('video_join_remove', 'Remove clip {{n}}', { n: index + 1 })}
+              aria-label={t('video_join_remove', 'Remove clip {{n}}', {
+                n: index + 1,
+              })}
               disabled={busy}
-              onClick={() => setClips((list) => list.filter((row) => row.key !== clip.key))}
+              onClick={() =>
+                setClips((list) => list.filter((row) => row.key !== clip.key))
+              }
               className="shrink-0 w-[26px] h-[26px] rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30 flex items-center justify-center"
             >
               <StudioIcon name="close" size={12} />
@@ -252,7 +323,10 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
           onClick={() => setPicking(true)}
           className="text-xs px-3 h-[30px] rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] transition-colors disabled:opacity-50"
         >
-          {t('video_join_add', 'Add a clip ({{count}}/{{max}})', { count: clips.length, max: JOIN_MAX_CLIPS })}
+          {t('video_join_add', 'Add a clip ({{count}}/{{max}})', {
+            count: clips.length,
+            max: JOIN_MAX_CLIPS,
+          })}
         </button>
       </div>
 
@@ -265,10 +339,18 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
             onChange={(e) => setShape(e.target.value as JoinShape)}
             className={input}
           >
-            <option value="auto">{t('video_join_shape_auto', 'Same as the first clip')}</option>
-            <option value="vertical">{t('video_join_shape_vertical', 'Vertical 9:16')}</option>
-            <option value="horizontal">{t('video_join_shape_horizontal', 'Horizontal 16:9')}</option>
-            <option value="square">{t('video_join_shape_square', 'Square 1:1')}</option>
+            <option value="auto">
+              {t('video_join_shape_auto', 'Same as the first clip')}
+            </option>
+            <option value="vertical">
+              {t('video_join_shape_vertical', 'Vertical 9:16')}
+            </option>
+            <option value="horizontal">
+              {t('video_join_shape_horizontal', 'Horizontal 16:9')}
+            </option>
+            <option value="square">
+              {t('video_join_shape_square', 'Square 1:1')}
+            </option>
           </select>
         </label>
         <label className="flex items-center gap-2 text-xs text-textColor">
@@ -283,7 +365,10 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
         {cardOn && (
           <input
             aria-label={t('video_join_card_text', 'Text under the logo')}
-            placeholder={t('video_join_card_text_short', 'Text under the logo (optional)')}
+            placeholder={t(
+              'video_join_card_text_short',
+              'Text under the logo (optional)'
+            )}
             maxLength={80}
             value={cardText}
             disabled={busy}
@@ -309,7 +394,10 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
 
       {picking && (
         <div className="absolute inset-0 z-10">
-          <VideoLibraryPicker onPick={addClip} onClose={() => setPicking(false)} />
+          <VideoLibraryPicker
+            onPick={addClip}
+            onClose={() => setPicking(false)}
+          />
         </div>
       )}
     </div>

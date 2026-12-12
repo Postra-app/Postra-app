@@ -66,6 +66,7 @@ const LOGO_BYTES = 10 * 1024 * 1024;
 export const MONTAGE_BUSY =
   'A video is already being put together for this workspace. Start the next one when it is in the media library.';
 export const MONTAGE_FAILED = 'Could not put the video together, please try again.';
+const DAILY_LIMIT = `This workspace has put together ${MONTAGE_LIMITS.perDay} videos today, which is the daily limit. Try again tomorrow.`;
 export const MONTAGE_READY_SUBJECT = 'Your video is ready';
 export const MONTAGE_READY_MESSAGE = 'Your video is ready. It is in your media library.';
 export const MONTAGE_FAILED_SUBJECT = 'Your video could not be put together';
@@ -121,10 +122,7 @@ export class VideoMontageService {
 
     const dayKey = `${DAY_PREFIX}${orgId}:${new Date().toISOString().slice(0, 10)}`;
     if (Number((await ioRedis.get(dayKey)) || 0) >= MONTAGE_LIMITS.perDay) {
-      throw new HttpException(
-        `This workspace has put together ${MONTAGE_LIMITS.perDay} videos today, which is the daily limit. Try again tomorrow.`,
-        429
-      );
+      throw new HttpException(DAILY_LIMIT, 429);
     }
 
     const id = randomUUID();
@@ -132,8 +130,14 @@ export class VideoMontageService {
       throw new HttpException(MONTAGE_BUSY, 409);
     }
     try {
-      await ioRedis.incr(dayKey);
+      // Counted under the lock, and the count itself is the check: two
+      // requests that both read 19 above cannot both become the 20th.
+      const today = await ioRedis.incr(dayKey);
       await ioRedis.expire(dayKey, 2 * 24 * 60 * 60);
+      if (today > MONTAGE_LIMITS.perDay) {
+        await ioRedis.decr(dayKey);
+        throw new HttpException(DAILY_LIMIT, 429);
+      }
       await ioRedis.set(this.jobKey(orgId, id), PENDING, 'EX', JOB_SECONDS);
     } catch (err) {
       await this.release(orgId, id);

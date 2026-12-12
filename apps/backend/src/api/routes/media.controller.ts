@@ -178,7 +178,7 @@ export class MediaController {
   // assistant's assembleVideoTool starts the same job.
   @Post('/video-montage/start')
   @HttpCode(200)
-  @Throttle({ default: { ttl: 300000, limit: 10 } })
+  @Throttle({ default: { ttl: 300000, limit: 30 } })
   @UseGuards(AccountAgeGuard)
   startVideoMontage(
     @GetOrgFromRequest() org: Organization,

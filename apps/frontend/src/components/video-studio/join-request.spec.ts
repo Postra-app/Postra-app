@@ -28,26 +28,45 @@ describe('Join clips: what the form sends', () => {
   it('sends only what was filled in, and the clips in the order shown', () => {
     expect(
       joinRequest(
-        [clip({ id: 'a' }), clip({ id: 'b', start: '1', end: '4,5', caption: '  Open late  ' })],
+        [
+          clip({ id: 'a' }),
+          clip({ id: 'b', start: '1', end: '4,5', caption: '  Open late  ' }),
+        ],
         'auto',
         { on: false, text: 'ignored' }
       )
-    ).toEqual({ clips: [{ id: 'a' }, { id: 'b', start: 1, end: 4.5, caption: 'Open late' }] });
+    ).toEqual({
+      clips: [
+        { id: 'a' },
+        { id: 'b', start: 1, end: 4.5, caption: 'Open late' },
+      ],
+    });
   });
 
   it('sends a shape only when one was picked, and the end card with or without text', () => {
-    expect(joinRequest([clip()], 'square', { on: true, text: ' example.com ' })).toEqual({
+    expect(
+      joinRequest([clip()], 'square', { on: true, text: ' example.com ' })
+    ).toEqual({
       clips: [{ id: 'm1' }],
       output: 'square',
       endCard: { text: 'example.com' },
     });
-    expect(joinRequest([clip()], 'auto', { on: true, text: '' })).toEqual({ clips: [{ id: 'm1' }], endCard: {} });
+    expect(joinRequest([clip()], 'auto', { on: true, text: '' })).toEqual({
+      clips: [{ id: 'm1' }],
+      endCard: {},
+    });
   });
 
   it('stops an empty list, a number that is not one and an end before the start', () => {
     expect(joinProblem([])).toEqual({ kind: 'empty' });
-    expect(joinProblem([clip(), clip({ start: 'x' })])).toEqual({ kind: 'number', clip: 2 });
-    expect(joinProblem([clip({ start: '5', end: '2' })])).toEqual({ kind: 'order', clip: 1 });
+    expect(joinProblem([clip(), clip({ start: 'x' })])).toEqual({
+      kind: 'number',
+      clip: 2,
+    });
+    expect(joinProblem([clip({ start: '5', end: '2' })])).toEqual({
+      kind: 'order',
+      clip: 1,
+    });
     expect(joinProblem([clip({ start: '2', end: '5' }), clip()])).toBeNull();
   });
 

@@ -15,6 +15,7 @@ import {
   outputOf,
   planSegments,
   readProbe,
+  probeArgs,
   segmentArgs,
 } from '@gitroom/nestjs-libraries/videos/montage/montage.plan';
 
@@ -50,6 +51,16 @@ describe('what a request to put a video together may ask for', () => {
       `at most ${MONTAGE_LIMITS.clips} clips; ${MONTAGE_LIMITS.clips + 1} were given`
     );
     expect(message(() => checkMontageRequest({ output: 'vertical', clips: [{}] }))).toContain('Clip 1 has no id');
+  });
+
+  it('refuses, with 400, text and names that are not text (the route takes plain JSON)', () => {
+    const bad = (request: unknown) => message(() => checkMontageRequest(request as MontageRequest));
+    expect(bad({ clips: [{ id: 'a', caption: 1 }] })).toContain('400 Clip 1: the text on the video must be text');
+    expect(bad({ clips: [{ id: { not: 'x' } }] })).toContain('400 Clip 1: the id and the address must be text');
+    expect(bad({ clips: [{ path: 7 }] })).toContain('400 Clip 1: the id and the address must be text');
+    expect(bad({ clips: [null] })).toContain('400 Clip 1 has no id');
+    expect(bad({ clips: [{ id: 'a' }], endCard: { text: 1 } })).toContain("400 The end card's text must be text");
+    expect(bad({ clips: [{ id: 'a' }], endCard: 'postra' })).toContain('400 The end card must be an object');
   });
 
   it('refuses a part that ends before it starts, by the number of the clip', () => {
@@ -188,6 +199,21 @@ describe('the ffmpeg runs', () => {
     expect(graph).toContain('[0:a:0]aresample=44100');
     expect(args).toEqual(expect.arrayContaining(['libx264', 'yuv420p', 'aac']));
     expect(args[args.length - 1]).toBe('/t/p.mp4');
+  });
+
+  it('reads only video containers, and a file by address opens nothing on disk and the other way round', () => {
+    // A list of files saved as .mp4 is read by ffmpeg as "concat" and opens
+    // whatever it names; the whitelist is what stops it.
+    for (const args of [
+      segmentArgs({ source: 'https://cdn/a.mp4', segment, output: 'vertical', fit: 'cover', out: '/t/p.mp4' }),
+      probeArgs('https://cdn/a.mp4'),
+    ]) {
+      expect(args[args.indexOf('-format_whitelist') + 1]).toBe('mov,matroska,avi,ogg');
+      expect(args[args.indexOf('-protocol_whitelist') + 1]).toBe('http,https,tcp,tls');
+      expect(args.indexOf('-format_whitelist')).toBeLessThan(args.lastIndexOf('https://cdn/a.mp4'));
+    }
+    const local = probeArgs('/uploads/2026/a.mp4');
+    expect(local[local.indexOf('-protocol_whitelist') + 1]).toBe('file');
   });
 
   it('shows the whole clip with bars when asked to contain it', () => {

@@ -14,6 +14,11 @@ jest.mock('@gitroom/nestjs-libraries/redis/redis.service', () => ({
       store.set(key, String(next));
       return next;
     },
+    decr: async (key: string) => {
+      const next = Number(store.get(key) || 0) - 1;
+      store.set(key, String(next));
+      return next;
+    },
     expire: async () => 1,
     eval: async (_script: string, _keys: number, key: string, value: string) =>
       store.get(key) === value ? (store.delete(key), 1) : 0,
@@ -178,6 +183,28 @@ describe('putting a video together from library clips', () => {
     expect(await refusal(montage.start('ours', { output: 'vertical', clips: [{ id: 'v1' }] }))).toContain(
       `429 This workspace has put together ${MONTAGE_LIMITS.perDay} videos today`
     );
+  });
+
+  it('counts the day under the lock, so a request that read the count too early is still stopped', async () => {
+    const day = `video-montage:day:ours:${new Date().toISOString().slice(0, 10)}`;
+    store.set(day, String(MONTAGE_LIMITS.perDay - 1));
+    // Another request takes the last place between this one's first look at
+    // the count and its turn.
+    const { ioRedis } = jest.requireMock('@gitroom/nestjs-libraries/redis/redis.service');
+    const get = ioRedis.get;
+    ioRedis.get = async (key: string) => {
+      const seen = await get(key);
+      if (key === day) store.set(day, String(MONTAGE_LIMITS.perDay));
+      return seen;
+    };
+    try {
+      expect(await refusal(service().montage.start('ours', { clips: [{ id: 'v1' }] }))).toContain('429 This workspace has put together');
+    } finally {
+      ioRedis.get = get;
+    }
+    // Not counted, and the workspace is free again.
+    expect(store.get(day)).toBe(String(MONTAGE_LIMITS.perDay));
+    expect([...store.keys()].filter((key) => key.includes(':lock:'))).toEqual([]);
   });
 
   it('asks for a logo or a line of text before promising an end card', async () => {

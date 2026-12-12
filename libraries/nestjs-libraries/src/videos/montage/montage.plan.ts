@@ -103,8 +103,21 @@ export const checkMontageRequest = (request: MontageRequest) => {
   }
   clips.forEach((clip, index) => {
     const n = index + 1;
-    if (!clip?.id && !clip?.path) {
+    // The route takes plain JSON, so nothing here is yet what its type says.
+    if (!clip || typeof clip !== 'object') {
       throw refuse(`Clip ${n} has no id and no address from the media library.`);
+    }
+    if (
+      (clip.id !== undefined && typeof clip.id !== 'string') ||
+      (clip.path !== undefined && typeof clip.path !== 'string')
+    ) {
+      throw refuse(`Clip ${n}: the id and the address must be text.`);
+    }
+    if (!clip.id && !clip.path) {
+      throw refuse(`Clip ${n} has no id and no address from the media library.`);
+    }
+    if (clip.caption !== undefined && typeof clip.caption !== 'string') {
+      throw refuse(`Clip ${n}: the text on the video must be text.`);
     }
     if (clip.start !== undefined && !isSeconds(clip.start)) {
       throw refuse(`Clip ${n}: the start must be a number of seconds, 0 or more.`);
@@ -122,7 +135,13 @@ export const checkMontageRequest = (request: MontageRequest) => {
     }
   });
   const card = request.endCard;
+  if (card !== undefined && (card === null || typeof card !== 'object')) {
+    throw refuse('The end card must be an object, with a line of text or empty.');
+  }
   if (card) {
+    if (card.text !== undefined && typeof card.text !== 'string') {
+      throw refuse("The end card's text must be text.");
+    }
     if ((card.text ?? '').trim().length > MONTAGE_LIMITS.endCardChars) {
       throw refuse(
         `The end card's text is longer than ${MONTAGE_LIMITS.endCardChars} characters.`
@@ -357,8 +376,19 @@ const QUIET = ['-y', '-hide_banner', '-loglevel', 'error'];
 const SILENCE = 'anullsrc=r=44100:cl=stereo';
 const AUDIO_FILTER = 'aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,apad';
 // A library file is read where it is stored, by address, with range requests:
-// only the part that goes in is fetched.
-const READ = ['-protocol_whitelist', 'file,http,https,tcp,tls'];
+// only the part that goes in is fetched. Only the containers a video comes
+// in are read: a library "video" is a file somebody uploaded, and a list of
+// files or a playlist saved as .mp4 would otherwise have ffmpeg open whatever
+// it points to, on this server or inside the network. For the same reason a
+// file read from disk may open nothing over the network and a file read by
+// address nothing on disk.
+export const MONTAGE_CONTAINERS = 'mov,matroska,avi,ogg';
+export const readArgs = (source: string): string[] => [
+  '-format_whitelist',
+  MONTAGE_CONTAINERS,
+  '-protocol_whitelist',
+  /^https?:\/\//i.test(source) ? 'http,https,tcp,tls' : 'file',
+];
 
 const frame = (size: { width: number; height: number }, fit: MontageFit) =>
   fit === 'contain'
@@ -386,7 +416,7 @@ export const segmentArgs = (options: {
   ].join(',');
   return [
     ...QUIET,
-    ...READ,
+    ...readArgs(source),
     '-ss',
     String(segment.start),
     '-t',
@@ -479,7 +509,7 @@ export const concatArgs = (listPath: string, out: string): string[] => [
 export const probeArgs = (source: string): string[] => [
   '-v',
   'error',
-  ...READ,
+  ...readArgs(source),
   '-show_entries',
   'format=duration:stream=codec_type,width,height,duration:stream_side_data=rotation',
   '-of',

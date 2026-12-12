@@ -2599,5 +2599,6 @@
   "video_join_card_text": "Text under the logo",
   "video_join_card_text_short": "Text under the logo (optional)",
   "video_join_button": "Join clips",
-  "video_join_working": "Putting your video together. It takes a minute or two; you can leave this page, it will be in your media library."
+  "video_join_working": "Putting your video together. It takes a minute or two; you can leave this page, it will be in your media library.",
+  "video_join_too_fast": "Too many tries in a short time. Wait a minute and try again."
 }

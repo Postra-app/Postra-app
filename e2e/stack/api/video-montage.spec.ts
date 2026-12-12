@@ -10,12 +10,28 @@ import { database, signedIn } from '../helpers';
 // same job (POST /media/video-montage/start).
 const MP4 = readFileSync(join(__dirname, '../ui/fixtures/two-seconds.mp4'));
 
-const upload = async (api: Awaited<ReturnType<typeof signedIn>>, name: string) => {
+const upload = async (
+  api: Awaited<ReturnType<typeof signedIn>>,
+  name: string
+) => {
   const res = await api.post('/media/upload-simple', {
     multipart: { file: { name, mimeType: 'video/mp4', buffer: MP4 } },
   });
   expect(res.status(), await res.text()).toBe(201);
   return (await res.json()) as { id: string; path: string };
+};
+
+// One video at a time per workspace, and the UI test of Join clips uses this
+// workspace too: when its video is being made, wait for the turn.
+const startWhenFree = async (
+  api: Awaited<ReturnType<typeof signedIn>>,
+  data: unknown
+) => {
+  for (let tries = 0; ; tries++) {
+    const res = await api.post('/media/video-montage/start', { data });
+    if (res.status() !== 409 || tries >= 30) return res;
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
 };
 
 const probe = (file: string) =>
@@ -29,22 +45,37 @@ const probe = (file: string) =>
       'json',
       file,
     ]).toString()
-  ) as { format: { duration: string }; streams: Record<string, string | number>[] };
+  ) as {
+    format: { duration: string };
+    streams: Record<string, string | number>[];
+  };
 
 // Text is burned in through libass. CI's ffmpeg and the app image's have it;
 // Homebrew's default build does not, and there the job could only fail.
 const hasLibass = () =>
-  / ass /.test(execFileSync('ffmpeg', ['-hide_banner', '-filters'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString());
+  / ass /.test(
+    execFileSync('ffmpeg', ['-hide_banner', '-filters'], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).toString()
+  );
 
 // The job's status; a failed job ends the wait at once with its message.
-const statusOf = async (api: Awaited<ReturnType<typeof signedIn>>, id: string) => {
-  const result = await (await api.post('/media/video-montage/result', { data: { id } })).json();
+const statusOf = async (
+  api: Awaited<ReturnType<typeof signedIn>>,
+  id: string
+) => {
+  const result = await (
+    await api.post('/media/video-montage/result', { data: { id } })
+  ).json();
   expect(result.status, JSON.stringify(result)).not.toBe('failed');
   return result;
 };
 
 test('three parts and an end card become one video in the library, with a notification', async () => {
-  test.skip(!process.env.CI && !hasLibass(), 'this ffmpeg was built without libass');
+  test.skip(
+    !process.env.CI && !hasLibass(),
+    'this ffmpeg was built without libass'
+  );
   test.setTimeout(180_000);
   const api = await signedIn('a');
   const prisma = database();
@@ -55,16 +86,19 @@ test('three parts and an end card become one video in the library, with a notifi
     made.push(first.id, second.id);
     const before = new Date();
 
-    const start = await api.post('/media/video-montage/start', {
-      data: {
-        output: 'vertical',
-        clips: [
-          { id: first.id },
-          { path: second.path, start: 0.5, end: 1.5, caption: 'Open late on Fridays' },
-          { id: first.id, start: 1 },
-        ],
-        endCard: { text: 'example.com', seconds: 2 },
-      },
+    const start = await startWhenFree(api, {
+      output: 'vertical',
+      clips: [
+        { id: first.id },
+        {
+          path: second.path,
+          start: 0.5,
+          end: 1.5,
+          caption: 'Open late on Fridays',
+        },
+        { id: first.id, start: 1 },
+      ],
+      endCard: { text: 'example.com', seconds: 2 },
     });
     expect(start.status(), await start.text()).toBe(200);
     const started = await start.json();
@@ -89,7 +123,9 @@ test('three parts and an end card become one video in the library, with a notifi
       .toBe('done');
     made.push(result.media.id);
 
-    const row = await prisma.media.findUniqueOrThrow({ where: { id: result.media.id } });
+    const row = await prisma.media.findUniqueOrThrow({
+      where: { id: result.media.id },
+    });
     expect(row.type).toBe('video');
     expect(row.fileSize).toBeGreaterThan(10_000);
     expect(row.aiGenerated).toBe(false);
@@ -98,32 +134,46 @@ test('three parts and an end card become one video in the library, with a notifi
     const file = probe(join(process.env.UPLOAD_DIRECTORY!, rel));
     const video = file.streams.find((stream) => stream.codec_type === 'video')!;
     const audio = file.streams.find((stream) => stream.codec_type === 'audio')!;
-    expect(video).toMatchObject({ codec_name: 'h264', width: 1080, height: 1920, pix_fmt: 'yuv420p' });
+    expect(video).toMatchObject({
+      codec_name: 'h264',
+      width: 1080,
+      height: 1920,
+      pix_fmt: 'yuv420p',
+    });
     expect(audio).toMatchObject({ codec_name: 'aac' });
     expect(Number(file.format.duration)).toBeGreaterThan(5.8);
     expect(Number(file.format.duration)).toBeLessThan(6.3);
 
     const notice = await prisma.notifications.findFirst({
-      where: { createdAt: { gte: before }, content: 'Your video is ready. It is in your media library.' },
+      where: {
+        createdAt: { gte: before },
+        content: 'Your video is ready. It is in your media library.',
+      },
     });
     expect(notice).not.toBeNull();
 
     // The workspace is free again.
-    const again = await api.post('/media/video-montage/start', {
-      data: { clips: [{ id: first.id, end: 1 }] },
+    const again = await startWhenFree(api, {
+      clips: [{ id: first.id, end: 1 }],
     });
     expect(again.status(), await again.text()).toBe(200);
     const next = await again.json();
     // No shape asked for: the clip's own (the fixture is 160×90).
     expect(next.output).toBe('horizontal');
     await expect
-      .poll(
-        async () => (await statusOf(api, next.id)).status,
-        { timeout: 120_000, intervals: [1000] }
-      )
+      .poll(async () => (await statusOf(api, next.id)).status, {
+        timeout: 120_000,
+        intervals: [1000],
+      })
       .toBe('done');
     made.push(
-      (await (await api.post('/media/video-montage/result', { data: { id: next.id } })).json()).media.id
+      (
+        await (
+          await api.post('/media/video-montage/result', {
+            data: { id: next.id },
+          })
+        ).json()
+      ).media.id
     );
   } finally {
     for (const id of made) await api.delete(`/media/${id}`);
@@ -147,7 +197,10 @@ test("another workspace's clip is refused like one that does not exist, and its 
     });
     expect(byId.status(), await byId.text()).toBe(404);
     const unknown = await a.post('/media/video-montage/start', {
-      data: { output: 'vertical', clips: [{ id: own.id }, { id: 'no-such-id' }] },
+      data: {
+        output: 'vertical',
+        clips: [{ id: own.id }, { id: 'no-such-id' }],
+      },
     });
     expect(unknown.status()).toBe(404);
     expect((await byId.json()).message).toBe((await unknown.json()).message);
@@ -166,9 +219,14 @@ test("another workspace's clip is refused like one that does not exist, and its 
     const asked = await a.post('/media/video-montage/result', { data: { id } });
     expect(await asked.json()).toEqual({ status: 'none' });
     await expect
-      .poll(async () => (await statusOf(b, id)).status, { timeout: 90_000, intervals: [1000] })
+      .poll(async () => (await statusOf(b, id)).status, {
+        timeout: 90_000,
+        intervals: [1000],
+      })
       .toBe('done');
-    const done = await (await b.post('/media/video-montage/result', { data: { id } })).json();
+    const done = await (
+      await b.post('/media/video-montage/result', { data: { id } })
+    ).json();
     await b.delete(`/media/${done.media.id}`);
   } finally {
     if (own) await a.delete(`/media/${own.id}`);
@@ -181,24 +239,64 @@ test("another workspace's clip is refused like one that does not exist, and its 
 test('a request that cannot be made says what to change', async () => {
   const api = await signedIn('a');
   let clip: { id: string; path: string } | undefined;
+  let fake: string | undefined;
   try {
     clip = await upload(api, `montage-check-${Date.now()}.mp4`);
     const past = await api.post('/media/video-montage/start', {
       data: { output: 'vertical', clips: [{ id: clip.id, start: 30 }] },
     });
     expect(past.status()).toBe(400);
-    expect((await past.json()).message).toMatch(/^Clip 1 is 2(\.\d+)? s long; it cannot start at 30 s\.$/);
+    expect((await past.json()).message).toMatch(
+      /^Clip 1 is 2(\.\d+)? s long; it cannot start at 30 s\.$/
+    );
 
-    const none = await api.post('/media/video-montage/start', { data: { output: 'vertical', clips: [] } });
+    const none = await api.post('/media/video-montage/start', {
+      data: { output: 'vertical', clips: [] },
+    });
     expect(none.status()).toBe(400);
 
     const card = await api.post('/media/video-montage/start', {
       data: { output: 'vertical', clips: [{ id: clip.id }], endCard: {} },
     });
     expect(card.status()).toBe(400);
-    expect((await card.json()).message).toBe('An end card needs a logo in the Brand Kit or a line of text.');
+    expect((await card.json()).message).toBe(
+      'An end card needs a logo in the Brand Kit or a line of text.'
+    );
+
+    // Plain JSON: text that is not text is a 400, not a crash.
+    const typed = await api.post('/media/video-montage/start', {
+      data: { clips: [{ id: clip.id, caption: 1 }] },
+    });
+    expect(typed.status()).toBe(400);
+    expect((await typed.json()).message).toBe(
+      'Clip 1: the text on the video must be text.'
+    );
+
+    // A list of files saved as .mp4: ffmpeg would read it as "concat" and
+    // open what it names. Either the upload refuses it or the start does;
+    // no video is made from it.
+    const list = await api.post('/media/upload-simple', {
+      multipart: {
+        file: {
+          name: `montage-list-${Date.now()}.mp4`,
+          mimeType: 'video/mp4',
+          buffer: Buffer.from(`ffconcat version 1.0\nfile '/etc/hostname'\n`),
+        },
+      },
+    });
+    if (list.status() === 201) {
+      fake = (await list.json()).id as string;
+      const started = await api.post('/media/video-montage/start', {
+        data: { clips: [{ id: fake }] },
+      });
+      expect(started.status(), await started.text()).toBe(400);
+    } else {
+      expect(list.status()).toBeGreaterThanOrEqual(400);
+      expect(list.status()).toBeLessThan(500);
+    }
   } finally {
     if (clip) await api.delete(`/media/${clip.id}`);
+    if (fake) await api.delete(`/media/${fake}`);
     await api.dispose();
   }
 });
