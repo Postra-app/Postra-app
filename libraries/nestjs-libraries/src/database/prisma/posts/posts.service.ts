@@ -66,6 +66,7 @@ import {
   minifyPosts,
 } from '@gitroom/helpers/utils/posts.list.minify';
 import { fetchMediaBuffer } from '@gitroom/nestjs-libraries/media/fetch.media.buffer';
+import { readFile } from 'node:fs/promises';
 import {
   needsConversion,
   toAcceptedImage,
@@ -600,7 +601,12 @@ export class PostsService {
           .map(async (m) => {
             if (acceptedImages && needsConversion(m.path, acceptedImages)) {
               imageUpdateNeeded = true;
-              const imageBuffer = await fetchMediaBuffer(m.url);
+              // With local storage the file is on this disk, and its web address
+              // may be one fetchMediaBuffer refuses (http, a private host).
+              // isAllowedMediaPath kept the path inside UPLOAD_DIRECTORY.
+              const imageBuffer = /^https?:\/\//.test(m.path)
+                ? await fetchMediaBuffer(m.url)
+                : await readFile(m.path);
 
               const { buffer, mime } = await toAcceptedImage(
                 imageBuffer,

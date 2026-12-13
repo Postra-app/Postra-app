@@ -14,6 +14,9 @@ jest.mock('@gitroom/nestjs-libraries/media/fetch.media.buffer', () => ({
   fetchMediaBuffer: jest.fn(),
 }));
 
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import sharp from 'sharp';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { fetchMediaBuffer } from '@gitroom/nestjs-libraries/media/fetch.media.buffer';
@@ -105,6 +108,43 @@ describe('an image in a format the platform does not take', () => {
     const turned = await picture(false).withMetadata({ orientation: 6 }).webp().toBuffer();
     const { sent } = await publish(of(InstagramProvider), 'a.webp', turned);
     expect(await sharp(sent!.buffer).metadata()).toMatchObject({ width: 30, height: 40 });
+  });
+});
+
+describe('with local storage', () => {
+  const env = { ...process.env };
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'accepted-images-'));
+    process.env.UPLOAD_DIRECTORY = dir;
+    process.env.FRONTEND_URL = 'http://localhost:4200';
+    process.env.NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY = 'uploads';
+  });
+  afterEach(async () => {
+    process.env = { ...env };
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('the file is read from the disk and converted', async () => {
+    (fetchMediaBuffer as jest.Mock).mockReset().mockRejectedValue(new Error('blocked'));
+    await writeFile(join(dir, 'a.webp'), await picture(false).webp().toBuffer());
+    const uploadFile = jest.fn(async (_: { buffer: Buffer; mimetype: string }) => ({
+      path: '/b.jpg',
+      originalname: 'b.jpg',
+    }));
+    const service = new PostsService(
+      { updateImages: jest.fn() } as any,
+      ...(Array(11).fill({}) as [any, any, any, any, any, any, any, any, any, any, any])
+    );
+    (service as any).storage = { uploadFile };
+    const [media] = await service.updateMedia(
+      'org-1',
+      'post-1',
+      [{ id: 'm1', path: '/a.webp', aiGenerated: false }],
+      ['jpeg']
+    );
+    expect(uploadFile.mock.calls[0]?.[0].mimetype).toBe('image/jpeg');
+    expect(media.path).toBe(dir + '/b.jpg');
   });
 });
 
