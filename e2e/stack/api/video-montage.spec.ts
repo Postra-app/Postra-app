@@ -141,6 +141,20 @@ test('three parts and an end card become one video in the library, with a notifi
       pix_fmt: 'yuv420p',
     });
     expect(audio).toMatchObject({ codec_name: 'aac' });
+    // Every frame says the same colours, whatever the clips said: the parts
+    // are joined as they are, so a part of its own colours would stay so.
+    const colours = new Set(
+      execFileSync('ffprobe', [
+        ...['-v', 'error', '-select_streams', 'v:0'],
+        ...['-show_entries', 'frame=color_space,color_primaries,color_transfer'],
+        ...['-of', 'csv=p=0', join(process.env.UPLOAD_DIRECTORY!, rel)],
+      ])
+        .toString()
+        .split('\n')
+        .map((line) => line.replace(/,+$/, ''))
+        .filter(Boolean)
+    );
+    expect([...colours]).toEqual(['bt709,bt709,bt709']);
     expect(Number(file.format.duration)).toBeGreaterThan(5.8);
     expect(Number(file.format.duration)).toBeLessThan(6.3);
 

@@ -37,6 +37,11 @@ export const DIRECTORY_INSTRUCTIONS = [
   'A post created with type "draft" is saved without a publish action; "schedule" publishes at the given date; "now" publishes at once.',
 ].join(' ');
 
+// Clips are put together by a tool only the full connector has. Without a
+// word here an assistant answers that Postra cannot do it.
+export const directoryInstructions = (frontendUrl = process.env.FRONTEND_URL) =>
+  `${DIRECTORY_INSTRUCTIONS} Several clips from the media library become one video in Postra itself, under Studio, Video, Join clips: ${frontendUrl}/studio?mode=video. The finished video is saved to the media library and can then be attached to a post here.`;
+
 // name -> the platform it belongs to, the channel method it runs, its title
 // and its description.
 export const DIRECTORY_LOOKUPS: Record<

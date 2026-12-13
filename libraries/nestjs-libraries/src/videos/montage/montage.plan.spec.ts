@@ -5,6 +5,7 @@ import {
   cardTextColour,
   contrast,
   checkMontageRequest,
+  ClipColour,
   ClipProbe,
   concatList,
   endCardArgs,
@@ -209,7 +210,7 @@ describe('the ffmpeg runs', () => {
     const args = segmentArgs({ source: 'https://cdn/a.mp4', segment, output: 'vertical', fit: 'cover', out: '/t/p.mp4' });
     expect(args.slice(args.indexOf('-ss'), args.indexOf('-i') + 2)).toEqual(['-ss', '2', '-t', '3.5', '-i', 'https://cdn/a.mp4']);
     const graph = args[args.indexOf('-filter_complex') + 1];
-    expect(graph).toContain('scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920');
+    expect(graph).toContain('scale=1080:1920:force_original_aspect_ratio=increase:out_color_matrix=bt709:out_range=tv,crop=1080:1920');
     expect(graph).toContain('[0:a:0]aresample=44100');
     expect(args).toEqual(expect.arrayContaining(['libx264', 'yuv420p', 'aac']));
     expect(args[args.length - 1]).toBe('/t/p.mp4');
@@ -233,7 +234,7 @@ describe('the ffmpeg runs', () => {
   it('shows the whole clip with bars when asked to contain it', () => {
     const args = segmentArgs({ source: 'a.mp4', segment, output: 'horizontal', fit: 'contain', out: 'p.mp4' });
     expect(args[args.indexOf('-filter_complex') + 1]).toContain(
-      'scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:black'
+      'scale=1920:1080:force_original_aspect_ratio=decrease:out_color_matrix=bt709:out_range=tv,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:black'
     );
   });
 
@@ -261,10 +262,27 @@ describe('the ffmpeg runs', () => {
     expect(args[args.indexOf('-filter_complex') + 1]).toContain("ass='/tmp/it\\'s\\:here/part.ass'");
   });
 
+  it('converts every part to the same colours and says so in the file', () => {
+    const said = 'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709';
+    const graph = (colour?: ClipColour) => {
+      const args = segmentArgs({ source: 'a.mp4', segment: { ...segment, colour }, output: 'vertical', fit: 'cover', out: 'p.mp4' });
+      return args[args.indexOf('-filter_complex') + 1];
+    };
+    for (const colour of [undefined, 'hdr', 'untagged-hd', 'untagged-sd'] as const) {
+      expect(graph(colour)).toContain('out_color_matrix=bt709:out_range=tv');
+      expect(graph(colour)).toContain(said);
+    }
+    expect(graph('hdr')).toContain(':out_primaries=bt709:out_transfer=bt709');
+    expect(graph('untagged-hd')).toContain(':in_color_matrix=bt709');
+    expect(graph('untagged-sd')).toContain(':in_color_matrix=smpte170m');
+    const card = endCardArgs({ seconds: 2, output: 'square', background: '#38bdf8', out: 'c.mp4' });
+    expect(card[card.indexOf('-filter_complex') + 1]).toContain(said);
+  });
+
   it('builds the end card with and without a logo', () => {
     const withLogo = endCardArgs({ seconds: 2.5, output: 'vertical', background: '#0a0e1a', logoPath: '/t/logo.png', assPath: '/t/card.ass', out: '/t/card.mp4' });
     expect(withLogo).toEqual(expect.arrayContaining(['color=c=0x0a0e1a:s=1080x1920:r=30', '/t/logo.png']));
-    expect(withLogo[withLogo.indexOf('-filter_complex') + 1]).toContain('[0:v][1:v]overlay=(W-w)/2:806-h/2');
+    expect(withLogo[withLogo.indexOf('-filter_complex') + 1]).toContain('[bg][1:v]overlay=(W-w)/2:806-h/2');
     expect(withLogo[withLogo.indexOf('-filter_complex') + 1]).toContain('[2:a:0]');
     const textOnly = endCardArgs({ seconds: 2.5, output: 'square', background: 'nonsense', assPath: '/t/card.ass', out: '/t/card.mp4' });
     expect(textOnly).toEqual(expect.arrayContaining(['color=c=0x0a0e1a:s=1080x1080:r=30']));
@@ -277,6 +295,18 @@ describe('the ffmpeg runs', () => {
 });
 
 describe("what ffprobe's answer means", () => {
+  it('tells an HDR recording and a file that does not name its colours', () => {
+    const colour = (stream: Record<string, unknown>) =>
+      readProbe(
+        JSON.stringify({ format: { duration: '1' }, streams: [{ codec_type: 'video', width: 1080, height: 1920, ...stream }] })
+      ).colour;
+    expect(colour({ color_space: 'bt2020nc', color_transfer: 'arib-std-b67' })).toBe('hdr');
+    expect(colour({ color_space: 'bt2020nc', color_transfer: 'smpte2084' })).toBe('hdr');
+    expect(colour({ color_space: 'smpte170m', color_transfer: 'smpte170m' })).toBeUndefined();
+    expect(colour({})).toBe('untagged-hd');
+    expect(colour({ color_space: 'unknown', width: 640, height: 480 })).toBe('untagged-sd');
+  });
+
   it('reads length, size and whether there is sound', () => {
     const probe = readProbe(
       JSON.stringify({
@@ -287,7 +317,14 @@ describe("what ffprobe's answer means", () => {
         ],
       })
     );
-    expect(probe).toEqual({ duration: 8, width: 1080, height: 1920, hasVideo: true, hasAudio: true });
+    expect(probe).toEqual({
+      duration: 8,
+      width: 1080,
+      height: 1920,
+      hasVideo: true,
+      hasAudio: true,
+      colour: 'untagged-hd',
+    });
   });
 
   it("turns a phone's sideways clip upright", () => {

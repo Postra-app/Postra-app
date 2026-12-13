@@ -69,13 +69,22 @@ export interface ClipProbe {
   height: number;
   hasVideo: boolean;
   hasAudio: boolean;
+  /** How the clip's colours are stored, where that is not plain from the file. */
+  colour?: ClipColour;
 }
+
+/**
+ * `hdr`: an HLG or PQ recording (an iPhone's default). `untagged-hd` and
+ * `untagged-sd`: a file that does not say, which players read by its size.
+ */
+export type ClipColour = 'hdr' | 'untagged-hd' | 'untagged-sd';
 
 export interface MontageSegment {
   index: number;
   start: number;
   duration: number;
   hasAudio: boolean;
+  colour?: ClipColour;
   caption?: string;
 }
 
@@ -216,6 +225,7 @@ export const planSegments = (
       start: round(start),
       duration,
       hasAudio: probe.hasAudio,
+      ...(probe.colour ? { colour: probe.colour } : {}),
       ...(caption ? { caption } : {}),
     };
   });
@@ -422,10 +432,29 @@ export const readArgs = (source: string): string[] => [
   /^https?:\/\//i.test(source) ? 'http,https,tcp,tls' : 'file',
 ];
 
-const frame = (size: { width: number; height: number }, fit: MontageFit) =>
-  fit === 'contain'
-    ? `scale=${size.width}:${size.height}:force_original_aspect_ratio=decrease,pad=${size.width}:${size.height}:(ow-iw)/2:(oh-ih)/2:black`
-    : `scale=${size.width}:${size.height}:force_original_aspect_ratio=increase,crop=${size.width}:${size.height}`;
+// The parts are joined without another encode, so they must also agree on
+// colour: every one is converted to BT.709 and says so. Without this one file
+// held clips in different colour spaces, and a player that reads the first
+// part's only shows the others slightly off.
+const TO_BT709 = 'out_color_matrix=bt709:out_range=tv';
+const SAY_BT709 =
+  'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709';
+const FROM: Record<ClipColour, string> = {
+  hdr: ':out_primaries=bt709:out_transfer=bt709',
+  'untagged-hd': ':in_color_matrix=bt709',
+  'untagged-sd': ':in_color_matrix=smpte170m',
+};
+
+const frame = (
+  size: { width: number; height: number },
+  fit: MontageFit,
+  colour?: ClipColour
+) => {
+  const to = `${TO_BT709}${colour ? FROM[colour] : ''}`;
+  return fit === 'contain'
+    ? `scale=${size.width}:${size.height}:force_original_aspect_ratio=decrease:${to},pad=${size.width}:${size.height}:(ow-iw)/2:(oh-ih)/2:black`
+    : `scale=${size.width}:${size.height}:force_original_aspect_ratio=increase:${to},crop=${size.width}:${size.height}`;
+};
 
 /** One clip's part, framed for the output, with its text burned in. */
 export const segmentArgs = (options: {
@@ -440,10 +469,12 @@ export const segmentArgs = (options: {
   const size = MONTAGE_SIZES[output];
   const duration = String(segment.duration);
   const video = [
-    frame(size, fit),
-    'setsar=1',
+    // First, so a 60 fps clip is not converted twice as often as it is shown.
     `fps=${MONTAGE_FPS}`,
+    frame(size, fit, segment.colour),
+    'setsar=1',
     'format=yuv420p',
+    SAY_BT709,
     ...(assPath ? [`ass='${filterPath(assPath)}'`] : []),
   ].join(',');
   return [
@@ -485,9 +516,11 @@ export const endCardArgs = (options: {
   const fadeIn = 'fade=t=in:st=0:d=0.3';
   const text = assPath ? `,ass='${filterPath(assPath)}'` : '';
   const silence = logoPath ? 2 : 1;
+  // The background starts as RGB, so the brand's colour is the one converted.
+  const colours = `scale=${TO_BT709},format=yuv420p,${SAY_BT709}`;
   const video = logoPath
-    ? `[0:v][1:v]overlay=(W-w)/2:${Math.round(size.height * 0.42)}-h/2,format=yuv420p${text},${fadeIn}[v]`
-    : `[0:v]format=yuv420p${text},${fadeIn}[v]`;
+    ? `[0:v]format=rgb24[bg];[bg][1:v]overlay=(W-w)/2:${Math.round(size.height * 0.42)}-h/2:format=rgb,${colours}${text},${fadeIn}[v]`
+    : `[0:v]format=rgb24,${colours}${text},${fadeIn}[v]`;
   return [
     ...QUIET,
     '-f',
@@ -543,7 +576,7 @@ export const probeArgs = (source: string): string[] => [
   'error',
   ...readArgs(source),
   '-show_entries',
-  'format=duration:stream=codec_type,width,height,duration:stream_side_data=rotation',
+  'format=duration:stream=codec_type,width,height,duration,color_space,color_transfer:stream_side_data=rotation',
   '-of',
   'json',
   source,
@@ -557,6 +590,8 @@ export const readProbe = (json: string): ClipProbe => {
       width?: number;
       height?: number;
       duration?: string;
+      color_space?: string;
+      color_transfer?: string;
       side_data_list?: { rotation?: number }[];
     }[];
   };
@@ -582,5 +617,19 @@ export const readProbe = (json: string): ClipProbe => {
     height: turned ? width : height,
     hasVideo: !!video && width > 0 && height > 0,
     hasAudio: streams.some((stream) => stream.codec_type === 'audio'),
+    ...colourOf(video, width, height),
   };
+};
+
+const colourOf = (
+  video: { color_space?: string; color_transfer?: string } | undefined,
+  width: number,
+  height: number
+): { colour?: ClipColour } => {
+  if (!video) return {};
+  if (['arib-std-b67', 'smpte2084'].includes(video.color_transfer ?? '')) {
+    return { colour: 'hdr' };
+  }
+  if (video.color_space && video.color_space !== 'unknown') return {};
+  return { colour: Math.max(width, height) >= 1280 ? 'untagged-hd' : 'untagged-sd' };
 };
