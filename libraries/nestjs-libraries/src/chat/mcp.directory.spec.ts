@@ -1,6 +1,7 @@
 import {
   DIRECTORY_INSTRUCTIONS,
   DIRECTORY_TOOLS,
+  directoryInstructions,
   directoryTools,
 } from './mcp.directory';
 
@@ -122,5 +123,12 @@ describe('the connector a directory lists', () => {
   it('carries the usage notes in the server instructions', () => {
     expect(DIRECTORY_INSTRUCTIONS).toContain('integrationList');
     expect(DIRECTORY_INSTRUCTIONS).toContain('UTC');
+  });
+
+  it('says where clips become one video, which no tool here does', () => {
+    const notes = directoryInstructions('https://postra.example');
+    expect(notes.startsWith(DIRECTORY_INSTRUCTIONS)).toBe(true);
+    expect(notes).toContain('Join clips: https://postra.example/studio?mode=video');
+    expect(notes).not.toContain('assembleVideoTool');
   });
 });

@@ -18,7 +18,7 @@ import { createOAuthMiddleware } from './oauth-middleware';
 import { askAgentTool } from './ask.agent.tool';
 import { recordToolUses } from '@gitroom/nestjs-libraries/feature-events/tool.events';
 import {
-  DIRECTORY_INSTRUCTIONS,
+  directoryInstructions,
   directoryTools,
   NO_PLAN,
 } from './mcp.directory';
@@ -232,7 +232,7 @@ export const startMcp = async (app: INestApplication) => {
           (tools.triggerTool as any).execute(input, context),
       })) as unknown as typeof tools
     ),
-    instructions: DIRECTORY_INSTRUCTIONS,
+    instructions: directoryInstructions(),
   });
 
   const oauthMiddleware = createOAuthMiddleware({

@@ -69,13 +69,23 @@ export interface ClipProbe {
   height: number;
   hasVideo: boolean;
   hasAudio: boolean;
+  /** How the clip's colours are stored, where that is not plain from the file. */
+  colour?: ClipColour;
 }
+
+/**
+ * `other`: the file names primaries or a transfer that are not BT.709's - an
+ * iPhone's HDR recording (HLG), a BT.2020 or SMPTE 170M clip. `untagged-hd`
+ * and `untagged-sd`: a file that does not say, which players read by its size.
+ */
+export type ClipColour = 'other' | 'untagged-hd' | 'untagged-sd';
 
 export interface MontageSegment {
   index: number;
   start: number;
   duration: number;
   hasAudio: boolean;
+  colour?: ClipColour;
   caption?: string;
 }
 
@@ -216,6 +226,7 @@ export const planSegments = (
       start: round(start),
       duration,
       hasAudio: probe.hasAudio,
+      ...(probe.colour ? { colour: probe.colour } : {}),
       ...(caption ? { caption } : {}),
     };
   });
@@ -403,7 +414,14 @@ const VIDEO_OUT = [
   '-video_track_timescale',
   '15360',
 ];
-const AUDIO_OUT = ['-c:a', 'aac', '-b:a', '128k', '-ar', '44100', '-ac', '2'];
+// A part keeps its sound uncompressed and the join encodes it once. An AAC part
+// opens with the encoder's 23 ms lead-in, and joining such parts as they are
+// moved the picture behind the sound by it: the video had no frame at its very
+// start, so a player that shows the first frame showed an empty box.
+const PART_AUDIO = ['-c:a', 'pcm_s16le', '-ar', '44100', '-ac', '2'];
+const AUDIO_OUT = ['-c:a', 'aac', '-b:a', '128k'];
+/** A part's file type: QuickTime takes uncompressed sound as it is. */
+export const PART_EXTENSION = 'mov';
 const QUIET = ['-y', '-hide_banner', '-loglevel', 'error'];
 const SILENCE = 'anullsrc=r=44100:cl=stereo';
 const AUDIO_FILTER = 'aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,apad';
@@ -422,10 +440,29 @@ export const readArgs = (source: string): string[] => [
   /^https?:\/\//i.test(source) ? 'http,https,tcp,tls' : 'file',
 ];
 
-const frame = (size: { width: number; height: number }, fit: MontageFit) =>
-  fit === 'contain'
-    ? `scale=${size.width}:${size.height}:force_original_aspect_ratio=decrease,pad=${size.width}:${size.height}:(ow-iw)/2:(oh-ih)/2:black`
-    : `scale=${size.width}:${size.height}:force_original_aspect_ratio=increase,crop=${size.width}:${size.height}`;
+// The parts are joined without another encode, so they must also agree on
+// colour: every one is converted to BT.709 and says so. Without this one file
+// held clips in different colour spaces, and a player that reads the first
+// part's only shows the others slightly off.
+const TO_BT709 = 'out_color_matrix=bt709:out_range=tv';
+const SAY_BT709 =
+  'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709';
+const FROM: Record<ClipColour, string> = {
+  other: ':out_primaries=bt709:out_transfer=bt709',
+  'untagged-hd': ':in_color_matrix=bt709',
+  'untagged-sd': ':in_color_matrix=smpte170m',
+};
+
+const frame = (
+  size: { width: number; height: number },
+  fit: MontageFit,
+  colour?: ClipColour
+) => {
+  const to = `${TO_BT709}${colour ? FROM[colour] : ''}`;
+  return fit === 'contain'
+    ? `scale=${size.width}:${size.height}:force_original_aspect_ratio=decrease:${to},pad=${size.width}:${size.height}:(ow-iw)/2:(oh-ih)/2:black`
+    : `scale=${size.width}:${size.height}:force_original_aspect_ratio=increase:${to},crop=${size.width}:${size.height}`;
+};
 
 /** One clip's part, framed for the output, with its text burned in. */
 export const segmentArgs = (options: {
@@ -440,10 +477,12 @@ export const segmentArgs = (options: {
   const size = MONTAGE_SIZES[output];
   const duration = String(segment.duration);
   const video = [
-    frame(size, fit),
-    'setsar=1',
+    // First, so a 60 fps clip is not converted twice as often as it is shown.
     `fps=${MONTAGE_FPS}`,
+    frame(size, fit, segment.colour),
+    'setsar=1',
     'format=yuv420p',
+    SAY_BT709,
     ...(assPath ? [`ass='${filterPath(assPath)}'`] : []),
   ].join(',');
   return [
@@ -465,7 +504,7 @@ export const segmentArgs = (options: {
     '-t',
     duration,
     ...VIDEO_OUT,
-    ...AUDIO_OUT,
+    ...PART_AUDIO,
     out,
   ];
 };
@@ -485,9 +524,11 @@ export const endCardArgs = (options: {
   const fadeIn = 'fade=t=in:st=0:d=0.3';
   const text = assPath ? `,ass='${filterPath(assPath)}'` : '';
   const silence = logoPath ? 2 : 1;
+  // The background starts as RGB, so the brand's colour is the one converted.
+  const colours = `scale=${TO_BT709},format=yuv420p,${SAY_BT709}`;
   const video = logoPath
-    ? `[0:v][1:v]overlay=(W-w)/2:${Math.round(size.height * 0.42)}-h/2,format=yuv420p${text},${fadeIn}[v]`
-    : `[0:v]format=yuv420p${text},${fadeIn}[v]`;
+    ? `[0:v]format=rgb24[bg];[bg][1:v]overlay=(W-w)/2:${Math.round(size.height * 0.42)}-h/2:format=rgb,${colours}${text},${fadeIn}[v]`
+    : `[0:v]format=rgb24,${colours}${text},${fadeIn}[v]`;
   return [
     ...QUIET,
     '-f',
@@ -512,7 +553,7 @@ export const endCardArgs = (options: {
     '-t',
     duration,
     ...VIDEO_OUT,
-    ...AUDIO_OUT,
+    ...PART_AUDIO,
     out,
   ];
 };
@@ -521,7 +562,7 @@ export const endCardArgs = (options: {
 export const concatList = (parts: string[]) =>
   parts.map((part) => `file '${part.replace(/'/g, "'\\''")}'`).join('\n') + '\n';
 
-/** The parts joined as they are, with the index first so it plays while loading. */
+/** The picture joined as it is, the sound encoded, the index first so it plays while loading. */
 export const concatArgs = (listPath: string, out: string): string[] => [
   ...QUIET,
   '-f',
@@ -530,8 +571,9 @@ export const concatArgs = (listPath: string, out: string): string[] => [
   '0',
   '-i',
   listPath,
-  '-c',
+  '-c:v',
   'copy',
+  ...AUDIO_OUT,
   '-movflags',
   '+faststart',
   out,
@@ -543,7 +585,7 @@ export const probeArgs = (source: string): string[] => [
   'error',
   ...readArgs(source),
   '-show_entries',
-  'format=duration:stream=codec_type,width,height,duration:stream_side_data=rotation',
+  'format=duration:stream=codec_type,width,height,duration,color_space,color_transfer,color_primaries:stream_side_data=rotation',
   '-of',
   'json',
   source,
@@ -557,6 +599,9 @@ export const readProbe = (json: string): ClipProbe => {
       width?: number;
       height?: number;
       duration?: string;
+      color_space?: string;
+      color_transfer?: string;
+      color_primaries?: string;
       side_data_list?: { rotation?: number }[];
     }[];
   };
@@ -582,5 +627,28 @@ export const readProbe = (json: string): ClipProbe => {
     height: turned ? width : height,
     hasVideo: !!video && width > 0 && height > 0,
     hasAudio: streams.some((stream) => stream.codec_type === 'audio'),
+    ...colourOf(video, width, height),
   };
+};
+
+const colourOf = (
+  video:
+    | { color_space?: string; color_transfer?: string; color_primaries?: string }
+    | undefined,
+  width: number,
+  height: number
+): { colour?: ClipColour } => {
+  if (!video) return {};
+  const says = (value?: string) => !!value && value !== 'unknown';
+  // Changing only the matrix and the label would show such a clip in the
+  // wrong colours, so its primaries and transfer are converted too.
+  if (
+    [video.color_primaries, video.color_transfer].some(
+      (value) => says(value) && value !== 'bt709'
+    )
+  ) {
+    return { colour: 'other' };
+  }
+  if (says(video.color_space)) return {};
+  return { colour: Math.max(width, height) >= 1280 ? 'untagged-hd' : 'untagged-sd' };
 };
