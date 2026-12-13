@@ -30,7 +30,6 @@ import { GmbProvider } from '@gitroom/nestjs-libraries/integrations/social/gmb.p
 import { KickProvider } from '@gitroom/nestjs-libraries/integrations/social/kick.provider';
 import { TwitchProvider } from '@gitroom/nestjs-libraries/integrations/social/twitch.provider';
 import { SocialAbstract } from '@gitroom/nestjs-libraries/integrations/social.abstract';
-import { MoltbookProvider } from '@gitroom/nestjs-libraries/integrations/social/moltbook.provider';
 import { SkoolProvider } from '@gitroom/nestjs-libraries/integrations/social/skool.provider';
 import { WhopProvider } from '@gitroom/nestjs-libraries/integrations/social/whop.provider';
 import { MeweProvider } from '@gitroom/nestjs-libraries/integrations/social/mewe.provider';
@@ -63,7 +62,6 @@ export const socialIntegrationList: Array<SocialAbstract & SocialProvider> = [
   new DevToProvider(),
   new WordpressProvider(),
   new ListmonkProvider(),
-  new MoltbookProvider(),
   new WhopProvider(),
   new SkoolProvider(),
   new MeweProvider(),
@@ -130,17 +128,10 @@ export const isPreviewOrganization = (orgId?: string) =>
     .includes(orgId);
 
 const hiddenProviders = new Set([
-  // Upstream crypto channels Postra doesn't offer — keep the providers
-  // registered but out of the add-channel picker (no "coming soon" tiles).
+  // An upstream crypto channel Postra doesn't offer — keep the provider
+  // registered but out of the add-channel picker (no "coming soon" tile).
   'wrapcast',
-  'moltbook',
 ]);
-
-// Also closes a hidden provider's own routes (Moltbook's agent registration):
-// out of the picker but still callable, they did the provider's work for
-// anyone signed in.
-export const isHiddenProvider = (identifier: string) =>
-  hiddenProviders.has(identifier);
 
 @Injectable()
 export class IntegrationManager {
