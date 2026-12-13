@@ -1,3 +1,4 @@
+import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
 import { NO_PAGE_PERMISSION } from '@gitroom/nestjs-libraries/integrations/social/page.permission';
 import { exchangeMetaUserToken, verifyMetaSdkToken } from '@gitroom/nestjs-libraries/integrations/social/meta.sdk.token';
 import { META_GRAPH_API_VERSION } from '@gitroom/nestjs-libraries/integrations/social/meta.graph.version';
@@ -36,6 +37,8 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   isBetweenSteps = true;
   multiAdd = true;
   noRefreshBeforeCall = true;
+  // Graph API, Page photos: JPEG, BMP, PNG, GIF and TIFF.
+  acceptedImages: PostImageFormat[] = ['jpeg', 'png', 'gif'];
   pageRequiredToPost = true;
   scopes = [
     'pages_show_list',

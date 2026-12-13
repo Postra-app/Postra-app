@@ -1,3 +1,4 @@
+import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
 import { NO_PAGE_PERMISSION } from '@gitroom/nestjs-libraries/integrations/social/page.permission';
 import { exchangeMetaUserToken, verifyMetaSdkToken } from '@gitroom/nestjs-libraries/integrations/social/meta.sdk.token';
 import { META_GRAPH_API_VERSION } from '@gitroom/nestjs-libraries/integrations/social/meta.graph.version';
@@ -50,6 +51,10 @@ export class InstagramProvider
   isBetweenSteps = true;
   multiAdd = true;
   noRefreshBeforeCall = true;
+  // Meta: "JPEG is the only image format supported", posts and stories alike.
+  // WebP is refused; PNG goes through today, but the documentation does not
+  // promise it.
+  acceptedImages: PostImageFormat[] = ['jpeg'];
   pageRequiredToPost = true;
   toolTip = 'Instagram must be business and connected to a Facebook page';
   scopes = [

@@ -1,3 +1,4 @@
+import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
 import { Logger } from '@nestjs/common';
 import {
   AnalyticsData,
@@ -26,6 +27,8 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
   identifier = 'threads';
   name = 'Threads';
   isBetweenSteps = false;
+  // Meta, Threads media specifications: JPEG and PNG.
+  acceptedImages: PostImageFormat[] = ['jpeg', 'png'];
   scopes = [
     'threads_basic',
     'threads_content_publish',

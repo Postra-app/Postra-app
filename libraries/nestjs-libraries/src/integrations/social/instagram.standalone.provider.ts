@@ -1,3 +1,4 @@
+import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
 import { META_GRAPH_API_VERSION } from '@gitroom/nestjs-libraries/integrations/social/meta.graph.version';
 import {
   AuthTokenDetails,
@@ -32,6 +33,7 @@ export class InstagramStandaloneProvider
   identifier = 'instagram-standalone';
   name = 'Instagram\n(no Facebook Page)';
   isBetweenSteps = false;
+  acceptedImages: PostImageFormat[] = ['jpeg']; // as instagram.provider.ts
   refreshCron = true;
   scopes = [
     'instagram_business_basic',
