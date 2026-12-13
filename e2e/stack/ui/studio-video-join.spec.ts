@@ -31,6 +31,7 @@ test('two library clips are joined into one video, in the order and with the par
   test.setTimeout(180_000);
   const problems = watchForErrors(page);
   const uploaded: string[] = [];
+  const clips: { id: string }[] = [];
   try {
     for (const name of ['join-first', 'join-second']) {
       const res = await page.request.post('/api/media/upload-simple', {
@@ -43,19 +44,18 @@ test('two library clips are joined into one video, in the order and with the par
         },
       });
       expect(res.status(), await res.text()).toBe(201);
-      uploaded.push((await res.json()).id);
+      clips.push(await res.json());
+      uploaded.push(clips.at(-1)!.id);
     }
 
     // Tests running beside this one put clips of their own in the same
     // library, so the picker is shown these two only.
-    const mine = [...uploaded];
     await page.route(/\/api\/media\?/, async (route) => {
       const response = await route.fetch();
-      const body = await response.json();
-      body.results = body.results.filter((m: { id: string }) =>
-        mine.includes(m.id)
-      );
-      await route.fulfill({ response, json: body });
+      await route.fulfill({
+        response,
+        json: { pages: 1, results: [...clips].reverse() },
+      });
     });
 
     await page.goto('/studio?mode=video');
@@ -113,7 +113,7 @@ test('two library clips are joined into one video, in the order and with the par
       expect((await answer).status()).toBe(200);
       asked = (await answer).request().postDataJSON();
     }).toPass({ timeout: 90_000, intervals: [3_000] });
-    expect(asked.clips.map((clip) => clip.id)).toEqual(mine);
+    expect(asked.clips.map((clip) => clip.id)).toEqual(clips.map((clip) => clip.id));
     await expect(tab.getByRole('status')).toContainText(
       'Putting your video together'
     );
