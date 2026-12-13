@@ -479,7 +479,7 @@ export class PostActivity {
           integration.organizationId,
           p.id,
           JSON.parse(p.image || '[]'),
-          getIntegration?.convertToJPEG || false
+          getIntegration?.acceptedImages
         ),
       }))
     );
@@ -722,7 +722,7 @@ export class PostActivity {
             integration.organizationId,
             p.id,
             JSON.parse(p.image || '[]'),
-            getIntegration?.convertToJPEG || false
+            getIntegration?.acceptedImages
           ),
         }))
       );

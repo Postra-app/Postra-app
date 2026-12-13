@@ -1,3 +1,4 @@
+import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
 import { Logger } from '@nestjs/common';
 import { hasAiGeneratedMedia } from '@gitroom/nestjs-libraries/integrations/social/ai.media';
 import {
@@ -67,7 +68,8 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   identifier = 'tiktok';
   name = 'TikTok';
   isBetweenSteps = false;
-  convertToJPEG = true;
+  // developers.tiktok.com, Media Transfer Guide, image restrictions.
+  acceptedImages: PostImageFormat[] = ['jpeg', 'webp'];
   // user.info.stats and video.list read the channel's numbers for Analytics
   // and Post Statistics (video.list also covers video/query).
   scopes = [

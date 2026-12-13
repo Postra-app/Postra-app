@@ -408,7 +408,9 @@ export const startMcp = async (app: INestApplication) => {
       return;
     }
 
-    const token = req.headers.authorization?.replace('Bearer ', '');
+    const token = req.headers.authorization
+      ?.replace(/^Bearer\s+/i, '')
+      .trim();
     if (!token) {
       // Where an OAuth client finds out how to sign in (RFC 9728 §5.1).
       if (metadataUrl) {

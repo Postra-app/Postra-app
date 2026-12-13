@@ -1,3 +1,4 @@
+import { IMAGE_FORMATS_RULE } from '@gitroom/nestjs-libraries/upload/postable.image';
 import { meterLanguageModel } from '@gitroom/nestjs-libraries/services/ai-usage.model-wrap';
 import { Injectable, Logger } from '@nestjs/common';
 import { Agent } from '@mastra/core/agent';
@@ -154,6 +155,7 @@ export class LoadToolsService {
       ${confirmationCardRule(!!ui)}
       - For any analytics question (followers, engagement, reach, growth), call getAnalytics with the channel id from integrationList - never invent or guess numbers.
       - To reuse media that was already uploaded, use mediaListTool (search by filename) and pass the returned path as the attachment, instead of asking the user for a URL or uploading it again.
+      - ${IMAGE_FORMATS_RULE}
       ${brandedDraftRule(!!ui)}
       ${editorResultRule(!!ui)}
       - Whenever you generate a standalone image (generateImageTool) and are not scheduling it in the same step, always tell the user it has been saved to their Media library (they can reuse it any time from the Media section), and show a preview inline in the chat by embedding the returned URL as a markdown image so it renders (for example: ![preview](the-returned-url)). Then ask whether they want to attach it to a post.
