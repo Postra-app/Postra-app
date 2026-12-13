@@ -196,6 +196,50 @@ test('three parts and an end card become one video in the library, with a notifi
   }
 });
 
+// No text, so this one also runs where ffmpeg has no libass.
+test('two joined clips have a picture from the very first moment', async () => {
+  test.setTimeout(120_000);
+  const api = await signedIn('a');
+  const made: string[] = [];
+  try {
+    const clip = await upload(api, `montage-start-${Date.now()}.mp4`);
+    made.push(clip.id);
+    const start = await startWhenFree(api, {
+      output: 'vertical',
+      clips: [{ id: clip.id }, { id: clip.id }],
+    });
+    expect(start.status(), await start.text()).toBe(200);
+    const { id } = await start.json();
+    let result: any;
+    await expect
+      .poll(
+        async () => {
+          result = await statusOf(api, id);
+          return result.status;
+        },
+        { timeout: 90_000, intervals: [1000] }
+      )
+      .toBe('done');
+    made.push(result.media.id);
+
+    // A player that shows the first frame before it plays had nothing to show
+    // when the picture began 23 ms after the sound.
+    const rel = String(result.media.path).split('/uploads/')[1];
+    const starts = execFileSync('ffprobe', [
+      ...['-v', 'error', '-show_entries', 'stream=codec_type,start_time'],
+      ...['-of', 'csv=p=0', join(process.env.UPLOAD_DIRECTORY!, rel)],
+    ])
+      .toString()
+      .trim()
+      .split('\n')
+      .sort();
+    expect(starts).toEqual(['audio,0.000000', 'video,0.000000']);
+  } finally {
+    for (const id of made) await api.delete(`/media/${id}`);
+    await api.dispose();
+  }
+});
+
 test("another workspace's clip is refused like one that does not exist, and its job is not there to ask about", async () => {
   test.setTimeout(120_000);
   const a = await signedIn('a');

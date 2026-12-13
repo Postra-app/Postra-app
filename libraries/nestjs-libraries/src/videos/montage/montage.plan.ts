@@ -414,7 +414,14 @@ const VIDEO_OUT = [
   '-video_track_timescale',
   '15360',
 ];
-const AUDIO_OUT = ['-c:a', 'aac', '-b:a', '128k', '-ar', '44100', '-ac', '2'];
+// A part keeps its sound uncompressed and the join encodes it once. An AAC part
+// opens with the encoder's 23 ms lead-in, and joining such parts as they are
+// moved the picture behind the sound by it: the video had no frame at its very
+// start, so a player that shows the first frame showed an empty box.
+const PART_AUDIO = ['-c:a', 'pcm_s16le', '-ar', '44100', '-ac', '2'];
+const AUDIO_OUT = ['-c:a', 'aac', '-b:a', '128k'];
+/** A part's file type: QuickTime takes uncompressed sound as it is. */
+export const PART_EXTENSION = 'mov';
 const QUIET = ['-y', '-hide_banner', '-loglevel', 'error'];
 const SILENCE = 'anullsrc=r=44100:cl=stereo';
 const AUDIO_FILTER = 'aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,apad';
@@ -497,7 +504,7 @@ export const segmentArgs = (options: {
     '-t',
     duration,
     ...VIDEO_OUT,
-    ...AUDIO_OUT,
+    ...PART_AUDIO,
     out,
   ];
 };
@@ -546,7 +553,7 @@ export const endCardArgs = (options: {
     '-t',
     duration,
     ...VIDEO_OUT,
-    ...AUDIO_OUT,
+    ...PART_AUDIO,
     out,
   ];
 };
@@ -555,7 +562,7 @@ export const endCardArgs = (options: {
 export const concatList = (parts: string[]) =>
   parts.map((part) => `file '${part.replace(/'/g, "'\\''")}'`).join('\n') + '\n';
 
-/** The parts joined as they are, with the index first so it plays while loading. */
+/** The picture joined as it is, the sound encoded, the index first so it plays while loading. */
 export const concatArgs = (listPath: string, out: string): string[] => [
   ...QUIET,
   '-f',
@@ -564,8 +571,9 @@ export const concatArgs = (listPath: string, out: string): string[] => [
   '0',
   '-i',
   listPath,
-  '-c',
+  '-c:v',
   'copy',
+  ...AUDIO_OUT,
   '-movflags',
   '+faststart',
   out,

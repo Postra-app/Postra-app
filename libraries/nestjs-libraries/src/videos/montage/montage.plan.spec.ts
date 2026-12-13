@@ -7,6 +7,7 @@ import {
   checkMontageRequest,
   ClipColour,
   ClipProbe,
+  concatArgs,
   concatList,
   endCardArgs,
   endCardAss,
@@ -212,7 +213,7 @@ describe('the ffmpeg runs', () => {
     const graph = args[args.indexOf('-filter_complex') + 1];
     expect(graph).toContain('scale=1080:1920:force_original_aspect_ratio=increase:out_color_matrix=bt709:out_range=tv,crop=1080:1920');
     expect(graph).toContain('[0:a:0]aresample=44100');
-    expect(args).toEqual(expect.arrayContaining(['libx264', 'yuv420p', 'aac']));
+    expect(args).toEqual(expect.arrayContaining(['libx264', 'yuv420p', 'pcm_s16le']));
     expect(args[args.length - 1]).toBe('/t/p.mp4');
   });
 
@@ -343,5 +344,21 @@ describe("what ffprobe's answer means", () => {
   it('calls a sound file and nonsense not a video', () => {
     expect(readProbe(JSON.stringify({ format: { duration: '3' }, streams: [{ codec_type: 'audio' }] })).hasVideo).toBe(false);
     expect(readProbe('not json')).toMatchObject({ hasVideo: false, duration: 0 });
+  });
+});
+
+// An AAC part opens with the encoder's lead-in, and parts joined as they were
+// put the first frame 23 ms into the video: a phone's preview was an empty box.
+describe('the sound of a joined video', () => {
+  it('is encoded once, at the join, and the picture is not', () => {
+    const args = concatArgs('/tmp/parts.txt', '/tmp/video.mp4');
+    expect(args[args.indexOf('-c:v') + 1]).toBe('copy');
+    expect(args[args.indexOf('-c:a') + 1]).toBe('aac');
+    expect(args).not.toContain('-c');
+  });
+
+  it('is uncompressed in the end card, as in every part', () => {
+    const args = endCardArgs({ seconds: 2, output: 'vertical', background: '#0a0e1a', out: '/tmp/card.mov' });
+    expect(args[args.indexOf('-c:a') + 1]).toBe('pcm_s16le');
   });
 });

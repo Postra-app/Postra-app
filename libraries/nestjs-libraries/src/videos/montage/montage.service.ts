@@ -22,6 +22,7 @@ import {
   ClipProbe,
   concatArgs,
   concatList,
+  PART_EXTENSION,
   endCardArgs,
   endCardAss,
   endCardLogoBox,
@@ -314,7 +315,7 @@ export class VideoMontageService {
       const size = MONTAGE_SIZES[request.output];
       const parts: string[] = [];
       for (const segment of segments) {
-        const out = join(dir, `part-${segment.index}.mp4`);
+        const out = join(dir, `part-${segment.index}.${PART_EXTENSION}`);
         let assPath: string | undefined;
         if (segment.caption) {
           assPath = join(dir, `part-${segment.index}.ass`);
@@ -358,7 +359,7 @@ export class VideoMontageService {
             'utf8'
           );
         }
-        const out = join(dir, 'card.mp4');
+        const out = join(dir, `card.${PART_EXTENSION}`);
         await run(
           endCardArgs({
             seconds,
