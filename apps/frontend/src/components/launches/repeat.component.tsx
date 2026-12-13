@@ -75,40 +75,49 @@ export const RepeatComponent: FC<{
   return (
     <div
       ref={ref}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          setIsOpen(false);
+        }
+      }}
       className={clsx(
         'border rounded-[8px] justify-center flex items-center relative h-[44px] text-[15px] font-semibold select-none',
         isOpen ? 'border-[#38bdf8]' : 'border-newTextColor/10',
       )}
     >
-      <div
+      <button
+        type="button"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
-        className="px-[16px] justify-center flex gap-[8px] items-center h-full select-none flex-1"
+        className="px-[16px] cursor-pointer justify-center flex gap-[8px] items-center h-full select-none flex-1"
       >
-        <div className="cursor-pointer">
+        <span>
           <RepeatIcon />
-        </div>
-        <div className="cursor-pointer">
+        </span>
+        <span>
           {repeat
             ? `${t('repeat_post_every_label', 'Repeat Post Every')} ${everyLabel}`
             : t('repeat_post_every', 'Repeat Post Every...')}
-        </div>
-        <div className="cursor-pointer">
+        </span>
+        <span>
           <DropdownArrowIcon rotated={isOpen} />
-        </div>
-      </div>
+        </span>
+      </button>
       {isOpen && (
         <div className="z-300 absolute inset-s-0 bottom-full w-[240px] bg-[rgba(15,23,42,0.92)] backdrop-blur-xl p-[12px] menu-shadow translate-y-[-10px] flex flex-col">
           {list.map((p) => (
-            <div
+            <button
+              type="button"
+              aria-pressed={p.value !== null && p.value === repeat}
               onClick={() => {
                 props.onChange(Number(p.value));
                 setIsOpen(false);
               }}
               key={p.label}
-              className="h-[40px] py-[8px] px-[20px] mx-[-12px] hover:bg-newBgColor"
+              className="h-[40px] cursor-pointer text-start py-[8px] px-[20px] mx-[-12px] hover:bg-newBgColor focus-visible:bg-newBgColor"
             >
               {p.label}
-            </div>
+            </button>
           ))}
         </div>
       )}

@@ -125,3 +125,24 @@ for (const { pick, days } of [
     }
   });
 }
+
+test('"Repeat Post Every" is chosen from the keyboard, and Escape closes only its list', async ({ page }) => {
+  test.setTimeout(60_000);
+  await openComposer(page, 'bluesky', `[stack ui] repeat keys ${Date.now()}`);
+  const repeat = page.getByRole('button', { name: /^Repeat Post Every/ });
+  await repeat.focus();
+  await page.keyboard.press('Enter');
+  await expect(repeat).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(repeat).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Save as Draft' })).toBeVisible();
+
+  await page.keyboard.press('Enter');
+  await expect(repeat).toHaveAttribute('aria-expanded', 'true');
+  // Day, two to six days, week.
+  for (let i = 0; i < 7; i++) {
+    await page.keyboard.press('Tab');
+  }
+  await page.keyboard.press('Enter');
+  await expect(repeat).toHaveText('Repeat Post Every Week');
+});
