@@ -1309,6 +1309,15 @@ export const CalendarItem: FC<{
     !(post.integration?.providerIdentifier === 'x' && disableXAnalytics);
   // The same actions as the icons below, for a tablet (PostTileMenu).
   const touchActions: PostTileAction[] = [
+    ...(copyDebugJson
+      ? [
+          {
+            label: t('copy_debug_json', 'Copy Debug JSON'),
+            icon: <CopyDebug />,
+            run: copyDebugJson,
+          },
+        ]
+      : []),
     ...((state === 'PUBLISHED' || state === 'ERROR') && !post.intervalInDays && published
       ? [
           {

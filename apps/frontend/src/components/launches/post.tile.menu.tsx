@@ -39,8 +39,12 @@ export const PostTileMenu: FC<{ actions: PostTileAction[] }> = ({ actions }) => 
       top: below + size.height + edge > window.innerHeight ? Math.max(edge, from.top - size.height - 4) : below,
       left: Math.max(edge, Math.min(from.right - size.width, window.innerWidth - size.width - edge)),
     });
-    menu.current.querySelector('button')?.focus({ preventScroll: true });
   }, [open]);
+
+  // Only once it has its place: an element still hidden cannot take focus.
+  useLayoutEffect(() => {
+    if (at) menu.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, [at]);
 
   useEffect(() => {
     if (!open) return;
@@ -48,10 +52,25 @@ export const PostTileMenu: FC<{ actions: PostTileAction[] }> = ({ actions }) => 
       const target = event.target as Node;
       if (!menu.current?.contains(target) && !button.current?.contains(target)) close();
     };
+    // The keys of a menu: arrows, Home and End move, Escape and Tab leave.
     const key = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      close();
-      button.current?.focus();
+      if (event.key === 'Escape' || event.key === 'Tab') {
+        event.preventDefault();
+        close();
+        button.current?.focus();
+        return;
+      }
+      const items = [...(menu.current?.querySelectorAll('button') || [])];
+      const now = items.indexOf(document.activeElement as HTMLButtonElement);
+      const next = {
+        ArrowDown: (now + 1) % items.length,
+        ArrowUp: (now - 1 + items.length) % items.length,
+        Home: 0,
+        End: items.length - 1,
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      items[next]?.focus({ preventScroll: true });
     };
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('scroll', outside, true);
@@ -97,6 +116,7 @@ export const PostTileMenu: FC<{ actions: PostTileAction[] }> = ({ actions }) => 
                 key={action.label}
                 type="button"
                 role="menuitem"
+                tabIndex={-1}
                 className="flex w-full min-h-[44px] items-center gap-[12px] rounded-[8px] px-[12px] text-start text-[14px] hover:bg-boxHover cursor-pointer"
                 onClick={() => {
                   close();

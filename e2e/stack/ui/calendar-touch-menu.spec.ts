@@ -54,9 +54,18 @@ for (const [width, hour] of [[768, 3], [1024, 4], [1100, 5]]) {
       expect(list.x).toBeGreaterThanOrEqual(0);
       expect(list.x + list.width).toBeLessThanOrEqual(width);
 
-      // Escape closes it.
+      // From the keyboard: the first item has focus, arrows move through the
+      // list and round its end, Escape closes it and goes back to the button.
+      const item = (name: string) => menu.getByRole('menuitem', { name });
+      await expect(item('Preview Post')).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(item('Duplicate Post')).toBeFocused();
+      await page.keyboard.press('End');
+      await page.keyboard.press('ArrowDown');
+      await expect(item('Preview Post')).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(menu).toHaveCount(0);
+      await expect(more).toBeFocused();
 
       await more.tap();
       await menu.getByRole('menuitem', { name: 'Duplicate Post' }).tap();
