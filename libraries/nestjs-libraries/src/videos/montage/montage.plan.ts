@@ -74,10 +74,11 @@ export interface ClipProbe {
 }
 
 /**
- * `hdr`: an HLG or PQ recording (an iPhone's default). `untagged-hd` and
- * `untagged-sd`: a file that does not say, which players read by its size.
+ * `other`: the file names primaries or a transfer that are not BT.709's - an
+ * iPhone's HDR recording (HLG), a BT.2020 or SMPTE 170M clip. `untagged-hd`
+ * and `untagged-sd`: a file that does not say, which players read by its size.
  */
-export type ClipColour = 'hdr' | 'untagged-hd' | 'untagged-sd';
+export type ClipColour = 'other' | 'untagged-hd' | 'untagged-sd';
 
 export interface MontageSegment {
   index: number;
@@ -440,7 +441,7 @@ const TO_BT709 = 'out_color_matrix=bt709:out_range=tv';
 const SAY_BT709 =
   'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709';
 const FROM: Record<ClipColour, string> = {
-  hdr: ':out_primaries=bt709:out_transfer=bt709',
+  other: ':out_primaries=bt709:out_transfer=bt709',
   'untagged-hd': ':in_color_matrix=bt709',
   'untagged-sd': ':in_color_matrix=smpte170m',
 };
@@ -576,7 +577,7 @@ export const probeArgs = (source: string): string[] => [
   'error',
   ...readArgs(source),
   '-show_entries',
-  'format=duration:stream=codec_type,width,height,duration,color_space,color_transfer:stream_side_data=rotation',
+  'format=duration:stream=codec_type,width,height,duration,color_space,color_transfer,color_primaries:stream_side_data=rotation',
   '-of',
   'json',
   source,
@@ -592,6 +593,7 @@ export const readProbe = (json: string): ClipProbe => {
       duration?: string;
       color_space?: string;
       color_transfer?: string;
+      color_primaries?: string;
       side_data_list?: { rotation?: number }[];
     }[];
   };
@@ -622,14 +624,23 @@ export const readProbe = (json: string): ClipProbe => {
 };
 
 const colourOf = (
-  video: { color_space?: string; color_transfer?: string } | undefined,
+  video:
+    | { color_space?: string; color_transfer?: string; color_primaries?: string }
+    | undefined,
   width: number,
   height: number
 ): { colour?: ClipColour } => {
   if (!video) return {};
-  if (['arib-std-b67', 'smpte2084'].includes(video.color_transfer ?? '')) {
-    return { colour: 'hdr' };
+  const says = (value?: string) => !!value && value !== 'unknown';
+  // Changing only the matrix and the label would show such a clip in the
+  // wrong colours, so its primaries and transfer are converted too.
+  if (
+    [video.color_primaries, video.color_transfer].some(
+      (value) => says(value) && value !== 'bt709'
+    )
+  ) {
+    return { colour: 'other' };
   }
-  if (video.color_space && video.color_space !== 'unknown') return {};
+  if (says(video.color_space)) return {};
   return { colour: Math.max(width, height) >= 1280 ? 'untagged-hd' : 'untagged-sd' };
 };

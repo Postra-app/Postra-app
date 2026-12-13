@@ -268,11 +268,11 @@ describe('the ffmpeg runs', () => {
       const args = segmentArgs({ source: 'a.mp4', segment: { ...segment, colour }, output: 'vertical', fit: 'cover', out: 'p.mp4' });
       return args[args.indexOf('-filter_complex') + 1];
     };
-    for (const colour of [undefined, 'hdr', 'untagged-hd', 'untagged-sd'] as const) {
+    for (const colour of [undefined, 'other', 'untagged-hd', 'untagged-sd'] as const) {
       expect(graph(colour)).toContain('out_color_matrix=bt709:out_range=tv');
       expect(graph(colour)).toContain(said);
     }
-    expect(graph('hdr')).toContain(':out_primaries=bt709:out_transfer=bt709');
+    expect(graph('other')).toContain(':out_primaries=bt709:out_transfer=bt709');
     expect(graph('untagged-hd')).toContain(':in_color_matrix=bt709');
     expect(graph('untagged-sd')).toContain(':in_color_matrix=smpte170m');
     const card = endCardArgs({ seconds: 2, output: 'square', background: '#38bdf8', out: 'c.mp4' });
@@ -295,14 +295,17 @@ describe('the ffmpeg runs', () => {
 });
 
 describe("what ffprobe's answer means", () => {
-  it('tells an HDR recording and a file that does not name its colours', () => {
+  it('tells a clip in other colours and a file that does not name its colours', () => {
     const colour = (stream: Record<string, unknown>) =>
       readProbe(
         JSON.stringify({ format: { duration: '1' }, streams: [{ codec_type: 'video', width: 1080, height: 1920, ...stream }] })
       ).colour;
-    expect(colour({ color_space: 'bt2020nc', color_transfer: 'arib-std-b67' })).toBe('hdr');
-    expect(colour({ color_space: 'bt2020nc', color_transfer: 'smpte2084' })).toBe('hdr');
-    expect(colour({ color_space: 'smpte170m', color_transfer: 'smpte170m' })).toBeUndefined();
+    expect(colour({ color_space: 'bt2020nc', color_transfer: 'arib-std-b67', color_primaries: 'bt2020' })).toBe('other');
+    expect(colour({ color_space: 'bt2020nc', color_transfer: 'bt709', color_primaries: 'bt2020' })).toBe('other');
+    expect(colour({ color_space: 'smpte170m', color_transfer: 'smpte170m', color_primaries: 'smpte170m' })).toBe('other');
+    expect(colour({ color_space: 'bt709', color_transfer: 'bt709', color_primaries: 'bt709' })).toBeUndefined();
+    // The matrix alone is converted from what the file names.
+    expect(colour({ color_space: 'smpte170m' })).toBeUndefined();
     expect(colour({})).toBe('untagged-hd');
     expect(colour({ color_space: 'unknown', width: 640, height: 480 })).toBe('untagged-sd');
   });
