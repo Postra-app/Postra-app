@@ -46,6 +46,7 @@
  * `sm:` … `2xl:`, so they win over them, as they did in Tailwind 3.
  * `phone:` is below `md` (768px), the same as `max-md:`; `adminNarrow:` is
  * where the admin panel stops fitting (230px sidebar + ~810px table).
+ * `touch:` is a tablet: wider than a phone, and nothing to hover with.
  */
 @custom-variant mobile (@media (max-width: 1025px));
 @custom-variant tablet (@media (max-width: 1300px));
@@ -56,6 +57,7 @@
 @custom-variant xs (@media (max-width: 401px));
 @custom-variant phone (@media (max-width: 767px));
 @custom-variant adminNarrow (@media (max-width: 899px));
+@custom-variant touch (@media (hover: none) and (min-width: 768px));
 
 /*
  * Table cells and list options keep the browser's padding, which Tailwind 3

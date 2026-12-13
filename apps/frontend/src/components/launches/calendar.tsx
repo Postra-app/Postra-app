@@ -56,6 +56,10 @@ const AddEditModal = dynamic(
   { ssr: false }
 );
 import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creation.method.badge';
+import {
+  PostTileAction,
+  PostTileMenu,
+} from '@gitroom/frontend/components/launches/post.tile.menu';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import copy from 'copy-to-clipboard';
@@ -1299,6 +1303,43 @@ export const CalendarItem: FC<{
   const preview = useCallback(() => {
     window.open(`/p/` + post.id + '?share=true', '_blank');
   }, [post]);
+  const published = firstReleaseUrl(post.releaseURL);
+  const hasStatistics =
+    !!post.releaseId &&
+    !(post.integration?.providerIdentifier === 'x' && disableXAnalytics);
+  // The same actions as the icons below, for a tablet (PostTileMenu).
+  const touchActions: PostTileAction[] = [
+    ...(copyDebugJson
+      ? [
+          {
+            label: t('copy_debug_json', 'Copy Debug JSON'),
+            icon: <CopyDebug />,
+            run: copyDebugJson,
+          },
+        ]
+      : []),
+    ...((state === 'PUBLISHED' || state === 'ERROR') && !post.intervalInDays && published
+      ? [
+          {
+            label: t('open_post_on_platform', 'Open the published post'),
+            icon: <OpenPublished />,
+            run: () => window.open(published, '_blank', 'noopener,noreferrer'),
+          },
+        ]
+      : []),
+    ...(hasStatistics && (post.releaseId !== 'missing' || missingRelease)
+      ? [
+          {
+            label: t('post_statistics', 'Post Statistics'),
+            icon: <Statistics />,
+            run: post.releaseId === 'missing' ? missingRelease! : statistics,
+          },
+        ]
+      : []),
+    { label: t('preview_post', 'Preview Post'), icon: <Preview />, run: preview },
+    { label: t('duplicate_post', 'Duplicate Post'), icon: <Duplicate />, run: duplicatePost },
+    { label: t('delete_post', 'Delete Post'), icon: <DeletePost />, run: deletePost },
+  ];
   const [{ opacity }, dragRef] = useDrag(
     () => ({
       type: 'post',
@@ -1318,7 +1359,7 @@ export const CalendarItem: FC<{
       // @ts-expect-error react-dnd connector ref isn't assignable to React's Ref
       ref={dragRef}
       className={clsx(
-        'w-full flex h-full flex-1 flex-col group',
+        'w-full flex h-full flex-1 flex-col group @container',
         'relative',
         state === 'ERROR' && 'rounded-[10px] ring-2 ring-red-500',
         state === 'PUBLISHED' && 'rounded-[10px] ring-2 ring-green-500'
@@ -1371,10 +1412,11 @@ export const CalendarItem: FC<{
           // a thin platform-coloured accent instead, and expand it on hover so
           // the post's action icons still appear. A phone has no hover, so
           // there the bar is always open: Preview, Duplicate and Delete could
-          // not be reached by touch.
+          // not be reached by touch. A tablet has no hover either, but its
+          // narrow day columns have no room for the icons: see PostTileMenu.
           hasTags
             ? 'h-[24px] min-h-[24px] max-h-[24px]'
-            : 'h-[6px] min-h-[6px] max-h-[6px] phone:h-[24px] phone:min-h-[24px] phone:max-h-[24px] group-hover:h-[24px] group-hover:min-h-[24px] group-hover:max-h-[24px] group-focus-within:h-[24px] group-focus-within:min-h-[24px] group-focus-within:max-h-[24px]'
+            : 'h-[6px] min-h-[6px] max-h-[6px] phone:h-[24px] phone:min-h-[24px] phone:max-h-[24px] touch:h-[24px] touch:min-h-[24px] touch:max-h-[24px] group-hover:h-[24px] group-hover:min-h-[24px] group-hover:max-h-[24px] group-focus-within:h-[24px] group-focus-within:min-h-[24px] group-focus-within:max-h-[24px]'
         )}
         style={{
           background:
@@ -1393,7 +1435,7 @@ export const CalendarItem: FC<{
         {copyDebugJson && (
           <button
             className={clsx(
-              'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
+              'hidden group-hover:block group-focus-within:block phone:block touch:hidden! hover:underline cursor-pointer',
               post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
             )}
             type="button"
@@ -1408,7 +1450,7 @@ export const CalendarItem: FC<{
           firstReleaseUrl(post.releaseURL) && (
             <button
               className={clsx(
-                'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
+                'hidden group-hover:block group-focus-within:block phone:block touch:hidden! hover:underline cursor-pointer',
                 post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
               )}
               type="button"
@@ -1432,7 +1474,7 @@ export const CalendarItem: FC<{
         ) : post.releaseId === 'missing' && missingRelease ? (
           <button
             className={clsx(
-              'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
+              'hidden group-hover:block group-focus-within:block phone:block touch:hidden! hover:underline cursor-pointer',
               post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
             )}
             type="button"
@@ -1444,7 +1486,7 @@ export const CalendarItem: FC<{
         ) : post.releaseId !== 'missing' ? (
           <button
             className={clsx(
-              'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
+              'hidden group-hover:block group-focus-within:block phone:block touch:hidden! hover:underline cursor-pointer',
               post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
             )}
             type="button"
@@ -1458,7 +1500,7 @@ export const CalendarItem: FC<{
         )}{' '}
         <button
           className={clsx(
-            'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
+            'hidden group-hover:block group-focus-within:block phone:block touch:hidden! hover:underline cursor-pointer',
             post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
           )}
           type="button"
@@ -1470,7 +1512,7 @@ export const CalendarItem: FC<{
         {/* Delete last, after Preview and Duplicate (upstream adf1a8f5). */}
         <button
           className={clsx(
-            'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
+            'hidden group-hover:block group-focus-within:block phone:block touch:hidden! hover:underline cursor-pointer',
             post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
           )}
           type="button"
@@ -1481,7 +1523,7 @@ export const CalendarItem: FC<{
         </button>
         <button
           className={clsx(
-            'hidden group-hover:block group-focus-within:block phone:block hover:underline cursor-pointer',
+            'hidden group-hover:block group-focus-within:block phone:block touch:hidden! hover:underline cursor-pointer',
             post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
           )}
           type="button"
@@ -1495,6 +1537,7 @@ export const CalendarItem: FC<{
             <DeletePost />
           </span>
         </button>
+        <PostTileMenu actions={touchActions} />
       </div>
       {/* Opens the post from the keyboard too (Enter or Space); it was a div
           that only a mouse could reach. Named from its content: "Open
@@ -1513,13 +1556,16 @@ export const CalendarItem: FC<{
           }
         }}
         className={clsx(
+          // A day's column on a tablet is about 50 px: picture, text and time
+          // go under each other there, or they run into the next day.
+          '@max-[90px]:flex-col @max-[90px]:gap-[2px] @max-[90px]:p-[4px] @max-[90px]:text-[11px]',
           'launches-post-tile gap-[5px] w-full flex h-full flex-1 rounded-br-[10px] rounded-bl-[10px] p-[8px] text-[14px] bg-[rgba(15,23,42,0.92)] transition-all hover:bg-[rgba(30,41,59,0.95)]',
           'relative',
           isBeforeNow && 'grayscale!'
         )}
       >
         <span className="sr-only">{t('open_post', 'Open post')}:</span>
-        <div className={clsx('relative min-w-[20px]')}>
+        <div className={clsx('relative min-w-[20px] @max-[90px]:w-[20px]')}>
           <img
             alt={post.integration?.name || ''}
             className="w-[20px] h-[20px] rounded-[8px]"
@@ -1531,7 +1577,7 @@ export const CalendarItem: FC<{
             src={`/icons/platforms/${post.integration?.providerIdentifier}.png`}
           />
         </div>
-        <div className="w-full flex-1 flex flex-col min-h-[40px]">
+        <div className="w-full min-w-0 flex-1 flex flex-col min-h-[40px]">
           <div className="text-start">
             {state === 'DRAFT' ? t('draft', 'Draft') + ': ' : ''}
             {/* the rings say it to the eye; this says it to the name */}
@@ -1550,7 +1596,7 @@ export const CalendarItem: FC<{
           </div>
         </div>
         {showTime && (
-          <div className="text-textColor/50 text-[12px] whitespace-nowrap flex items-center">
+          <div className="text-textColor/50 text-[12px] @max-[90px]:text-[11px] whitespace-nowrap flex items-center">
             {fromUtc(post.publishDate).format(isUSCitizen() ? 'hh:mm A' : 'HH:mm')}
           </div>
         )}

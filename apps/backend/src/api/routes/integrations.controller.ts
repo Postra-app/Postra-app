@@ -18,7 +18,6 @@ import {
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import {
   IntegrationManager,
-  isHiddenProvider,
   isPreviewOrganization,
 } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
@@ -40,7 +39,6 @@ import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abst
 
 import { timer } from '@gitroom/helpers/utils/timer';
 import { TelegramProvider } from '@gitroom/nestjs-libraries/integrations/social/telegram.provider';
-import { MoltbookProvider } from '@gitroom/nestjs-libraries/integrations/social/moltbook.provider';
 import {
   AuthorizationActions,
   PermissionDeniedException,
@@ -914,41 +912,5 @@ export class IntegrationsController {
     @Query() query: { word: string; id?: number }
   ) {
     return new TelegramProvider().getBotId(query, org.id);
-  }
-
-  @Post('/moltbook/register')
-  @Throttle({ default: { ttl: 300_000, limit: 10 } })
-  async moltbookRegister(@Body() body: { name: string; description: string }) {
-    // Postra does not offer Moltbook (hidden in the picker); this registered
-    // agents on moltbook.com through our server for anyone signed in.
-    if (isHiddenProvider('moltbook')) {
-      throw new NotFoundException();
-    }
-    try {
-      const provider = new MoltbookProvider();
-      const result = await provider.registerAgent(body.name, body.description);
-      return {
-        apiKey: result.api_key,
-        claimUrl: result.claim_url,
-        verificationCode: result.verification_code,
-      };
-    } catch (err: any) {
-      return { error: err.message || 'Registration failed' };
-    }
-  }
-
-  @Get('/moltbook/status')
-  @Throttle({ default: { ttl: 300_000, limit: 60 } })
-  async moltbookStatus(@Query('apiKey') apiKey: string) {
-    if (isHiddenProvider('moltbook')) {
-      throw new NotFoundException();
-    }
-    try {
-      const provider = new MoltbookProvider();
-      const result = await provider.checkAgentStatus(apiKey);
-      return { claimed: result?.status === 'claimed' };
-    } catch (err) {
-      return { claimed: false };
-    }
   }
 }

@@ -180,8 +180,6 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'POST /integrations/:id/plugs': f('plugs.save'),
   'PUT /integrations/plugs/:id/activate': f('plugs.activate'),
   'GET /integrations/telegram/updates': failures('channels.telegram.updates'),
-  'POST /integrations/moltbook/register': f('channels.moltbook.register'),
-  'GET /integrations/moltbook/status': f('channels.moltbook.status'),
   'POST /enterprise/create-user': f('enterprise.user.create'),
   'POST /enterprise/url': f('enterprise.url'),
   'POST /enterprise/delete-channel': f('enterprise.channel.delete'),

@@ -44,8 +44,8 @@ describe('Add Channel tiles', () => {
   });
 
   it('keeps a hidden platform out unless the viewer has the preview', () => {
-    const hidden = [{ identifier: 'moltbook', enabled: false, preview: true, adminOnly: true }];
+    const hidden = [{ identifier: 'wrapcast', enabled: false, preview: true, adminOnly: true }];
     expect(ids(visibleProviderTiles(hidden, { previewChannels: false }))).toEqual([]);
-    expect(ids(visibleProviderTiles(hidden, { previewChannels: true }))).toEqual(['moltbook']);
+    expect(ids(visibleProviderTiles(hidden, { previewChannels: true }))).toEqual(['wrapcast']);
   });
 });
