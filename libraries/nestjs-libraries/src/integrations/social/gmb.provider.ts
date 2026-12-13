@@ -1,3 +1,4 @@
+import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -43,6 +44,8 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
   identifier = 'gmb';
   name = 'Google Business Profile';
   isBetweenSteps = true;
+  // Google Business Profile Help, photo guidelines: JPG or PNG.
+  acceptedImages: PostImageFormat[] = ['jpeg', 'png'];
   multiAdd = true;
   pageRequiredToPost = true;
   scopes = [

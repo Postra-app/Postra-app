@@ -1,3 +1,4 @@
+import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
 import { Integration } from '@prisma/client';
 
 export interface ClientInformation {
@@ -189,7 +190,10 @@ export interface SocialProvider
     ISocialMediaIntegration {
   identifier: string;
   refreshWait?: boolean;
-  convertToJPEG?: boolean;
+  // The image formats the platform takes. A post's image in any other format
+  // is converted when it publishes (toAcceptedImage); without this list every
+  // image goes out as it was uploaded.
+  acceptedImages?: PostImageFormat[];
   stripLinks?: () => boolean;
   refreshCron?: boolean;
   // The token cannot be refreshed and does not expire on its stored

@@ -66,7 +66,11 @@ import {
   minifyPosts,
 } from '@gitroom/helpers/utils/posts.list.minify';
 import { fetchMediaBuffer } from '@gitroom/nestjs-libraries/media/fetch.media.buffer';
-import sharp from 'sharp';
+import {
+  needsConversion,
+  toAcceptedImage,
+  type PostImageFormat,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { Readable } from 'stream';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
@@ -84,7 +88,6 @@ import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { readablePostError } from '@gitroom/nestjs-libraries/database/prisma/posts/post.error.message';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
-import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { stripLinks } from '@gitroom/helpers/utils/strip.links';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
@@ -539,7 +542,7 @@ export class PostsService {
     orgId: string,
     id: string,
     imagesList: any[],
-    convertToJPEG = false
+    acceptedImages?: PostImageFormat[]
   ) {
     try {
       let imageUpdateNeeded = false;
@@ -595,24 +598,18 @@ export class PostsService {
             };
           })
           .map(async (m) => {
-            if (!convertToJPEG) {
-              return m;
-            }
-
-            if (hasExtension(m.path, 'png')) {
+            if (acceptedImages && needsConversion(m.path, acceptedImages)) {
               imageUpdateNeeded = true;
               const imageBuffer = await fetchMediaBuffer(m.url);
 
-              // Use sharp to get the metadata of the image
-              const buffer = await sharp(imageBuffer, {
-                limitInputPixels: 100_000_000,
-              })
-                .jpeg({ quality: 100 })
-                .toBuffer();
+              const { buffer, mime } = await toAcceptedImage(
+                imageBuffer,
+                acceptedImages
+              );
 
               const { path, originalname } = await this.storage.uploadFile({
                 buffer,
-                mimetype: 'image/jpeg',
+                mimetype: mime,
                 size: buffer.length,
                 path: '',
                 fieldname: '',
@@ -749,7 +746,6 @@ export class PostsService {
   }
 
   async getPostsByGroup(orgId: string, group: string) {
-    const convertToJPEG = false;
     const loadAll = await this._postRepository.getPostsByGroup(orgId, group);
     const posts = this.arrangePostsByGroup(loadAll, undefined);
 
@@ -786,10 +782,10 @@ export class PostsService {
     );
 
     return {
-      ...(await this.groupForEditor(orgId, posts, convertToJPEG)),
+      ...(await this.groupForEditor(orgId, posts)),
       siblings: await Promise.all(
         siblings.map((batchPosts) =>
-          this.groupForEditor(orgId, batchPosts, convertToJPEG)
+          this.groupForEditor(orgId, batchPosts)
         )
       ),
     };
@@ -798,8 +794,7 @@ export class PostsService {
   // A post as the editor loads it: its channel without the tokens.
   private async groupForEditor(
     orgId: string,
-    posts: PostWithConditionals[],
-    convertToJPEG = false
+    posts: PostWithConditionals[]
   ) {
     return {
       group: posts?.[0]?.group,
@@ -809,8 +804,7 @@ export class PostsService {
           image: await this.updateMedia(
             orgId,
             post.id,
-            JSON.parse(post.image || '[]'),
-            convertToJPEG
+            JSON.parse(post.image || '[]')
           ),
         }))
       ),
@@ -838,7 +832,7 @@ export class PostsService {
     ];
   }
 
-  async getPost(orgId: string, id: string, convertToJPEG = false) {
+  async getPost(orgId: string, id: string) {
     const posts = await this.getPostsRecursively(id, true, orgId, true);
 
     // An id that resolves to nothing used to reach `posts[0].integrationId` and
@@ -853,7 +847,7 @@ export class PostsService {
       throw new NotFoundException('Post not found');
     }
 
-    return this.groupForEditor(orgId, posts, convertToJPEG);
+    return this.groupForEditor(orgId, posts);
   }
 
   async getOldPosts(orgId: string, date: string) {

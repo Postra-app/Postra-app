@@ -1,3 +1,4 @@
+import { IMAGE_FORMATS_RULE } from '@gitroom/nestjs-libraries/upload/postable.image';
 import { sanitizePostContent } from '@gitroom/helpers/utils/sanitize.post.content';
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
 import { createTool } from '@mastra/core/tools';
@@ -160,7 +161,8 @@ If the tools return errors, you would need to rerun it with the right parameters
                     attachments: z
                       .array(attachment)
                       .describe(
-                        'The media of the post: either an uploaded media URL string, or { path, alt?, thumbnail?, thumbnailTimestamp? } where path is the uploaded media URL, alt is its alt text, thumbnail is the URL of an uploaded jpeg/png (from uploadFromUrlTool) used as the video cover, and thumbnailTimestamp is the video frame to use as the cover, in milliseconds'
+                        'The media of the post: either an uploaded media URL string, or { path, alt?, thumbnail?, thumbnailTimestamp? } where path is the uploaded media URL, alt is its alt text, thumbnail is the URL of an uploaded jpeg/png (from uploadFromUrlTool) used as the video cover, and thumbnailTimestamp is the video frame to use as the cover, in milliseconds. ' +
+                          IMAGE_FORMATS_RULE
                       ),
                   })
                 )
