@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { database } from '../helpers';
 import { watchForErrors } from './ui-helpers';
 
 // Studio → Video → Join clips: two clips from the library, one cut to a part
@@ -31,9 +30,7 @@ test('two library clips are joined into one video, in the order and with the par
   );
   test.setTimeout(180_000);
   const problems = watchForErrors(page);
-  const prisma = database();
   const uploaded: string[] = [];
-  const since = new Date();
   try {
     for (const name of ['join-first', 'join-second']) {
       const res = await page.request.post('/api/media/upload-simple', {
@@ -49,6 +46,18 @@ test('two library clips are joined into one video, in the order and with the par
       uploaded.push((await res.json()).id);
     }
 
+    // Tests running beside this one put clips of their own in the same
+    // library, so the picker is shown these two only.
+    const mine = [...uploaded];
+    await page.route(/\/api\/media\?/, async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.results = body.results.filter((m: { id: string }) =>
+        mine.includes(m.id)
+      );
+      await route.fulfill({ response, json: body });
+    });
+
     await page.goto('/studio?mode=video');
     await page
       .getByRole('button', { name: /^Join clips\s*Several/ })
@@ -62,9 +71,11 @@ test('two library clips are joined into one video, in the order and with the par
       tab.getByRole('button', { name: 'Join clips', exact: true })
     ).toBeDisabled();
 
+    // The library lists the newest first.
     for (const count of [0, 1]) {
       await add(count).click();
-      await page.getByTitle('Edit this clip').first().click();
+      await expect(page.getByTitle('Edit this clip')).toHaveCount(2);
+      await page.getByTitle('Edit this clip').nth(1 - count).click();
       await expect(add(count + 1)).toBeVisible();
     }
     await expect(tab.getByTestId('video-join-clip')).toHaveCount(2);
@@ -85,6 +96,13 @@ test('two library clips are joined into one video, in the order and with the par
     // One video at a time per workspace, and the API tests of the same
     // workspace run beside this one: when theirs is being made, the answer
     // is "wait", and the form is as it was.
+    const result = page.waitForResponse(
+      async (res) =>
+        res.url().endsWith('/media/video-montage/result') &&
+        (await res.json()).status === 'done',
+      { timeout: 170_000 }
+    );
+    let asked: { clips: { id: string }[] } = { clips: [] };
     await expect(async () => {
       const answer = page.waitForResponse((res) =>
         res.url().endsWith('/media/video-montage/start')
@@ -93,7 +111,9 @@ test('two library clips are joined into one video, in the order and with the par
         .getByRole('button', { name: 'Join clips', exact: true })
         .click();
       expect((await answer).status()).toBe(200);
+      asked = (await answer).request().postDataJSON();
     }).toPass({ timeout: 90_000, intervals: [3_000] });
+    expect(asked.clips.map((clip) => clip.id)).toEqual(mine);
     await expect(tab.getByRole('status')).toContainText(
       'Putting your video together'
     );
@@ -105,14 +125,7 @@ test('two library clips are joined into one video, in the order and with the par
       timeout: 120_000,
     });
 
-    const made = await prisma.media.findFirstOrThrow({
-      where: {
-        createdAt: { gte: since },
-        originalName: { startsWith: 'video-' },
-        deletedAt: null,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const made = (await (await result).json()).media;
     uploaded.push(made.id);
     const rel = made.path.slice(`${process.env.FRONTEND_URL}/uploads/`.length);
     const probe = JSON.parse(
@@ -142,6 +155,5 @@ test('two library clips are joined into one video, in the order and with the par
     expect(problems.filter((line) => !/\b409\b/.test(line))).toEqual([]);
   } finally {
     for (const id of uploaded) await page.request.delete(`/api/media/${id}`);
-    await prisma.$disconnect();
   }
 });
