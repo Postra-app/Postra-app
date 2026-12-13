@@ -87,7 +87,7 @@ test('a chat with an opened post shows its messages when opened again', async ({
 
 // The history can arrive after the person has already asked something new in
 // the chat. It goes in front of that question instead of replacing it.
-test('a question asked before the history arrives stays, after the history', async ({ page }) => {
+test('a question asked before the history arrives stays, after the history', async ({ page, browserName }) => {
   test.setTimeout(90_000);
   const prisma = database();
   const org = await prisma.organization.findFirstOrThrow({ where: { name: USERS.a.org } });
@@ -97,11 +97,14 @@ test('a question asked before the history arrives stays, after the history', asy
   await prisma.$executeRaw`INSERT INTO mastra_threads (id, "resourceId", title, metadata, "createdAt", "updatedAt") VALUES (${thread}, ${org.id}, 'Late history', '{}', ${at}, ${at})`;
   await prisma.$executeRaw`INSERT INTO mastra_messages (id, thread_id, content, role, type, "createdAt", "resourceId") VALUES (${randomUUID()}, ${thread}, ${JSON.stringify(old)}, 'user', 'v2', ${at}, ${org.id})`;
   // A slower processor widens the moment in which the question used to go out
-  // ahead of the history.
+  // ahead of the history. Only Chromium can be slowed down this way; the other
+  // engines ask at their own speed.
   const calls = (method: string) => (request: Request) =>
     request.url().includes('/copilot/agent') && !!request.postData()?.includes(`"${method}"`);
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  if (browserName === 'chromium') {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  }
   const asked = page.waitForRequest(calls('agent/run'), { timeout: 60_000 });
   try {
     await page.goto(`/agents/${thread}`);
