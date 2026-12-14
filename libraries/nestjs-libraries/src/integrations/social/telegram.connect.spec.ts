@@ -76,6 +76,17 @@ describe('Connecting a Telegram chat', () => {
     expect(await provider.authenticate({ code: '-100123', codeVerifier: '' })).not.toHaveProperty('accessToken');
   });
 
+  // Telegram writes the command with the bot's name when more than one bot in
+  // the chat could answer it.
+  it('takes "/connect@<bot> <word>" as well, with the word still exact', async () => {
+    pending = [
+      { update_id: 8, channel_post: { text: '/connect@postra_bot w0rd', chat: { id: -100123 }, message_id: 8 } },
+    ];
+    const provider = new TelegramProvider();
+    expect(await provider.getBotId({ word: 'w0r' })).not.toHaveProperty('chatId', -100123);
+    expect(await provider.getBotId({ word: 'w0rd' })).toEqual({ chatId: -100123 });
+  });
+
   // The browser sent its own offset, so another organisation's
   // wizard polling the shared bot confirmed this one's "/connect" away and
   // the wizard waited for ever.

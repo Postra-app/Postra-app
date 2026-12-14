@@ -2,6 +2,7 @@
 
 import { Slider } from '@gitroom/react/form/slider';
 import clsx from 'clsx';
+import { toEditorHtml } from '@gitroom/frontend/components/new-launch/finisher/with.thread.finisher';
 import { Editor } from '@gitroom/frontend/components/new-launch/editor';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
@@ -19,10 +20,12 @@ export const ThreadFinisher = () => {
   });
 
   register('thread_finisher', {
-    value: t('that_a_wrap', {
-      username:
-        integration.integration?.display || integration.integration?.name,
-    }),
+    value: toEditorHtml(
+      t('that_a_wrap', {
+        username:
+          integration.integration?.display || integration.integration?.name,
+      })
+    ),
   });
 
   const slider = watch('active_thread_finisher');

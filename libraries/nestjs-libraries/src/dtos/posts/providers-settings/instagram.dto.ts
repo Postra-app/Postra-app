@@ -1,6 +1,8 @@
 import { Type } from 'class-transformer';
+import { JSONSchema } from 'class-validator-jsonschema';
 import {
   IsArray,
+  IsBoolean,
   IsDefined,
   IsIn,
   IsString,
@@ -30,4 +32,20 @@ export class InstagramDto {
   @IsArray()
   @IsOptional()
   collaborators: Collaborators[];
+
+  @IsOptional()
+  @IsBoolean()
+  @JSONSchema({
+    description:
+      'Adds the "AI info" label to the post, reel, carousel or story. If the content was made with AI, ask the user whether to label it and set this only when they say yes. A video made with AI in Postra is labelled either way: Meta requires it',
+  })
+  made_with_ai?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  @JSONSchema({
+    description:
+      'Adds the "Paid partnership" label. Only for Instagram channels connected through Facebook (instagram, not instagram-standalone). Branded content must be turned on in the Instagram account',
+  })
+  paid_partnership?: boolean;
 }

@@ -7,6 +7,7 @@ import {
 import { FC } from 'react';
 import { Select } from '@gitroom/react/form/select';
 import { Checkbox } from '@gitroom/react/form/checkbox';
+import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { useSettings } from '@gitroom/frontend/components/launches/helpers/use.values';
 import { InstagramDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/instagram.dto';
 import { InstagramCollaboratorsTags } from '@gitroom/frontend/components/new-launch/providers/instagram/instagram.tags';
@@ -40,6 +41,9 @@ const InstagramCollaborators: FC<{
   const { watch, register, formState, control } = useSettings();
   const postCurrentType = watch('post_type');
   const isTrialReel = watch('is_trial_reel');
+  const { integration } = useIntegration();
+  // Meta offers this label only on accounts connected through Facebook.
+  const canLabelPartnership = integration?.identifier === 'instagram';
   return (
     <>
       <Select
@@ -90,6 +94,19 @@ const InstagramCollaborators: FC<{
           )}
         </div>
       )}
+
+      <div className="mt-[18px] flex flex-col gap-[18px]">
+        <Checkbox
+          {...register('made_with_ai', { value: false })}
+          label={t('label_made_with_ai', 'Made with AI')}
+        />
+        {canLabelPartnership && (
+          <Checkbox
+            {...register('paid_partnership', { value: false })}
+            label={t('label_paid_partnership', 'Paid partnership')}
+          />
+        )}
+      </div>
     </>
   );
 };

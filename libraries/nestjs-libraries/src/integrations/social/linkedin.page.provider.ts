@@ -16,6 +16,7 @@ import dayjs from 'dayjs';
 import { Integration } from '@prisma/client';
 import { Plug } from '@gitroom/helpers/decorators/plug.decorator';
 import { timer } from '@gitroom/helpers/utils/timer';
+import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import {
   percentageChangeFromSeries,
   ratePointChange,
@@ -760,8 +761,10 @@ export class LinkedinPageProvider
           body: JSON.stringify({
             actor: `urn:li:organization:${integration.internalId}`,
             object: id,
+            // A comment is plain text: the escaping of post commentary showed
+            // in it as it was ("utm\\_source"), and the link did not open.
             message: {
-              text: this.fixText(fields.post),
+              text: stripHtmlValidation('normal', fields.post, true),
             },
           }),
         }

@@ -30,5 +30,9 @@ describe('Bluesky settings', () => {
     );
     expect(back).not.toMatch(/finisher/i);
     expect(front).not.toContain('<ThreadFinisher');
+
+    const help = readFileSync(join(__dirname, '../help/help.data.ts'), 'utf8');
+    const bluesky = help.split("identifier: 'bluesky'")[1].split('identifier:')[0];
+    expect(bluesky).not.toMatch(/finisher/i);
   });
 });

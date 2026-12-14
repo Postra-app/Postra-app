@@ -190,12 +190,18 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
               ? u.channel_post
               : undefined
           )
-          .filter((m) => m?.chat?.id && m?.text?.startsWith('/connect '))
+          // In a chat with more than one bot Telegram writes the command as
+          // "/connect@<bot> <word>"; that form never connected.
+          .map((m) => ({
+            ...m,
+            text: m?.text?.replace(/^\/connect@\w+ /, '/connect '),
+          }))
+          .filter((m) => m.chat?.id && m.text?.startsWith('/connect '))
           .map((m) =>
             JSON.stringify({
-              chatId: m!.chat.id,
-              text: m!.text,
-              messageId: m!.message_id,
+              chatId: m.chat!.id,
+              text: m.text,
+              messageId: m.message_id,
               at: Date.now(),
             })
           );

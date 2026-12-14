@@ -186,6 +186,6 @@ describe('getPostsList - an error belongs to a failed post only', () => {
 
   it('a failed post shows its error', async () => {
     const post = await listOf({ id: 'p1', state: State.ERROR, error: 'Refresh channel needed' });
-    expect(post.error).toBe('Refresh channel needed');
+    expect(post.error).toMatch(/^The channel needs to be reconnected/);
   });
 });

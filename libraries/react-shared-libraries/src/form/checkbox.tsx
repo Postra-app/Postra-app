@@ -92,7 +92,9 @@ export const Checkbox = forwardRef<
           // A focus ring is not decoration here: it is the only way someone
           // navigating by keyboard can tell where they are.
           'outline-hidden focus-visible:ring-2 focus-visible:ring-[#38bdf8] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
-          variant === 'default' || !variant
+          // Filled only when ticked: an empty box in the accent colour read as
+          // a ticked one.
+          val && variant !== 'hollow'
             ? 'bg-forth'
             : 'border-customColor1 border-2 bg-customColor2',
           disabled && 'opacity-40 cursor-not-allowed!',

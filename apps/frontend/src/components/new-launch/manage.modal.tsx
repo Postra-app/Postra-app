@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { withThreadFinisher } from '@gitroom/frontend/components/new-launch/finisher/with.thread.finisher';
 import { AddEditModalProps } from '@gitroom/frontend/components/new-launch/add.edit.modal';
 import clsx from 'clsx';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -688,38 +689,46 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
 
         const group = existingData.group || makeId(10);
 
-        const posts = allValues.map((post: any) => ({
-          integration: {
-            id: post.id,
-          },
-          // every channel of an existing post updates its own post
-          group:
-            existingPosts.find((p) => p.integration === post.id)?.group ||
-            group,
-          ...(channelDates[post.id]
-            ? {
-                date: channelDates[post.id]
-                  .utc()
-                  .format('YYYY-MM-DDTHH:mm:ss'),
-              }
-            : {}),
-          settings: { ...(post.settings || {}) },
-          value: valuesForChannel(post.values, takesComments(post.id)).map((value: any) => ({
-            ...(value.id ? { id: value.id } : {}),
-            content: value.content,
-            delay: value.delay || 0,
-            image:
-              (value?.media || []).map(
-                ({ id, path, alt, thumbnail, thumbnailTimestamp }: any) => ({
-                  id,
-                  path,
-                  alt,
-                  thumbnail,
-                  thumbnailTimestamp,
-                })
-              ) || [],
-          })),
-        }));
+        const posts = allValues.map((post: any) => {
+          const comments = takesComments(post.id);
+          const { settings, values } = withThreadFinisher(
+            post.settings,
+            valuesForChannel(post.values, comments),
+            comments
+          );
+          return {
+            integration: {
+              id: post.id,
+            },
+            // every channel of an existing post updates its own post
+            group:
+              existingPosts.find((p) => p.integration === post.id)?.group ||
+              group,
+            ...(channelDates[post.id]
+              ? {
+                  date: channelDates[post.id]
+                    .utc()
+                    .format('YYYY-MM-DDTHH:mm:ss'),
+                }
+              : {}),
+            settings,
+            value: values.map((value: any) => ({
+              ...(value.id ? { id: value.id } : {}),
+              content: value.content,
+              delay: value.delay || 0,
+              image:
+                (value?.media || []).map(
+                  ({ id, path, alt, thumbnail, thumbnailTimestamp }: any) => ({
+                    id,
+                    path,
+                    alt,
+                    thumbnail,
+                    thumbnailTimestamp,
+                  })
+                ) || [],
+            })),
+          };
+        });
 
         if (!dummy) {
           const validResponse = await fetch('/posts/valid', {

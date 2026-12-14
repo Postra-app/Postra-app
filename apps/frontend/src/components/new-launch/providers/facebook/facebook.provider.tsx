@@ -6,6 +6,7 @@ import {
 } from '@gitroom/frontend/components/new-launch/providers/high.order.provider';
 import { FacebookDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/facebook.dto';
 import { Input } from '@gitroom/react/form/input';
+import { Checkbox } from '@gitroom/react/form/checkbox';
 import { Select } from '@gitroom/react/form/select';
 import { useSettings } from '@gitroom/frontend/components/launches/helpers/use.values';
 import { FacebookPreview } from '@gitroom/frontend/components/new-launch/providers/facebook/facebook.preview';
@@ -49,6 +50,13 @@ export const FacebookSettings = () => {
           {...register('url')}
         />
       )}
+
+      <div className="mt-[18px]">
+        <Checkbox
+          label={t('label_made_with_ai', 'Made with AI')}
+          {...register('made_with_ai', { value: false })}
+        />
+      </div>
     </>
   );
 };

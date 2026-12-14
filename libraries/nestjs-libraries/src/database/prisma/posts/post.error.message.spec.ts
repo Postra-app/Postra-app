@@ -69,8 +69,15 @@ describe('readablePostError', () => {
   });
 
   it('keeps plain-text errors, first line only, secrets masked', () => {
-    expect(readablePostError('Channel disabled')).toBe('Channel disabled');
+    expect(readablePostError('Media not found')).toBe('Media not found');
     expect(readablePostError('bad token=abc\n  at x')).toBe('bad token=***');
+  });
+
+  it('says what to do when the workflow stopped on the channel', () => {
+    expect(readablePostError('Refresh channel needed')).toBe(
+      'The channel needs to be reconnected. Open its menu, choose Reconnect channel and try again.'
+    );
+    expect(readablePostError('Channel disabled')).toBe('The channel is disabled. Please enable it and try again.');
   });
 
   it('is null for no error', () => {

@@ -10,6 +10,7 @@ import {
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
+import { Logger } from '@nestjs/common';
 import dayjs from 'dayjs';
 import {
   NotEnoughScopes,
@@ -17,6 +18,7 @@ import {
   SocialAbstract,
   ValidityMedia,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
+import { needsMetaAiLabel } from '@gitroom/nestjs-libraries/integrations/social/ai.media';
 import { FacebookDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/facebook.dto';
 import { DribbbleDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/dribbble.dto';
 import { Integration } from '@prisma/client';
@@ -28,10 +30,16 @@ import {
 } from '@gitroom/nestjs-libraries/integrations/social/analytics.utils';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 
+// A label request never holds up a published post for long, and a video gets
+// five minutes to finish processing.
+const AI_LABEL_TIMEOUT = 30_000;
+const AI_LABEL_VIDEO_CHECKS = 30;
+
 @Rules(
   "Facebook posts can be text only, or include photos or a video. If it's a story, it must have at least one attachment (photo or video), and each media is published as a separate story."
 )
 export class FacebookProvider extends SocialAbstract implements SocialProvider {
+  private readonly _logger = new Logger(FacebookProvider.name);
   identifier = 'facebook';
   name = 'Facebook Page';
   isBetweenSteps = true;
@@ -596,6 +604,74 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     throw new Error('Page not found in your accounts');
   }
 
+  // Facebook takes the "AI info" label only as an edit of a published post
+  // (Graph API v27.0). The post is live by then, so a refused label is logged
+  // and never fails the post: a retry would publish it twice.
+  private async labelAsAi(postId: string, accessToken: string) {
+    try {
+      const { success } = await (
+        await this.fetch(
+          `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${postId}?access_token=${accessToken}`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ is_ai_generated: true }),
+            signal: AbortSignal.timeout(AI_LABEL_TIMEOUT),
+          },
+          'add the AI label'
+        )
+      ).json();
+      if (success === false) {
+        throw new Error('Facebook did not accept the edit');
+      }
+    } catch (err) {
+      this._logger.warn(
+        `The AI label was not added to ${postId}: ${(err as Error)?.message}`
+      );
+    }
+  }
+
+  // A video takes the label on its Page post, not on the video id, and only
+  // once Facebook has finished processing it.
+  private async labelVideoAsAi(
+    pageId: string,
+    videoId: string,
+    accessToken: string
+  ) {
+    try {
+      for (let attempt = 0; attempt < AI_LABEL_VIDEO_CHECKS; attempt++) {
+        const { status, post_id } = await (
+          await this.fetch(
+            `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${videoId}?fields=status,post_id&access_token=${accessToken}`,
+            { signal: AbortSignal.timeout(AI_LABEL_TIMEOUT) },
+            'check the video before the AI label',
+            0,
+            true
+          )
+        ).json();
+
+        if (status?.video_status === 'ready' && post_id) {
+          const postId = String(post_id);
+          return await this.labelAsAi(
+            postId.includes('_') ? postId : `${pageId}_${postId}`,
+            accessToken
+          );
+        }
+        if (status?.video_status === 'error') break;
+        await timer(10000);
+      }
+      throw new Error('the video was not ready in time');
+    } catch (err) {
+      this._logger.warn(
+        `The AI label was not added to video ${videoId}: ${
+          (err as Error)?.message
+        }`
+      );
+    }
+  }
+
   async post(
     id: string,
     accessToken: string,
@@ -603,6 +679,9 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   ): Promise<PostResponse[]> {
     const [firstPost] = postDetails;
     const isStory = firstPost?.settings?.post_type === 'story';
+
+    const aiLabel = needsMetaAiLabel(firstPost);
+    const storyLabel = aiLabel ? '&is_ai_generated=true' : '';
 
     let finalId = '';
     let finalUrl = '';
@@ -666,7 +745,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
           const { post_id: storyPostId } = await (
             await this.fetch(
-              `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/video_stories?upload_phase=finish&video_id=${video_id}&access_token=${accessToken}`,
+              `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/video_stories?upload_phase=finish&video_id=${video_id}${storyLabel}&access_token=${accessToken}`,
               {
                 method: 'POST',
               },
@@ -695,7 +774,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
           const { post_id: storyPostId } = await (
             await this.fetch(
-              `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/photo_stories?photo_id=${photoId}&access_token=${accessToken}`,
+              `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/photo_stories?photo_id=${photoId}${storyLabel}&access_token=${accessToken}`,
               {
                 method: 'POST',
               },
@@ -734,6 +813,10 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
       finalUrl = 'https://www.facebook.com/reel/' + videoId;
       finalId = videoId;
+
+      if (aiLabel) {
+        await this.labelVideoAsAi(id, videoId, accessToken);
+      }
     } else {
       const uploadPhotos = !firstPost?.media?.length
         ? []
@@ -787,6 +870,10 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
       finalUrl = permalink_url;
       finalId = postId;
+
+      if (aiLabel) {
+        await this.labelAsAi(postId, accessToken);
+      }
     }
 
     return [

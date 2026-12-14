@@ -2061,8 +2061,7 @@
   "help_ch_bluesky_gotcha_0": "Użyj hasła aplikacji, nie głównego hasła do Bluesky - hasło aplikacji możesz w każdej chwili unieważnić bez zmiany danych logowania.",
   "help_ch_bluesky_gotcha_1": "Wpisz pełny identyfikator razem z .bsky.social (albo z Twoją własną domeną).",
   "help_ch_bluesky_composer_0": "Limit znaków: 300. Dłuższą treść podziel na wątek przyciskiem \"Dodaj post w wątku\" - każdy kolejny post może mieć własne Opóźnienie (od 1 min do 2 h albo własny odstęp od poprzedniego).",
-  "help_ch_bluesky_composer_1": "Karta ustawień: opcjonalny \"thread finisher\" - post zamykający, dołączany na końcu wątku.",
-  "help_ch_bluesky_composer_2": "Media: do 4 obrazów albo 1 film na post.",
+  "help_ch_bluesky_composer_1": "Media: do 4 obrazów albo 1 film na post.",
   "help_ch_mastodon_step_0": "Kliknij \"Dodaj kanał\" i wybierz Mastodon.",
   "help_ch_mastodon_step_1": "Zaloguj się do Mastodona i zatwierdź wymagane uprawnienia.",
   "help_ch_mastodon_gotcha_0": "Posty mają limit 500 znaków (standardowy limit Mastodona).",
@@ -2124,7 +2123,7 @@
   "help_ch_instagram_standalone_gotcha_3": "Konta podłączonego już przez \"Instagram (with Facebook Page)\" nie da się dodać drugi raz tą drogą - Postra go nie przyjmie, żeby Twoje posty nigdy nie wyszły podwójnie. Zostaw kanał, który masz, albo najpierw go usuń, żeby zmienić drogę.",
   "help_ch_instagram_standalone_gotcha_4": "Instagram prosi Postrę o odnowienie dostępu co 60 dni; Postra robi to sama. Jeśli Instagram kiedyś odmówi (po zmianie hasła albo usunięciu Postry w ustawieniach Instagrama), kanał poprosi o ponowne podłączenie.",
   "help_ch_instagram_standalone_gotcha_5": "Obrazy w feedzie są automatycznie przycinane do proporcji dozwolonych przez Instagram.",
-  "help_ch_instagram_standalone_composer_0": "Te same opcje co Instagram ze Stroną na Facebooku: Post / Reel (film publikuje się jako Reel) albo Story, Współpracownicy, Trial Reel.",
+  "help_ch_instagram_standalone_composer_0": "Te same opcje co Instagram ze Stroną na Facebooku: Post / Reel (film publikuje się jako Reel) albo Story, Współpracownicy, Trial Reel, „Utworzone przez AI”.",
   "help_ch_instagram_standalone_composer_1": "Pierwsze komentarze: kliknij \"Dodaj komentarz\", żeby zaraz po publikacji dodać tekstowy komentarz pod postem, każdy z własnym Opóźnieniem.",
   "help_ch_instagram_standalone_composer_2": "Media są wymagane; karuzela mieści do 10 elementów. Limit podpisu: 2200 znaków.",
   "help_ch_threads_step_0": "Kliknij \"Dodaj kanał\", wybierz Threads i zaloguj się danymi z Instagrama.",
@@ -2601,5 +2600,10 @@
   "video_join_card_text_short": "Tekst pod logo (opcjonalnie)",
   "video_join_button": "Połącz klipy",
   "video_join_working": "Składamy Twój film. To potrwa minutę lub dwie; możesz opuścić tę stronę, film będzie w bibliotece mediów.",
-  "video_join_too_fast": "Za dużo prób w krótkim czasie. Poczekaj minutę i spróbuj ponownie."
+  "video_join_too_fast": "Za dużo prób w krótkim czasie. Poczekaj minutę i spróbuj ponownie.",
+  "help_ch_threads_composer_2": "„Utworzone przez AI”: dodaje do posta etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Film zrobiony z AI w Postrze dostaje tę etykietę sam, bo Meta tego wymaga.",
+  "help_ch_facebook_composer_4": "„Utworzone przez AI”: dodaje do posta lub Story etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Film zrobiony z AI w Postrze dostaje tę etykietę sam, bo Meta tego wymaga. Przy zwykłym poście etykieta pojawia się chwilę po publikacji.",
+  "help_ch_instagram_composer_5": "„Utworzone przez AI”: dodaje do posta, Reela lub Story etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Film zrobiony z AI w Postrze dostaje tę etykietę sam, bo Meta tego wymaga.",
+  "help_ch_instagram_composer_6": "„Płatna współpraca”: dodaje etykietę płatnej współpracy, do postów, za które płaci Ci marka. Treści brandowane muszą być włączone w Twojej aplikacji Instagram.",
+  "help_ch_instagram_standalone_composer_3": "Wyjątkiem jest etykieta „Płatna współpraca”: Meta daje ją tylko kontom podłączonym przez „Instagram (with Facebook Page)”."
 }
