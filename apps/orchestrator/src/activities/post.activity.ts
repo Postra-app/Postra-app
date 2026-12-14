@@ -772,6 +772,20 @@ export class PostActivity {
       }
     }
 
+    const username = postNow?.find((response) => response?.username)?.username;
+    if (username && username !== integration.profile) {
+      // Only a label: the post is out, so a failure here must not fail it.
+      await this._integrationService
+        .updateUsername(integration.id, username)
+        .catch((err: unknown) =>
+          this._logger.warn(
+            `[postSocial] failed to save the new username of channel=${
+              integration.id
+            }: ${(err as Error)?.message ?? err}`
+          )
+        );
+    }
+
     return { alreadyPublished: false, responses: postNow };
   }
 

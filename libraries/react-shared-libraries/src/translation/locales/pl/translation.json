@@ -769,6 +769,7 @@
   "shortlink_urls_question": "Czy chcesz skrócić adresy URL? pozwoli Ci uzyskać statystyki dotyczące kliknięć",
   "yes_shortlink_it": "Tak, skróć to!",
   "added_successfully": "Dodano pomyślnie",
+  "draft_saved_not_scheduled": "Zapisano szkic. Nie zostanie opublikowany, dopóki go nie zaplanujesz.",
   "updated_successfully": "Zaktualizowano pomyślnie",
   "create_post_title": "Utwórz post",
   "post_preview": "Podgląd wpisu",

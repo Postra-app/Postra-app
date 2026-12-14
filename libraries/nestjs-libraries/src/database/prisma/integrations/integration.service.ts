@@ -487,6 +487,10 @@ export class IntegrationService {
     );
   }
 
+  updateUsername(id: string, username: string) {
+    return this._integrationRepository.updateUsername(id, username);
+  }
+
   updateNameAndUrl(id: string, name: string, url: string) {
     return this._integrationRepository.updateNameAndUrl(id, name, url);
   }

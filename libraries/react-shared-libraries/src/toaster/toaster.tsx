@@ -13,6 +13,8 @@ const toaster = new EventEmitter();
 // Warnings are usually longer and matter more than a success note: give them
 // time to be read.
 const TOAST_MS = { success: 4200, warning: 8000 } as const;
+// A success note of more than a few words needs that time as well.
+const LONG_TOAST = 60;
 
 export const Toaster = () => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -38,7 +40,7 @@ export const Toaster = () => {
       timers.current.push(
         window.setTimeout(
           () => setToasts((list) => removeToast(list, id)),
-          TOAST_MS[type || 'success']
+          text.length > LONG_TOAST ? TOAST_MS.warning : TOAST_MS[type || 'success']
         )
       );
     };

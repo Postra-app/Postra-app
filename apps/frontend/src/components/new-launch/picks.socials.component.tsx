@@ -9,9 +9,11 @@ import { useExistingData } from '@gitroom/frontend/components/launches/helpers/u
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
 
-export const PicksSocialsComponent: FC<{ toolTip?: boolean }> = ({
-  toolTip,
-}) => {
+export const PicksSocialsComponent: FC<{
+  toolTip?: boolean;
+  // Draws the eye to the channels, after "Select a channel first" was pressed.
+  pointOut?: boolean;
+}> = ({ toolTip, pointOut }) => {
   const exising = useExistingData();
 
   const {
@@ -54,7 +56,17 @@ export const PicksSocialsComponent: FC<{ toolTip?: boolean }> = ({
                     'data-tooltip-content': integration.name,
                   })}
                 >
-                  <div
+                  {/* A checkbox, not a bare div: the keyboard could not pick a
+                      channel and a screen reader did not say which are on. */}
+                  <button
+                    type="button"
+                    role="checkbox"
+                    data-channel-pick=""
+                    aria-checked={selectedIntegrations.some(
+                      (p) => p.integration.id === integration.id
+                    )}
+                    aria-disabled={!!exising.integration}
+                    aria-label={`${integration.name} (${integration.identifier})`}
                     onClick={() => {
                       if (exising.integration) {
                         return;
@@ -62,11 +74,13 @@ export const PicksSocialsComponent: FC<{ toolTip?: boolean }> = ({
                       addOrRemoveSelectedIntegration(integration, {});
                     }}
                     className={clsx(
-                      'cursor-pointer border-2 relative rounded-full flex justify-center items-center bg-fifth filter transition-all duration-500',
+                      'cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-newAccent',
+                      pointOut && 'animate-point-out',
+                      'border-2 relative rounded-full flex justify-center items-center bg-fifth filter transition-all duration-500',
                       selectedIntegrations.findIndex(
                         (p) => p.integration.id === integration.id
                       ) === -1
-                        ? 'grayscale border-transparent'
+                        ? clsx('border-transparent', !pointOut && 'grayscale')
                         : 'border-[#622FF6]'
                     )}
                   >
@@ -101,7 +115,7 @@ export const PicksSocialsComponent: FC<{ toolTip?: boolean }> = ({
                         height={16}
                       />
                     )}
-                  </div>
+                  </button>
                 </div>
               ))}
           </div>

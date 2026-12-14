@@ -220,6 +220,25 @@ const CreateInStudioButton: FC = () => {
   );
 };
 
+// A finished file had no way into a post from the library: the picture or
+// video someone had just made could be looked at or deleted. The same address
+// Studio's "Use in post" opens.
+const newPostWith = (media: Media) => {
+  const { id, path, alt, thumbnail, thumbnailTimestamp, credit } = media;
+  return `/launches?newPostMedia=${encodeURIComponent(
+    JSON.stringify([
+      {
+        id,
+        path,
+        ...(alt ? { alt } : {}),
+        ...(thumbnail ? { thumbnail } : {}),
+        ...(thumbnailTimestamp ? { thumbnailTimestamp } : {}),
+        ...(credit ? { credit } : {}),
+      },
+    ])
+  )}`;
+};
+
 export const MediaBox: FC<{
   setMedia: (params: { id: string; path: string }[]) => void;
   standalone?: boolean;
@@ -396,27 +415,40 @@ export const MediaBox: FC<{
           // As tall as the screen allows, and the file drawn whole inside it:
           // a portrait (9:16) video took the window's full width and ran far
           // below the screen, and a portrait picture was cropped to fill.
-          <div className="w-full h-[calc(100dvh-200px)] min-h-[240px] px-[50px] pb-[20px] flex items-center justify-center">
-            {isVideoMedia(media) ? (
-              <VideoFrame
-                autoplay={true}
-                controls={true}
-                url={mediaDirectory.set(media.path)}
-              />
-            ) : (
-              <img
-                width="100%"
-                height="100%"
-                className="w-full h-full object-contain"
-                src={mediaDirectory.set(media.path)}
-                alt="media"
-              />
+          <div className="w-full h-[calc(100dvh-200px)] min-h-[240px] px-[50px] pb-[20px] flex flex-col gap-[16px] items-center justify-center">
+            <div className="w-full flex-1 min-h-0 flex items-center justify-center">
+              {isVideoMedia(media) ? (
+                <VideoFrame
+                  autoplay={true}
+                  controls={true}
+                  url={mediaDirectory.set(media.path)}
+                />
+              ) : (
+                <img
+                  width="100%"
+                  height="100%"
+                  className="w-full h-full object-contain"
+                  src={mediaDirectory.set(media.path)}
+                  alt="media"
+                />
+              )}
+            </div>
+            {standalone && (
+              <Button
+                type="button"
+                onClick={() => {
+                  modals.closeAll();
+                  router.push(newPostWith(media));
+                }}
+              >
+                {t('create_new_post', 'Create Post')}
+              </Button>
             )}
           </div>
         ),
       });
     },
-    []
+    [standalone, router, t]
   );
 
   const deleteImage = useCallback(
@@ -663,6 +695,26 @@ export const MediaBox: FC<{
                         <DeleteCircleIcon className="cursor-pointer" />
                       </button>
                     )}
+                    {standalone && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          router.push(newPostWith(media));
+                        }}
+                        // On a phone the tile is too narrow for the words
+                        // beside the preview and delete buttons. Hidden by
+                        // opacity, not display: it is where the keyboard
+                        // enters a tile, and that brings out the others.
+                        aria-label={t('create_new_post', 'Create Post')}
+                        className="absolute z-100 top-[4px] inset-s-[4px] opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto phone:opacity-100 phone:pointer-events-auto flex items-center justify-center gap-[4px] px-[8px] py-[5px] phone:p-0 phone:w-[24px] phone:h-[24px] rounded-[4px] bg-[#38bdf8] text-[#0a0e1a] text-[11px] font-semibold whitespace-nowrap hover:bg-[#7dd3fc] transition-colors"
+                      >
+                        <PlusIcon size={12} />
+                        <span className="phone:hidden">
+                          {t('create_new_post', 'Create Post')}
+                        </span>
+                      </button>
+                    )}
                     {/* /studio?mediaId= already loads a library file onto the
                         canvas; the library just never linked to it. Images
                         only — Studio's graphic editor cannot open an mp4. */}
@@ -673,7 +725,7 @@ export const MediaBox: FC<{
                           e.stopPropagation();
                           router.push(`/studio?mediaId=${media.id}`);
                         }}
-                        className="absolute z-100 bottom-[4px] left-[4px] hidden group-hover:flex items-center gap-[4px] px-[6px] py-[3px] rounded-[4px] bg-black/70 text-white text-[10px] hover:bg-black/90 transition-colors"
+                        className="absolute z-100 bottom-[4px] left-[4px] hidden group-hover:flex group-focus-within:flex items-center gap-[4px] px-[6px] py-[3px] rounded-[4px] bg-black/70 text-white text-[10px] hover:bg-black/90 transition-colors"
                       >
                         <StudioIcon size={11} />
                         {t('edit_in_studio', 'Edit in Studio')}
@@ -686,7 +738,7 @@ export const MediaBox: FC<{
                           e.stopPropagation();
                           router.push(`/studio?mode=photo&mediaId=${media.id}`);
                         }}
-                        className="absolute z-100 bottom-[4px] right-[4px] hidden group-hover:flex items-center gap-[4px] px-[6px] py-[3px] rounded-[4px] bg-black/70 text-white text-[10px] hover:bg-black/90 transition-colors"
+                        className="absolute z-100 bottom-[4px] right-[4px] hidden group-hover:flex group-focus-within:flex items-center gap-[4px] px-[6px] py-[3px] rounded-[4px] bg-black/70 text-white text-[10px] hover:bg-black/90 transition-colors"
                       >
                         {t('retouch_in_studio', 'Retouch')}
                       </button>

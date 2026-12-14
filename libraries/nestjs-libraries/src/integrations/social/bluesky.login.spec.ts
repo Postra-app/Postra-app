@@ -126,6 +126,17 @@ describe('Bluesky after the handle was changed', () => {
   });
   afterEach(() => login.mockRestore());
 
+  it('tells the new handle along with the published post', async () => {
+    login.mockImplementationOnce(async function (this: BskyAgent) {
+      Object.defineProperty(this, 'session', { value: { did, handle: 'shop.example.com' } });
+      return { data: { did } };
+    });
+    const post = jest.spyOn(BskyAgent.prototype, 'post').mockResolvedValueOnce({ uri: 'at://x/y/z', cid: 'c', commit: {} } as any);
+    const [sent] = await new BlueskyProvider().post(did, 't', [{ id: 'p1', message: 'Hello', settings: {}, media: [] }] as any, integration);
+    post.mockRestore();
+    expect(sent).toMatchObject({ id: 'p1', username: 'shop.example.com' });
+  });
+
   it('signs in with the new handle', async () => {
     currentHandle.mockResolvedValue('shop.example.com');
     login.mockRejectedValueOnce(refused).mockResolvedValueOnce({ data: { did } });
