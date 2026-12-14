@@ -56,6 +56,23 @@ test('the large preview in the library starts a post too', async ({ page }) => {
   await expect(attached(page).getByRole('button', { name: 'Remove from post' })).toBeAttached();
 });
 
+test('the keyboard starts a post from a tile', async ({ page }) => {
+  await page.goto('/media');
+  await expect(page.locator('.group').filter({ hasText: 'holiday.mp4' }).last()).toBeVisible();
+  await page.getByPlaceholder('Search by file name').focus();
+  const create = page.locator('.group').getByRole('button', { name: 'Create Post' }).first();
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Tab');
+    if (await create.evaluate((button) => button === document.activeElement)) break;
+  }
+  await expect(create).toBeFocused();
+  await expect(create).toHaveCSS('opacity', '1');
+
+  await page.keyboard.press('Enter');
+  await expect(editorOf(page)).toBeVisible();
+  await expect(attached(page).getByRole('button', { name: 'Remove from post' })).toBeAttached();
+});
+
 test('without a channel the button leads to the channels, and the keyboard picks one', async ({ page }) => {
   const problems = watchForErrors(page);
   await page.goto('/launches');
@@ -64,8 +81,7 @@ test('without a channel the button leads to the channels, and the keyboard picks
   await editor.getByRole('textbox').first().click();
   await page.keyboard.type('Where does this go?');
 
-  // force: it reads as disabled (nothing is sent without a channel).
-  await editor.getByRole('button', { name: 'Select a channel first' }).click({ force: true });
+  await editor.getByRole('button', { name: 'Select a channel first' }).click();
   const channels = editor.getByRole('checkbox', { name: /Throwaway bluesky/ });
   await expect(channels).toHaveCount(2);
   await expect(channels.first()).toBeFocused();

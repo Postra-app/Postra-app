@@ -49,7 +49,7 @@ test('an empty composer says to pick a channel, and stops saying it once one is 
   await expect(editor).toBeVisible();
   const hint = editor.getByText('Click a channel to choose where this post goes');
   await expect(hint).toBeVisible();
-  await expect(editor.getByRole('button', { name: 'Select a channel first' })).toBeDisabled();
+  await expect(editor.getByRole('button', { name: 'Select a channel first' })).toBeVisible();
   // The "all channels" tab had a name for screen readers only.
   await expect(editor.getByRole('button', { name: 'Text for all channels' })).toHaveAttribute(
     'data-tooltip-content',

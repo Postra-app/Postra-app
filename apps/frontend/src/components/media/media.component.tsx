@@ -703,9 +703,11 @@ export const MediaBox: FC<{
                           router.push(newPostWith(media));
                         }}
                         // On a phone the tile is too narrow for the words
-                        // beside the preview and delete buttons.
+                        // beside the preview and delete buttons. Hidden by
+                        // opacity, not display: it is where the keyboard
+                        // enters a tile, and that brings out the others.
                         aria-label={t('create_new_post', 'Create Post')}
-                        className="absolute z-100 top-[4px] inset-s-[4px] hidden group-hover:flex group-focus-within:flex phone:flex items-center justify-center gap-[4px] px-[8px] py-[5px] phone:p-0 phone:w-[24px] phone:h-[24px] rounded-[4px] bg-[#38bdf8] text-[#0a0e1a] text-[11px] font-semibold whitespace-nowrap hover:bg-[#7dd3fc] transition-colors"
+                        className="absolute z-100 top-[4px] inset-s-[4px] opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto phone:opacity-100 phone:pointer-events-auto flex items-center justify-center gap-[4px] px-[8px] py-[5px] phone:p-0 phone:w-[24px] phone:h-[24px] rounded-[4px] bg-[#38bdf8] text-[#0a0e1a] text-[11px] font-semibold whitespace-nowrap hover:bg-[#7dd3fc] transition-colors"
                       >
                         <PlusIcon size={12} />
                         <span className="phone:hidden">

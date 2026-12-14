@@ -1378,7 +1378,7 @@ body.light .agent {
   display: none !important;
 }
 .btnSub:disabled + button,
-.btnSub[aria-disabled='true'] + button {
+.btnSub[data-no-channel='true'] + button {
   display: none !important;
 }
 

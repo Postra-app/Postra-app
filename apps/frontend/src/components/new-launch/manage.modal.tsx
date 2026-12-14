@@ -1342,14 +1342,16 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               <div className="group cursor-pointer relative flex">
                 <button
                   disabled={loading || locked}
-                  aria-disabled={selectedIntegrations.length === 0}
+                  // Not `aria-disabled`: without a channel the button still
+                  // does something, it leads to the channels.
+                  data-no-channel={selectedIntegrations.length === 0}
                   onClick={
                     selectedIntegrations.length === 0
                       ? showChannels
                       : schedule('schedule')
                   }
                   className={clsx(
-                    'text-white relative btnSub aria-disabled:opacity-80 disabled:cursor-not-allowed disabled:opacity-80 outline-hidden gap-[8px] flex justify-center items-center h-[44px] bg-[#38bdf8] ps-[20px]',
+                    'text-white relative btnSub data-[no-channel=true]:opacity-80 disabled:cursor-not-allowed disabled:opacity-80 outline-hidden gap-[8px] flex justify-center items-center h-[44px] bg-[#38bdf8] ps-[20px]',
                     // The arrow beside it hides while it is disabled
                     // (global.css `.btnSub:disabled + button`), and without a
                     // channel.
