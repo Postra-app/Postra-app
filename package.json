@@ -300,7 +300,7 @@
     "jest-junit": "17.0.0",
     "jest-mock-extended": "^4.0.2",
     "nodemon": "^3.1.14",
-    "postcss": "8.5.34",
+    "postcss": "8.5.35",
     "prettier": "^2.8.8",
     "prisma": "7.10.1",
     "react-refresh": "^0.19.0",
