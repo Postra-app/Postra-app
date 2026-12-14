@@ -11,6 +11,10 @@ describe('bold and underlined text', () => {
     expect(normal('<p><strong>Read https://postra.co.uk/blog?a=1&amp;b=2 now</strong></p>')).toBe(
       '𝗥𝗲𝗮𝗱 https://postra.co.uk/blog?a=1&b=2 𝗻𝗼𝘄'
     );
+    // Without https:// too, and the question mark of a sentence is not a query.
+    expect(normal('<p><strong>postra.co.uk?ref=abc</strong></p>')).toBe('postra.co.uk?ref=abc');
+    expect(normal('<p><strong>postra.co.uk#plans</strong></p>')).toBe('postra.co.uk#plans');
+    expect(normal('<p><strong>Is it postra.co.uk?</strong></p>')).toBe('𝗜𝘀 𝗶𝘁 postra.co.uk?');
     expect(normal('<p><strong><a href="https://postra.co.uk/x">our page</a></strong></p>')).toBe('https://postra.co.uk/x');
     expect(normal('<p><u>postra.co.uk</u></p>')).toBe('postra.co.uk');
   });
