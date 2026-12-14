@@ -261,13 +261,15 @@ const badChannelPost = async (
   };
 };
 
-test('a channel disabled before publish time: the post fails as "Channel disabled"', async () => {
+test('a channel disabled before publish time: the post fails and says to enable it', async () => {
   const run = await badChannelPost(async (_prisma, id, owner) => {
     expect((await owner.post('/integrations/disable', { data: { id } })).status()).toBe(201);
   });
   try {
     await run.state().toBe('ERROR');
-    expect(await run.error()).toBe('Channel disabled');
+    expect(await run.error()).toBe(
+      'The channel is disabled. Please enable it and try again.'
+    );
     expect(await run.notifications()).toContain("because it's disabled");
     expect((await received()).some((r) => r.status === run.content)).toBe(false);
   } finally {
@@ -275,13 +277,15 @@ test('a channel disabled before publish time: the post fails as "Channel disable
   }
 });
 
-test('a channel that needs reconnecting: the post fails as "Refresh channel needed"', async () => {
+test('a channel that needs reconnecting: the post fails and says to reconnect it', async () => {
   const run = await badChannelPost(async (prisma, id) => {
     await prisma.integration.update({ where: { id }, data: { refreshNeeded: true } });
   });
   try {
     await run.state().toBe('ERROR');
-    expect(await run.error()).toBe('Refresh channel needed');
+    expect(await run.error()).toBe(
+      'The channel needs to be reconnected. Open its menu, choose Reconnect channel and try again.'
+    );
     // Reconnecting is the fix, not enabling it; the platform by its name.
     expect(await run.notifications()).toContain('Mastodon');
     expect(await run.notifications()).toContain('needs to be reconnected. Open its menu, choose Reconnect channel');

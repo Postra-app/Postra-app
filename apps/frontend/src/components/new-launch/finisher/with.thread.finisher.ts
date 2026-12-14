@@ -3,7 +3,7 @@ const escapeHtml = (text: string) =>
 
 // The suggested closing text is plain, with line breaks; what the editor
 // returns after an edit is HTML, like every other part of the thread.
-const toHtml = (text: string) =>
+export const toEditorHtml = (text: string) =>
   /<[a-z][^>]*>/i.test(text)
     ? text
     : text
@@ -33,7 +33,7 @@ export const withThreadFinisher = <T>(
     settings: rest,
     values:
       active && hasText && takesComments
-        ? [...values, { content: toHtml(text), delay: 0, media: [] as never[] }]
+        ? [...values, { content: toEditorHtml(text), delay: 0, media: [] as never[] }]
         : values,
   };
 };
