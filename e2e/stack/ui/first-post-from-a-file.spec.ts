@@ -94,6 +94,26 @@ test('without a channel the button leads to the channels, and the keyboard picks
   expect(problems).toEqual([]);
 });
 
+test('picking a channel leaves the others where they are', async ({ page }) => {
+  // A width where the hint beside the channels pushed them onto a second row.
+  await page.setViewportSize({ width: 1100, height: 900 });
+  const more = [];
+  for (let i = 0; i < 9; i++) {
+    const { id, ...channel } = await prisma.integration.findFirstOrThrow({ where: { organizationId: org.orgId } });
+    more.push((await prisma.integration.create({ data: { ...channel, internalId: `${channel.internalId}-${i}` } as any })).id);
+  }
+  await page.goto('/launches');
+  await page.getByRole('button', { name: 'Create Post' }).first().click();
+  const picks = editorOf(page).locator('[data-channel-pick]');
+  await expect(picks).toHaveCount(11);
+  const places = () => picks.evaluateAll((all) => all.map((el) => { const { x, y } = el.getBoundingClientRect(); return [Math.round(x), Math.round(y)]; }));
+  const before = await places();
+  await picks.first().click();
+  await expect(picks.first()).toHaveAttribute('aria-checked', 'true');
+  expect(await places()).toEqual(before);
+  await prisma.integration.deleteMany({ where: { id: { in: more } } });
+});
+
 test('a saved draft says that it will not go out by itself', async ({ page }) => {
   await page.goto('/launches');
   await page.getByRole('button', { name: 'Create Post' }).first().click();

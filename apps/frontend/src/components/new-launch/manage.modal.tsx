@@ -144,7 +144,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
   // the channels, so the line beside them stands out.
   const hasContent = useLaunchStore((state) =>
     (state.global ?? []).some((p) =>
-        !!p.content?.replace(/<[^>]*>/g, '').trim() || !!p.media?.length)
+        /(^|>)\s*[^\s<>]/.test(p.content ?? '') || !!p.media?.length)
   );
 
   // "Select a channel first" was a dead button. It takes the person to the
@@ -1144,14 +1144,16 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   <div className="flex w-full">
                     <div
                       ref={channelsRef}
-                      className="flex flex-1 items-center gap-[12px]"
+                      className="flex flex-1 flex-col gap-[12px]"
                     >
                       <PicksSocialsComponent
                         toolTip={true}
                         pointOut={pointOutChannels}
                       />
                       {/* Nothing is selected on a new post: say what the
-                          greyed-out avatars are for. */}
+                          greyed-out avatars are for. On its own line: beside
+                          them it gave its width back after the first pick,
+                          and the next click landed on another channel. */}
                       {selectedIntegrations.length === 0 &&
                         !existingData.integration && (
                           <div
