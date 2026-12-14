@@ -27,6 +27,12 @@ export interface ContinueProviderProps {
    * state just explains the problem.
    */
   onDiscard?: () => Promise<void>;
+  /** Removes the half-finished channel and opens the sign-in again. */
+  onRetry?: () => Promise<void>;
+  /** Whose login this is, as the platform gave it. */
+  accountName?: string;
+  /** The platform answered with an error, so the empty list proves nothing. */
+  loadFailed?: boolean;
   /**
    * Lets several pages of one login be picked when the provider supports it
    * (`multiple`): up to `maxNew` pages that are not channels yet (no cap when
@@ -56,7 +62,21 @@ export interface ContinueProviderConfig<TItem, TSelection> {
    * middle of an OAuth flow.
    */
   note?: EmptyStateMessage;
-  emptyStateMessages: EmptyStateMessage[];
+  emptyStateMessages?: EmptyStateMessage[];
+  /**
+   * For a platform where an empty list nearly always means another account
+   * was picked at sign-in: what happened as a title, whose login it was and
+   * one button that starts over. Replaces `emptyStateMessages`.
+   */
+  wrongAccount?: {
+    title: EmptyStateMessage;
+    signedInAs: EmptyStateMessage;
+    advice: EmptyStateMessage;
+    retry: EmptyStateMessage;
+    failedTitle: EmptyStateMessage;
+    failedAdvice: EmptyStateMessage;
+    failedRetry: EmptyStateMessage;
+  };
   getSelectionValue: (item: TItem) => TSelection;
   transformSaveData: (selection: TSelection) => any;
   renderItem: (item: TItem, isSelected: boolean) => ReactNode;
@@ -77,7 +97,8 @@ export function withContinueProvider<TItem, TSelection>(
     titleKey,
     titleDefault,
     note,
-    emptyStateMessages,
+    emptyStateMessages = [],
+    wrongAccount,
     getSelectionValue,
     transformSaveData,
     renderItem,
@@ -94,6 +115,9 @@ export function withContinueProvider<TItem, TSelection>(
       initialData,
       isSaving,
       onDiscard,
+      onRetry,
+      accountName,
+      loadFailed,
       allowMultiple,
       maxNew,
       connectedIds,
@@ -175,6 +199,60 @@ export function withContinueProvider<TItem, TSelection>(
       (item) => isNew(item) && itemSelected(item)
     ).length;
 
+    const discard = (action: () => Promise<void>) => async () => {
+      setIsDiscarding(true);
+      try {
+        await action();
+      } finally {
+        setIsDiscarding(false);
+      }
+    };
+
+    if (!isLoading && !resolvedData?.length && wrongAccount) {
+      // An answer that is not a list is an error too: the server gives
+      // `false` when the platform refused the question.
+      const failed = !!loadFailed || !Array.isArray(resolvedData);
+      const say = (message: EmptyStateMessage) => t(message.key, message.text);
+      const retry = onRetry || onDiscard;
+      return (
+        <div className="flex flex-col justify-center items-center gap-[16px] text-center text-[15px] leading-[24px] min-h-[220px] py-[20px]">
+          <h2 className="text-[20px] leading-[28px] font-semibold">
+            {say(failed ? wrongAccount.failedTitle : wrongAccount.title)}
+          </h2>
+          <p>
+            {failed ? (
+              say(wrongAccount.failedAdvice)
+            ) : (
+              <>
+                {!!accountName && (
+                  <>
+                    {t(
+                      wrongAccount.signedInAs.key,
+                      wrongAccount.signedInAs.text,
+                      { name: accountName, interpolation: { escapeValue: false } }
+                    )}{' '}
+                  </>
+                )}
+                {say(wrongAccount.advice)}
+              </>
+            )}
+          </p>
+          {!!retry && (
+            <Button
+              className="mt-[4px]"
+              loading={isDiscarding}
+              disabled={isDiscarding}
+              onClick={discard(retry)}
+            >
+              {onRetry
+                ? say(failed ? wrongAccount.failedRetry : wrongAccount.retry)
+                : t('remove_unfinished_channel', 'Remove the unfinished channel')}
+            </Button>
+          )}
+        </div>
+      );
+    }
+
     if (!isLoading && !resolvedData?.length) {
       return (
         <div className="flex flex-col justify-center items-center gap-[16px] text-center text-[15px] leading-[24px] min-h-[300px] py-[20px]">
@@ -191,14 +269,7 @@ export function withContinueProvider<TItem, TSelection>(
               className="mt-[4px]"
               loading={isDiscarding}
               disabled={isDiscarding}
-              onClick={async () => {
-                setIsDiscarding(true);
-                try {
-                  await onDiscard();
-                } finally {
-                  setIsDiscarding(false);
-                }
-              }}
+              onClick={discard(onDiscard)}
             >
               {t('remove_unfinished_channel', 'Remove the unfinished channel')}
             </Button>

@@ -57,3 +57,20 @@ describe('YouTube reconnect after a token refresh', () => {
     await expect(new YoutubeProvider().reConnect('root', 'D', 'token')).rejects.toThrow('Channel not found');
   });
 });
+
+// An error read as an empty list told the customer the account had no channel.
+describe('YouTube channels of a login', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('are an empty list for an account without a channel', async () => {
+    youtubeWith([], []);
+    await expect(new YoutubeProvider().pages('token')).resolves.toEqual([]);
+  });
+
+  it("are Google's error when it refuses to list them", async () => {
+    const list = jest.fn().mockRejectedValue(new Error('quotaExceeded'));
+    jest.spyOn(google, 'youtube').mockReturnValue({ channels: { list } } as any);
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    await expect(new YoutubeProvider().pages('token')).rejects.toThrow('quotaExceeded');
+  });
+});

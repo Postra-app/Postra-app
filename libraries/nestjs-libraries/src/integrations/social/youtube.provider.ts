@@ -454,6 +454,8 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     client.setCredentials({ access_token: accessToken });
     const youtubeClient = youtube(client);
 
+    // Google's error goes to the caller: an empty list means "no channel on
+    // this account", which is what the customer is then told.
     try {
       // Get all channels the user has access to
       const response = await youtubeClient.channels.list({
@@ -475,8 +477,8 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
         subscriberCount: channel.statistics?.subscriberCount || '0',
       }));
     } catch (error) {
-      console.error('Failed to fetch YouTube channels:', error);
-      return [];
+      console.error('Failed to fetch YouTube channels:', (error as Error)?.message);
+      throw error;
     }
   }
 
