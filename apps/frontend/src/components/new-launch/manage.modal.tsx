@@ -91,6 +91,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
   // preview takes the editor's place instead (upstream 48aa7e2c).
   const [phoneTab, setPhoneTab] = useState<'edit' | 'preview'>('edit');
   const [settingsPulse, setSettingsPulse] = useState(false);
+  const [pointOutChannels, setPointOutChannels] = useState(false);
+  const channelsRef = useRef<HTMLDivElement>(null);
   const { data: shortlinkPreferenceData } = useShortlinkPreference();
 
   const { addEditSets, mutate, customClose, onClose, dummy } = props;
@@ -137,6 +139,34 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
       activateExitButton: state.activateExitButton,
     }))
   );
+
+  // A post with words or a file in it and no channel yet: the next step is
+  // the channels, so the line beside them stands out.
+  const hasContent = useLaunchStore((state) =>
+    (state.global ?? []).some((p) =>
+        !!p.content?.replace(/<[^>]*>/g, '').trim() || !!p.media?.length)
+  );
+
+  // "Select a channel first" was a dead button. It takes the person to the
+  // channels now, and focuses the first one.
+  const showChannels = useCallback(() => {
+    setPhoneTab('edit');
+    setPointOutChannels(true);
+    requestAnimationFrame(() => {
+      channelsRef.current?.scrollIntoView({ block: 'nearest' });
+      channelsRef.current
+        ?.querySelector<HTMLElement>('[data-channel-pick]')
+        ?.focus({ preventScroll: true });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!pointOutChannels) {
+      return;
+    }
+    const timer = setTimeout(() => setPointOutChannels(false), 1600);
+    return () => clearTimeout(timer);
+  }, [pointOutChannels]);
 
   const prevIntegrationCount = useRef(selectedIntegrations.length);
 
@@ -1107,13 +1137,26 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   className="gap-[32px] flex flex-col pe-[8px] pt-[20px] ps-[20px] absolute top-0 left-0 w-full h-full overflow-x-hidden overflow-y-scroll scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner"
                 >
                   <div className="flex w-full">
-                    <div className="flex flex-1 items-center gap-[12px]">
-                      <PicksSocialsComponent toolTip={true} />
+                    <div
+                      ref={channelsRef}
+                      className="flex flex-1 items-center gap-[12px]"
+                    >
+                      <PicksSocialsComponent
+                        toolTip={true}
+                        pointOut={pointOutChannels}
+                      />
                       {/* Nothing is selected on a new post: say what the
                           greyed-out avatars are for. */}
                       {selectedIntegrations.length === 0 &&
                         !existingData.integration && (
-                          <div className="text-[13px] text-textColor/60">
+                          <div
+                            className={clsx(
+                              'text-[13px]',
+                              hasContent
+                                ? 'font-semibold text-textColor'
+                                : 'text-textColor/60'
+                            )}
+                          >
                             {t(
                               'composer_pick_channel_hint',
                               'Click a channel to choose where this post goes'
@@ -1298,14 +1341,18 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             {!addEditSets && (
               <div className="group cursor-pointer relative flex">
                 <button
-                  disabled={
-                    selectedIntegrations.length === 0 || loading || locked
+                  disabled={loading || locked}
+                  aria-disabled={selectedIntegrations.length === 0}
+                  onClick={
+                    selectedIntegrations.length === 0
+                      ? showChannels
+                      : schedule('schedule')
                   }
-                  onClick={schedule('schedule')}
                   className={clsx(
-                    'text-white relative btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-hidden gap-[8px] flex justify-center items-center h-[44px] bg-[#38bdf8] ps-[20px]',
+                    'text-white relative btnSub aria-disabled:opacity-80 disabled:cursor-not-allowed disabled:opacity-80 outline-hidden gap-[8px] flex justify-center items-center h-[44px] bg-[#38bdf8] ps-[20px]',
                     // The arrow beside it hides while it is disabled
-                    // (global.css `.btnSub:disabled + button`).
+                    // (global.css `.btnSub:disabled + button`), and without a
+                    // channel.
                     dummy ||
                       selectedIntegrations.length === 0 ||
                       loading ||

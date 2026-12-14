@@ -26,9 +26,9 @@ import {
 } from '@gitroom/frontend/components/launches/pending.post.media';
 
 // NewPost mounts twice on /launches (sidebar + mobile header) and React
-// strict-mode re-runs effects, so each ?newPostMedia deep link from Studio
-// must be consumed exactly once (every Studio export mints fresh media ids,
-// so comparing the raw value is enough).
+// strict-mode re-runs effects, so each ?newPostMedia deep link must be
+// consumed exactly once. It is forgotten when the address no longer carries
+// it: the same library file can start another post later.
 let lastConsumedNewPostMedia: string | null = null;
 
 export const NewPost = () => {
@@ -130,7 +130,11 @@ export const NewPost = () => {
   useEffect(() => {
     // Or a design that waited here until the first channel was connected.
     const raw = searchParams.get('newPostMedia') || pendingPostMedia(orgId);
-    if (!raw || lastConsumedNewPostMedia === raw) return;
+    if (!raw) {
+      lastConsumedNewPostMedia = null;
+      return;
+    }
+    if (lastConsumedNewPostMedia === raw) return;
     lastConsumedNewPostMedia = raw;
     if (pendingPostMedia(orgId)) clearPendingPostMedia();
     const media = safeJsonParse<{ id: string; path: string; credit?: string | null }[]>(raw, []);

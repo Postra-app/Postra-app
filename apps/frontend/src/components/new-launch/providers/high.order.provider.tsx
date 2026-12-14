@@ -281,7 +281,8 @@ export const withProvider = function <T extends object>(params: {
             {current &&
               (tab === 0 ||
                 (!SettingsComponent && !data?.internalPlugs?.length)) &&
-              !value?.[0]?.content?.length && (
+              !value?.[0]?.content?.length &&
+              !value?.[0]?.media?.length && (
                 <div>
                   {t(
                     'start_writing_your_post',
@@ -292,7 +293,7 @@ export const withProvider = function <T extends object>(params: {
             {current &&
               (tab === 0 ||
                 (!SettingsComponent && !data?.internalPlugs?.length)) &&
-              !!value?.[0]?.content?.length &&
+              (!!value?.[0]?.content?.length || !!value?.[0]?.media?.length) &&
               (CustomPreviewComponent ? (
                 <CustomPreviewComponent
                   maximumCharacters={

@@ -290,7 +290,8 @@ export const ShowAllProviders = forwardRef((props, ref) => {
             })),
           }}
         >
-          {global?.[0]?.content?.length === 0 ? (
+          {global?.[0]?.content?.length === 0 &&
+          !global[0].media?.length ? (
             <div>
               {t(
                 'start_writing_your_post',

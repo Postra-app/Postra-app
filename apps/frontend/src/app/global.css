@@ -1377,8 +1377,28 @@ body.light .agent {
 .btnSub:disabled .arrow-change {
   display: none !important;
 }
-.btnSub:disabled + button {
+.btnSub:disabled + button,
+.btnSub[aria-disabled='true'] + button {
   display: none !important;
+}
+
+.animate-point-out {
+  animation: point-out 0.8s ease-in-out 2;
+}
+@keyframes point-out {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-point-out {
+    animation: none;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.75);
+  }
 }
 
 .tiptap p.is-editor-empty:first-child::before {
