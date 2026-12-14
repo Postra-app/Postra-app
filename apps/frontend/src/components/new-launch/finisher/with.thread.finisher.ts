@@ -25,15 +25,15 @@ export const withThreadFinisher = <T>(
     thread_finisher: text,
     ...rest
   } = settings || {};
-  const hasText = !!String(text || '')
-    .replace(/<[^>]*>|&nbsp;/g, '')
-    .trim();
+  const content = toEditorHtml(String(text || ''));
+  // anything between the tags other than spaces
+  const hasText = />(?:\s|&nbsp;)*(?!&nbsp;)[^<\s]/.test(content);
 
   return {
     settings: rest,
     values:
       active && hasText && takesComments
-        ? [...values, { content: toEditorHtml(text), delay: 0, media: [] as never[] }]
+        ? [...values, { content, delay: 0, media: [] as never[] }]
         : values,
   };
 };

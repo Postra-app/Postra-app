@@ -33,6 +33,8 @@ describe('thread finisher', () => {
   it.each([
     ['switched off', { active_thread_finisher: false, thread_finisher: 'x' }, true],
     ['empty', { active_thread_finisher: true, thread_finisher: '<p>&nbsp;</p>' }, true],
+    ['only spaces', { active_thread_finisher: true, thread_finisher: ' \n ' }, true],
+    ['an empty line', { active_thread_finisher: true, thread_finisher: '<p></p><p> &nbsp;</p>' }, true],
     ['a channel without replies', { active_thread_finisher: true, thread_finisher: 'x' }, false],
     ['no settings', undefined, true],
   ])('adds nothing: %s', (_, settings, takes) => {
