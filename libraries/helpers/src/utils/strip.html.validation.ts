@@ -1,5 +1,6 @@
 import striptags from 'striptags';
 import { parseFragment, serialize } from 'parse5';
+import { urlRegex } from '@gitroom/helpers/utils/strip.links';
 
 const bold = {
   a: '𝗮',
@@ -314,22 +315,38 @@ export const convertMention = (
   );
 };
 
+// Bold and underline become look-alike letters, so what has to stay readable to
+// a platform is left alone: tags, links and mentions (a bold link was published
+// as plain text nobody could open, a bold mention tagged no one) and entities
+// (a bold "Tom & Jerry" was published as "Tom &𝗮𝗺𝗽; Jerry").
+const convertText = (text: string, map: Record<string, string>) =>
+  text
+    .split(
+      new RegExp(
+        `(<a\\b[^>]*>[\\s\\S]*?<\\/a>|<span\\b[^>]*data-mention-id[^>]*>[\\s\\S]*?<\\/span>|<[^>]*>|${
+          urlRegex().source
+        }|&[a-zA-Z0-9#]+;)`,
+        'giu'
+      )
+    )
+    .map((part, index) =>
+      index % 2
+        ? part
+        : part
+            .split('')
+            .map((char) => map[char] || char)
+            .join('')
+    )
+    .join('');
+
 export const convertToAscii = (value: string): string => {
   return value
-    .replace(/<strong>([\s\S]+?)<\/strong>/gi, (match, p1) => {
-      const replacer = p1.split('').map((char: string) => {
-        // @ts-ignore
-        return bold?.[char] || char;
-      });
-
-      return match.replace(p1, replacer.join(''));
-    })
-    .replace(/<u>([\s\S]+?)<\/u>/gi, (match, p1) => {
-      const replacer = p1.split('').map((char: string) => {
-        // @ts-ignore
-        return underlineMap?.[char] || char;
-      });
-
-      return match.replace(p1, replacer.join(''));
-    });
+    .replace(
+      /<strong>([\s\S]+?)<\/strong>/gi,
+      (match, p1) => `<strong>${convertText(p1, bold)}</strong>`
+    )
+    .replace(
+      /<u>([\s\S]+?)<\/u>/gi,
+      (match, p1) => `<u>${convertText(p1, underlineMap)}</u>`
+    );
 };

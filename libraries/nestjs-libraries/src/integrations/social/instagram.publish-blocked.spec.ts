@@ -1,9 +1,11 @@
+jest.mock('@gitroom/helpers/utils/timer', () => ({ timer: async () => undefined }));
 jest.mock('isomorphic-dompurify', () => ({ __esModule: true, default: { sanitize: (v: string) => v } }));
 
 import { BadBody } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { META_GRAPH_API_VERSION } from '@gitroom/nestjs-libraries/integrations/social/meta.graph.version';
 import {
   IG_BLOCKED,
+  IG_CREATE_FAILED,
   InstagramProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/instagram.provider';
 
@@ -111,5 +113,98 @@ describe('InstagramProvider.publishContainer', () => {
         400
       )
     ).toEqual({ type: 'bad-body', value: IG_BLOCKED });
+  });
+});
+
+// Upstream fa8c47c88: 2207032 ("Create media fail, please try to re-create
+// media") failed the post on the first answer, and media_publish can answer
+// with it although the post is live.
+describe('InstagramProvider and a 2207032 answer', () => {
+  const createFailed = () => new BadBody('instagram', '{}', '{}', IG_CREATE_FAILED);
+  const post = (settings: object, media: string[]) =>
+    [{ id: 'p1', message: 'Hello Bristol', settings, media: media.map((path) => ({ path })) }] as any;
+
+  const provider = (answer: (url: string) => unknown) => {
+    const p = new InstagramProvider();
+    const calls: string[] = [];
+    jest.spyOn(p as any, 'toInstagramSafeMedia').mockImplementation(async (m) => m);
+    jest.spyOn(p, 'fetch').mockImplementation(async (url: string) => {
+      calls.push(url);
+      const body = answer(url);
+      if (body instanceof Error) throw body;
+      return { json: async () => body } as Response;
+    });
+    return { p, calls };
+  };
+  const created = (calls: string[]) => calls.filter((u) => u.includes('/ig-1/media?') && !u.includes('fields='));
+  const published = (calls: string[]) => calls.filter((u) => u.includes('media_publish'));
+
+  it('creates the container again and publishes once', async () => {
+    let tries = 0;
+    const { p, calls } = provider((url) => {
+      if (url.includes('media_publish')) return { id: 'media-1' };
+      if (url.includes('fields=status_code')) return { status_code: 'FINISHED' };
+      if (url.includes('fields=permalink')) return { permalink: 'https://www.instagram.com/p/x/' };
+      return ++tries < 3 ? createFailed() : { id: 'container-3' };
+    });
+    const [result] = await p.post('ig-1', 'page___user', post({ post_type: 'post' }, ['https://cdn/a.jpg']), {} as any);
+    expect(result.postId).toBe('media-1');
+    expect(created(calls)).toHaveLength(3);
+    expect(published(calls)).toHaveLength(1);
+    expect(published(calls)[0]).toContain('creation_id=container-3');
+  });
+
+  it('gives up after three tries, with the same message as before', async () => {
+    const { p, calls } = provider(() => createFailed());
+    await expect(
+      p.post('ig-1', 'page___user', post({ post_type: 'post' }, ['https://cdn/a.jpg']), {} as any)
+    ).rejects.toThrow(IG_CREATE_FAILED);
+    expect(created(calls)).toHaveLength(3);
+  });
+
+  it('does not create again after any other refusal', async () => {
+    const { p, calls } = provider(() => new BadBody('instagram', '{}', '{}', 'Media expired, please upload again'));
+    await expect(
+      p.post('ig-1', 'page___user', post({ post_type: 'post' }, ['https://cdn/a.jpg']), {} as any)
+    ).rejects.toThrow('Media expired');
+    expect(created(calls)).toHaveLength(1);
+  });
+
+  it('takes a post Instagram published despite the answer, without sending it again', async () => {
+    const { p, calls } = provider((url) => {
+      if (url.includes('media_publish')) return createFailed();
+      if (url.includes('fields=status_code')) return { status_code: 'PUBLISHED' };
+      if (url.includes('fields=id,caption')) return { data: [{ id: 'media-42', caption: 'Hello Bristol' }] };
+      return {};
+    });
+    await expect(
+      p.publishContainer('graph.facebook.com', 'ig-1', 'container-9', 'page', 'user', 'Hello Bristol')
+    ).resolves.toBe('media-42');
+    expect(published(calls)).toHaveLength(1);
+  });
+
+  it.each([
+    ['PUBLISHED', true],
+    ['FINISHED', false],
+  ])('a story whose container is %s: counted as published %s', async (status, live) => {
+    let publishing = false;
+    const { p, calls } = provider((url) => {
+      if (url.includes('media_publish')) {
+        publishing = true;
+        return createFailed();
+      }
+      if (url.includes('fields=status_code')) return { status_code: publishing ? status : 'FINISHED' };
+      if (url.includes('fields=permalink')) return new Error('no such media');
+      return { id: 'container-s' };
+    });
+    const run = p.post('ig-1', 'page___user', post({ post_type: 'story' }, ['https://cdn/a.jpg']), { profile: 'shop' } as any);
+    if (live) {
+      await expect(run).resolves.toEqual([
+        { id: 'p1', postId: 'container-s', releaseURL: 'https://www.instagram.com/shop', status: 'success' },
+      ]);
+    } else {
+      await expect(run).rejects.toThrow(IG_CREATE_FAILED);
+    }
+    expect(published(calls)).toHaveLength(1);
   });
 });

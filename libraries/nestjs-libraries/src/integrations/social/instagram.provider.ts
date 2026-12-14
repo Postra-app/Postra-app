@@ -35,6 +35,10 @@ import { toInstagramSafeAspect } from '@gitroom/nestjs-libraries/integrations/so
 // sign publishContainer looks for.
 export const IG_BLOCKED = 'Instagram blocked your request';
 
+// The same for 2207032 ("Create media fail, please try to re-create media").
+export const IG_CREATE_FAILED = 'Failed to create media, please try again';
+const IG_CREATE_ATTEMPTS = 3;
+
 // Instagram's limit for alt_text on an image container (upstream 63ae45050).
 export const IG_ALT_TEXT_MAX = 1000;
 
@@ -210,7 +214,7 @@ export class InstagramProvider
     if (body.indexOf('2207032') > -1) {
       return {
         type: 'bad-body' as const,
-        value: 'Failed to create media, please try again',
+        value: IG_CREATE_FAILED,
       };
     }
 
@@ -515,6 +519,88 @@ export class InstagramProvider
     }
   }
 
+  // Instagram fails container creation with 2207032 now and then and asks to
+  // create it again; the post failed on the first one. Nothing is published at
+  // this point, so a new container is safe. It is not a retry in handleErrors:
+  // that would also resend media_publish.
+  private async createContainer(url: string): Promise<string> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const { id } = await (await this.fetch(url, { method: 'POST' })).json();
+        return id;
+      } catch (err) {
+        if (
+          attempt >= IG_CREATE_ATTEMPTS ||
+          !(err instanceof BadBody) ||
+          err.message !== IG_CREATE_FAILED
+        ) {
+          throw err;
+        }
+        await timer(5000);
+      }
+    }
+  }
+
+  // A story answered with 2207032 may be live all the same. The /media edge
+  // does not list stories, so the container's own status is the only answer:
+  // the container id then stands in for the media id.
+  private async publishStory(
+    type: string,
+    igId: string,
+    creationId: string,
+    accessToken: string,
+    checkToken: string
+  ): Promise<string> {
+    try {
+      const { id } = await (
+        await this.fetch(
+          `https://${type}/${META_GRAPH_API_VERSION}/${igId}/media_publish?creation_id=${creationId}&access_token=${accessToken}&field=id`,
+          {
+            method: 'POST',
+          }
+        )
+      ).json();
+      return id;
+    } catch (err) {
+      if (
+        !(err instanceof BadBody) ||
+        err.message !== IG_CREATE_FAILED ||
+        (await this.containerStatus(type, creationId, checkToken)) !==
+          'PUBLISHED'
+      ) {
+        throw err;
+      }
+      return creationId;
+    }
+  }
+
+  private async containerStatus(
+    type: string,
+    creationId: string,
+    checkToken: string
+  ): Promise<string> {
+    try {
+      const { status_code } = await (
+        await this.fetch(
+          `https://${type}/${META_GRAPH_API_VERSION}/${creationId}?fields=status_code&access_token=${checkToken}`,
+          undefined,
+          '',
+          0,
+          true
+        )
+      ).json();
+      this._logger.warn(
+        `Instagram refused media_publish for container ${creationId}: status ${status_code}`
+      );
+      return status_code;
+    } catch {
+      this._logger.error(
+        `Instagram refused media_publish for container ${creationId}: status probe failed`
+      );
+      return '';
+    }
+  }
+
   async publishContainer(
     type: string,
     igId: string,
@@ -534,7 +620,10 @@ export class InstagramProvider
       ).json();
       return id;
     } catch (err) {
-      if (!(err instanceof BadBody) || err.message !== IG_BLOCKED) {
+      if (
+        !(err instanceof BadBody) ||
+        ![IG_BLOCKED, IG_CREATE_FAILED].includes(err.message)
+      ) {
         throw err;
       }
       const mediaId = await this.publishedMediaId(
@@ -970,14 +1059,9 @@ export class InstagramProvider
         const itemCollaborators =
           firstPost?.media?.length === 1 ? collaborators : ``;
 
-        const { id: photoId } = await (
-          await this.fetch(
-            `https://${type}/${META_GRAPH_API_VERSION}/${id}/media?${mediaType}${altText}${isCarousel}${itemCollaborators}${trialParams}&access_token=${accessToken}${caption}`,
-            {
-              method: 'POST',
-            }
-          )
-        ).json();
+        const photoId = await this.createContainer(
+          `https://${type}/${META_GRAPH_API_VERSION}/${id}/media?${mediaType}${altText}${isCarousel}${itemCollaborators}${trialParams}&access_token=${accessToken}${caption}`
+        );
         this._logger.debug(`Media container created for ${id}, waiting for processing`);
 
         let status = 'IN_PROGRESS';
@@ -1014,14 +1098,13 @@ export class InstagramProvider
       let lastMediaId = '';
       let lastPermalink = '';
       for (const mediaCreationId of medias) {
-        const { id: mediaId } = await (
-          await this.fetch(
-            `https://${type}/${META_GRAPH_API_VERSION}/${id}/media_publish?creation_id=${mediaCreationId}&access_token=${accessToken}&field=id`,
-            {
-              method: 'POST',
-            }
-          )
-        ).json();
+        const mediaId = await this.publishStory(
+          type,
+          id,
+          mediaCreationId,
+          accessToken,
+          userToken || accessToken
+        );
         lastMediaId = mediaId;
 
         const permalink = await this.permalinkOf(
@@ -1043,16 +1126,13 @@ export class InstagramProvider
       ];
     } else if (medias.length === 1) {
       const mediaId = isStory
-        ? (
-            await (
-              await this.fetch(
-                `https://${type}/${META_GRAPH_API_VERSION}/${id}/media_publish?creation_id=${medias[0]}&access_token=${accessToken}&field=id`,
-                {
-                  method: 'POST',
-                }
-              )
-            ).json()
-          ).id
+        ? await this.publishStory(
+            type,
+            id,
+            medias[0],
+            accessToken,
+            userToken || accessToken
+          )
         : await this.publishContainer(
             type,
             id,
@@ -1078,18 +1158,13 @@ export class InstagramProvider
         },
       ];
     } else {
-      const { id: containerId, ...all3 } = await (
-        await this.fetch(
-          `https://${type}/${META_GRAPH_API_VERSION}/${id}/media?caption=${encodeURIComponent(
-            firstPost?.message
-          )}&media_type=CAROUSEL&children=${encodeURIComponent(
-            medias.join(',')
-          )}${collaborators}&access_token=${accessToken}`,
-          {
-            method: 'POST',
-          }
-        )
-      ).json();
+      const containerId = await this.createContainer(
+        `https://${type}/${META_GRAPH_API_VERSION}/${id}/media?caption=${encodeURIComponent(
+          firstPost?.message
+        )}&media_type=CAROUSEL&children=${encodeURIComponent(
+          medias.join(',')
+        )}${collaborators}&access_token=${accessToken}`
+      );
 
       let status = 'IN_PROGRESS';
       // Same cap as the per-media poll above: the carousel container poll was

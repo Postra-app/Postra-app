@@ -21,3 +21,17 @@ describe('day view slot channels', () => {
     expect(src).toMatch(/key=\{selectedIntegrations\.id\}/);
   });
 });
+
+// The "failed" and "published" badges shared the layer of the sticky day
+// headers and, being later in the page, were painted over them on scroll.
+describe('post badges and the sticky day headers', () => {
+  it('puts the badges under the headers and above the current-time line', () => {
+    const badges = [...src.matchAll(/absolute top-\[-\dpx\] inset-s-\[-\dpx\] z-(\d+)/g)].map((m) => Number(m[1]));
+    expect(badges).toHaveLength(2);
+    for (const layer of badges) {
+      expect(layer).toBeLessThan(20);
+      expect(layer).toBeGreaterThan(15);
+    }
+    expect(src).toMatch(/launches-calendar-header[^"]*sticky top-0 z-20/);
+  });
+});
