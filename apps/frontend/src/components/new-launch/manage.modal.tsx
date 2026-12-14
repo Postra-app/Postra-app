@@ -1017,7 +1017,12 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               edit: !!existingData.integration,
             });
             toaster.show(
-              !existingData.integration
+              type === 'draft'
+                ? t(
+                    'draft_saved_not_scheduled',
+                    'Saved as a draft. It will not be published until you schedule it.'
+                  )
+                : !existingData.integration
                 ? t('added_successfully', 'Added successfully')
                 : t('updated_successfully', 'Updated successfully')
             );

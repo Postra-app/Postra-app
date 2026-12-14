@@ -769,6 +769,7 @@
   "shortlink_urls_question": "Do you want to shortlink the URLs? it will let you get statistics over clicks",
   "yes_shortlink_it": "Yes, shortlink it!",
   "added_successfully": "Added successfully",
+  "draft_saved_not_scheduled": "Saved as a draft. It will not be published until you schedule it.",
   "updated_successfully": "Updated successfully",
   "create_post_title": "Create Post",
   "post_preview": "Post Preview",

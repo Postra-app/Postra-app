@@ -94,6 +94,23 @@ test('without a channel the button leads to the channels, and the keyboard picks
   expect(problems).toEqual([]);
 });
 
+test('a saved draft says that it will not go out by itself', async ({ page }) => {
+  await page.goto('/launches');
+  await page.getByRole('button', { name: 'Create Post' }).first().click();
+  const editor = editorOf(page);
+  await editor.getByRole('checkbox', { name: /Throwaway bluesky/ }).first().click();
+  await editor.getByRole('textbox').first().click();
+  await page.keyboard.type('A draft for later');
+  await editor.getByRole('button', { name: 'Save as draft' }).click();
+
+  await expect(
+    page.getByText('Saved as a draft. It will not be published until you schedule it.')
+  ).toBeVisible();
+  const saved = await prisma.post.findMany({ where: { organizationId: org.orgId } });
+  expect(saved.map((post) => post.state)).toEqual(['DRAFT']);
+  await prisma.post.deleteMany({ where: { organizationId: org.orgId } });
+});
+
 test('a post with a picture and no words has a preview', async ({ page }) => {
   await page.goto('/media');
   const tile = page.locator('.group').filter({ hasText: 'beach.png' }).last();
