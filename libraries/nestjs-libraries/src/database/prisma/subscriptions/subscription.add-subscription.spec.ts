@@ -3,6 +3,10 @@ import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions
 // the run, which is ESM and stops jest dead. Stubbing the injected modules
 // keeps this a unit test of addSubscription.
 jest.mock(
+  '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service',
+  () => ({ NotificationService: class {} })
+);
+jest.mock(
   '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service',
   () => ({ IntegrationService: class {} })
 );
@@ -44,6 +48,7 @@ const build = (paymentId: string | null) => {
     integrationService as any,
     organizationService as any,
     auditService as any,
+    {} as any,
     {} as any
   );
   return { service, repository, auditService, organizationService };

@@ -1370,7 +1370,7 @@ export class PostsService {
         return {
           id: integration.id,
           identifier: integration.providerIdentifier,
-          name: integration.name,
+          name: integration.customName || integration.name,
           valid,
           settingsError,
           errors,
@@ -1406,7 +1406,11 @@ export class PostsService {
     post: {
       state: State;
       publishDate: Date;
-      integration?: { name?: string; providerIdentifier: string } | null;
+      integration?: {
+        name?: string;
+        customName?: string | null;
+        providerIdentifier: string;
+      } | null;
     } | null,
     howToEdit: string
   ) {
@@ -1419,6 +1423,7 @@ export class PostsService {
         .format(
           'YYYY-MM-DD HH:mm'
         )} UTC. Saving it this way would publish it again to ${
+        post.integration?.customName ||
         post.integration?.name ||
         post.integration?.providerIdentifier ||
         'the channel'

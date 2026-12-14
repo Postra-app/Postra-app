@@ -287,6 +287,27 @@ describe('postWorkflowV109 — a channel that cannot post', () => {
   });
 });
 
+describe('postWorkflowV109 — a failed post on a renamed channel', () => {
+  // The bell and the mail said "Error posting on instagram-standalone for
+  // <account name>", neither of which the customer sees in the app.
+  it("names the platform and the customer's own channel name", async () => {
+    const renamed = {
+      ...integration,
+      providerIdentifier: 'instagram-standalone',
+      customName: 'Shop',
+    };
+    activities.getPost.mockResolvedValue({ ...post, integration: renamed });
+    activities.getPostsList.mockResolvedValue([{ ...post, integration: renamed }]);
+    activities.postSocial = jest.fn().mockRejectedValue(new Error('boom'));
+
+    await run();
+
+    const [, subject, body] = activities.inAppNotification.mock.calls[0];
+    expect(subject).toBe('Error posting on Instagram for Shop');
+    expect(body).toMatch(/^We couldn't confirm your post on Instagram/);
+  });
+});
+
 describe('postWorkflowV109 — a post edited while its run was waiting', () => {
   // An edit ends the old run only if Temporal answers at that moment. When it
   // did not, the old run woke at the old time and published a post its

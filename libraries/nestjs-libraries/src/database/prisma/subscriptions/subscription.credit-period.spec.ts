@@ -1,3 +1,7 @@
+jest.mock(
+  '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service',
+  () => ({ NotificationService: class {} })
+);
 jest.mock('@gitroom/nestjs-libraries/database/prisma/integrations/integration.service', () => ({ IntegrationService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/organizations/organization.service', () => ({ OrganizationService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/redis/auth-context.cache', () => ({ bustAuthContextCacheForUsers: jest.fn() }));
@@ -16,6 +20,7 @@ describe('the AI allowance month', () => {
     const getCreditsFrom = jest.fn().mockResolvedValue(1);
     const service = new SubscriptionService(
       { getCreditsFrom } as any,
+      {} as any,
       {} as any,
       {} as any,
       {} as any,

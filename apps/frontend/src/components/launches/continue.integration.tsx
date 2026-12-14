@@ -33,6 +33,9 @@ interface TwoStepState {
   // ones; pages marked `connected` are channels already and take no slot.
   multiAdd?: boolean;
   maxNew?: number;
+  // Whose login this is, and whether the platform failed to list its pages.
+  accountName?: string;
+  pagesFailed?: boolean;
 }
 
 // What the customer sees when there is no app to send them back to (the
@@ -370,6 +373,8 @@ export const ContinueIntegration: FC<{
         extensionToken,
         multiAdd,
         maxNew,
+        name,
+        pagesFailed,
       } = await data.json();
       const onboarding = resOnboarding || searchParams.onboarding === 'true';
 
@@ -406,6 +411,12 @@ export const ContinueIntegration: FC<{
           returnURL,
           multiAdd: !!multiAdd,
           maxNew: typeof maxNew === 'number' ? maxNew : undefined,
+          // "Channel_…" is ours, for a login that came without a name.
+          accountName:
+            typeof name === 'string' && !name.startsWith('Channel_')
+              ? name
+              : undefined,
+          pagesFailed: !!pagesFailed,
         });
         return;
       }
@@ -568,6 +579,33 @@ export const ContinueIntegration: FC<{
     );
   }, [twoStepState, fetch, navigateOrShow, t]);
 
+  // The wrong account was picked: drop the half-made channel first (it holds
+  // a slot of the plan) and open the platform's sign-in again.
+  const onRetry = useCallback(async () => {
+    if (!twoStepState) {
+      return;
+    }
+    try {
+      await fetch('/integrations', {
+        method: 'DELETE',
+        body: JSON.stringify({ id: twoStepState.integrationId }),
+      });
+      const response = await fetch(
+        `/integrations/social/${provider}${
+          twoStepState.onboarding ? '?onboarding=true' : ''
+        }`
+      );
+      const { url } = response.ok ? await response.json() : { url: '' };
+      if (url && isNavigableUrl(url, window.location.origin)) {
+        window.location.href = url;
+        return;
+      }
+    } catch (e) {
+      // The app-wide fetch has shown the reason; the channel list is next.
+    }
+    push('/launches');
+  }, [twoStepState, fetch, provider, push]);
+
   const Provider = useMemo(() => {
     return (
       continueProviderList[provider as keyof typeof continueProviderList] ||
@@ -634,13 +672,16 @@ export const ContinueIntegration: FC<{
               <h1 className="text-[24px] font-semibold">
                 {t('configure_your_channel', 'Configure Your Channel')}
               </h1>
-              <p className="text-[14px] text-gray-400">
-                {t(
-                  'select_the_page_or_account',
-                  'Select the {{provider}} page or account you want to connect.',
-                  { provider: providerDisplayName, interpolation: { escapeValue: false } }
-                )}
-              </p>
+              {/* Nothing to select on an empty list; it says so itself. */}
+              {!!twoStepState.pages.length && (
+                <p className="text-[14px] text-gray-400">
+                  {t(
+                    'select_the_page_or_account',
+                    'Select the {{provider}} page or account you want to connect.',
+                    { provider: providerDisplayName, interpolation: { escapeValue: false } }
+                  )}
+                </p>
+              )}
             </div>
 
             {!!saveError && (
@@ -680,6 +721,11 @@ export const ContinueIntegration: FC<{
                 // Deleting needs the session; the public connect page (mobile /
                 // extension flows) has none, so there it just explains.
                 onDiscard={logged ? onDiscard : undefined}
+                // Started from another app (a return address): its own start
+                // carries things a new sign-in from here would lose.
+                onRetry={logged && !twoStepState.returnURL ? onRetry : undefined}
+                accountName={twoStepState.accountName}
+                loadFailed={twoStepState.pagesFailed}
                 allowMultiple={twoStepState.multiAdd}
                 maxNew={twoStepState.maxNew}
                 connectedIds={twoStepState.pages

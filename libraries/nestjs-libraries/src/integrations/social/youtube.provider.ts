@@ -348,7 +348,9 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     return {
       url: client.generateAuthUrl({
         access_type: 'offline',
-        prompt: 'consent',
+        // select_account: without it Google may take the only account signed in
+        // in this browser, which is often not the one that owns the YouTube channel.
+        prompt: 'select_account consent',
         state,
         redirect_uri: `${process.env.FRONTEND_URL}/integrations/social/youtube`,
         scope: [
@@ -452,6 +454,8 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     client.setCredentials({ access_token: accessToken });
     const youtubeClient = youtube(client);
 
+    // Google's error goes to the caller: an empty list means "no channel on
+    // this account", which is what the customer is then told.
     try {
       // Get all channels the user has access to
       const response = await youtubeClient.channels.list({
@@ -473,8 +477,8 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
         subscriberCount: channel.statistics?.subscriberCount || '0',
       }));
     } catch (error) {
-      console.error('Failed to fetch YouTube channels:', error);
-      return [];
+      console.error('Failed to fetch YouTube channels:', (error as Error)?.message);
+      throw error;
     }
   }
 

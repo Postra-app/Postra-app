@@ -729,6 +729,7 @@ export class IntegrationRepository {
       select: {
         id: true,
         name: true,
+        customName: true,
         providerIdentifier: true,
         additionalSettings: true,
       },

@@ -130,7 +130,23 @@ export const FacebookPreview: FC<{
           __html: sanitizePostContent(renderContent?.[0]?.text),
         }}
       />
-      {!!renderContent?.[0]?.images?.length && (
+      {/* Facebook shows a single picture whole, up to 4:5; several share a row. */}
+      {renderContent?.[0]?.images?.length === 1 && (
+        <div className="@container mx-[-15px]">
+          <a
+            href={mediaDir.set(renderContent[0].images[0].path)}
+            target="_blank"
+          >
+            <VideoOrImage
+              autoplay={true}
+              src={mediaDir.set(renderContent[0].images[0].path)}
+              imageClassName="block h-auto! max-h-[125cqw]"
+              videoClassName="block h-auto! max-h-[125cqw]"
+            />
+          </a>
+        </div>
+      )}
+      {(renderContent?.[0]?.images?.length ?? 0) > 1 && (
         <div className="h-[280px] mx-[-15px] overflow-hidden flex">
           {renderContent?.[0]?.images.map((image, index) => (
             <a

@@ -54,6 +54,49 @@ const pdsOf = (doc: any): string | null => {
   }
 };
 
+// The public document of an account: where it is hosted and its handle.
+// Null when the account has none; throws when it could not be read.
+async function blueskyDidDocument(
+  did: string,
+  fetchImpl: typeof globalThis.fetch
+): Promise<any | null> {
+  let documentUrl: string;
+  if (/^did:plc:[a-z2-7]{24}$/.test(did)) {
+    documentUrl = `https://plc.directory/${did}`;
+  } else if (/^did:web:[A-Za-z0-9.-]+$/.test(did)) {
+    documentUrl = `https://${did.slice('did:web:'.length)}/.well-known/did.json`;
+  } else {
+    return null;
+  }
+  const res = await fetchImpl(documentUrl, {
+    signal: AbortSignal.timeout(10_000),
+    redirect: 'error',
+  });
+  if (res.ok) {
+    return res.json();
+  }
+  // Not there, or deleted: an answer. Anything else is the directory being
+  // unavailable, which says nothing about the account.
+  if (res.status === 404 || res.status === 410) {
+    return null;
+  }
+  throw new Error(`Bluesky account directory answered ${res.status}`);
+}
+
+// The handle the account uses today. The DID never changes, the handle does:
+// people move from name.bsky.social to their own domain. Throws when the
+// account's document could not be read right now.
+export async function blueskyCurrentHandle(
+  did: string,
+  fetchImpl: typeof globalThis.fetch = instanceFetch
+): Promise<string | null> {
+  const names = (await blueskyDidDocument(did, fetchImpl))?.alsoKnownAs;
+  const name = (Array.isArray(names) ? names : []).find(
+    (n: unknown) => typeof n === 'string' && n.startsWith('at://')
+  );
+  return name ? name.slice('at://'.length) : null;
+}
+
 // Whether the account really lives on the server that vouched for it. A
 // server of one's own can answer a login with anyone's DID; the channel was
 // then saved under that DID and its real owner was told it is "already
@@ -73,24 +116,6 @@ export async function blueskyDidIsHostedAt(
   if (BLUESKY_OWN.test(host.hostname)) {
     return true;
   }
-  let documentUrl: string;
-  if (/^did:plc:[a-z2-7]{24}$/.test(did)) {
-    documentUrl = `https://plc.directory/${did}`;
-  } else if (/^did:web:[A-Za-z0-9.-]+$/.test(did)) {
-    documentUrl = `https://${did.slice('did:web:'.length)}/.well-known/did.json`;
-  } else {
-    return false;
-  }
-  try {
-    const res = await fetchImpl(documentUrl, {
-      signal: AbortSignal.timeout(10_000),
-      redirect: 'error',
-    });
-    if (!res.ok) {
-      return false;
-    }
-    return pdsOf(await res.json()) === host.origin;
-  } catch {
-    return false;
-  }
+  const document = await blueskyDidDocument(did, fetchImpl).catch((): null => null);
+  return !!document && pdsOf(document) === host.origin;
 }

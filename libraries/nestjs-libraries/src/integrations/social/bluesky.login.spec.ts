@@ -1,3 +1,8 @@
+const currentHandle = jest.fn();
+jest.mock('@gitroom/nestjs-libraries/integrations/instance.fetch', () => ({
+  ...jest.requireActual('@gitroom/nestjs-libraries/integrations/instance.fetch'),
+  blueskyCurrentHandle: (did: string) => currentHandle(did),
+}));
 jest.mock('isomorphic-dompurify', () => ({ __esModule: true, default: { sanitize: (v: string) => v } }));
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'stack-test-secret';
@@ -99,5 +104,75 @@ describe('Bluesky login identifier and connect errors', () => {
     expect(blueskyConnectError({ error: 'RateLimitExceeded' })).toMatch(/temporarily refusing logins/);
     expect(blueskyConnectError({ error: 'XRPCNotSupported' })).toMatch(/Service URL/);
     expect(blueskyConnectError({ error: 'AuthenticationRequired' })).toBe('Invalid credentials');
+  });
+});
+
+// A customer moves from name.bsky.social to their own domain: the stored
+// handle is refused, the app password still works.
+describe('Bluesky after the handle was changed', () => {
+  const did = 'did:plc:aaaaaaaaaaaaaaaaaaaaaaaa';
+  const refused = Object.assign(new Error('AuthenticationRequired'), { status: 401 });
+  const integration = {
+    internalId: did,
+    customInstanceDetails: AuthService.encryptSecret(
+      JSON.stringify({ service: 'https://bsky.social', identifier: 'old.bsky.social', password: 'x' })
+    ),
+  } as any;
+  const getAgent = () => (new BlueskyProvider() as any).getAgent(integration);
+  let login: jest.SpyInstance;
+  beforeEach(() => {
+    login = jest.spyOn(BskyAgent.prototype, 'login');
+    currentHandle.mockReset();
+  });
+  afterEach(() => login.mockRestore());
+
+  it('signs in with the new handle', async () => {
+    currentHandle.mockResolvedValue('shop.example.com');
+    login.mockRejectedValueOnce(refused).mockResolvedValueOnce({ data: { did } });
+    await getAgent();
+    expect(currentHandle).toHaveBeenCalledWith(did);
+    expect(login).toHaveBeenLastCalledWith({ identifier: 'shop.example.com', password: 'x' });
+  });
+
+  it('asks to reconnect when the handle is the same or unknown, without a second try', async () => {
+    for (const handle of ['old.bsky.social', null]) {
+      login.mockClear();
+      currentHandle.mockResolvedValue(handle);
+      login.mockRejectedValueOnce(refused);
+      await expect(getAgent()).rejects.toBeInstanceOf(RefreshToken);
+      expect(login).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('refuses a session of another account', async () => {
+    currentHandle.mockResolvedValue('shop.example.com');
+    login.mockRejectedValueOnce(refused).mockResolvedValueOnce({ data: { did: 'did:plc:other' } });
+    await expect(getAgent()).rejects.toBeInstanceOf(RefreshToken);
+  });
+
+  it('asks to reconnect when the new handle is refused too', async () => {
+    currentHandle.mockResolvedValue('shop.example.com');
+    login.mockRejectedValue(refused);
+    await expect(getAgent()).rejects.toBeInstanceOf(RefreshToken);
+    expect(login).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the channel when the second sign-in or the lookup meets an outage', async () => {
+    currentHandle.mockResolvedValue('shop.example.com');
+    for (const status of [429, 502]) {
+      login
+        .mockRejectedValueOnce(refused)
+        .mockRejectedValueOnce(Object.assign(new Error('busy'), { status }));
+      await expect(getAgent()).rejects.toThrow('busy');
+    }
+    currentHandle.mockRejectedValue(new Error('directory down'));
+    login.mockRejectedValueOnce(refused);
+    await expect(getAgent()).rejects.toThrow('directory down');
+  });
+
+  it('does not look the handle up during an outage', async () => {
+    login.mockRejectedValueOnce(Object.assign(new Error('down'), { status: 502 }));
+    await expect(getAgent()).rejects.toThrow('down');
+    expect(currentHandle).not.toHaveBeenCalled();
   });
 });

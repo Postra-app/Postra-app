@@ -6,7 +6,9 @@ const select = {
   content: true,
   // A draft that is moved stays a draft; the tools say so.
   state: true,
-  integration: { select: { name: true, providerIdentifier: true } },
+  integration: {
+    select: { name: true, customName: true, providerIdentifier: true },
+  },
 } as const;
 
 /**

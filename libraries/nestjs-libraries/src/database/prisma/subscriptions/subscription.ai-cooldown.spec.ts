@@ -1,3 +1,7 @@
+jest.mock(
+  '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service',
+  () => ({ NotificationService: class {} })
+);
 jest.mock('@gitroom/nestjs-libraries/database/prisma/integrations/integration.service', () => ({ IntegrationService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/database/prisma/organizations/organization.service', () => ({ OrganizationService: class {} }));
 jest.mock('@gitroom/nestjs-libraries/redis/auth-context.cache', () => ({ bustAuthContextCacheForUsers: jest.fn() }));
@@ -21,6 +25,7 @@ const spend = (org: any, getOrgById = async () => org) => {
     { useCredit, getSubscriptionByOrgId: async () => org.subscription } as any,
     {} as any,
     { getOrgById } as any,
+    {} as any,
     {} as any,
     {} as any
   );

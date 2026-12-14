@@ -26,22 +26,33 @@ export const YoutubeContinue = withContinueProvider<
   swrKey: 'load-youtube-channels',
   titleKey: 'select_channel',
   titleDefault: 'Select YouTube Channel:',
-  emptyStateMessages: [
-    {
-      key: 'youtube_no_channels_found',
-      text: "We couldn't find any YouTube channels connected to your account.",
+  wrongAccount: {
+    title: {
+      key: 'youtube_wrong_account_title',
+      text: 'No YouTube channel on this Google account',
     },
-    {
-      key: 'youtube_ensure_channel_exists',
-      text: 'Please ensure you have a YouTube channel created.',
+    signedInAs: {
+      key: 'youtube_wrong_account_signed_in_as',
+      text: 'You signed in as {{name}}.',
     },
-    {
-      key: 'youtube_try_again',
-      // The button below removes the unfinished channel; telling people to
-      // delete it themselves contradicted it.
-      text: 'Remove the unfinished channel below, then connect again with the Google account that owns the YouTube channel.',
+    advice: {
+      key: 'youtube_wrong_account_advice',
+      text: 'Connect again and choose the Google account that has your YouTube channel.',
     },
-  ],
+    retry: {
+      key: 'youtube_wrong_account_retry',
+      text: 'Try another Google account',
+    },
+    failedTitle: {
+      key: 'youtube_list_failed_title',
+      text: "We couldn't load your YouTube channels",
+    },
+    failedAdvice: {
+      key: 'youtube_list_failed_advice',
+      text: 'Google did not send the list. Please connect again.',
+    },
+    failedRetry: { key: 'youtube_list_failed_retry', text: 'Connect again' },
+  },
   getItemId: (item) => item.id,
   getSelectionValue: (item) => ({ id: item.id }),
   transformSaveData: (selection) => selection,

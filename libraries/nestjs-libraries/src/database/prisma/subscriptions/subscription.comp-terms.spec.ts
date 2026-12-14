@@ -8,6 +8,10 @@ jest.mock(
   '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service',
   () => ({ OrganizationService: class {} })
 );
+jest.mock(
+  '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service',
+  () => ({ NotificationService: class {} })
+);
 jest.mock('@gitroom/nestjs-libraries/redis/auth-context.cache', () => ({
   bustAuthContextCacheForUsers: jest.fn().mockResolvedValue(undefined),
 }));
@@ -47,14 +51,16 @@ const build = (over: Record<string, any> = {}) => {
     getOrgById: jest.fn().mockResolvedValue({ id: 'org-1', paymentId: null }),
   };
   const auditService = { record: jest.fn() };
+  const notificationService = { welcome: jest.fn().mockResolvedValue(true) };
   const service = new SubscriptionService(
     repository as any,
     integrationService as any,
     organizationService as any,
     auditService as any,
-    {} as any
+    {} as any,
+    notificationService as any
   );
-  return { service, repository, auditService };
+  return { service, repository, auditService, notificationService };
 };
 
 const compOf = (repository: any) =>
@@ -198,6 +204,32 @@ describe('a comp promised to an email', () => {
     expect(auditService.record).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'subscription.pending-grant.applied', organizationId: 'org-new' })
     );
+  });
+
+  // No trial and no payment, so neither of the two places that send the
+  // welcome mail is ever reached.
+  it('sends the welcome mail with the plan', async () => {
+    const { service, notificationService } = build({
+      findOpenPendingGrant: jest.fn().mockResolvedValue({ id: 'g1', email: 'c@x.co', tier: 'PRO', months: null, reason: 'influencer', createdById: 'admin-1' }),
+    });
+    await expect(service.applyPendingGrant('org-new', 'c@x.co')).resolves.toBe(true);
+    expect(notificationService.welcome).toHaveBeenCalledTimes(1);
+    expect(notificationService.welcome).toHaveBeenCalledWith('org-new');
+  });
+
+  it('keeps the plan when the welcome mail cannot be sent', async () => {
+    const { service, repository, notificationService } = build({
+      findOpenPendingGrant: jest.fn().mockResolvedValue({ id: 'g1', email: 'c@x.co', tier: 'PRO', months: null, reason: 'influencer', createdById: 'admin-1' }),
+    });
+    notificationService.welcome.mockRejectedValue(new Error('mail queue down'));
+    await expect(service.applyPendingGrant('org-new', 'c@x.co')).resolves.toBe(true);
+    expect(repository.releasePendingGrant).not.toHaveBeenCalled();
+  });
+
+  it('sends no welcome mail when no plan was promised', async () => {
+    const { service, notificationService } = build();
+    await expect(service.applyPendingGrant('org-new', 'c@x.co')).resolves.toBe(false);
+    expect(notificationService.welcome).not.toHaveBeenCalled();
   });
 
   it('is given once: a second sign-up that lost the claim gets nothing', async () => {

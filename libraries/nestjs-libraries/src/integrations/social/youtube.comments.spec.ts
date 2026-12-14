@@ -30,6 +30,12 @@ describe('YouTube first comment', () => {
     expect(scopesOf(withComments.url)).toContain('https://www.googleapis.com/auth/youtube.upload');
   });
 
+  it('asks Google to let the customer choose the account', async () => {
+    process.env = { ...env, FRONTEND_URL: 'https://app.example.test', YOUTUBE_CLIENT_ID: 'id' };
+    const { url } = await new YoutubeProvider().generateAuthUrl();
+    expect(new URL(url).searchParams.get('prompt')).toBe('select_account consent');
+  });
+
   it('offers comments to an administrator and a preview organisation, everyone only with the flag', () => {
     process.env = { ...env, PREVIEW_ORGANIZATIONS: 'org-preview' };
     delete process.env.YOUTUBE_COMMENTS_FOR;

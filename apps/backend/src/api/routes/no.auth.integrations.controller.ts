@@ -742,6 +742,8 @@ export class NoAuthIntegrationsController {
     // Fetch pages if this is a two-step provider and not a refresh, or a
     // reconnect of a channel that never finished choosing its page
     let pages: any[] = [];
+    // The platform gave an error, not an empty list.
+    let pagesFailed = false;
     if (
       integrationProvider.isBetweenSteps &&
       (!refresh || createUpdate.inBetweenSteps)
@@ -760,6 +762,7 @@ export class NoAuthIntegrationsController {
           pages = await integrationProvider[fetchMethod](accessToken);
         }
       } catch (err) {
+        pagesFailed = true;
         Logger.warn('Failed to fetch pages', err);
       }
     }
@@ -860,6 +863,7 @@ export class NoAuthIntegrationsController {
       ...safeIntegration,
       onboarding: onboarding === 'true',
       pages: withoutProviderTokens(pages),
+      ...(pagesFailed ? { pagesFailed: true } : {}),
       ...(integrationProvider.multiAdd && pages.length
         ? { multiAdd: true, maxNew }
         : {}),
