@@ -30,10 +30,10 @@ const formatSeconds = (seconds: number) => {
   return `${m}:${String(s).padStart(2, '0')}`;
 };
 
-const TikTokSettings: FC<{
+export const TikTokSettings: FC<{
   values?: any;
 }> = (props) => {
-  const { watch, register, setValue } = useSettings();
+  const { watch, register, setValue, getValues } = useSettings();
   const { value, integration } = useIntegration();
   const t = useT();
   const customFunc = useCustomProviderFunction();
@@ -80,6 +80,21 @@ const TikTokSettings: FC<{
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The visibility options arrive after the form is drawn, so the browser had
+  // nothing to select for a saved draft: the field said "Select" while the
+  // draft kept its choice. Set it again once the options are on the page. A
+  // choice TikTok no longer allows is cleared, so it is made again knowingly.
+  useEffect(() => {
+    const saved = getValues('privacy_level');
+    if (creatorInfo && saved) {
+      setValue(
+        'privacy_level',
+        creatorInfo.privacyOptions.includes(saved) ? saved : ''
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [creatorInfo]);
 
   const isTitle = useMemo(() => {
     return value?.[0]?.image?.some((p) => (p?.path?.indexOf?.('mp4') ?? -1) === -1);

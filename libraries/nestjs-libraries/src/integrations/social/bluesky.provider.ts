@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import {
+  blueskyCurrentHandle,
   blueskyDidIsHostedAt,
   instanceFetch,
 } from '@gitroom/nestjs-libraries/integrations/instance.fetch';
@@ -198,6 +199,36 @@ export const loginRefusedCredentials = (err: unknown) => {
   return typeof status === 'number' && status >= 400 && status < 500 && status !== 429;
 };
 
+// Signs in with the handle the customer connected with. After they change it
+// on Bluesky that handle is refused although the app password still works, and
+// every post failed until they reconnected; the account's public document
+// gives the new handle. The password goes to the same server as before, and
+// the session must be of the same account.
+export const signInToBluesky = async (
+  agent: BskyAgent,
+  credentials: { identifier?: unknown; password: string },
+  did: string
+) => {
+  const identifier = blueskyLoginIdentifier(credentials.identifier);
+  try {
+    await agent.login({ identifier, password: credentials.password });
+  } catch (err) {
+    if (!loginRefusedCredentials(err)) {
+      throw err;
+    }
+    const handle = await blueskyCurrentHandle(String(did ?? ''));
+    if (!handle || handle.toLowerCase() === identifier.toLowerCase()) {
+      throw err;
+    }
+    const session = await agent
+      .login({ identifier: handle, password: credentials.password })
+      .catch(() => null);
+    if (session?.data?.did !== did) {
+      throw err;
+    }
+  }
+};
+
 @Rules(
   'Bluesky can have maximum 1 video or 4 pictures in one post, it can also be without attachments'
 )
@@ -340,10 +371,7 @@ export class BlueskyProvider extends SocialAbstract implements SocialProvider {
     });
 
     try {
-      await agent.login({
-        identifier: blueskyLoginIdentifier(body.identifier),
-        password: body.password,
-      });
+      await signInToBluesky(agent, body, integration.internalId);
     } catch (err) {
       // Only a definite refusal means the app password is broken. A 5xx or
       // a network error is Bluesky being unavailable for a moment: marking
@@ -578,10 +606,7 @@ export class BlueskyProvider extends SocialAbstract implements SocialProvider {
       service: body.service,
     });
 
-    await agent.login({
-      identifier: blueskyLoginIdentifier(body.identifier),
-      password: body.password,
-    });
+    await signInToBluesky(agent, body, integration.internalId);
 
     const getThread = await agent.getPostThread({
       uri: id,
@@ -643,10 +668,7 @@ export class BlueskyProvider extends SocialAbstract implements SocialProvider {
       service: body.service,
     });
 
-    await agent.login({
-      identifier: blueskyLoginIdentifier(body.identifier),
-      password: body.password,
-    });
+    await signInToBluesky(agent, body, integration.internalId);
 
     const getThread = await agent.getPostThread({
       uri: id,
@@ -703,10 +725,7 @@ export class BlueskyProvider extends SocialAbstract implements SocialProvider {
       service: body.service,
     });
 
-    await agent.login({
-      identifier: blueskyLoginIdentifier(body.identifier),
-      password: body.password,
-    });
+    await signInToBluesky(agent, body, integration.internalId);
 
     const list = await agent.searchActors({
       q: d.query,
