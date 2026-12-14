@@ -103,6 +103,11 @@ const {
   },
 });
 
+// The name the customer gave the channel, as the calendar shows it.
+const channelName = (post: {
+  integration?: { name: string; customName?: string | null } | null;
+}) => post.integration?.customName || post.integration?.name;
+
 const poke = defineSignal('poke');
 
 const iterate = Array.from({ length: 5 });
@@ -239,8 +244,8 @@ export async function postWorkflowV109({
     const platform = platformName(post.integration.providerIdentifier);
     await inAppNotification(
       post.organizationId,
-      `We couldn't post to ${platform} for ${post?.integration?.name}`,
-      `We couldn't post to ${platform} for ${post?.integration?.name} because the channel needs to be reconnected. Open its menu, choose Reconnect channel and try again.`,
+      `We couldn't post to ${platform} for ${channelName(post)}`,
+      `We couldn't post to ${platform} for ${channelName(post)} because the channel needs to be reconnected. Open its menu, choose Reconnect channel and try again.`,
       true,
       false,
       'info'
@@ -260,8 +265,8 @@ export async function postWorkflowV109({
     const platform = platformName(post.integration.providerIdentifier);
     await inAppNotification(
       post.organizationId,
-      `We couldn't post to ${platform} for ${post?.integration?.name}`,
-      `We couldn't post to ${platform} for ${post?.integration?.name} because it's disabled. Please enable it and try again.`,
+      `We couldn't post to ${platform} for ${channelName(post)}`,
+      `We couldn't post to ${platform} for ${channelName(post)} because it's disabled. Please enable it and try again.`,
       true,
       false,
       'info'
@@ -422,6 +427,7 @@ export async function postWorkflowV109({
         await changeState(postsList[0].id, 'ERROR', err, postsList);
 
         // specific case for bad body errors
+        const platform = platformName(post.integration?.providerIdentifier || '');
         if (
           err instanceof ActivityFailure &&
           err.cause instanceof ApplicationFailure &&
@@ -429,12 +435,8 @@ export async function postWorkflowV109({
         ) {
           await inAppNotification(
             post.organizationId,
-            `Error posting${i === 0 ? ' ' : ' comments '}on ${
-              post.integration?.providerIdentifier
-            } for ${post?.integration?.name}`,
-            `An error occurred while posting${i === 0 ? ' ' : ' comments '}on ${
-              post.integration?.providerIdentifier
-            }${err?.cause?.message ? `: ${err?.cause?.message}` : ``}`,
+            `Error posting${i === 0 ? ' ' : ' comments '}on ${platform} for ${channelName(post)}`,
+            `An error occurred while posting${i === 0 ? ' ' : ' comments '}on ${platform}${err?.cause?.message ? `: ${err?.cause?.message}` : ``}`,
             true,
             false,
             'fail'
@@ -458,10 +460,8 @@ export async function postWorkflowV109({
           '';
         await inAppNotification(
           post.organizationId,
-          `Error posting on ${post.integration?.providerIdentifier} for ${post?.integration?.name}`,
-          `We couldn't confirm your post on ${
-            post.integration?.providerIdentifier
-          }${
+          `Error posting on ${platform} for ${channelName(post)}`,
+          `We couldn't confirm your post on ${platform}${
             reason ? `: ${String(reason).slice(0, 300)}` : ''
           }. Check the channel before trying again, it may have gone out.`,
           true,

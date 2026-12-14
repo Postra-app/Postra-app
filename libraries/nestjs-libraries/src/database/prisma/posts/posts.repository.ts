@@ -38,6 +38,26 @@ dayjs.extend(utc);
 // The posts of one channel of a save and when the editor read them.
 export type PostVersion = { ids: string[]; expectedUpdatedAt: string };
 
+// The calendar, the list, the search, the public API and the assistant show a
+// renamed channel under the name the customer gave it, as the channel list
+// does. They showed the account's original name.
+const withChannelName = <
+  T extends {
+    integration: { name: string; customName: string | null } | null;
+  }
+>(
+  post: T
+) => {
+  if (!post.integration) {
+    return post;
+  }
+  const { customName, ...integration } = post.integration;
+  return {
+    ...post,
+    integration: { ...integration, name: customName || integration.name },
+  };
+};
+
 @Injectable()
 export class PostsRepository {
   constructor(
@@ -269,6 +289,7 @@ export class PostsRepository {
             id: true,
             providerIdentifier: true,
             name: true,
+            customName: true,
             picture: true,
           },
         },
@@ -283,7 +304,7 @@ export class PostsRepository {
     // was moved to a new date is scheduled again, and its old failure is no
     // longer true of it.
     const readable = list.map((post) => ({
-      ...post,
+      ...withChannelName(post),
       error: post.state === 'ERROR' ? readablePostError(post.error) : null,
     }));
 
@@ -435,6 +456,7 @@ export class PostsRepository {
               id: true,
               providerIdentifier: true,
               name: true,
+              customName: true,
               picture: true,
             },
           },
@@ -445,7 +467,7 @@ export class PostsRepository {
 
     return {
       posts: posts.map((post) => ({
-        ...post,
+        ...withChannelName(post),
         error: post.state === 'ERROR' ? readablePostError(post.error) : null,
       })),
       total,
@@ -596,6 +618,7 @@ export class PostsRepository {
                 id: true,
                 providerIdentifier: true,
                 name: true,
+                customName: true,
                 picture: true,
               },
             },
@@ -613,7 +636,7 @@ export class PostsRepository {
       const { integrationId, ...post } = root;
       return [
         {
-          ...post,
+          ...withChannelName(post),
           error: post.state === 'ERROR' ? readablePostError(post.error) : null,
         },
       ];

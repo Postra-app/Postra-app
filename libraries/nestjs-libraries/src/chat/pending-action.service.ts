@@ -29,7 +29,11 @@ export interface PendingAction {
 type PostFacts = {
   publishDate?: Date | string | null;
   content?: string | null;
-  integration?: { name?: string | null; providerIdentifier?: string | null } | null;
+  integration?: {
+    name?: string | null;
+    customName?: string | null;
+    providerIdentifier?: string | null;
+  } | null;
 };
 
 const when = (date?: Date | string | null) => {
@@ -46,7 +50,7 @@ const opening = (content?: string | null) => {
 
 const channel = (post: PostFacts) =>
   `${post.integration?.providerIdentifier || 'channel'} "${
-    post.integration?.name || ''
+    post.integration?.customName || post.integration?.name || ''
   }"`;
 
 /**

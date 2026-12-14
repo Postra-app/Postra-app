@@ -189,3 +189,37 @@ describe('getPostsList - an error belongs to a failed post only', () => {
     expect(post.error).toMatch(/^The channel needs to be reconnected/);
   });
 });
+
+// A customer renames a channel ("Shop on Pinterest") and the channel list
+// follows, while the calendar, the list and the assistant kept the account's
+// original name.
+describe('posts carry the name the customer gave the channel', () => {
+  const row = (customName: string | null) => ({
+    id: 'p1',
+    state: State.QUEUE,
+    publishDate: new Date('2030-01-01T09:00:00Z'),
+    integration: { id: 'c1', name: 'account-name', customName, providerIdentifier: 'pinterest', picture: null },
+  });
+  const names = async (customName: string | null) => {
+    const { repo, findMany } = buildRepo();
+    findMany.mockResolvedValue([row(customName)]);
+    const list = await repo.getPostsList('org-1', { page: 0, limit: 20 } as any);
+    const calendar = await repo.getPosts('org-1', {
+      startDate: '2030-01-01T00:00:00Z',
+      endDate: '2030-01-02T00:00:00Z',
+    } as any);
+    for (const [args] of findMany.mock.calls) {
+      expect(args.select.integration.select.customName).toBe(true);
+    }
+    expect(list.posts[0].integration).not.toHaveProperty('customName');
+    return [list.posts[0].integration!.name, calendar[0].integration.name];
+  };
+
+  it('in the list and in the calendar', async () => {
+    expect(await names('Shop on Pinterest')).toEqual(['Shop on Pinterest', 'Shop on Pinterest']);
+  });
+
+  it('and the original name when there is none', async () => {
+    expect(await names(null)).toEqual(['account-name', 'account-name']);
+  });
+});
