@@ -2123,7 +2123,7 @@
   "help_ch_instagram_standalone_gotcha_3": "Konta podłączonego już przez \"Instagram (with Facebook Page)\" nie da się dodać drugi raz tą drogą - Postra go nie przyjmie, żeby Twoje posty nigdy nie wyszły podwójnie. Zostaw kanał, który masz, albo najpierw go usuń, żeby zmienić drogę.",
   "help_ch_instagram_standalone_gotcha_4": "Instagram prosi Postrę o odnowienie dostępu co 60 dni; Postra robi to sama. Jeśli Instagram kiedyś odmówi (po zmianie hasła albo usunięciu Postry w ustawieniach Instagrama), kanał poprosi o ponowne podłączenie.",
   "help_ch_instagram_standalone_gotcha_5": "Obrazy w feedzie są automatycznie przycinane do proporcji dozwolonych przez Instagram.",
-  "help_ch_instagram_standalone_composer_0": "Te same opcje co Instagram ze Stroną na Facebooku: Post / Reel (film publikuje się jako Reel) albo Story, Współpracownicy, Trial Reel, Made with AI.",
+  "help_ch_instagram_standalone_composer_0": "Te same opcje co Instagram ze Stroną na Facebooku: Post / Reel (film publikuje się jako Reel) albo Story, Współpracownicy, Trial Reel, „Utworzone przez AI”.",
   "help_ch_instagram_standalone_composer_1": "Pierwsze komentarze: kliknij \"Dodaj komentarz\", żeby zaraz po publikacji dodać tekstowy komentarz pod postem, każdy z własnym Opóźnieniem.",
   "help_ch_instagram_standalone_composer_2": "Media są wymagane; karuzela mieści do 10 elementów. Limit podpisu: 2200 znaków.",
   "help_ch_threads_step_0": "Kliknij \"Dodaj kanał\", wybierz Threads i zaloguj się danymi z Instagrama.",
@@ -2601,9 +2601,9 @@
   "video_join_button": "Połącz klipy",
   "video_join_working": "Składamy Twój film. To potrwa minutę lub dwie; możesz opuścić tę stronę, film będzie w bibliotece mediów.",
   "video_join_too_fast": "Za dużo prób w krótkim czasie. Poczekaj minutę i spróbuj ponownie.",
-  "help_ch_threads_composer_2": "Made with AI: dodaje do posta etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Film zrobiony z AI w Postrze dostaje tę etykietę sam, bo Meta tego wymaga.",
-  "help_ch_facebook_composer_4": "Made with AI: dodaje do posta lub Story etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Film zrobiony z AI w Postrze dostaje tę etykietę sam, bo Meta tego wymaga. Przy zwykłym poście etykieta pojawia się chwilę po publikacji.",
-  "help_ch_instagram_composer_5": "Made with AI: dodaje do posta, Reela lub Story etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Film zrobiony z AI w Postrze dostaje tę etykietę sam, bo Meta tego wymaga.",
-  "help_ch_instagram_composer_6": "Paid partnership: dodaje etykietę płatnej współpracy, do postów, za które płaci Ci marka. Treści brandowane muszą być włączone w Twojej aplikacji Instagram.",
-  "help_ch_instagram_standalone_composer_3": "Wyjątkiem jest etykieta Paid partnership: Meta daje ją tylko kontom podłączonym przez „Instagram (with Facebook Page)”."
+  "help_ch_threads_composer_2": "„Utworzone przez AI”: dodaje do posta etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Film zrobiony z AI w Postrze dostaje tę etykietę sam, bo Meta tego wymaga.",
+  "help_ch_facebook_composer_4": "„Utworzone przez AI”: dodaje do posta lub Story etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Film zrobiony z AI w Postrze dostaje tę etykietę sam, bo Meta tego wymaga. Przy zwykłym poście etykieta pojawia się chwilę po publikacji.",
+  "help_ch_instagram_composer_5": "„Utworzone przez AI”: dodaje do posta, Reela lub Story etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Film zrobiony z AI w Postrze dostaje tę etykietę sam, bo Meta tego wymaga.",
+  "help_ch_instagram_composer_6": "„Płatna współpraca”: dodaje etykietę płatnej współpracy, do postów, za które płaci Ci marka. Treści brandowane muszą być włączone w Twojej aplikacji Instagram.",
+  "help_ch_instagram_standalone_composer_3": "Wyjątkiem jest etykieta „Płatna współpraca”: Meta daje ją tylko kontom podłączonym przez „Instagram (with Facebook Page)”."
 }
