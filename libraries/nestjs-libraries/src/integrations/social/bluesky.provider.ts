@@ -512,6 +512,7 @@ export class BlueskyProvider extends SocialAbstract implements SocialProvider {
         postId: uri,
         status: 'completed',
         releaseURL: `https://bsky.app/profile/${id}/post/${uri.split('/').pop()}`,
+        username: agent.session?.handle,
       },
     ];
   }

@@ -704,6 +704,13 @@ export class IntegrationRepository {
     return count === 1;
   }
 
+  updateUsername(id: string, username: string) {
+    return this._integration.model.integration.updateMany({
+      where: { id, deletedAt: null },
+      data: { profile: username },
+    });
+  }
+
   updateNameAndUrl(id: string, name: string, url: string) {
     return this._integration.model.integration.update({
       where: {

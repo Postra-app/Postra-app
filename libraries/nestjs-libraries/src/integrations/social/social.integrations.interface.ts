@@ -151,6 +151,10 @@ export type PostResponse = {
   // temporary one (TikTok, published during its review): the post's own id
   // and link to store.
   parentRelease?: { postId: string; releaseURL: string };
+  // The account's name on the platform today, where publishing learns it. The
+  // name saved when the channel was connected goes out of date when the
+  // account is renamed, and the post preview shows it to anyone with the link.
+  username?: string;
 };
 
 export type PostDetails<T = any> = {
