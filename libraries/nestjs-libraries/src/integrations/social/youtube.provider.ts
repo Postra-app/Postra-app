@@ -348,7 +348,9 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     return {
       url: client.generateAuthUrl({
         access_type: 'offline',
-        prompt: 'consent',
+        // select_account: without it Google may take the only account signed in
+        // in this browser, which is often not the one that owns the YouTube channel.
+        prompt: 'select_account consent',
         state,
         redirect_uri: `${process.env.FRONTEND_URL}/integrations/social/youtube`,
         scope: [

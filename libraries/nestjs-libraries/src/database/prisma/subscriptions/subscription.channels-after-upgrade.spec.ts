@@ -1,4 +1,8 @@
 jest.mock(
+  '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service',
+  () => ({ NotificationService: class {} })
+);
+jest.mock(
   '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service',
   () => ({ IntegrationService: class {} })
 );
@@ -60,6 +64,7 @@ const build = (
     integrationService as any,
     organizationService as any,
     { record: jest.fn() } as any,
+    {} as any,
     {} as any
   );
   return { service, integrationService };

@@ -14,6 +14,7 @@ import {
 import { SubscriptionRepository } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.repository';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
+import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { Organization } from '@prisma/client';
 import { PostCap } from '@gitroom/nestjs-libraries/database/prisma/posts/post.cap';
 import dayjs from 'dayjs';
@@ -66,7 +67,8 @@ export class SubscriptionService {
     private readonly _integrationService: IntegrationService,
     private readonly _organizationService: OrganizationService,
     private readonly _auditService: AuditService,
-    private readonly _aiUsageService: AiUsageService
+    private readonly _aiUsageService: AiUsageService,
+    private readonly _notificationService: NotificationService
   ) {}
 
   // Whether the organisation is in its trial, for flows that hold only its id
@@ -1082,12 +1084,26 @@ export class SubscriptionService {
         userId: grant.createdById,
         metadata: { grantId: grant.id, tier: grant.tier, months: grant.months, reason: grant.reason },
       });
+      await this.welcomeInvited(organizationId);
       return true;
     } catch (err) {
       new Logger(SubscriptionService.name).error(
         `[pending-grant] not applied to ${organizationId}: ${(err as Error)?.message}`
       );
       return false;
+    }
+  }
+
+  // The welcome mail goes out with a trial or a first payment, and an account
+  // that starts on a promised plan has neither. Sent once per organisation;
+  // the plan stands whatever happens to the mail.
+  private async welcomeInvited(organizationId: string) {
+    try {
+      await this._notificationService.welcome(organizationId);
+    } catch (err) {
+      new Logger(SubscriptionService.name).warn(
+        `Welcome mail for ${organizationId} not sent: ${(err as Error)?.message}`
+      );
     }
   }
 }

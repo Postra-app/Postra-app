@@ -48,3 +48,10 @@ describe('Business Profile channel picture', () => {
     expect(await provider.profilePhoto('token', 'accounts/9/locations/9')).toBe('');
   });
 });
+
+describe('Business Profile sign-in', () => {
+  it('asks Google to let the customer choose the account', async () => {
+    const { url } = await new GmbProvider().generateAuthUrl();
+    expect(new URL(url).searchParams.get('prompt')).toBe('select_account consent');
+  });
+});
