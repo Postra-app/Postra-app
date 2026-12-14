@@ -18,6 +18,8 @@ import { capitalize, chunk } from 'lodash';
 import { Plug } from '@gitroom/helpers/decorators/plug.decorator';
 import { Integration } from '@prisma/client';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
+import { needsMetaAiLabel } from '@gitroom/nestjs-libraries/integrations/social/ai.media';
+import { ThreadsDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/threads.dto';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { percentageChangeFromSeries } from '@gitroom/nestjs-libraries/integrations/social/analytics.utils';
 import { markPublishing } from '@gitroom/nestjs-libraries/temporal/temporal.heartbeat';
@@ -39,6 +41,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 2; // Threads has moderate rate limits
   refreshCron = true;
 
+  dto = ThreadsDto;
   editor = 'normal' as const;
   maxLength() {
     return 500;
@@ -251,7 +254,8 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
     media: { path: string },
     message: string,
     isCarouselItem = false,
-    replyToId?: string
+    replyToId?: string,
+    aiLabel = false
   ): Promise<string> {
     const mediaType = hasExtension(media.path, 'mp4')
       ? 'video_url'
@@ -259,7 +263,12 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
     const mediaParams = new URLSearchParams({
       ...(mediaType === 'video_url' ? { video_url: media.path } : {}),
       ...(mediaType === 'image_url' ? { image_url: media.path } : {}),
-      ...(isCarouselItem ? { is_carousel_item: 'true' } : {}),
+      // Threads refuses the label on a carousel item; it goes on the carousel.
+      ...(isCarouselItem
+        ? { is_carousel_item: 'true' }
+        : aiLabel
+        ? { is_made_with_ai: 'true' }
+        : {}),
       ...(replyToId ? { reply_to_id: replyToId } : {}),
       media_type: mediaType === 'video_url' ? 'VIDEO' : 'IMAGE',
       text: message,
@@ -283,7 +292,8 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
     accessToken: string,
     media: { path: string }[],
     message: string,
-    replyToId?: string
+    replyToId?: string,
+    aiLabel = false
   ): Promise<string> {
     // Create each media item
     const mediaIds = [];
@@ -308,6 +318,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
       text: message,
       media_type: 'CAROUSEL',
       children: mediaIds.join(','),
+      ...(aiLabel ? { is_made_with_ai: 'true' } : {}),
       ...(replyToId ? { reply_to_id: replyToId } : {}),
       access_token: accessToken,
     });
@@ -329,7 +340,8 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
     accessToken: string,
     message: string,
     replyToId?: string,
-    quoteId?: string
+    quoteId?: string,
+    aiLabel = false
   ): Promise<string> {
     const form = new FormData();
     form.append('media_type', 'TEXT');
@@ -338,6 +350,10 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
 
     if (replyToId) {
       form.append('reply_to_id', replyToId);
+    }
+
+    if (aiLabel) {
+      form.append('is_made_with_ai', 'true');
     }
 
     if (quoteId) {
@@ -386,6 +402,8 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
     replyToId?: string,
     quoteId?: string
   ): Promise<string> {
+    const aiLabel = needsMetaAiLabel(postDetails);
+
     // Handle content creation based on media type
     if (!postDetails.media || postDetails.media.length === 0) {
       // Text-only content
@@ -394,7 +412,8 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
         accessToken,
         postDetails.message,
         replyToId,
-        quoteId
+        quoteId,
+        aiLabel
       );
     } else if (postDetails.media.length === 1) {
       // Single media content
@@ -404,7 +423,8 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
         postDetails.media[0],
         postDetails.message,
         false,
-        replyToId
+        replyToId,
+        aiLabel
       );
     } else {
       // Carousel content
@@ -413,7 +433,8 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
         accessToken,
         postDetails.media,
         postDetails.message,
-        replyToId
+        replyToId,
+        aiLabel
       );
     }
   }
@@ -421,10 +442,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
   async post(
     userId: string,
     accessToken: string,
-    postDetails: PostDetails<{
-      active_thread_finisher: boolean;
-      thread_finisher: string;
-    }>[]
+    postDetails: PostDetails<ThreadsDto>[]
   ): Promise<PostResponse[]> {
     if (!postDetails.length) {
       return [];
@@ -462,10 +480,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
     postId: string,
     lastCommentId: string | undefined,
     accessToken: string,
-    postDetails: PostDetails<{
-      active_thread_finisher: boolean;
-      thread_finisher: string;
-    }>[],
+    postDetails: PostDetails<ThreadsDto>[],
     integration: Integration
   ): Promise<PostResponse[]> {
     if (!postDetails.length) {

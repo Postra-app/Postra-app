@@ -1,0 +1,39 @@
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// The suggested closing text is plain, with line breaks; what the editor
+// returns after an edit is HTML, like every other part of the thread.
+const toHtml = (text: string) =>
+  /<[a-z][^>]*>/i.test(text)
+    ? text
+    : text
+        .trim()
+        .split('\n')
+        .map((line) => `<p>${escapeHtml(line)}</p>`)
+        .join('');
+
+// "Add a thread finisher" (X, Threads) saves its text as the last post of the
+// thread. The switch itself is not kept: opened again, the closing post is
+// there with the others, and a second save must not add it twice.
+export const withThreadFinisher = <T>(
+  settings: Record<string, any> | undefined,
+  values: T[],
+  takesComments: boolean
+) => {
+  const {
+    active_thread_finisher: active,
+    thread_finisher: text,
+    ...rest
+  } = settings || {};
+  const hasText = !!String(text || '')
+    .replace(/<[^>]*>|&nbsp;/g, '')
+    .trim();
+
+  return {
+    settings: rest,
+    values:
+      active && hasText && takesComments
+        ? [...values, { content: toHtml(text), delay: 0, media: [] as never[] }]
+        : values,
+  };
+};

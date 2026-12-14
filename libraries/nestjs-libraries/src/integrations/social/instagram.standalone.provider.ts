@@ -56,6 +56,11 @@ export class InstagramStandaloneProvider
     if (!firstPost?.length) {
       return 'Should have at least one media';
     }
+    // Meta takes this label only with Facebook Login. Publishing without it
+    // would leave an advert unlabelled.
+    if (settings?.paid_partnership) {
+      return 'The "Paid partnership" label needs an Instagram channel connected through Facebook';
+    }
     if (settings?.is_trial_reel) {
       if ((firstPost?.length ?? 0) > 1) {
         return 'Trial Reels can only have one video';

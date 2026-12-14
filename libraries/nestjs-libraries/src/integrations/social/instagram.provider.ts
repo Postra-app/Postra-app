@@ -23,6 +23,7 @@ import {
   SocialAbstract,
   ValidityMedia,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
+import { needsMetaAiLabel } from '@gitroom/nestjs-libraries/integrations/social/ai.media';
 import { InstagramDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/instagram.dto';
 import { Integration } from '@prisma/client';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
@@ -149,6 +150,14 @@ export class InstagramProvider
         type: 'bad-body' as const,
         value:
           'Instagram Trial Reel publish limit reached for this account, please try again later or publish the post as a regular Reel',
+      };
+    }
+    // The "Paid partnership" label on an account without branded content.
+    if (/not eligible for branded content/i.test(body)) {
+      return {
+        type: 'bad-body' as const,
+        value:
+          'This Instagram account cannot use the "Paid partnership" label yet. Turn on branded content in the Instagram app, or untick the label and try again',
       };
     }
     if (body.indexOf('2207081') > -1) {
@@ -1014,6 +1023,15 @@ export class InstagramProvider
             )
           )}`
         : ``;
+    // Meta refuses both labels on carousel children, so they follow the
+    // collaborators: the item itself, or the carousel container. Paid
+    // partnership exists only with Facebook Login.
+    const labels = [
+      needsMetaAiLabel(firstPost) ? '&is_ai_generated=true' : '',
+      firstPost.settings.paid_partnership && type === 'graph.facebook.com'
+        ? '&is_paid_partnership=true'
+        : '',
+    ].join('');
     const medias = await Promise.all(
       safeMedia.map(async (m) => {
         const caption =
@@ -1060,7 +1078,9 @@ export class InstagramProvider
           firstPost?.media?.length === 1 ? collaborators : ``;
 
         const photoId = await this.createContainer(
-          `https://${type}/${META_GRAPH_API_VERSION}/${id}/media?${mediaType}${altText}${isCarousel}${itemCollaborators}${trialParams}&access_token=${accessToken}${caption}`
+          `https://${type}/${META_GRAPH_API_VERSION}/${id}/media?${mediaType}${altText}${isCarousel}${itemCollaborators}${
+            isCarousel ? '' : labels
+          }${trialParams}&access_token=${accessToken}${caption}`
         );
         this._logger.debug(`Media container created for ${id}, waiting for processing`);
 
@@ -1163,7 +1183,7 @@ export class InstagramProvider
           firstPost?.message
         )}&media_type=CAROUSEL&children=${encodeURIComponent(
           medias.join(',')
-        )}${collaborators}&access_token=${accessToken}`
+        )}${collaborators}${labels}&access_token=${accessToken}`
       );
 
       let status = 'IN_PROGRESS';
