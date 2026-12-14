@@ -2061,8 +2061,7 @@
   "help_ch_bluesky_gotcha_0": "Use an app password, not your main Bluesky password - app passwords can be revoked any time without changing your login.",
   "help_ch_bluesky_gotcha_1": "Enter the full handle, including .bsky.social (or your custom domain).",
   "help_ch_bluesky_composer_0": "Character limit: 300. For longer content click \"Add post in a thread\" to build a thread - each follow-up post can have its own Delay (1 min - 2 h or a custom gap after the previous one).",
-  "help_ch_bluesky_composer_1": "Settings tab: optional \"thread finisher\" - a closing post appended at the end of a thread.",
-  "help_ch_bluesky_composer_2": "Media: up to 4 images or 1 video per post.",
+  "help_ch_bluesky_composer_1": "Media: up to 4 images or 1 video per post.",
   "help_ch_mastodon_step_0": "Click \"Add Channel\" and pick Mastodon.",
   "help_ch_mastodon_step_1": "Sign in to Mastodon and approve the requested permissions.",
   "help_ch_mastodon_gotcha_0": "Posts are limited to 500 characters (the standard Mastodon limit).",
@@ -2124,7 +2123,7 @@
   "help_ch_instagram_standalone_gotcha_3": "An account you already connected with \"Instagram (with Facebook Page)\" can't be added again this way - Postra refuses it, so your posts never go out twice. Keep the channel you have, or remove it first to switch.",
   "help_ch_instagram_standalone_gotcha_4": "Instagram asks Postra to renew access every 60 days; Postra does that by itself. If Instagram ever refuses (you changed the password or removed Postra in Instagram's settings), the channel asks you to reconnect.",
   "help_ch_instagram_standalone_gotcha_5": "Feed images are automatically cropped to Instagram's allowed aspect ratios.",
-  "help_ch_instagram_standalone_composer_0": "The same options as Instagram with a Facebook Page: Post / Reel (a video is published as a Reel) or Story, Collaborators, Trial Reel.",
+  "help_ch_instagram_standalone_composer_0": "The same options as Instagram with a Facebook Page: Post / Reel (a video is published as a Reel) or Story, Collaborators, Trial Reel, Made with AI.",
   "help_ch_instagram_standalone_composer_1": "First comments: click \"Add comment\" to publish a text comment under the post right after it goes live, each with its own Delay.",
   "help_ch_instagram_standalone_composer_2": "Media is required; carousels take up to 10 items. Caption limit: 2,200 characters.",
   "help_ch_threads_step_0": "Click \"Add Channel\", pick Threads and sign in with your Instagram credentials.",
@@ -2601,5 +2600,10 @@
   "video_join_card_text_short": "Text under the logo (optional)",
   "video_join_button": "Join clips",
   "video_join_working": "Putting your video together. It takes a minute or two; you can leave this page, it will be in your media library.",
-  "video_join_too_fast": "Too many tries in a short time. Wait a minute and try again."
+  "video_join_too_fast": "Too many tries in a short time. Wait a minute and try again.",
+  "help_ch_threads_composer_2": "Made with AI: adds Meta's \"AI info\" label to the post. Tick it when the content was made with AI. A video you made with AI in Postra gets the label by itself, because Meta requires it.",
+  "help_ch_facebook_composer_4": "Made with AI: adds Meta's \"AI info\" label to the post or Story. Tick it when the content was made with AI. A video you made with AI in Postra gets the label by itself, because Meta requires it. On a normal post the label appears shortly after the post goes live.",
+  "help_ch_instagram_composer_5": "Made with AI: adds Meta's \"AI info\" label to the post, Reel or Story. Tick it when the content was made with AI. A video you made with AI in Postra gets the label by itself, because Meta requires it.",
+  "help_ch_instagram_composer_6": "Paid partnership: adds the \"Paid partnership\" label, for posts a brand pays you for. Branded content must be turned on in your Instagram app.",
+  "help_ch_instagram_standalone_composer_3": "The Paid partnership label is the one exception: Meta offers it only on accounts connected with \"Instagram (with Facebook Page)\"."
 }
