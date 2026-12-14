@@ -220,10 +220,13 @@ export const signInToBluesky = async (
     if (!handle || handle.toLowerCase() === identifier.toLowerCase()) {
       throw err;
     }
-    const session = await agent
-      .login({ identifier: handle, password: credentials.password })
-      .catch(() => null);
-    if (session?.data?.did !== did) {
+    // An outage here, as in the lookup above, goes on as an outage: taken for
+    // a refusal it would mark a working channel "reconnect needed".
+    const session = await agent.login({
+      identifier: handle,
+      password: credentials.password,
+    });
+    if (session.data.did !== did) {
       throw err;
     }
   }

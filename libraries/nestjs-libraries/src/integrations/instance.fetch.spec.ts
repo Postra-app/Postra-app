@@ -65,15 +65,23 @@ describe('whose Bluesky account a server may vouch for', () => {
 });
 
 describe('the handle a Bluesky account uses today', () => {
-  const answer = (body: unknown, ok = true) => (async () => ({ ok, json: async () => body })) as any;
+  const answer = (body: unknown, status = 200) =>
+    (async () => ({ ok: status === 200, status, json: async () => body })) as any;
 
   it("comes from the account's public document", async () => {
     expect(await blueskyCurrentHandle(DID, answer({ alsoKnownAs: ['at://shop.example.com'] }))).toBe('shop.example.com');
   });
 
   it('is unknown when the document is missing or odd', async () => {
-    expect(await blueskyCurrentHandle(DID, answer({}, false))).toBeNull();
+    expect(await blueskyCurrentHandle(DID, answer({}, 404))).toBeNull();
     expect(await blueskyCurrentHandle(DID, answer({ alsoKnownAs: ['https://x.example'] }))).toBeNull();
     expect(await blueskyCurrentHandle('did:key:z6Mk', answer({ alsoKnownAs: ['at://a.example'] }))).toBeNull();
+  });
+
+  it('is not guessed while the directory is unavailable', async () => {
+    await expect(blueskyCurrentHandle(DID, answer({}, 503))).rejects.toThrow('503');
+    const down = (async () => { throw new Error('timeout'); }) as any;
+    await expect(blueskyCurrentHandle(DID, down)).rejects.toThrow('timeout');
+    expect(await blueskyDidIsHostedAt(DID, 'https://pds.example.com', down)).toBe(false);
   });
 });

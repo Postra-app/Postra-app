@@ -150,6 +150,26 @@ describe('Bluesky after the handle was changed', () => {
     await expect(getAgent()).rejects.toBeInstanceOf(RefreshToken);
   });
 
+  it('asks to reconnect when the new handle is refused too', async () => {
+    currentHandle.mockResolvedValue('shop.example.com');
+    login.mockRejectedValue(refused);
+    await expect(getAgent()).rejects.toBeInstanceOf(RefreshToken);
+    expect(login).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the channel when the second sign-in or the lookup meets an outage', async () => {
+    currentHandle.mockResolvedValue('shop.example.com');
+    for (const status of [429, 502]) {
+      login
+        .mockRejectedValueOnce(refused)
+        .mockRejectedValueOnce(Object.assign(new Error('busy'), { status }));
+      await expect(getAgent()).rejects.toThrow('busy');
+    }
+    currentHandle.mockRejectedValue(new Error('directory down'));
+    login.mockRejectedValueOnce(refused);
+    await expect(getAgent()).rejects.toThrow('directory down');
+  });
+
   it('does not look the handle up during an outage', async () => {
     login.mockRejectedValueOnce(Object.assign(new Error('down'), { status: 502 }));
     await expect(getAgent()).rejects.toThrow('down');
