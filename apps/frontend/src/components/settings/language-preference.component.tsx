@@ -7,6 +7,7 @@ import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
   cookieName,
+  languageCookie,
   fallbackLng,
   languages,
 } from '@gitroom/react/translation/i18n.config';
@@ -32,7 +33,7 @@ const LanguagePreferenceComponent = () => {
   const handleChange = useCallback(
     (event: React.ChangeEvent<HTMLSelectElement>) => {
       const lng = event.target.value;
-      setCookie(lng);
+      setCookie(lng, languageCookie);
       i18next.changeLanguage(lng);
       document.documentElement.setAttribute(
         'dir',

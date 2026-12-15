@@ -12,6 +12,7 @@ import {
 import acceptLanguage from 'accept-language';
 import {
   cookieName,
+  COOKIE_DAYS,
   headerName,
   languages,
 } from '@gitroom/react/translation/i18n.config';
@@ -52,6 +53,18 @@ export async function proxy(request: NextRequest) {
 
   if (lng) {
     topResponse.headers.set(cookieName, lng);
+    // Only for a page being opened: a prefetch still on its way while somebody
+    // picks another language would put the old one back.
+    if (
+      request.cookies.has(cookieName) &&
+      request.headers.get('sec-fetch-dest') === 'document'
+    ) {
+      topResponse.cookies.set(cookieName, lng, {
+        maxAge: COOKIE_DAYS * 24 * 60 * 60,
+        path: '/',
+        sameSite: 'lax',
+      });
+    }
   }
 
   if (nextUrl.pathname.startsWith('/modal/') && !authCookie) {
