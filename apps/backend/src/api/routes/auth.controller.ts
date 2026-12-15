@@ -506,6 +506,7 @@ export class AuthController {
     this._auditService.record({
       action: result.created ? 'auth.register' : 'auth.login',
       userId: result.user.id,
+      organizationId: result.organizationId,
       ip,
       userAgent,
       metadata: { provider, via: 'mobile' },

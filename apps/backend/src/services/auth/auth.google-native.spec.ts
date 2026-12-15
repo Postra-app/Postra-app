@@ -147,7 +147,7 @@ describe('Google sign-in from the mobile app', () => {
       'Postra/1.0.7'
     );
     expect(result).toEqual(
-      expect.objectContaining({ created: true, user: expect.objectContaining({ id: 'user-new' }) })
+      expect.objectContaining({ created: true, organizationId: expect.any(String), user: expect.objectContaining({ id: 'user-new' }) })
     );
     expect((AuthChecker.verifyJWT((result as any).jwt) as any).id).toBe('user-new');
   });

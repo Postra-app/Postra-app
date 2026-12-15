@@ -76,6 +76,25 @@ describe('sign-ups closed: only an address with a promised plan gets in', () => 
     expect(applied).toEqual([['org-new', PROMISED]]);
   });
 
+  it('a new Google account names its organisation for the audit; signing in again does not', async () => {
+    process.env.DISABLE_REGISTRATION = 'false';
+    const { s } = service({
+      _providerManager: {
+        getProvider: () => ({
+          getUser: async () => ({ id: 'g-3', email: 'new@example.com', verified: true }),
+        }),
+      },
+    });
+    s.jwt = async () => 'jwt';
+    const body = { providerToken: 'tok', company: 'New', termsAccepted: true } as any;
+    const signedUp = await s.routeAuth('GOOGLE', body, '1.2.3.4', 'ua');
+    expect(signedUp.organizationId).toBe('org-new');
+
+    s._userService.getUserByProvider = async () => ({ id: 'user-new', email: 'new@example.com' });
+    const again = await s.routeAuth('GOOGLE', body, '1.2.3.4', 'ua');
+    expect(again).toEqual(expect.objectContaining({ userId: 'user-new', organizationId: undefined }));
+  });
+
   it('a Google address that Google has not verified does not open the door', async () => {
     const { s, created, applied } = service({
       _providerManager: {
@@ -336,7 +355,7 @@ describe('a mailed invitation joins only its own address, however the person get
 
   it('a Google sign-in at another address does not join', async () => {
     const { s, joined } = withTeam();
-    s.loginOrRegisterProvider = async () => ({ id: 'user-g', email: 'someone@example.com' });
+    s.loginOrRegisterProvider = async () => ({ user: { id: 'user-g', email: 'someone@example.com' } });
     const result = await s.routeAuth('GOOGLE', { providerToken: 'tok' } as any, '1.2.3.4', 'ua', mailed);
     expect(joined).toEqual([]);
     expect(result.addedOrg).toBe(false);
@@ -344,7 +363,7 @@ describe('a mailed invitation joins only its own address, however the person get
 
   it('the invited address joins, as does anyone with a copied link', async () => {
     const { s, joined } = withTeam();
-    s.loginOrRegisterProvider = async () => ({ id: 'user-g', email: 'Colleague@example.com' });
+    s.loginOrRegisterProvider = async () => ({ user: { id: 'user-g', email: 'Colleague@example.com' } });
     await s.routeAuth('GOOGLE', { providerToken: 'tok' } as any, '1.2.3.4', 'ua', mailed);
     await s.routeAuth('LOCAL', passwordSignUp('someone@example.com'), '1.2.3.4', 'ua', copied);
     expect(joined).toEqual([

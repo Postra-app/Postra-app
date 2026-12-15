@@ -151,7 +151,7 @@ export type NativeSignUp = {
 };
 
 export type NativeSignInResult =
-  | { jwt: string; user: User; created: boolean }
+  | { jwt: string; user: User; created: boolean; organizationId?: string }
   | {
       error:
         | 'invalid'
@@ -363,7 +363,7 @@ export class AuthService {
       return { addedOrg: false, jwt: await this.jwt(user), userId: user.id };
     }
 
-    const user = await this.loginOrRegisterProvider(
+    const { user, organizationId } = await this.loginOrRegisterProvider(
       provider,
       body as CreateOrgUserDto,
       ip,
@@ -380,7 +380,7 @@ export class AuthService {
           joining.role
         )
       : false;
-    return { addedOrg, jwt: await this.jwt(user), userId: user.id };
+    return { addedOrg, jwt: await this.jwt(user), userId: user.id, organizationId };
   }
 
   public getOrgFromCookie(cookie?: string) {
@@ -521,13 +521,15 @@ export class AuthService {
     return { user };
   }
 
+  // `organizationId` only for an account made here: the sign-up's audit row
+  // names it.
   private async loginOrRegisterProvider(
     provider: Provider,
     body: CreateOrgUserDto,
     ip: string,
     userAgent: string,
     invite?: TeamInvite
-  ) {
+  ): Promise<{ user: User; organizationId?: string }> {
     const providerInstance = this._providerManager.getProvider(provider);
     const providerUser = await providerInstance.getUser(body.providerToken);
 
@@ -543,7 +545,7 @@ export class AuthService {
       provider
     );
     if (user) {
-      return user;
+      return { user };
     }
 
     // An account with a password at the address: never a second account for
@@ -554,7 +556,7 @@ export class AuthService {
       providerUser as ProviderIdentity
     );
     if (existing && 'user' in existing) {
-      return existing.user;
+      return { user: existing.user };
     }
     if (existing) {
       throw new Error('Email already exists');
@@ -600,7 +602,7 @@ export class AuthService {
       // Don't fail registration if postRegistration fails
     }
 
-    return create.users[0].user;
+    return { user: create.users[0].user as User, organizationId: create.id };
   }
 
   private async _track(
@@ -1347,7 +1349,12 @@ export class AuthService {
       throw e;
     }
     const createdUser = made.users[0].user as User;
-    return { jwt: await this.jwt(createdUser), user: createdUser, created: true };
+    return {
+      jwt: await this.jwt(createdUser),
+      user: createdUser,
+      created: true,
+      organizationId: made.id,
+    };
   }
 
   /**
