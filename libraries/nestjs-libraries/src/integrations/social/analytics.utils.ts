@@ -24,6 +24,22 @@ export function percentageChangeFromSeries(
   return Math.round(((second - first) / first) * 1000) / 10;
 }
 
+/**
+ * Change of a level over the window: the last day against the first. For a
+ * value that already is a total on each day (followers), where adding up the
+ * days would count the same follower once a day. One decimal; 0 without a
+ * first value to compare with.
+ */
+export const percentageChangeOfLevel = (
+  series: { total: number }[] | undefined
+): number => {
+  if (!series || series.length < 2) return 0;
+  const first = Number(series[0].total) || 0;
+  const last = Number(series[series.length - 1].total) || 0;
+  if (first <= 0) return 0;
+  return Math.round(((last - first) / first) * 1000) / 10;
+};
+
 // A rate or an average over a period: the days weighted by what each day's
 // value is taken over (impressions, views), not the plain sum or mean of the
 // daily values. `scale` 100 turns a fraction into percent. Two decimals.

@@ -27,6 +27,7 @@ import { timer } from '@gitroom/helpers/utils/timer';
 import {
   dayEndingAt,
   percentageChangeFromSeries,
+  percentageChangeOfLevel,
 } from '@gitroom/nestjs-libraries/integrations/social/analytics.utils';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 
@@ -963,11 +964,14 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     // Graph API v23.0+:
     //   - page_total_media_view_unique: total unique views on the page's media (reach)
     //   - page_media_view: total media views, split into paid/organic
+    // page_follows is how many followers the Page has on each day. The metric
+    // asked for before, page_daily_follows, is only the new ones, so a Page
+    // with followers showed 0 under "Page followers".
     const allMetrics = [
       'page_total_media_view_unique',
       'page_media_view',
       'page_post_engagements',
-      'page_daily_follows',
+      'page_follows',
     ];
 
     const fetchInsights = async (metrics: string[]) => {
@@ -1026,10 +1030,16 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
               ? 'Page Impressions'
               : d.name === 'page_post_engagements'
               ? 'Posts Engagement'
-              : d.name === 'page_daily_follows'
+              : d.name === 'page_follows'
               ? 'Page followers'
               : 'Media views',
-          percentageChange: percentageChangeFromSeries(series),
+          ...(d.name === 'page_follows' && series.length
+            ? {
+                percentageChange: percentageChangeOfLevel(series),
+                // The followers of the last day, not the days added up.
+                summary: series[series.length - 1].total,
+              }
+            : { percentageChange: percentageChangeFromSeries(series) }),
           data: series,
         };
       }) || []
