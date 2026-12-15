@@ -18,6 +18,7 @@ import {
 } from '@gitroom/nestjs-libraries/openai/brand-prompt';
 import {
   PUNCTUATION_RULE,
+  SPELLING_RULE,
   languageRule,
   tooShortToDetectLanguage,
 } from '@gitroom/nestjs-libraries/openai/language-rule';
@@ -470,7 +471,7 @@ ${SETTINGS_BLOCK_RULE}`,
         messages: [
           {
             role: 'system',
-            content: `You suggest how to continue the text a user is typing in ${purpose}. Answer with the words that come right after the cursor: a few words, at most one sentence, in the language of the text. Start with a space if the text before the cursor ends with a word. Return an empty completion when nothing fits. Never repeat the text before or after the cursor. ${PUNCTUATION_RULE}`,
+            content: `You suggest how to continue the text a user is typing in ${purpose}. Answer with the words that come right after the cursor: a few words, at most one sentence, in the language of the text. Start with a space if the text before the cursor ends with a word. Return an empty completion when nothing fits. Never repeat the text before or after the cursor. ${SPELLING_RULE} ${PUNCTUATION_RULE}`,
           },
           {
             role: 'user',

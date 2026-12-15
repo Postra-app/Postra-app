@@ -35,8 +35,21 @@ describe('languageRule', () => {
 
   it('names what it governs, so it can be dropped into any prompt', () => {
     expect(languageRule({ scope: 'the caption', follow: 'the topic' })).toBe(
-      'LANGUAGE: when writing the caption, match the language of the topic exactly: detect it from the text itself and answer in that language, English included. Never mix languages in one piece of output. PUNCTUATION: Never use em dashes (—) or en dashes (–). Use a comma, a full stop or a plain hyphen (-) instead.'
+      "LANGUAGE: when writing the caption, match the language of the topic exactly: detect it from the text itself and answer in that language, English included. Never mix languages in one piece of output. SPELLING: when the output is in English, use British spelling (colour, favourite, organise), unless the user's own text uses American spelling. Leave names and hashtags as the user wrote them. PUNCTUATION: Never use em dashes (—) or en dashes (–). Use a comma, a full stop or a plain hyphen (-) instead."
     );
+  });
+});
+
+describe('English spelling in every AI text', () => {
+  it('is British, and follows a writer who uses American spelling', () => {
+    for (const rule of [languageRule(), languageRule({ targetNamedIn: 'the settings block' })]) {
+      expect(rule).toContain('British spelling (colour, favourite, organise)');
+      expect(rule).toContain('American spelling');
+    }
+  });
+
+  it('only applies to English output', () => {
+    expect(languageRule()).toMatch(/SPELLING: when the output is in English,/);
   });
 });
 
