@@ -94,3 +94,23 @@ test('a .mov that is not a video says so, and the next upload works @safari', as
   await picker.setInputFiles({ name: 'IMG_0003.MOV', mimeType: 'video/quicktime', buffer: MOV });
   expect((await uploaded).status()).toBe(201);
 });
+
+// Each dropped file is an upload of its own, so one is still being converted
+// while the checks of the other run.
+test('two iPhone videos dropped together are both attached @safari', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openComposer(page, 'bluesky', `[stack ui] two iphone videos ${Date.now()}`);
+  const dataTransfer = await page.evaluateHandle((mov) => {
+    const bytes = Uint8Array.from(atob(mov), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    for (const name of ['IMG_0004.MOV', 'IMG_0005.MOV']) {
+      dt.items.add(new File([bytes], name, { type: 'video/quicktime' }));
+    }
+    return dt;
+  }, MOV.toString('base64'));
+  const editor = page.locator('.ProseMirror').first();
+  await editor.dispatchEvent('dragenter', { dataTransfer });
+  await editor.dispatchEvent('drop', { dataTransfer });
+  await expect(page.locator('.sortable-container video')).toHaveCount(2, { timeout: 30_000 });
+  await expect(page.getByText("can't be uploaded here", { exact: false })).toHaveCount(0);
+});
