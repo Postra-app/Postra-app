@@ -30,7 +30,7 @@ const events = (page: Page) => {
   return seen;
 };
 
-test('an iPhone video picked in the library is uploaded as an MP4', async ({ page }) => {
+test('an iPhone video picked in the library is uploaded as an MP4 @safari', async ({ page }) => {
   test.setTimeout(90_000);
   const problems = watchForErrors(page);
   const bodies = uploads(page);
@@ -51,7 +51,7 @@ test('an iPhone video picked in the library is uploaded as an MP4', async ({ pag
   expect(problems).toEqual([]);
 });
 
-test('an iPhone video dropped on a post is attached, next to a file we refuse', async ({ page }) => {
+test('an iPhone video dropped on a post is attached, next to a file we refuse @safari', async ({ page }) => {
   test.setTimeout(90_000);
   const seen = events(page);
   await openComposer(page, 'bluesky', `[stack ui] iphone video ${Date.now()}`);
@@ -78,7 +78,7 @@ test('an iPhone video dropped on a post is attached, next to a file we refuse', 
     .toEqual(expect.arrayContaining(['rejected TYPE_NOT_ALLOWED:image_heic', 'ok']));
 });
 
-test('a .mov that is not a video says so, and the next upload works', async ({ page }) => {
+test('a .mov that is not a video says so, and the next upload works @safari', async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/media');
   const picker = page.locator('input[type="file"][accept*="image/jpeg"]');

@@ -67,7 +67,7 @@ test('the language dialog opens and a language is picked from the keyboard', asy
 // its own cookie over the one the picker had just saved. Chrome and Firefox
 // keep a year-long cookie; Safari keeps a year only when the server sent it,
 // which is what the reload checks.
-test('a chosen language outlives the browser session', async ({ page }) => {
+test('a chosen language outlives the browser session @safari', async ({ page }) => {
   const chosen = async () => {
     const cookie = (await page.context().cookies()).find((c) => c.name === 'i18next');
     return cookie && { value: cookie.value, sameSite: cookie.sameSite, days: Math.round((cookie.expires - Date.now() / 1000) / 86400) };
@@ -84,7 +84,8 @@ test('a chosen language outlives the browser session', async ({ page }) => {
   expect((await chosen())?.days).toBeGreaterThanOrEqual(7);
 
   const response = await page.reload();
-  expect(await response?.headerValue('set-cookie')).toMatch(/i18next=pl;.*Max-Age=31536000/i);
+  // [^]: WebKit breaks the header into lines at the comma of the date.
+  expect(await response?.headerValue('set-cookie')).toMatch(/i18next=pl;[^]*Max-Age=31536000/i);
   await expect(page.getByRole('button', { name: 'Zmień język' })).toBeVisible();
   expect(await chosen()).toEqual({ value: 'pl', sameSite: 'Lax', days: 365 });
 });
