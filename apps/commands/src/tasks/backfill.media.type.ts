@@ -1,6 +1,7 @@
-import { Command } from 'nestjs-command';
+import { Command, Option } from 'nestjs-command';
 import { Injectable } from '@nestjs/common';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
+import { APPLY } from '../cli.args';
 
 @Injectable()
 export class BackfillMediaType {
@@ -11,8 +12,7 @@ export class BackfillMediaType {
     describe:
       'Set Media.type to "video" on the rows that hold a video. The column defaulted to "image" for every row ever written, videos included, because saveFile never set it - so the library and the video picker had to guess from the filename and could not filter in the database. Only writes type. Dry-run unless --apply.',
   })
-  async run() {
-    const apply = process.argv.includes('--apply');
+  async run(@Option(APPLY) apply: boolean) {
     const { scanned, videos } = await this._mediaService.backfillMediaType(
       apply
     );

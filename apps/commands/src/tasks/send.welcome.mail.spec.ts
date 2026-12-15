@@ -30,26 +30,19 @@ const build = ({ welcomeMailAt = null as Date | null, taken = true } = {}) => {
   return { task: new SendWelcomeMail(orgs as any, email as any), orgs, email, isClaimed: () => claimed };
 };
 
-const argv = process.argv;
-const run = (task: SendWelcomeMail, ...args: string[]) => {
-  process.argv = ['node', 'main.js', 'send-welcome-mail', ...args];
-  return task.run();
-};
-
 beforeEach(() => {
   jest.spyOn(console, 'log').mockImplementation(() => undefined);
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   process.env.FRONTEND_URL = 'https://app.example';
 });
 afterEach(() => {
-  process.argv = argv;
   jest.restoreAllMocks();
 });
 
 it('sends nothing without --apply', async () => {
   const { task, orgs, email } = build();
 
-  await expect(run(task, '--org=org-1')).resolves.toBe(true);
+  await expect(task.run('org-1', false)).resolves.toBe(true);
 
   expect(orgs.claimWelcomeMail).not.toHaveBeenCalled();
   expect(email.sendEmailSync).not.toHaveBeenCalled();
@@ -58,7 +51,7 @@ it('sends nothing without --apply', async () => {
 it('sends the welcome to the members and marks the organisation', async () => {
   const { task, email, isClaimed } = build();
 
-  await expect(run(task, '--org=org-1', '--apply')).resolves.toBe(true);
+  await expect(task.run('org-1', true)).resolves.toBe(true);
 
   expect(email.sendEmailSync).toHaveBeenCalledTimes(1);
   const [to, subject, html] = email.sendEmailSync.mock.calls[0];
@@ -71,7 +64,7 @@ it('sends the welcome to the members and marks the organisation', async () => {
 it('skips an organisation that has had it', async () => {
   const { task, email } = build({ welcomeMailAt: new Date('2026-12-10T08:00:00Z') });
 
-  await expect(run(task, '--org=org-1', '--apply')).resolves.toBe(true);
+  await expect(task.run('org-1', true)).resolves.toBe(true);
 
   expect(email.sendEmailSync).not.toHaveBeenCalled();
 });
@@ -79,7 +72,7 @@ it('skips an organisation that has had it', async () => {
 it('does not mark a mail the provider did not take', async () => {
   const { task, isClaimed } = build({ taken: false });
 
-  await expect(run(task, '--org=org-1', '--apply')).resolves.toBe(false);
+  await expect(task.run('org-1', true)).resolves.toBe(false);
 
   expect(isClaimed()).toBe(false);
 });
@@ -87,7 +80,7 @@ it('does not mark a mail the provider did not take', async () => {
 it('wants an organisation', async () => {
   const { task, orgs } = build();
 
-  await expect(run(task)).resolves.toBe(false);
+  await expect(task.run(undefined, false)).resolves.toBe(false);
 
   expect(orgs.getOrgById).not.toHaveBeenCalled();
 });

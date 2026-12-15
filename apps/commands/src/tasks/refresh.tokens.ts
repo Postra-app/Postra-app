@@ -1,6 +1,7 @@
-import { Command } from 'nestjs-command';
+import { Command, Option } from 'nestjs-command';
 import { Injectable } from '@nestjs/common';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
+import { APPLY } from '../cli.args';
 
 @Injectable()
 export class RefreshTokens {
@@ -10,12 +11,11 @@ export class RefreshTokens {
     describe:
       'Refresh the tokens of every channel that is due one. Calls the providers, rewrites tokens, sets refreshNeeded and emails the owners of the channels that failed - so it is not read-only in any sense. Dry-run unless --apply.',
   })
-  async refresh() {
+  async refresh(@Option(APPLY) apply: boolean) {
     // Every other mutating command here defaults to a dry-run and wants
     // --apply. This one wrote immediately, so the muscle memory that the
     // commands in this directory are safe to run and read was wrong exactly
     // twice.
-    const apply = process.argv.includes('--apply');
     const { total, refreshed, failed } =
       await this._integrationService.refreshTokens(apply);
 

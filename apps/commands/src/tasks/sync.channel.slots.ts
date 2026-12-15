@@ -1,6 +1,7 @@
-import { Command } from 'nestjs-command';
+import { Command, Option } from 'nestjs-command';
 import { Injectable } from '@nestjs/common';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
+import { APPLY } from '../cli.args';
 
 @Injectable()
 export class SyncChannelSlots {
@@ -11,8 +12,7 @@ export class SyncChannelSlots {
     describe:
       'Raise totalChannels of active subscriptions to the current pricing quota (run after enabling a new channel globally). Never lowers, skips lifetime rows. Dry-run unless --apply.',
   })
-  async run() {
-    const apply = process.argv.includes('--apply');
+  async run(@Option(APPLY) apply: boolean) {
     const report = await this._subscriptionService.syncChannelSlots(apply);
 
     console.log(

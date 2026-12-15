@@ -1,6 +1,7 @@
-import { Command } from 'nestjs-command';
+import { Command, Option } from 'nestjs-command';
 import { Injectable } from '@nestjs/common';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
+import { APPLY } from '../cli.args';
 
 @Injectable()
 export class GrantLifetime {
@@ -11,9 +12,17 @@ export class GrantLifetime {
     describe:
       'Grant a lifetime Business subscription to the org(s) owned by an email (comped tester/influencer accounts - skips the paywall + trial guards). Dry-run unless --apply. Usage: grant-lifetime --email=user@example.com [--apply]',
   })
-  async run() {
-    const emailArg = process.argv.find((a) => a.startsWith('--email='));
-    const email = emailArg ? emailArg.split('=').slice(1).join('=').trim() : '';
+  async run(
+    @Option({
+      name: 'email',
+      type: 'string',
+      requiresArg: true,
+      describe: 'Email address of the owner',
+    })
+    address: string | undefined,
+    @Option(APPLY) apply: boolean
+  ) {
+    const email = (address || '').trim();
     if (!email) {
       console.error(
         '[grant-lifetime] missing --email=<address>. Usage: grant-lifetime --email=user@example.com [--apply]'
@@ -21,7 +30,6 @@ export class GrantLifetime {
       return false;
     }
 
-    const apply = process.argv.includes('--apply');
     const report = await this._subscriptionService.grantLifetimeByEmail(
       email,
       apply
