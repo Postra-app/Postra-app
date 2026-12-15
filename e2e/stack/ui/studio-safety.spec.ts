@@ -56,8 +56,8 @@ const carousel = async (page: Page) => {
   await page.getByRole('button', { name: 'Text', exact: true }).click();
   await page.getByRole('button', { name: /Add text/ }).click();
   await page.getByRole('button', { name: 'Carousel mode' }).click();
-  await page.getByTitle('Add an empty slide (max 10)').click();
-  await page.getByTitle('Add an empty slide (max 10)').click();
+  await page.getByTitle('Add an empty slide (max 20)').click();
+  await page.getByTitle('Add an empty slide (max 20)').click();
   await expect(page.getByText('Slide 3 of 3')).toBeVisible();
 };
 

@@ -21,10 +21,10 @@ const threeSlides = async (page: Page): Promise<Studio> => {
   await s.tool('Text').click();
   await expect.poll(() => types(page)).toEqual(['textbox']);
   await page.getByRole('button', { name: 'Carousel mode' }).click();
-  await page.getByTitle('Add an empty slide (max 10)').click();
+  await page.getByTitle('Add an empty slide (max 20)').click();
   await expect(page.getByText('Slide 2 of 2')).toBeVisible();
   await s.addShape(/Rectangle/i, 'rect');
-  await page.getByTitle('Add an empty slide (max 10)').click();
+  await page.getByTitle('Add an empty slide (max 20)').click();
   await expect(page.getByText('Slide 3 of 3')).toBeVisible();
   await s.addShape(/Circle/i, 'circle');
   await expect.poll(() => slides(page)).toEqual([['textbox'], ['rect'], ['circle']]);
@@ -72,5 +72,19 @@ test('Exit, Leave and delete the other slides, leaves the slide on screen as the
   await expect(page.getByRole('button', { name: /^Go to Slide \d+$/ })).toHaveCount(0);
   await expect.poll(async () => (await design(page))?.slides).toBeUndefined();
   expect(await types(page)).toEqual(['rect']);
+  await s.clean();
+});
+
+// Instagram takes 20 pictures in one post; Studio stopped at 10.
+test('a carousel grows to 20 slides and no further', async ({ page }) => {
+  test.setTimeout(120_000);
+  const s = await threeSlides(page);
+  const add = page.getByTitle('Add an empty slide (max 20)');
+  for (let n = 4; n <= 20; n++) {
+    await add.click();
+    await expect(page.getByText(`Slide ${n} of ${n}`)).toBeVisible();
+  }
+  await expect(add).toBeDisabled();
+  await expect(page.getByTitle('Copy the current slide')).toBeDisabled();
   await s.clean();
 });
