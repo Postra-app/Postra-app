@@ -96,6 +96,6 @@ describe('followers of Meta channels', () => {
 
     const metrics = await new InstagramProvider().analytics('ig-1', 'token', 7);
 
-    expect(metrics.map((m) => m.label)).toEqual(['New Followers']);
+    expect(metrics.map((m) => m.label)).toEqual(['Follower Count']);
   });
 });

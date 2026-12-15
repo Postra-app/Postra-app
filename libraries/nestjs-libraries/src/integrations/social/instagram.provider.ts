@@ -1299,7 +1299,7 @@ export class InstagramProvider
       }
 
       case 'follower_count': {
-        return 'New Followers';
+        return 'Follower Count';
       }
 
       case 'views': {
