@@ -1,4 +1,4 @@
-import { Command } from 'nestjs-command';
+import { Command, Option } from 'nestjs-command';
 import { Injectable } from '@nestjs/common';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
@@ -6,6 +6,7 @@ import {
   WELCOME_SUBJECT,
   welcomeMailHtml,
 } from '@gitroom/nestjs-libraries/emails/welcome.mail';
+import { APPLY } from '../cli.args';
 
 // The welcome mail goes out by itself at the start of a trial or with a
 // first payment. This sends it by hand to an organisation that started
@@ -23,16 +24,23 @@ export class SendWelcomeMail {
     describe:
       'Send the welcome mail to the members of one organisation that has not had it. Dry-run unless --apply. Usage: send-welcome-mail --org=<organisation id> [--apply]',
   })
-  async run() {
-    const orgArg = process.argv.find((a) => a.startsWith('--org='));
-    const orgId = orgArg ? orgArg.split('=').slice(1).join('=').trim() : '';
+  async run(
+    @Option({
+      name: 'org',
+      type: 'string',
+      requiresArg: true,
+      describe: 'Id of the organisation',
+    })
+    id: string | undefined,
+    @Option(APPLY) apply: boolean
+  ) {
+    const orgId = (id || '').trim();
     if (!orgId) {
       console.error(
         '[send-welcome-mail] missing --org=<organisation id>. Usage: send-welcome-mail --org=<organisation id> [--apply]'
       );
       return false;
     }
-    const apply = process.argv.includes('--apply');
 
     const org = await this._organizationService.getOrgById(orgId);
     if (!org) {

@@ -1,6 +1,7 @@
-import { Command } from 'nestjs-command';
+import { Command, Option } from 'nestjs-command';
 import { Injectable } from '@nestjs/common';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
+import { APPLY } from '../cli.args';
 
 @Injectable()
 export class GrandfatherSubscriptions {
@@ -11,8 +12,7 @@ export class GrandfatherSubscriptions {
     describe:
       'One-off, ALREADY RUN: grant every existing organization a lifetime Business subscription so nobody drops to FREE when Stripe billing is enabled. Not registered in command.module.ts - after launch this would comp the whole free tier, permanently. Dry-run unless --apply is passed.',
   })
-  async run() {
-    const apply = process.argv.includes('--apply');
+  async run(@Option(APPLY) apply: boolean) {
     const report = await this._subscriptionService.grandfatherAllOrganizations(
       apply
     );

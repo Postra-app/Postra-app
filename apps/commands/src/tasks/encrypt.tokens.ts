@@ -1,6 +1,7 @@
-import { Command } from 'nestjs-command';
+import { Command, Option } from 'nestjs-command';
 import { Injectable } from '@nestjs/common';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
+import { APPLY } from '../cli.args';
 
 @Injectable()
 export class EncryptTokens {
@@ -10,8 +11,7 @@ export class EncryptTokens {
     describe:
       'One-off: encrypt at rest any integration tokens still stored as plaintext. Idempotent - a value already carrying the enc:: marker is returned unchanged. Dry-run unless --apply.',
   })
-  async encrypt() {
-    const apply = process.argv.includes('--apply');
+  async encrypt(@Option(APPLY) apply: boolean) {
     const result = await this._integrationService.backfillTokenEncryption(
       apply
     );

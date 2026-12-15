@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { CommandModule } from './command.module';
 import { CommandService } from 'nestjs-command';
+import { cliArgs } from './cli.args';
 
 async function bootstrap() {
   // some comment again
@@ -9,7 +10,10 @@ async function bootstrap() {
   });
 
   try {
-    await app.select(CommandModule).get(CommandService).exec();
+    await app
+      .select(CommandModule)
+      .get(CommandService)
+      .exec(cliArgs(process.argv));
     await app.close();
     // Nest tears the context down, but Redis/Prisma leave handles on the event
     // loop and node then lingers forever. On prod the process outlives the

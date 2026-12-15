@@ -1,6 +1,7 @@
-import { Command } from 'nestjs-command';
+import { Command, Option } from 'nestjs-command';
 import { Injectable } from '@nestjs/common';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
+import { APPLY } from '../cli.args';
 
 @Injectable()
 export class BackfillGrantedScopes {
@@ -11,8 +12,7 @@ export class BackfillGrantedScopes {
     describe:
       'Ask Meta what each connected Facebook/Instagram token was actually granted and record it on the channel. Run once after the grantedScopes column ships - until then every existing channel reads as "no scopes" and loses first comment. Only writes grantedScopes. Dry-run unless --apply.',
   })
-  async run() {
-    const apply = process.argv.includes('--apply');
+  async run(@Option(APPLY) apply: boolean) {
     const report = await this._integrationService.backfillGrantedScopes(apply);
 
     console.log(

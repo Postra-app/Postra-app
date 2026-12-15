@@ -1,6 +1,7 @@
-import { Command } from 'nestjs-command';
+import { Command, Option } from 'nestjs-command';
 import { Injectable } from '@nestjs/common';
 import { ErrorsService } from '@gitroom/nestjs-libraries/database/prisma/errors/errors.service';
+import { APPLY } from '../cli.args';
 
 @Injectable()
 export class ScrubErrorSecrets {
@@ -11,8 +12,7 @@ export class ScrubErrorSecrets {
     describe:
       'Remove plaintext channel credentials from the Errors table. A failed publish used to write the whole in-flight post list into Errors.body, full Integration row included, so rows written before the fix hold working tokens for the providers that refresh them (Instagram, YouTube). Only rewrites message and body on the rows that still carry one. Dry-run unless --apply.',
   })
-  async run() {
-    const apply = process.argv.includes('--apply');
+  async run(@Option(APPLY) apply: boolean) {
     const { scanned, dirty } = await this._errorsService.scrubSecrets(apply);
 
     // Two numbers, not one. The previous version said "N still carrying

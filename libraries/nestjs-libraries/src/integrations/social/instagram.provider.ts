@@ -1363,6 +1363,14 @@ export class InstagramProvider
       )
     ).json();
 
+    // How many followers the account has. The insights metric follower_count is
+    // the new ones per day, and Instagram leaves it out below 100 followers.
+    const { followers_count: followers } = await fetch(
+      `https://${type}/${META_GRAPH_API_VERSION}/${id}?fields=followers_count&access_token=${accessToken}`
+    )
+      .then((res) => res.json())
+      .catch(() => ({} as any));
+
     // If either insights call errored, log it (and don't let an undefined
     // payload throw on .map below — a single failed call should degrade to a
     // partial panel, not wipe the whole channel's analytics).
@@ -1375,6 +1383,14 @@ export class InstagramProvider
     }
 
     const analytics = [];
+
+    if (typeof followers === 'number') {
+      analytics.push({
+        label: this.setTitle('followers'),
+        percentageChange: 0,
+        data: [{ total: followers, date: dayjs().format('YYYY-MM-DD') }],
+      });
+    }
 
     analytics.push(
       ...(data?.map((d: any) => {

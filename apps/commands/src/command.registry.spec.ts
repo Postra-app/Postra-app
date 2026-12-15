@@ -49,7 +49,7 @@ describe('every registered mutating command', () => {
 
   it.each(mutating)('%s defaults to a dry-run and wants --apply', (file) => {
     const source = readTask(file);
-    expect(source).toContain("process.argv.includes('--apply')");
+    expect(source).toContain('@Option(APPLY) apply: boolean');
     expect(source).toMatch(/DRY-RUN/);
   });
 });
