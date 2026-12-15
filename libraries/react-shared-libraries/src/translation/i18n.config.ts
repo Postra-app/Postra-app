@@ -28,4 +28,9 @@ export const parkedLanguages = [
 
 export const defaultNS = 'translation';
 export const cookieName = 'i18next';
+// The language somebody picked is kept for a year. Written by the pickers, and
+// renewed by proxy.ts on every page opened: Safari caps a cookie that a script
+// wrote at seven days, but not one the server sent.
+export const COOKIE_DAYS = 365;
+export const languageCookie = { days: COOKIE_DAYS, SameSite: 'Lax' } as const;
 export const headerName = 'x-i18next-current-language';

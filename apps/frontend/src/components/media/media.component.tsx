@@ -28,6 +28,7 @@ import {
   UploadCancelButton,
   useUppyUploader,
 } from '@gitroom/frontend/components/media/new.uploader';
+import { pickerAccept } from '@gitroom/frontend/components/media/accepted-types';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
@@ -288,13 +289,14 @@ export const MediaBox: FC<{
   const mediaDirectory = useMediaDirectory();
   const [loading, setLoading] = useState(false);
 
+  const allowedFileTypes =
+    type == 'image'
+      ? 'image/*'
+      : type == 'video'
+      ? 'video/mp4'
+      : 'image/*,video/mp4';
   const uppy = useUppyUploader({
-    allowedFileTypes:
-      type == 'image'
-        ? 'image/*'
-        : type == 'video'
-        ? 'video/mp4'
-        : 'image/*,video/mp4',
+    allowedFileTypes,
     onUploadSuccess: async (arr) => {
       await mutate();
       if (standalone) {
@@ -534,6 +536,7 @@ export const MediaBox: FC<{
             type="file"
             ref={uploaderRef}
             onChange={addToUpload}
+            accept={pickerAccept(allowedFileTypes)}
             className="hidden"
             multiple={true}
           />

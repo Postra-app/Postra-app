@@ -13,11 +13,21 @@ import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { uniqBy } from 'lodash';
 import { describeAllowed } from '@gitroom/frontend/components/media/describe-allowed';
 import { codeOfError, reportFeature } from '@gitroom/react/helpers/report.feature';
+import {
+  asMp4Name,
+  expandTypes,
+  isQuickTime,
+  UploadRefused,
+} from '@gitroom/frontend/components/media/accepted-types';
 
 // Shrunk to at most 2048 px in the browser before upload (see the size
 // check). 1000 px was below Instagram's 1080 and soft everywhere, so 2048.
 const MAX_IMAGE_EDGE = 2048;
 const COMPRESSED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+// An iPhone video is rewritten as an MP4 in memory, so it has a lower limit
+// than a file that is sent as it is (the same limit as the Studio's editor).
+const MAX_QUICKTIME_MB = 200;
 
 export class CompressionWrapper<M = any, B = any> extends Compressor<any, any> {
   override async prepareUpload(fileIDs: string[]) {
@@ -101,42 +111,83 @@ export function useUppyUploader(props: {
       } as any,
     });
 
-    // A file our own checks refuse has already been explained in a toast; the
-    // generic "Upload failed" that followed contradicted it.
-    let refusalShown = false;
-    const refuse = (message: string) => {
-      refusalShown = true;
+    // A file our own checks refuse is explained here and recorded with its
+    // reason; the 'error' handler leaves an UploadRefused alone.
+    const refuse = (fileId: string, refusal: UploadRefused, message: string) => {
+      uppy2.log(refusal.message, 'error');
+      reportFeature('media.upload.browser', 'rejected', {
+        code: codeOfError(refusal),
+      });
       toast.show(message, 'warning');
+      uppy2.removeFile(fileId);
     };
+
+    // An iPhone records .mov, the server takes MP4 only: a video picked on the
+    // phone was refused. The same pictures and sound go into an MP4 here, with
+    // no re-encoding, before any other check sees the file.
+    uppy2.addPreProcessor(async (fileIDs) => {
+      let lastRefusal: UploadRefused | undefined;
+      for (const id of fileIDs) {
+        const file = uppy2.getFile(id);
+        if (transloadit.length || !file || !isQuickTime(file, allowedFileTypes)) {
+          continue;
+        }
+        if ((file.size || 0) > MAX_QUICKTIME_MB * 1024 * 1024) {
+          lastRefusal = new UploadRefused(
+            'QUICKTIME_TOO_LARGE',
+            `QuickTime file "${file.name}" is over ${MAX_QUICKTIME_MB} MB.`
+          );
+          refuse(
+            id,
+            lastRefusal,
+            `${file.name} is too large. iPhone videos (.MOV) can be up to ${MAX_QUICKTIME_MB} MB. Save it as an MP4 to upload up to 1 GB.`
+          );
+          continue;
+        }
+        try {
+          const { ensureMp4 } = await import(
+            '@gitroom/frontend/components/video-studio/mp4-source'
+          );
+          const data = await ensureMp4(file.data as Blob);
+          // Cancelled while it was being converted.
+          if (!uppy2.getFile(id)) continue;
+          const name = asMp4Name(file.name || 'video');
+          uppy2.setFileState(id, {
+            data,
+            size: data.size,
+            type: 'video/mp4',
+            extension: 'mp4',
+            name,
+            meta: { ...uppy2.getFile(id).meta, name, type: 'video/mp4' },
+          });
+        } catch (err) {
+          if (!uppy2.getFile(id)) continue;
+          console.warn('[Postra:upload] QuickTime to MP4 failed', err);
+          lastRefusal = new UploadRefused(
+            `QUICKTIME_NOT_CONVERTED:${codeOfError(err)}`,
+            `QuickTime file "${file.name}" could not be turned into an MP4.`
+          );
+          refuse(
+            id,
+            lastRefusal,
+            `${file.name} could not be converted to MP4. Save it as an MP4 (H.264) and try again.`
+          );
+        }
+      }
+      if (lastRefusal && !fileIDs.some((id) => uppy2.getFile(id))) {
+        throw lastRefusal;
+      }
+    });
 
     // check for valid file types it can be something like this image/*,video/mp4.
     // If it's an image, I need to replace image/* with image/png, image/jpeg, image/jpeg, image/gif (separately)
     uppy2.addPreProcessor((fileIDs) => {
       return new Promise<void>((resolve, reject) => {
         const files = uppy2.getFiles();
-        const allowedTypes = allowedFileTypes
-          .split(',')
-          .map((type) => type.trim());
-
-        // Expand generic types to specific ones
-        const expandedTypes = allowedTypes.flatMap((type) => {
-          if (type === 'image/*') {
-            return [
-              'image/png',
-              'image/jpeg',
-              'image/jpg',
-              'image/gif',
-              'image/webp',
-            ];
-          }
-          if (type === 'video/*') {
-            return ['video/mp4', 'video/mpeg', 'video/quicktime'];
-          }
-          if (type === 'video/mp4' && transloadit && transloadit.length > 0) {
-            return ['video/mp4', 'video/mpeg', 'video/quicktime'];
-          }
-          return [type];
-        });
+        const expandedTypes = expandTypes(
+          allowedFileTypes,
+          transloadit.length > 0
+        );
 
         // A refused file is dropped and named; the rest of the batch goes
         // on. One HEIC next to two JPEGs used to cancel all three, and the
@@ -157,16 +208,17 @@ export function useUppyUploader(props: {
             });
 
             if (!isAllowed) {
-              const error = new Error(
+              const error = new UploadRefused(
+                `TYPE_NOT_ALLOWED:${fileType || 'none'}`,
                 `File type "${fileType}" is not allowed for file "${file.name}". Allowed types: ${allowedFileTypes}`
               );
-              uppy2.log(error.message, 'error');
               refuse(
+                file.id,
+                error,
                 `${file.name} can't be uploaded here. ${describeAllowed(
                   allowedFileTypes
                 )}`
               );
-              uppy2.removeFile(file.id);
               refused++;
               lastError = error;
             }
@@ -201,32 +253,36 @@ export function useUppyUploader(props: {
             const maxVideoSize = 1000 * 1024 * 1024; // 1GB
 
             if (isImage && file.size > maxImageSize) {
-              const error = new Error(
+              const error = new UploadRefused(
+                'IMAGE_TOO_LARGE',
                 `Image file "${file.name}" is too large. Maximum size allowed is ${
                   shrunk ? 30 : 10
                 }MB.`
               );
-              uppy2.log(error.message, 'error');
               refuse(
+                file.id,
+                error,
                 shrunk
                   ? `${file.name} is too large. Images can be up to 30 MB.`
                   : file.type === 'image/gif'
                   ? `${file.name} is too large. GIFs can be up to 10 MB.`
                   : `${file.name} is too large. Images can be up to 10 MB.`
               );
-              uppy2.removeFile(file.id); // Remove file from queue
               refused++;
               lastError = error;
               continue;
             }
 
             if (isVideo && file.size > maxVideoSize) {
-              const error = new Error(
+              const error = new UploadRefused(
+                'VIDEO_TOO_LARGE',
                 `Video file "${file.name}" is too large. Maximum size allowed is 1GB.`
               );
-              uppy2.log(error.message, 'error');
-              refuse(`${file.name} is too large. Videos can be up to 1 GB.`);
-              uppy2.removeFile(file.id); // Remove file from queue
+              refuse(
+                file.id,
+                error,
+                `${file.name} is too large. Videos can be up to 1 GB.`
+              );
               refused++;
               lastError = error;
             }
@@ -266,9 +322,12 @@ export function useUppyUploader(props: {
       });
     });
     uppy2.on('error', (result) => {
-      reportFeature('media.upload.browser', 'failed', {
-        code: codeOfError(result),
-      });
+      const refused = (result as unknown) instanceof UploadRefused;
+      if (!refused) {
+        reportFeature('media.upload.browser', 'failed', {
+          code: codeOfError(result),
+        });
+      }
       // One file of a batch failed: the rest are still uploading, and
       // 'complete' reports this one with them. Resetting here dropped every
       // other file of the batch (upstream 29478ed6).
@@ -277,10 +336,9 @@ export function useUppyUploader(props: {
         return;
       }
       console.error('[Postra:upload] upload failed', result);
-      if (!refusalShown) {
+      if (!refused) {
         toast.show('Upload failed - please try again.', 'warning');
       }
-      refusalShown = false;
       // clear() throws while an upload is registered and leaves the uploader
       // plugin running; cancelAll() removes the files and aborts them
       // (upstream 66d9ef75).

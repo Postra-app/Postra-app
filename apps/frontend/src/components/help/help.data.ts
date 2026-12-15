@@ -185,7 +185,7 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
       "Collaborators: invite up to 3 public accounts to co-author (not available for Stories).",
       'Trial Reel: show a Reel to non-followers first, with manual or performance-based graduation to everyone.',
       'First comments: click "Add comment" to publish a text comment under the post right after it goes live, each with its own Delay. It is decided per channel from what Meta granted when you connected - if the button is missing, reconnect the channel.',
-      'Media is required; carousels take up to 10 items. Caption limit: 2,200 characters.',
+      'Media is required; carousels take up to 20 items. Caption limit: 2,200 characters.',
       'Made with AI: adds Meta\'s "AI info" label to the post, Reel or Story. Tick it when the content was made with AI. A video you made with AI in Postra gets the label by itself, because Meta requires it.',
       'Paid partnership: adds the "Paid partnership" label, for posts a brand pays you for. Branded content must be turned on in your Instagram app.',
     ],
@@ -211,7 +211,7 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
     composer: [
       'The same options as Instagram with a Facebook Page: Post / Reel (a video is published as a Reel) or Story, Collaborators, Trial Reel, Made with AI.',
       'First comments: click "Add comment" to publish a text comment under the post right after it goes live, each with its own Delay.',
-      'Media is required; carousels take up to 10 items. Caption limit: 2,200 characters.',
+      'Media is required; carousels take up to 20 items. Caption limit: 2,200 characters.',
       'The Paid partnership label is the one exception: Meta offers it only on accounts connected with "Instagram (with Facebook Page)".',
     ],
   },

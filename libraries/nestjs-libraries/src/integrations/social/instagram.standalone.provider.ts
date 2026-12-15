@@ -16,6 +16,7 @@ import {
 import { InstagramDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/instagram.dto';
 import {
   IG_ALT_TEXT_MAX,
+  IG_CAROUSEL_MAX,
   InstagramProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/instagram.provider';
 import { Integration } from '@prisma/client';
@@ -24,7 +25,7 @@ import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorato
 const instagramProvider = new InstagramProvider();
 
 @Rules(
-  "Instagram should have at least one attachment, if it's a story, it can have only one picture"
+  "Instagram should have at least one attachment, up to 20 pictures and videos together (a carousel), if it's a story, it can have only one picture"
 )
 export class InstagramStandaloneProvider
   extends SocialAbstract
@@ -55,6 +56,9 @@ export class InstagramStandaloneProvider
   ): Promise<string | true> {
     if (!firstPost?.length) {
       return 'Should have at least one media';
+    }
+    if (firstPost.length > IG_CAROUSEL_MAX) {
+      return `Instagram carousel only supports up to ${IG_CAROUSEL_MAX} media attachments`;
     }
     // Meta takes this label only with Facebook Login. Publishing without it
     // would leave an advert unlabelled.

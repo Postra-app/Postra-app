@@ -3,6 +3,7 @@
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import {
   cookieName,
+  languageCookie,
   fallbackLng,
   languages,
 } from '@gitroom/react/translation/i18n.config';
@@ -28,7 +29,7 @@ export const ChangeLanguageComponent = () => {
   const t = useT();
 
   const handleLanguageChange = (language: string) => {
-    setCookie(language);
+    setCookie(language, languageCookie);
     i18next.changeLanguage(language);
     modals.closeCurrent();
     const rtlLanguages = ['he', 'ar'];

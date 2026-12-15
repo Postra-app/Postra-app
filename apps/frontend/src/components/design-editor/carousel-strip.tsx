@@ -2,7 +2,7 @@
 
 import { FC, useEffect, useRef, useState } from 'react';
 import * as fabric from 'fabric';
-import { useCarouselStore, CarouselSlide } from './carousel.store';
+import { useCarouselStore, CarouselSlide, MAX_SLIDES } from './carousel.store';
 import { useEditorStore } from './editor.store';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { StudioIcon } from '@gitroom/frontend/components/studio/studio-icons';
@@ -91,7 +91,7 @@ export const CarouselStrip: FC<CarouselStripProps> = ({ fabricRef }) => {
     return (
       <div className="border-t border-newBorder px-4 py-2 flex items-center justify-between bg-newBgColor">
         <div className="text-xs text-textColor opacity-70">
-          {t('carousel_hint', 'Create a multi-slide post (Instagram / LinkedIn carousel - up to 10 slides)')}
+          {t('carousel_hint', 'Create a multi-slide post (Instagram / LinkedIn carousel - up to 20 slides)')}
         </div>
         <button
           onClick={() => {
@@ -192,9 +192,9 @@ export const CarouselStrip: FC<CarouselStripProps> = ({ fabricRef }) => {
         <div className="flex gap-2">
           <button
             onClick={() => addSlide(null)}
-            disabled={slides.length >= 10}
+            disabled={slides.length >= MAX_SLIDES}
             className="px-2 py-1 text-xs rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30 transition-colors"
-            title={t('carousel_add_hint', 'Add an empty slide (max 10)')}
+            title={t('carousel_add_hint', 'Add an empty slide (max 20)')}
           >
             + {t('carousel_add', 'Slide')}
           </button>
@@ -207,7 +207,7 @@ export const CarouselStrip: FC<CarouselStripProps> = ({ fabricRef }) => {
                   : null
               )
             }
-            disabled={slides.length >= 10}
+            disabled={slides.length >= MAX_SLIDES}
             className="px-2 py-1 text-xs rounded-sm bg-newColColor text-textColor hover:bg-white/[0.08] disabled:opacity-30 transition-colors"
             title={t('carousel_duplicate_hint', 'Copy the current slide')}
           >

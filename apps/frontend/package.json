@@ -28,11 +28,11 @@
     "@fontsource/playfair-display": "^5.3.1",
     "@fontsource/poppins": "^5.3.1",
     "@fontsource/roboto": "^5.3.1",
-    "@tabler/icons-react": "^3.56.0",
+    "@tabler/icons-react": "^3.57.0",
     "dompurify": "3.5.1",
-    "geist": "^1.9.2",
+    "geist": "^1.10.0",
     "jszip": "^3.10.2",
-    "mediabunny": "^1.66.5",
+    "mediabunny": "^1.66.7",
     "wavesurfer.js": "8.1.2"
   },
   "devDependencies": {

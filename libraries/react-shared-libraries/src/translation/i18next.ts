@@ -27,8 +27,10 @@ i18next
       // navigator = the visitor's device/browser language on the client
       //            (the only detector that fires in the browser when no cookie).
       order: ['cookie', 'header', 'navigator'],
-      // Persist the detected language so the choice sticks across visits.
-      caches: ['cookie'],
+      // Nothing is written here: a cookie means somebody chose. Writing the
+      // detected language also replaced the choice the pickers had just saved
+      // with a cookie that ended with the browser session.
+      caches: [],
     },
     preload: runsOnServerSide ? languages : [],
     // React escapes what it renders. Escaped here as well, a value came out

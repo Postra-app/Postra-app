@@ -32,7 +32,7 @@ test('a carousel draft keeps every slide, and Undo stays on its own slide', asyn
     )
     .toBe(2);
   await page.getByRole('button', { name: 'Carousel mode' }).click();
-  await page.getByTitle('Add an empty slide (max 10)').click();
+  await page.getByTitle('Add an empty slide (max 20)').click();
   await expect(page.getByText('Slide 2 of 2')).toBeVisible();
 
   // Undo on the new, empty slide, then back to the first one.

@@ -47,8 +47,8 @@ export class PostContent {
   delay: number;
 
   // Each image is fetched + sharp-decoded on publish; an unbounded array on a
-  // 25mb body could queue thousands of concurrent fetch/decode ops. No platform
-  // accepts more than ~10 media per post, so 20 is generous headroom.
+  // 25mb body could queue thousands of concurrent fetch/decode ops. 20 is
+  // what an Instagram carousel takes, the most of the platforms we post to.
   @IsArray()
   @ArrayMaxSize(20)
   @Type(() => MediaDto)

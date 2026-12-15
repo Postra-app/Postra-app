@@ -43,8 +43,12 @@ const IG_CREATE_ATTEMPTS = 3;
 // Instagram's limit for alt_text on an image container (upstream 63ae45050).
 export const IG_ALT_TEXT_MAX = 1000;
 
+// Meta: "Carousels are limited to 20 images, videos, or a mix of the two"
+// (instagram-platform/content-publishing).
+export const IG_CAROUSEL_MAX = 20;
+
 @Rules(
-  "Instagram should have at least one attachment, if it's a story, it can have only one picture"
+  "Instagram should have at least one attachment, up to 20 pictures and videos together (a carousel), if it's a story, it can have only one picture"
 )
 export class InstagramProvider
   extends SocialAbstract
@@ -96,8 +100,8 @@ export class InstagramProvider
     if (!firstPost?.length) {
       return 'Should have at least one media';
     }
-    if (firstPost.length > 10) {
-      return 'Instagram carousel only supports up to 10 media attachments';
+    if (firstPost.length > IG_CAROUSEL_MAX) {
+      return `Instagram carousel only supports up to ${IG_CAROUSEL_MAX} media attachments`;
     }
     if (settings?.is_trial_reel) {
       if ((firstPost?.length ?? 0) > 1) {
@@ -460,7 +464,7 @@ export class InstagramProvider
     if (body.indexOf('too little or too many attachments') > -1) {
       return {
         type: 'bad-body' as const,
-        value: 'Instagram carousel should have between 2 and 10 media attachments',
+        value: `Instagram carousel should have between 2 and ${IG_CAROUSEL_MAX} media attachments`,
       }
     }
 

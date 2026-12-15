@@ -2,6 +2,9 @@
 
 import { create } from 'zustand';
 
+/** What an Instagram carousel and a LinkedIn post with pictures take. */
+export const MAX_SLIDES = 20;
+
 export interface CarouselSlide {
   id: string;
   canvasJson: string | null;

@@ -63,6 +63,33 @@ test('the language dialog opens and a language is picked from the keyboard', asy
   await expect(page.getByRole('button', { name: 'Change Language' })).toBeVisible();
 });
 
+// The choice used to end with the browser session: the language detector wrote
+// its own cookie over the one the picker had just saved. Chrome and Firefox
+// keep a year-long cookie; Safari keeps a year only when the server sent it,
+// which is what the reload checks.
+test('a chosen language outlives the browser session @safari', async ({ page }) => {
+  const chosen = async () => {
+    const cookie = (await page.context().cookies()).find((c) => c.name === 'i18next');
+    return cookie && { value: cookie.value, sameSite: cookie.sameSite, days: Math.round((cookie.expires - Date.now() / 1000) / 86400) };
+  };
+  await page.goto('/launches');
+  await expect(page.getByRole('button', { name: 'Change Language' })).toBeVisible();
+  expect(await chosen()).toBeUndefined();
+
+  await page.getByRole('button', { name: 'Change Language' }).click();
+  await page.getByRole('dialog', { name: 'Change Language' }).getByRole('button', { name: 'polski' }).click();
+  await expect(page.getByRole('button', { name: 'Zmień język' })).toBeVisible();
+  // WebKit on Linux and macOS may cap what a script wrote at seven days.
+  expect(await chosen()).toMatchObject({ value: 'pl', sameSite: 'Lax' });
+  expect((await chosen())?.days).toBeGreaterThanOrEqual(7);
+
+  const response = await page.reload();
+  // [^]: WebKit breaks the header into lines at the comma of the date.
+  expect(await response?.headerValue('set-cookie')).toMatch(/i18next=pl;[^]*Max-Age=31536000/i);
+  await expect(page.getByRole('button', { name: 'Zmień język' })).toBeVisible();
+  expect(await chosen()).toEqual({ value: 'pl', sameSite: 'Lax', days: 365 });
+});
+
 test('the notifications open from the keyboard', async ({ page }) => {
   await page.goto('/launches');
   const bell = page.getByRole('button', { name: 'Notifications' });
