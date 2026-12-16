@@ -8,22 +8,19 @@ const idOf = (x: string | { id: string } | null | undefined) =>
 const day = 86_400;
 
 /**
- * What a customer paid for a plan since `since`, with Stripe's real fee and
- * anything given back. Only payments of an invoice a subscription made: the
+ * What a customer has ever paid for a plan, with Stripe's real fee and anything
+ * given back: an old payment too, as it can be refunded this month. Only payments of an invoice a subscription made: the
  * account is shared with other businesses of the operator, and a one-off
  * charge is not a plan.
  */
 export const planPayments = async (
   stripe: Stripe,
-  customer: string,
-  since: Date
+  customer: string
 ): Promise<PlanPayment[]> => {
-  const created = { gte: Math.floor(since.getTime() / 1000) };
   try {
     const months = new Map<string, number>();
     for await (const invoice of stripe.invoices.list({
       customer,
-      created,
       limit: 100,
       expand: ['data.payments'],
     })) {
@@ -38,7 +35,6 @@ export const planPayments = async (
     if (!months.size) return payments;
     for await (const charge of stripe.charges.list({
       customer,
-      created,
       limit: 100,
       expand: ['data.balance_transaction', 'data.refunds'],
     })) {

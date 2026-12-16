@@ -32,9 +32,9 @@ import { planPayments } from '@gitroom/nestjs-libraries/services/stripe.plan-pay
 // usage is in and Stripe has settled its payments.
 const CLOSING_DAY = 3;
 
-const readPayments = async (customer: string, since: Date): Promise<PlanPayment[]> =>
+const readPayments = async (customer: string): Promise<PlanPayment[]> =>
   process.env.STRIPE_SECRET_KEY
-    ? planPayments(new Stripe(process.env.STRIPE_SECRET_KEY), customer, since)
+    ? planPayments(new Stripe(process.env.STRIPE_SECRET_KEY), customer)
     : [];
 
 /** What each organisation pays and costs (CustomerMonth), and the margin guard. */
@@ -113,8 +113,7 @@ export class CustomerMonthService {
     let rows = 0;
     for (const org of await this._organizations(monthStart(m + 1))) {
       if (closed.has(org.id)) continue;
-      // Thirteen months back: a yearly plan paid a year ago still counts.
-      const paid = org.paymentId ? await payments(org.paymentId, monthStart(m - 12)) : [];
+      const paid = org.paymentId ? await payments(org.paymentId) : [];
       const money = incomeInMonth(paid, m);
       let pays = paysPerMonth(paid, m);
       if (org.apple && !org.isTrailing) {
