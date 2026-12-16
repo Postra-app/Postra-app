@@ -47,3 +47,19 @@ describe('composer AI in the customer’s style', () => {
     expect(messages[0].content).toContain('British spelling');
   });
 });
+
+describe('what else the AI writes in English', () => {
+  it.each([
+    ['alt text', { alt: 'ok' }, (ai: any) => ai.describeImageForAlt('https://cdn.example.com/a.jpg')],
+    [
+      'the brand voice check',
+      { score: 80, feedback: 'ok', tags: [] },
+      (ai: any) => ai.checkBrandVoice({ caption: 'Our new menu', recentPosts: [], brand: null }),
+    ],
+  ])('%s uses British spelling', async (_name, parsed, run) => {
+    parseChat.mockReset();
+    parseChat.mockResolvedValue({ choices: [{ message: { parsed } }] });
+    await run(new (StudioAiService as any)());
+    expect(parseChat.mock.calls[0][1].messages[0].content).toContain('British spelling');
+  });
+});

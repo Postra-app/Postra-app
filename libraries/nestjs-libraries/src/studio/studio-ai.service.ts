@@ -288,7 +288,7 @@ Score 0-100 where:
 - 30-60: some clashes (wrong register, formality, emoji density)
 - 0-30: completely off-brand
 
-Reply in the language of the draft.
+Reply in the language of the draft. ${SPELLING_RULE}
 Return concise feedback (2 short sentences, actionable). Tags = up to 4 short labels (e.g. "too formal", "missing CTA").`;
 
     const userText = [
@@ -346,7 +346,8 @@ Rules:
 - Describe what is actually visible: subject, action, setting. Nothing you cannot see.
 - No "image of", "picture of", "photo showing" - screen readers already say that.
 - Read any prominent text in the image out loud as part of the sentence.
-- Plain, neutral language. No marketing, no hashtags, no emoji.`;
+- Plain, neutral language. No marketing, no hashtags, no emoji.
+- ${SPELLING_RULE}`;
 
     const parsed = (
       await parseChat(openai, {
