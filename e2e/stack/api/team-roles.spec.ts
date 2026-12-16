@@ -42,6 +42,7 @@ test('a member cannot change organisation settings or billing', async () => {
   expect((await member.get('/user/subscription')).status()).toBe(403);
   expect((await member.get('/billing/portal')).status()).toBe(403);
   expect((await member.post('/billing/cancel', { data: { feedback: 'x' } })).status()).toBe(403);
+  expect((await member.get('/billing/cancel')).status()).toBe(403);
 });
 
 test("a member never sees or rotates the organisation's API key", async () => {

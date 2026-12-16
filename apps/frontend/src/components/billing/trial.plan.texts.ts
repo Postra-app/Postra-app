@@ -18,6 +18,11 @@ export const cancelTrialQuestion = (endsAt?: number) =>
     ? `Cancel your free trial? It stays until ${day(endsAt)} and nothing is charged.`
     : 'Cancel your free trial? It stays until its last day and nothing is charged.';
 
+// After a failed payment there is no paid period to run to: the plan ends the
+// moment the customer confirms, and the unpaid invoice is voided.
+export const CANCEL_UNPAID_QUESTION =
+  'Your last payment did not go through, so your plan ends as soon as you cancel. You will not be charged for the unpaid invoice. Cancel your subscription?';
+
 // Another plan's button during the trial changes the plan being tried and
 // takes no payment; outside a trial it buys the plan.
 export const planButtonLabel = (onTrial: boolean, t: Translate): string =>

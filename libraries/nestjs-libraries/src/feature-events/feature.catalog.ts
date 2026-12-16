@@ -129,6 +129,7 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'POST /billing/apple/offer': f('billing.apple.offer'),
   'POST /billing/apple/transaction': f('billing.apple.transaction'),
   'GET /billing/pending-change': f('billing.pending_change.load'),
+  'GET /billing/cancel': f('billing.pending_change.load'),
   'POST /billing/cancel': f('billing.cancel'),
   'POST /billing/prorate': f('billing.prorate'),
   'POST /billing/add-subscription': f('billing.subscription.add'),

@@ -23,6 +23,7 @@ import {
 } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { losesTeamMembers } from '@gitroom/frontend/components/billing/team.loss';
 import {
+  CANCEL_UNPAID_QUESTION,
   cancelTrialQuestion,
   planButtonLabel,
 } from '@gitroom/frontend/components/billing/trial.plan.texts';
@@ -452,6 +453,15 @@ export const MainBillingComponent: FC<{
       return undefined;
     }
   }, []);
+  // Not known (the request failed) reads as the usual cancellation; the mail
+  // after it says what happened.
+  const cancelEndsNow = useCallback(async (): Promise<boolean> => {
+    try {
+      return !!(await (await fetch('/billing/cancel')).json())?.endsNow;
+    } catch {
+      return false;
+    }
+  }, []);
   const moveToCheckout = useCallback(
     (billing: 'STANDARD' | 'PRO' | 'FREE', reactivate = false) =>
       async () => {
@@ -534,6 +544,8 @@ export const MainBillingComponent: FC<{
               (await deleteDialog(
                 user?.isTrailing
                   ? cancelTrialQuestion(await trialEndsAt())
+                  : (await cancelEndsNow())
+                  ? `${CANCEL_UNPAID_QUESTION} ${messages.join(', ')}`.trim()
                   : `Are you sure you want to cancel your subscription?
               ${messages.join(', ')}`,
                 'Yes, cancel',
@@ -628,7 +640,12 @@ export const MainBillingComponent: FC<{
                 );
                 return;
               }
-              const { cancel_at } = await cancelResponse.json();
+              const { cancel_at, immediate } = await cancelResponse.json();
+              if (immediate) {
+                // The plan is gone: load the app again without it.
+                window.location.reload();
+                return;
+              }
               setSubscription((subs) => ({
                 ...subs!,
                 cancelAt: cancel_at,

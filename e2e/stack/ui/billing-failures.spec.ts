@@ -136,6 +136,8 @@ test.describe('cancelling the subscription', () => {
     const cancels: Array<{ feedback: string; cancel: boolean }> = [];
     await page.route('**/api/billing/check-discount', (route) => route.fulfill({ json: { offerCoupon: false } }));
     await page.route('**/api/billing/cancel', (route) => {
+      // The page first asks whether the plan would end at once.
+      if (route.request().method() === 'GET') return route.fulfill({ json: { endsNow: false } });
       cancels.push(route.request().postDataJSON());
       return route.fulfill({ json: { cancel_at: new Date(Date.now() + 20 * 86_400_000).toISOString() } });
     });

@@ -19,6 +19,33 @@ import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service
 // POST /billing/cancel toggled: a second "cancel" from a stale tab or a second
 // admin re-activated the subscription and it renewed; a stale "re-activate"
 // cancelled it (upstream #2428). The request now says what it wants.
+describe('cancelEndsNow', () => {
+  const service = (paymentId: string | null) =>
+    new StripeService({} as any, { getOrgById: jest.fn().mockResolvedValue({ id: 'org-1', paymentId }) } as any, {} as any, {} as any);
+
+  it.each([
+    ['active', 'paid', false],
+    ['trialing', 'paid', false],
+    ['past_due', 'open', true],
+    ['active', 'open', true],
+    ['unpaid', 'uncollectible', true],
+  ])('a subscription that is %s with its last invoice %s: %s', async (status, invoice, endsNow) => {
+    listSubscriptions.mockResolvedValue({
+      data: [
+        { id: 'sub_old', status: 'canceled', latest_invoice: { status: 'open' } },
+        { id: 'sub_1', status, latest_invoice: { status: invoice } },
+      ],
+    });
+    await expect(service('cus_1').cancelEndsNow('org-1')).resolves.toEqual({ endsNow });
+  });
+
+  it('asks Stripe nothing for an organisation that never paid', async () => {
+    listSubscriptions.mockClear();
+    await expect(service(null).cancelEndsNow('org-1')).resolves.toEqual({ endsNow: false });
+    expect(listSubscriptions).not.toHaveBeenCalled();
+  });
+});
+
 describe('setToCancel with an intent', () => {
   const subscriptions = { setCancelAt: jest.fn() };
   const organizations = { getOrgById: jest.fn().mockResolvedValue({ id: 'org-1' }) };
