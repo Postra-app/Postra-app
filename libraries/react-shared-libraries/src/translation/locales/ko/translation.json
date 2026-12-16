@@ -496,7 +496,7 @@
   "save_set": "세트 저장",
   "split_into_thread": "스레드로 나누기",
   "split_thread_running": "나누는 중…",
-  "split_thread_hint": "{{channels}}에는 너무 깁니다. 문구는 그대로 유지됩니다.",
+  "split_thread_hint": "{{channels}}에는 너무 깁니다. Postra가 짧은 게시물 여러 개로 나누어 차례로 이어 줍니다. 문구는 그대로 유지됩니다.",
   "split_thread_failed": "게시물을 나눌 수 없습니다. 잠시 후 다시 시도하세요.",
   "split_thread_done": "스레드로 나눔: {{channels}}",
   "label_who_can_reply_to_this_post": "이 게시물에 누가 답글을 달 수 있나요?",

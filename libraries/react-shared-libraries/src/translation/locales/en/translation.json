@@ -612,7 +612,7 @@
   "save_set": "Save Set",
   "split_into_thread": "Split into a thread",
   "split_thread_running": "Splitting…",
-  "split_thread_hint": "Too long for {{channels}}. Your words stay the same.",
+  "split_thread_hint": "Too long for {{channels}}. Postra can split it into shorter posts, one after another. Your words stay the same.",
   "split_thread_failed": "Could not split the post. Try again in a moment.",
   "split_thread_done": "Split into a thread: {{channels}}",
   "label_who_can_reply_to_this_post": "Who can reply to this post?",

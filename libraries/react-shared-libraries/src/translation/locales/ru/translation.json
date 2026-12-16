@@ -496,7 +496,7 @@
   "save_set": "Сохранить набор",
   "split_into_thread": "Разбить на тред",
   "split_thread_running": "Разбиваем…",
-  "split_thread_hint": "Слишком длинно для {{channels}}. Ваш текст не изменится.",
+  "split_thread_hint": "Слишком длинно для {{channels}}. Postra может разделить текст на несколько коротких постов, один за другим. Ваш текст не изменится.",
   "split_thread_failed": "Не удалось разбить публикацию. Повторите попытку чуть позже.",
   "split_thread_done": "Разбито на тред: {{channels}}",
   "label_who_can_reply_to_this_post": "Кто может отвечать на этот пост?",

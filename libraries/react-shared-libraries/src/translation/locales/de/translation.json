@@ -580,7 +580,7 @@
   "save_set": "Set speichern",
   "split_into_thread": "In einen Thread aufteilen",
   "split_thread_running": "Wird aufgeteilt…",
-  "split_thread_hint": "Zu lang für {{channels}}. Dein Text bleibt unverändert.",
+  "split_thread_hint": "Zu lang für {{channels}}. Postra kann daraus mehrere kürzere Beiträge machen, einen nach dem anderen. Dein Text bleibt unverändert.",
   "split_thread_failed": "Der Beitrag konnte nicht aufgeteilt werden. Versuche es gleich noch einmal.",
   "split_thread_done": "In einen Thread aufgeteilt: {{channels}}",
   "label_who_can_reply_to_this_post": "Wer kann auf diesen Beitrag antworten?",

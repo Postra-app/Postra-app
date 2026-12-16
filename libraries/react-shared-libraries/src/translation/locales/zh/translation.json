@@ -496,7 +496,7 @@
   "save_set": "保存设置",
   "split_into_thread": "拆分为串文",
   "split_thread_running": "正在拆分…",
-  "split_thread_hint": "对 {{channels}} 来说太长。您的文字保持不变。",
+  "split_thread_hint": "对 {{channels}} 来说太长。Postra 可以把它拆成几条较短的帖子，依次发布。您的文字保持不变。",
   "split_thread_failed": "无法拆分帖子。请稍后再试。",
   "split_thread_done": "已拆分为串文：{{channels}}",
   "label_who_can_reply_to_this_post": "谁可以回复此帖子？",

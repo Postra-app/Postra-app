@@ -189,7 +189,7 @@ export const SplitThread: FC<{ index: number }> = ({ index }) => {
             <AiLockBadge className="ms-1" />
           </button>
           <span className="text-[11px] text-newTextColor/60">
-            {t('split_thread_hint', 'Too long for {{channels}}. Your words stay the same.', {
+            {t('split_thread_hint', 'Too long for {{channels}}. Postra can split it into shorter posts, one after another. Your words stay the same.', {
               channels: targets.map((channel) => channel.name).join(', '),
             })}
           </span>
