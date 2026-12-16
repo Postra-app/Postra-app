@@ -199,9 +199,17 @@ export class CustomerMonthService {
       }))
       .sort((a, b) => a.leftPence - b.leftPence);
     // AI used by an organisation deleted since, or by nobody signed in. Usage
-    // rows are kept for about a year, so an old month may show less here.
-    const usage = [...(await this._usageByOrg({ gte: monthStart(m), lt: monthStart(m + 1) })).values()].flat();
-    const recorded = rows.reduce((s, r) => s + r.aiTextUsd + r.aiImagesUsd + r.aiVideosUsd, 0);
+    // rows are kept for about a year, so an old month may show less here. An
+    // organisation that is still here has its own row from the next run on.
+    const byOrg = await this._usageByOrg({ gte: monthStart(m), lt: monthStart(m + 1) });
+    const here = await this._prisma.organization.findMany({
+      where: { id: { in: [...byOrg.keys()].filter((id): id is string => !!id) } },
+      select: { id: true },
+    });
+    here.forEach(({ id }) => byOrg.delete(id));
+    const recorded = rows
+      .filter((r) => !r.organizationId)
+      .reduce((s, r) => s + r.aiTextUsd + r.aiImagesUsd + r.aiVideosUsd, 0);
     const months = await this._prisma.customerMonth.findMany({
       distinct: ['month'],
       orderBy: { month: 'desc' },
@@ -216,7 +224,7 @@ export class CustomerMonthService {
       fixedCostsGbp: Number(process.env.MARGIN_FIXED_COSTS_GBP) || null,
       updatedAt: rows.length ? new Date(Math.max(...rows.map((r) => +r.updatedAt))) : null,
       closedAt: rows.length && rows.every((r) => r.closedAt) ? rows[0].closedAt : null,
-      otherAiUsd: Math.max(0, costOfUsage(usage).usd - recorded),
+      otherAiUsd: Math.max(0, costOfUsage([...byOrg.values()].flat()).usd - recorded),
       rows,
     };
   }
