@@ -41,4 +41,9 @@ describe('composer AI in the customer’s style', () => {
     expect(messages).toHaveLength(2);
     expect(messages[0].content).not.toContain('HOW TO WRITE THE POST');
   });
+
+  it('translates into British English', async () => {
+    const messages = await prompt({ action: 'translate', language: 'en' });
+    expect(messages[0].content).toContain('British spelling');
+  });
 });
