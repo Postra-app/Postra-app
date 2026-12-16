@@ -45,6 +45,7 @@ describe('withModelParams', () => {
   it('sends nothing extra to the models that refuse the parameter', () => {
     for (const model of ['gpt-4.1', 'gpt-4.1-mini', 'gpt-4o-2024-08-06']) {
       expect(withModelParams({ model })).toEqual({ model });
+      expect(withModelParams({ model, reasoning_effort: 'low' })).toEqual({ model });
     }
   });
 });

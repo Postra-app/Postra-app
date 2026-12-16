@@ -52,6 +52,7 @@ const service = (over: { categories?: { category: string }[]; credit?: () => Pro
       findAllExistingTopicsOfCategory: async () => [{ topic: 't' }],
       findPopularPosts: async () => [{ content: 'c', hook: 'h' }],
       findFreeDateTime: async () => '2026-11-20T10:00:00',
+      getOwnPosts: async () => ['Two loaves out, one burnt {really}. The kids picked the burnt one.'],
     } as any,
     { saveFile: async () => ({ id: 'm1', path: 'https://cdn.test/p.png' }) } as any,
     { generateImage: async () => PNG } as any,
@@ -75,6 +76,13 @@ describe('the post Creator run', () => {
     asked.length = 0;
     prompts.length = 0;
     credits = 0;
+  });
+
+  it('writes by the shared rules and in the style of their own posts', async () => {
+    await run(service(), { research: 'Christmas in Bristol', isPicture: false, format: 'one_short', tone: 'personal' });
+    const text = JSON.stringify(prompts);
+    expect(text.match(/HOW TO WRITE THE POST/g)).toHaveLength(2);
+    expect(text.match(/one burnt \{really\}/g)).toHaveLength(2);
   });
 
   // A thread made a picture for every part: a two-part thread cost two image

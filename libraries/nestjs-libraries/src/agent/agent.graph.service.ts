@@ -20,6 +20,7 @@ import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { AiUsageCallbackHandler } from '@gitroom/nestjs-libraries/services/ai-usage.langchain';
 import { GeneratorDto } from '@gitroom/nestjs-libraries/dtos/generator/generator.dto';
 import { BrandKitService } from '@gitroom/nestjs-libraries/database/prisma/brand-kit/brand-kit.service';
+import { ownPostsBlock, writingRules } from '@gitroom/nestjs-libraries/openai/writing-rules';
 import { buildBrandContext } from '@gitroom/nestjs-libraries/openai/brand-prompt';
 import { languageRule } from '@gitroom/nestjs-libraries/openai/language-rule';
 import { aiModel } from '@gitroom/nestjs-libraries/openai/models';
@@ -67,6 +68,8 @@ interface WorkflowChannelsState {
   popularPosts?: { content: string; hook: string }[];
   /** Brand Kit rendered once per run — voice for the copy, palette for the picture. */
   brandVoice?: string;
+  /** The customer's own posts, as the pattern for their style. */
+  ownPosts?: string;
   brandVisual?: string;
   /** Why the posts came back without pictures, when they did. */
   imagesSkipped?: 'credits' | 'failed';
@@ -116,9 +119,13 @@ export class AgentGraphService {
   // picture prompts all need the kit, and the Creator used to ignore it
   // entirely — posts came back in a generic voice with a generic image.
   async loadBrand(state: WorkflowChannelsState) {
-    const kit = await this._brandKitService.getNormalized(state.orgId);
+    const [kit, ownPosts] = await Promise.all([
+      this._brandKitService.getNormalized(state.orgId),
+      this._postsService.getOwnPosts(state.orgId),
+    ]);
     return {
       brandVoice: buildBrandContext(kit, { voice: true }),
+      ownPosts: ownPostsBlock(ownPosts),
       brandVisual: buildBrandContext(kit, { palette: true, logoHint: true }),
     };
   }
@@ -143,6 +150,7 @@ export class AgentGraphService {
         topic: null,
         isPicture: null,
         brandVoice: null,
+        ownPosts: null,
         brandVisual: null,
         imagesSkipped: null,
       },
@@ -264,6 +272,10 @@ export class AgentGraphService {
         - Don't take the hook from "request of the user"
         {brand}
 
+        {rules}
+
+        {ownPosts}
+
         <!-- BEGIN request of the user -->
         {request}
         <!-- END request of the user -->
@@ -284,6 +296,8 @@ export class AgentGraphService {
         hooks: (state.popularPosts || []).map((p) => p.hook).join('\n'),
         text: state.fresearch || '',
         brand: state.brandVoice || '',
+        rules: writingRules(),
+        ownPosts: state.ownPosts || '',
         language: languageRule({ follow: "the user's request" }),
       });
 
@@ -328,6 +342,10 @@ export class AgentGraphService {
         - Make sure you add "\n" between the lines
         - Add "\n" after every "."
         {brand}
+
+        {rules}
+
+        {ownPosts}
         
         Hook:
         {hook}
@@ -345,6 +363,8 @@ export class AgentGraphService {
         request: state.messages[0].content,
         information: state.fresearch || '',
         brand: state.brandVoice || '',
+        rules: writingRules(),
+        ownPosts: state.ownPosts || '',
         language: languageRule({ follow: "the user's request" }),
       });
 

@@ -1,3 +1,4 @@
+import { pickOwnPosts } from '@gitroom/nestjs-libraries/openai/writing-rules';
 import {
   PrismaRepository,
   PrismaTransaction,
@@ -70,18 +71,30 @@ export class PostsRepository {
     private _prismaTransaction: PrismaTransaction
   ) {}
 
-  async getRecentPostBodies(orgId: string, take: number): Promise<string[]> {
+  // The customer's own posts, as the pattern for how the AI writes for them
+  // (writing-rules.ts). Published or waiting to be: a draft is not theirs yet,
+  // and an AutoPost text was written from somebody's article, unread.
+  // More rows than examples, as one post is a row per channel.
+  async getOwnPosts(orgId: string, platform?: string): Promise<string[]> {
     const rows = await this._post.model.post.findMany({
       where: {
         organizationId: orgId,
         deletedAt: null,
         parentPostId: null,
+        state: { in: ['PUBLISHED', 'QUEUE'] },
+        creationMethod: { not: 'AUTOPOST' },
       },
       orderBy: { publishDate: 'desc' },
-      take,
-      select: { content: true },
+      take: 60,
+      select: {
+        content: true,
+        integration: { select: { providerIdentifier: true } },
+      },
     });
-    return rows.map((r) => r.content).filter((c): c is string => !!c);
+    return pickOwnPosts(
+      rows.map((r) => ({ content: r.content, platform: r.integration?.providerIdentifier })),
+      platform
+    );
   }
 
   // The window is the last 2 days, whatever the name says. The name matches the

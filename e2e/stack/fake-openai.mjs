@@ -72,10 +72,10 @@ const PORT = Number(process.env.FAKE_OPENAI_PORT || 58090);
 export const TEXT = 'Stack AI answer.';
 export const CHAT_MARKUP = '<script>window.__chatXss=1</script> Tom & Co <b>bold</b>';
 const CHAT_ANSWERS = [
-  ['stack-chat-thread', { reply: 'A thread in two parts.', posts: ['Thread part one.', 'Thread part two.'], thread: true }],
-  ['stack-chat-variants', { reply: 'Two options.', posts: ['Variant A text.', 'Variant B text.'], thread: false }],
-  ['stack-chat-question', { reply: 'Which channel is it for?', posts: null, thread: false }],
-  ['stack-chat-markup', { reply: 'Here it is.', posts: [CHAT_MARKUP], thread: false }],
+  ['stack-chat-thread', { voice: '', angle: '', reply: 'A thread in two parts.', posts: ['Thread part one.', 'Thread part two.'], thread: true }],
+  ['stack-chat-variants', { voice: '', angle: '', reply: 'Two options.', posts: ['Variant A text.', 'Variant B text.'], thread: false }],
+  ['stack-chat-question', { voice: '', angle: '', reply: 'Which channel is it for?', posts: null, thread: false }],
+  ['stack-chat-markup', { voice: '', angle: '', reply: 'Here it is.', posts: [CHAT_MARKUP], thread: false }],
 ];
 const requests = [];
 // Raw /v1 bodies, for /__seen.

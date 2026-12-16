@@ -63,9 +63,11 @@ const REASONS = /^gpt-([5-9]|[1-9]\d)/;
  * and the person is waiting, so a reasoning model is asked to answer
  * straight away. Left at its default effort it spends the answer's token
  * limit on thinking (ghost text came back empty, with no error) and refuses
- * `temperature`; the models before GPT-5 refuse `reasoning_effort`.
+ * `temperature`; the models before GPT-5 refuse `reasoning_effort`, also one
+ * a call asked for.
  */
-export const withModelParams = <T extends { model?: string }>(body: T): T =>
-  REASONS.test(body.model ?? '')
-    ? { reasoning_effort: 'none', ...body }
-    : body;
+export const withModelParams = <T extends { model?: string }>(body: T): T => {
+  if (REASONS.test(body.model ?? '')) return { reasoning_effort: 'none', ...body };
+  const { reasoning_effort: _, ...rest } = body as T & { reasoning_effort?: string };
+  return rest as T;
+};

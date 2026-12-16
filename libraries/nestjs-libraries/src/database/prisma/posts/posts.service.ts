@@ -1650,6 +1650,10 @@ export class PostsService {
     return postList;
   }
 
+  getOwnPosts(orgId: string, platform?: string) {
+    return this._postRepository.getOwnPosts(orgId, platform);
+  }
+
   async separatePosts(content: string, len: number, orgId?: string) {
     return this._openaiService.separatePosts(content, len, orgId);
   }

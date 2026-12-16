@@ -18,3 +18,27 @@ describe('composer AI rewrite', () => {
     expect(system).toMatch(/Never use em dashes/);
   });
 });
+
+describe('composer AI in the customer’s style', () => {
+  const prompt = async (input: Record<string, unknown>) => {
+    parseChat.mockReset();
+    parseChat.mockResolvedValue({ choices: [{ message: { parsed: { text: 'ok' } } }] });
+    await new (StudioAiService as any)().editText({ text: 'Our new menu', ...input });
+    return parseChat.mock.calls[0][1].messages as { role: string; content: string }[];
+  };
+
+  it('gives the model the writing rules and their posts, and the caption last', async () => {
+    const messages = await prompt({ action: 'improve', platform: 'threads', ownPosts: ['We open at 7. Bring a mug.'] });
+    expect(messages[0].content).toContain('HOW TO WRITE THE POST');
+    expect(messages[0].content).toContain('Threads: at most 500 characters');
+    expect(messages[0].content).not.toContain('Bring a mug');
+    expect(messages[1].content).toContain('We open at 7. Bring a mug.');
+    expect(messages[2]).toEqual({ role: 'user', content: 'Our new menu' });
+  });
+
+  it('leaves a translation as it is', async () => {
+    const messages = await prompt({ action: 'translate', language: 'pl' });
+    expect(messages).toHaveLength(2);
+    expect(messages[0].content).not.toContain('HOW TO WRITE THE POST');
+  });
+});

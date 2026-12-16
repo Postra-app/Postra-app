@@ -13,6 +13,11 @@ import {
   AiUsageEvent,
 } from '@gitroom/nestjs-libraries/services/ai-usage.record';
 import {
+  ownPostsMessage,
+  writingNotes,
+  writingRules,
+} from '@gitroom/nestjs-libraries/openai/writing-rules';
+import {
   buildBrandVoicePrompt,
   buildBrandDesignPrompt,
 } from '@gitroom/nestjs-libraries/openai/brand-prompt';
@@ -497,9 +502,10 @@ ${SETTINGS_BLOCK_RULE}`,
     orgId?: string,
     // The UI locale, used only when the prompt is too short to tell. An
     // explicit `language` still wins; this is the floor, not the target.
-    languageFallback?: string
+    languageFallback?: string,
+    ownPosts?: string[]
   ): Promise<string> {
-    const CaptionSchema = z.object({ caption: z.string() });
+    const CaptionSchema = z.object({ ...writingNotes, caption: z.string() });
     const toneHint = buildBrandVoicePrompt(brandKit);
     const targetLanguage = resolveLanguage(topic, language, languageFallback);
 
@@ -521,14 +527,15 @@ ${languageRule({
             })}
 
 RULES:
-- Write the POST caption (the body text), NOT the on-image graphic text. Open with a hook line, then 1-3 short sentences, end with a light call to action.
-- Fit the platform: punchy for X/Instagram/Threads, a little more context for LinkedIn/Facebook.
-- Sound like a person. Ban AI clichés ("Unlock", "Elevate", "Discover the power of", "Take it to the next level", "Game-changer", "In today's fast-paced world").
+- Write the POST caption (the body text), NOT the on-image graphic text: the opening sentence, then 1-3 short sentences.
 - No hashtags unless they genuinely help - at most 2-3, at the very end.
-- No emoji unless they fit the brand tone.
+- No emoji unless they fit the brand tone or the customer's own posts use them.
+
+${writingRules(platform)}
 
 ${SETTINGS_BLOCK_RULE}`,
           },
+          ...ownPostsMessage(ownPosts),
           {
             role: 'user',
             content: withSettings(
@@ -539,6 +546,9 @@ ${SETTINGS_BLOCK_RULE}`,
           },
         ],
         response_format: zodResponseFormat(CaptionSchema, 'caption'),
+        // A moment of thinking: without it the text invents more and
+        // forgets details (ten pairs on the real model, 2026-12-16).
+        reasoning_effort: 'low',
       }, orgId)
     ).choices[0].message.parsed;
 

@@ -102,7 +102,6 @@ const DESIGN_PLATFORM_BY_SOCIAL: Record<string, PostDesignPlatform> = {
   pinterest: 'pinterest-pin',
 };
 const TEMPLATE_EMBED_CACHE_TTL = 60 * 60 * 24 * 30; // 30 days
-const RECENT_POSTS_FOR_VOICE = 5;
 
 import { fromBuffer as fileTypeFromBuffer } from '@gitroom/nestjs-libraries/upload/file.type';
 import {
@@ -353,7 +352,10 @@ export class MediaService {
       draftSize
     );
 
-    const brandKit = await this._brandKitService.getNormalized(org.id);
+    const [brandKit, ownPosts] = await Promise.all([
+      this._brandKitService.getNormalized(org.id),
+      this._postsRepository.getOwnPosts(org.id, dto.platform),
+    ]);
 
     const [copy, png] = await Promise.all([
       this._openAi.generateCaption(
@@ -361,7 +363,9 @@ export class MediaService {
         dto.platform,
         brandKit ?? undefined,
         dto.language,
-        org.id
+        org.id,
+        undefined,
+        ownPosts
       ),
       this._designRender.renderDesignToPng(spec, draftSize),
     ]);
@@ -1627,7 +1631,7 @@ export class MediaService {
     body: BrandVoiceCheckDto
   ): Promise<BrandVoiceResult> {
     const brandKit = await this._brandKitService.getNormalized(org.id);
-    const recentPosts = await this.getRecentPostBodies(org.id);
+    const recentPosts = await this._postsRepository.getOwnPosts(org.id);
 
     return this._studioAi.checkBrandVoice(
       {
@@ -1691,6 +1695,11 @@ export class MediaService {
         platform: body.platform,
         language: body.language,
         tone: brandKit?.tone,
+        // A translation keeps the words it was given.
+        ownPosts:
+          body.action === 'translate'
+            ? undefined
+            : await this._postsRepository.getOwnPosts(org.id, body.platform),
       },
       org.id
     );
@@ -1708,6 +1717,7 @@ export class MediaService {
         posts: body.posts,
         platform: body.platform,
         tone: brandKit?.tone,
+        ownPosts: await this._postsRepository.getOwnPosts(org.id, body.platform),
       },
       org.id
     );
@@ -1771,9 +1781,5 @@ export class MediaService {
       throw new HttpException('Invalid design spec', 400);
     }
     return this._mediaRepository.saveDesignSpec(org, mediaId, spec);
-  }
-
-  private getRecentPostBodies(orgId: string): Promise<string[]> {
-    return this._postsRepository.getRecentPostBodies(orgId, RECENT_POSTS_FOR_VOICE);
   }
 }
