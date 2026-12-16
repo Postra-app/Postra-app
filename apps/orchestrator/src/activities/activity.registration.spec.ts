@@ -39,5 +39,6 @@ it('the housekeeping workflow can reach the margin guard', () => {
     'housekeepingFinished',
     'housekeepingStarted',
     'purgeOldRecords',
+    'recordCustomerMonths',
   ]);
 });

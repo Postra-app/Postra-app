@@ -58,6 +58,7 @@ model Organization {
   brandKit            BrandKit?
   mobilePushTokens    MobilePushToken[]
   pendingGrants       PendingGrant[]
+  customerMonths      CustomerMonth[]
 
   @@index([apiKey])
   @@index([streakSince])
@@ -1298,6 +1299,41 @@ model AuditLog {
 // work: the row IS the claim, so a redelivery of an id we already finished is
 // dropped. A claim whose handler then threw is released, otherwise a transient
 // failure would permanently swallow the event on Stripe's retry.
+// What one organisation paid and cost in one calendar month (UTC), written by
+// the daily housekeeping run. An open month is worked out again every day; a
+// closed one stays as it is, also when a price in the code changes later.
+// Deleting the organisation keeps the amounts without a name, so the total of
+// a past month still adds up.
+model CustomerMonth {
+  id             String        @id @default(uuid())
+  // "2026-12"
+  month          String
+  organizationId String?
+  // PAID, TRIAL, FREE (a plan nobody paid for) or INTERNAL (the operator's own).
+  kind           String
+  plan           String?
+  // Pence. A yearly plan counts a twelfth a month; income is net of refunds.
+  incomePence    Int           @default(0)
+  refundedPence  Int           @default(0)
+  feePence       Int           @default(0)
+  // What the customer pays a month at the moment; the margin guard's measure.
+  paysPence      Int           @default(0)
+  aiTextUsd      Float         @default(0)
+  aiImagesUsd    Float         @default(0)
+  aiVideosUsd    Float         @default(0)
+  xPosts         Int           @default(0)
+  xUsd           Float         @default(0)
+  storageMb      Int           @default(0)
+  usdPerGbp      Float
+  closedAt       DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@unique([month, organizationId])
+  @@index([organizationId])
+}
+
 model StripeProcessedEvent {
   id        String   @id
   type      String

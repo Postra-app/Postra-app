@@ -16,6 +16,7 @@ const TABS = [
   '/admin/organizations',
   '/admin/subscriptions',
   '/admin/ai-usage',
+  '/admin/cost-margin',
   '/admin/health',
   '/admin/errors',
   '/admin/users',
@@ -276,6 +277,53 @@ test('Features shows 0% for a feature that never worked and pages through its fa
     await expect(page.getByRole('button', { name: 'Older', exact: true })).toBeDisabled();
   } finally {
     await prisma.featureEvent.deleteMany({ where: { organizationId: staff.orgId } });
+    await staff.remove();
+    await prisma.$disconnect();
+  }
+});
+
+// The number the screen is for stood last of twelve columns, past the edge of
+// a laptop screen.
+test('Cost & margin shows what is left of each customer without scrolling, and who to look at', async ({ page }) => {
+  const prisma = database();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const staff = await signInAsAdmin(page, prisma);
+  const shop = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 0 });
+  // A month of its own: the daily run and other specs write to this one.
+  const month = '2024-03';
+  try {
+    await prisma.customerMonth.create({
+      data: {
+        month,
+        organizationId: shop.orgId,
+        kind: 'PAID',
+        plan: 'STANDARD',
+        incomePence: 1900,
+        feePence: 73,
+        paysPence: 1900,
+        aiVideosUsd: 20.1,
+        usdPerGbp: 1.34,
+        closedAt: new Date(),
+      },
+    });
+    await page.goto('/admin/cost-margin');
+    await page.getByLabel('Month').selectOption(month);
+    const row = page.getByRole('row', { name: /Stack throwaway/ });
+    // £19.00 - £0.73 - $20.10 at 1.34 = £3.27; AI is 79% of the payment.
+    await expect(row.getByRole('cell', { name: '£3.27' })).toBeInViewport({ ratio: 1 });
+    await expect(row.getByRole('cell', { name: '79%' })).toBeVisible();
+    await expect(row.getByRole('cell', { name: 'Pays · Starter' })).toBeVisible();
+    await expect(page.getByText('This month is closed')).toBeVisible();
+    await page.evaluate(AXE);
+    const problems = await page.evaluate(async () =>
+      (await (window as any).axe.run()).violations
+        .filter((v: any) => v.impact === 'critical' || v.impact === 'serious')
+        .map((v: any) => v.id)
+    );
+    expect(problems).toEqual([]);
+  } finally {
+    await prisma.customerMonth.deleteMany({ where: { month } });
+    await shop.remove();
     await staff.remove();
     await prisma.$disconnect();
   }

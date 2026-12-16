@@ -435,6 +435,14 @@ export class BillingController {
     return this._subscriptionService.getSubscriptionByOrganizationId(org.id);
   }
 
+  // Asked right before the customer confirms a cancellation.
+  @Get('/cancel')
+  @CheckPolicies(BILLING_ADMIN)
+  @Throttle({ default: { ttl: 300_000, limit: 30 } })
+  cancelEndsNow(@GetOrgFromRequest() org: Organization) {
+    return this._stripeService.cancelEndsNow(org.id);
+  }
+
   @Post('/cancel')
   @CheckPolicies(BILLING_ADMIN)
   @Throttle({ default: { ttl: 300_000, limit: 10 } })

@@ -57,6 +57,17 @@ export const isLiveSubscription = (s: { status: string }) =>
   s.status !== 'incomplete' &&
   s.status !== 'incomplete_expired';
 
+// The latest payment did not go through: cancelling ends such a plan at once
+// instead of at the end of the period.
+const paymentFailed = (sub: Stripe.Subscription) => {
+  const latest = sub.latest_invoice as Stripe.Invoice | null;
+  return (
+    sub.status === 'past_due' ||
+    latest?.status === 'open' ||
+    latest?.status === 'uncollectible'
+  );
+};
+
 // Lowest to highest, for comparing plans.
 const TIER_ORDER = ['FREE', 'STANDARD', 'TEAM', 'PRO', 'ULTIMATE'];
 
@@ -1681,6 +1692,23 @@ export class StripeService {
     };
   }
 
+  // Whether cancelling now would end the plan at once (setToCancel): the
+  // question before a cancellation says so.
+  async cancelEndsNow(organizationId: string) {
+    const org = await this._organizationService.getOrgById(organizationId);
+    if (!org?.paymentId) {
+      return { endsNow: false };
+    }
+    const { data } = await stripe.subscriptions.list({
+      customer: org.paymentId,
+      status: 'all',
+      limit: 100,
+      expand: ['data.latest_invoice'],
+    });
+    const sub = data.find(isLiveSubscription);
+    return { endsNow: !!sub && paymentFailed(sub) };
+  }
+
   // `cancel` is what the caller wants: true to cancel, false to re-activate.
   // Without it the call toggled, so a second "cancel" (a stale second tab, a
   // second admin, a repeated press) re-activated the subscription and it
@@ -1749,20 +1777,13 @@ export class StripeService {
       };
     }
 
-    // Check if the latest invoice has a failed payment
-    const latestInvoice = sub.latest_invoice as Stripe.Invoice | null;
-    const hasFailedPayment =
-      sub.status === 'past_due' ||
-      latestInvoice?.status === 'open' ||
-      latestInvoice?.status === 'uncollectible';
-
     // Cancelling replaces a downgrade waiting for the renewal; a schedule
     // would not let the subscription cancel at the period end anyway.
     for (const s of all) {
       await this.releaseSchedule(s);
     }
 
-    if (hasFailedPayment) {
+    if (paymentFailed(sub)) {
       // Payment already failed — cancel immediately and delete subscription
       for (const s of all) {
         await stripe.subscriptions.cancel(s.id);

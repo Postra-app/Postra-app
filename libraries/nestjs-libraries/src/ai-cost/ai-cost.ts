@@ -1,9 +1,11 @@
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+// Who an organisation is in the report: pays, is on a trial, has a plan for
+// free, or is the operator's own.
+export type CustomerKind = 'PAID' | 'TRIAL' | 'FREE' | 'INTERNAL';
 
 /**
  * What AI cost us, from AiUsage rows — the margin guard: an organisation
- * whose AI costs more than 70%
- * of its plan price is one to look at before it eats the margin.
+ * whose AI costs more than 70% of what it pays is one to look at before it
+ * eats the margin.
  *
  * Text prices per 1M tokens from developers.openai.com/api/docs/pricing
  * (2026-12-12, standard tier). Per unit: an image ≈ $0.053 (OpenAI's image
@@ -71,57 +73,68 @@ export const costOfUsage = (rows: UsageRow[]) => {
 export interface MarginOrg {
   id: string;
   name: string;
-  tier: string;
-  period: string;
-  isLifetime: boolean;
-  isTrailing: boolean;
+  tier: string | null;
+  kind: CustomerKind;
+  // What the organisation really pays a month, in pounds.
+  paysGbp: number;
 }
 
 export interface MarginRow {
   organizationId: string;
   name: string;
-  tier: string;
-  trial: boolean;
-  planGbp: number;
+  tier: string | null;
+  kind: CustomerKind;
+  paysGbp: number;
   costUsd: number;
-  share: number;
+  costGbp: number;
+  // AI cost as a part of the payment; null when nothing is paid.
+  share: number | null;
   alert: boolean;
 }
 
+export interface MarginSettings {
+  usdPerGbp: number;
+  threshold: number;
+  freeLimitGbp: number;
+}
+
 /**
- * Each paying organisation's AI cost against its plan price. A lifetime grant
- * pays nothing to compare with and is left out; a trial is measured against
- * the plan it will turn into, since a trial burning AI is the case to catch.
+ * Each organisation's AI cost against what it really pays. A plan given for
+ * free and a trial pay nothing, however much their plan costs on the price
+ * list, so they are measured against an amount instead. The operator's own
+ * organisations are left out. The report only tells: it blocks nobody.
  */
 export const marginReport = (
   orgs: MarginOrg[],
   costUsdByOrg: Record<string, number>,
-  { usdPerGbp, threshold }: { usdPerGbp: number; threshold: number }
+  { usdPerGbp, threshold, freeLimitGbp }: MarginSettings
 ): MarginRow[] =>
   orgs
-    .filter((o) => !o.isLifetime && pricing[o.tier])
+    .filter((o) => o.kind !== 'INTERNAL')
     .map((o) => {
-      const plan = pricing[o.tier];
-      const planGbp = o.period === 'YEARLY' ? plan.year_price / 12 : plan.month_price;
       const costUsd = costUsdByOrg[o.id] ?? 0;
-      const share = planGbp > 0 ? costUsd / usdPerGbp / planGbp : 0;
+      const costGbp = costUsd / usdPerGbp;
+      const share = o.paysGbp > 0 ? costGbp / o.paysGbp : null;
       return {
         organizationId: o.id,
         name: o.name,
         tier: o.tier,
-        trial: o.isTrailing,
-        planGbp,
+        kind: o.kind,
+        paysGbp: o.paysGbp,
         costUsd,
+        costGbp,
         share,
-        alert: share >= threshold,
+        alert: share === null ? costGbp >= freeLimitGbp : share >= threshold,
       };
     })
     .filter((r) => r.costUsd > 0)
-    .sort((a, b) => b.share - a.share);
+    .sort((a, b) => b.costUsd - a.costUsd);
 
 // The rate the plan's analysis used (mid-September 2026); MARGIN_USD_PER_GBP
-// overrides it without a release.
-export const marginSettings = () => ({
+// overrides it without a release, MARGIN_FREE_GBP the limit for organisations
+// that pay nothing.
+export const marginSettings = (): MarginSettings => ({
   usdPerGbp: Number(process.env.MARGIN_USD_PER_GBP) || 1.34,
   threshold: 0.7,
+  freeLimitGbp: Number(process.env.MARGIN_FREE_GBP) || 5,
 });

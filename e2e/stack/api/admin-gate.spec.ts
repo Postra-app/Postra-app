@@ -54,7 +54,7 @@ test('an organisation owner cannot announce, delete announcements or grant plans
 const ADMIN_ROUTES: [string, string][] = [
   ['GET', '/admin/errors'], ['GET', '/admin/errors/platforms'], ['GET', `/admin/errors/${UNKNOWN}`],
   ['GET', '/admin/organizations'], ['GET', '/admin/metrics'], ['GET', '/admin/health'],
-  ['GET', '/admin/ai-costs'], ['GET', '/admin/ai-usage'], ['GET', '/admin/growth'],
+  ['GET', '/admin/ai-costs'], ['GET', '/admin/customer-months'], ['POST', '/admin/customer-months/refresh'], ['GET', '/admin/ai-usage'], ['GET', '/admin/growth'],
   ['GET', '/admin/subscriptions'], ['GET', '/admin/audit/actions'], ['GET', '/admin/charges'],
   ['GET', '/admin/integrations/providers'],
   ['POST', '/admin/grant-lifetime'], ['POST', '/admin/comp-subscription'], ['POST', '/admin/reset-credits'],
