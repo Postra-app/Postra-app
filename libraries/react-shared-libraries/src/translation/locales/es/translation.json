@@ -580,7 +580,7 @@
   "save_set": "Guardar conjunto",
   "split_into_thread": "Dividir en un hilo",
   "split_thread_running": "Dividiendo…",
-  "split_thread_hint": "Demasiado largo para {{channels}}. Tus palabras no cambian.",
+  "split_thread_hint": "Demasiado largo para {{channels}}. Postra puede dividirlo en publicaciones más cortas, una tras otra. Tus palabras no cambian.",
   "split_thread_failed": "No se pudo dividir la publicación. Inténtalo de nuevo en un momento.",
   "split_thread_done": "Dividido en un hilo: {{channels}}",
   "label_who_can_reply_to_this_post": "¿Quién puede responder a esta publicación?",

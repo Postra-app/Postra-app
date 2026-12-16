@@ -496,7 +496,7 @@
   "save_set": "Salvar conjunto",
   "split_into_thread": "Dividir em uma thread",
   "split_thread_running": "Dividindo…",
-  "split_thread_hint": "Longo demais para {{channels}}. Suas palavras continuam as mesmas.",
+  "split_thread_hint": "Longo demais para {{channels}}. A Postra pode dividi-lo em posts mais curtos, um após o outro. Suas palavras continuam as mesmas.",
   "split_thread_failed": "Não foi possível dividir a publicação. Tente novamente em instantes.",
   "split_thread_done": "Dividido em uma thread: {{channels}}",
   "label_who_can_reply_to_this_post": "Quem pode responder a esta postagem?",

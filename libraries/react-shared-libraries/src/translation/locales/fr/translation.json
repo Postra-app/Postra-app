@@ -580,7 +580,7 @@
   "save_set": "Enregistrer l'ensemble",
   "split_into_thread": "Diviser en fil",
   "split_thread_running": "Division en cours…",
-  "split_thread_hint": "Trop long pour {{channels}}. Vos mots restent les mêmes.",
+  "split_thread_hint": "Trop long pour {{channels}}. Postra peut le diviser en posts plus courts, l'un après l'autre. Vos mots restent les mêmes.",
   "split_thread_failed": "Impossible de diviser la publication. Réessayez dans un instant.",
   "split_thread_done": "Divisé en fil : {{channels}}",
   "label_who_can_reply_to_this_post": "Qui peut répondre à ce post ?",

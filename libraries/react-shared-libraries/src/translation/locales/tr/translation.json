@@ -496,7 +496,7 @@
   "save_set": "Seti Kaydet",
   "split_into_thread": "Diziye böl",
   "split_thread_running": "Bölünüyor…",
-  "split_thread_hint": "{{channels}} için çok uzun. Sözcükleriniz aynı kalır.",
+  "split_thread_hint": "{{channels}} için çok uzun. Postra bunu art arda gelen daha kısa gönderilere bölebilir. Sözcükleriniz aynı kalır.",
   "split_thread_failed": "Gönderi bölünemedi. Birazdan tekrar deneyin.",
   "split_thread_done": "Diziye bölündü: {{channels}}",
   "label_who_can_reply_to_this_post": "Bu gönderiye kim yanıt verebilir?",

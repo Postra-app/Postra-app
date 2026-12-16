@@ -496,7 +496,7 @@
   "save_set": "Lưu bộ",
   "split_into_thread": "Chia thành chuỗi bài",
   "split_thread_running": "Đang chia…",
-  "split_thread_hint": "Quá dài cho {{channels}}. Câu chữ của bạn được giữ nguyên.",
+  "split_thread_hint": "Quá dài cho {{channels}}. Postra có thể chia thành các bài ngắn hơn, nối tiếp nhau. Câu chữ của bạn được giữ nguyên.",
   "split_thread_failed": "Không thể chia bài viết. Hãy thử lại sau giây lát.",
   "split_thread_done": "Đã chia thành chuỗi bài: {{channels}}",
   "label_who_can_reply_to_this_post": "Ai có thể trả lời bài viết này?",
