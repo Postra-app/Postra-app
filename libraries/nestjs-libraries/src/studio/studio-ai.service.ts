@@ -12,7 +12,7 @@ import {
   writingNotes,
   writingRules,
 } from '@gitroom/nestjs-libraries/openai/writing-rules';
-import { languageRule } from '@gitroom/nestjs-libraries/openai/language-rule';
+import { languageRule, SPELLING_RULE } from '@gitroom/nestjs-libraries/openai/language-rule';
 import { withoutLongDashes } from '@gitroom/helpers/utils/long.dashes';
 
 import {
@@ -452,7 +452,7 @@ Rules:
 ${buildBrandVoicePrompt({ tone: input.tone })}
 ${
   input.action === 'translate'
-    ? 'Write the result in the target language named above, whatever language the input is in.'
+    ? `Write the result in the target language named above, whatever language the input is in. ${SPELLING_RULE}`
     : `${writingRules(input.platform)}
 ${languageRule({ scope: 'the caption', follow: 'the input' })}`
 } The caption to work on is the last message. Preserve important facts, @mentions, #hashtags and links. Return ONLY the rewritten caption as plain text - no surrounding quotes, no explanation, no markdown or HTML.`;
