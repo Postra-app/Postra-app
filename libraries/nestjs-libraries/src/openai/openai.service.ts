@@ -36,7 +36,7 @@ import {
   normalizeOrientation,
   sizeForOrientation,
 } from './image-orientation';
-import { splitText } from '@gitroom/helpers/utils/split.text';
+import { keepsEveryWord, splitText } from '@gitroom/helpers/utils/split.text';
 import { aiModel } from '@gitroom/nestjs-libraries/openai/models';
 
 const openai = new OpenAI({
@@ -348,10 +348,14 @@ export class OpenaiService {
         }, orgId)
       ).choices[0].message.parsed?.posts || [];
 
-    // A model counts characters badly, so a part can come back too long. Cut
-    // it here: asking the model to shorten it threw away the end of the text.
+    // The words are the customer's. A model that dropped, changed or added
+    // any (or answered with nothing) does not get to: the text is cut at
+    // sentences here instead. It also counts characters badly, so a part that
+    // came back too long is cut the same way.
     return {
-      posts: posts.flatMap((post: string) => splitText(post, maxLen)),
+      posts: keepsEveryWord(posts, content)
+        ? posts.flatMap((post: string) => splitText(post, maxLen))
+        : splitText(content, maxLen),
     };
   }
 

@@ -42,4 +42,16 @@ describe('OpenaiService.separatePosts', () => {
     ]);
     expect(create).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ['nothing', []],
+    ['a word less', ['First part.']],
+    ['a word changed', ['First section.', 'Rest.']],
+    ['an explanation', ['Here is your thread:', 'First part.', 'Rest.']],
+  ])('keeps the customer’s words when the model answers with %s', async (_, posts) => {
+    create.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ posts }) } }] });
+    expect(await new OpenaiService().separatePosts('First part. Rest.', 12, 'org-1')).toEqual({
+      posts: ['First part.', 'Rest.'],
+    });
+  });
 });

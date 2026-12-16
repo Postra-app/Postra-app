@@ -30,6 +30,7 @@ import { AddPostButton } from '@gitroom/frontend/components/new-launch/add.post.
 import { BrandVoiceRibbon } from '@gitroom/frontend/components/new-launch/brand-voice-ribbon';
 import { AiAssistRibbon } from '@gitroom/frontend/components/new-launch/ai-assist-ribbon';
 import { AdaptAllChannels } from '@gitroom/frontend/components/new-launch/adapt-all-channels';
+import { SplitThread } from '@gitroom/frontend/components/new-launch/split-thread';
 import { MultiMediaComponent } from '@gitroom/frontend/components/media/media.component';
 import { UpDownArrow } from '@gitroom/frontend/components/launches/up.down.arrow';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
@@ -602,6 +603,7 @@ export const EditorWrapper: FC<{
               />
               {index === 0 && <BrandVoiceRibbon content={g.content} />}
               {index === 0 && <AdaptAllChannels />}
+              <SplitThread index={index} />
             </div>
           )}
         </div>
