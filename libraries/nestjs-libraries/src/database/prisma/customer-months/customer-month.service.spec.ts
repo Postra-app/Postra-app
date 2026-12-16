@@ -9,17 +9,23 @@ const database = (orgs: Row[], usage: Row[] = []) => {
   const matches = (r: Row, where: Row = {}) =>
     (where.month === undefined ||
       (typeof where.month === 'string' ? r.month === where.month : r.month < where.month.lt)) &&
+    (typeof where.organizationId !== 'string' || r.organizationId === where.organizationId) &&
     (where.closedAt === undefined || (where.closedAt === null ? !r.closedAt : !!r.closedAt));
   const prisma: Row = {
     customerMonth: {
       findMany: async ({ where }: Row) => rows.filter((r) => matches(r, where)),
       findFirst: async ({ where }: Row) => rows.find((r) => matches(r, where)) ?? null,
-      updateMany: async ({ where, data }: Row) => rows.filter((r) => matches(r, where)).forEach((r) => Object.assign(r, data)),
-      upsert: async ({ where, create, update }: Row) => {
-        const key = where.month_organizationId;
-        const found = rows.find((r) => r.month === key.month && r.organizationId === key.organizationId);
-        if (found) Object.assign(found, update);
-        else rows.push({ closedAt: null, ...create });
+      updateMany: async ({ where, data }: Row) => {
+        const found = rows.filter((r) => matches(r, where));
+        found.forEach((r) => Object.assign(r, data));
+        return { count: found.length };
+      },
+      createMany: async ({ data }: Row) => {
+        for (const row of data) {
+          if (!rows.some((r) => r.month === row.month && r.organizationId === row.organizationId)) {
+            rows.push({ closedAt: null, ...row });
+          }
+        }
       },
     },
     aiUsage: {
@@ -41,7 +47,7 @@ const org = (id: string, over: Row = {}) => ({
   name: id,
   paymentId: null as string | null,
   isTrailing: false,
-  subscription: { subscriptionTier: 'STANDARD', period: 'MONTHLY', isLifetime: false, compReason: null as string | null, deletedAt: null as Date | null, appleOriginalTransactionId: null as string | null },
+  subscription: { subscriptionTier: 'STANDARD', period: 'MONTHLY', isLifetime: false, compReason: null as string | null, deletedAt: null as Date | null, appleOriginalTransactionId: null as string | null, appleExpiresAt: null as Date | null },
   users: [{ user: { isSuperAdmin: false, email: `${id}@example.com` } }],
   ...over,
 });
@@ -74,6 +80,49 @@ describe('customer months', () => {
     usage.push({ organizationId: 'payer', clips: 400, at: at('2026-12-30') });
     expect((await service.record(at('2027-01-04'), payments)).closed).toEqual([]);
     expect(rows.find((r) => r.month === '2026-12')).toEqual(december);
+  });
+
+  it('leaves a month alone that another run closed while this one was reading', async () => {
+    const { rows, service } = database([org('payer', { paymentId: 'cus_payer' })]);
+    await service.record(at('2026-12-16'), payments);
+    const december = rows.find((r) => r.month === '2026-12')!;
+    const closedMeanwhile = async () => {
+      december.closedAt ??= at('2027-01-03');
+      return [{ ...paid, amount: 5000 }];
+    };
+    await service.record(at('2027-01-03'), closedMeanwhile);
+    expect(december).toMatchObject({ closedAt: at('2027-01-03'), incomePence: 1900 });
+  });
+
+  it('counts an App Store plan in the months it ran, not in the one before', async () => {
+    const apple = (over: Row = {}) => ({ subscription: { ...org('x').subscription, appleOriginalTransactionId: 'a1', ...over } });
+    const orgs: Row[] = [
+      org('ended', apple({ appleExpiresAt: at('2027-01-05') })),
+      org('late', { subscription: null }),
+      org('new', { subscription: null }),
+    ];
+    const { rows, service } = database(orgs);
+    await service.record(at('2026-12-16'), payments);
+    Object.assign(orgs[0], apple({ deletedAt: at('2027-01-02') }));
+    Object.assign(orgs[1], apple({ appleExpiresAt: at('2027-01-31') }));
+    Object.assign(orgs[2], apple({ appleExpiresAt: at('2027-02-02') }));
+    await service.record(at('2027-01-03'), payments);
+    const income = (month: string, id: string) =>
+      rows.find((r) => r.month === month && r.organizationId === id)?.incomePence ?? 0;
+    expect(['ended', 'late', 'new'].map((id) => income('2026-12', id))).toEqual([1900, 1900, 0]);
+    expect(['ended', 'late', 'new'].map((id) => income('2027-01', id))).toEqual([0, 1900, 1900]);
+  });
+
+  it('calls nobody a payer whose plan has ended or is now given for free', async () => {
+    const orgs: Row[] = [
+      org('renews', { paymentId: 'cus_payer' }),
+      org('left', { paymentId: 'cus_payer', subscription: null }),
+      gift('guest', { paymentId: 'cus_payer' }),
+    ];
+    const { rows, service } = database(orgs, orgs.map((o) => ({ organizationId: o.id, clips: 4, at: at('2027-01-04') })));
+    await service.record(at('2027-01-05'), payments);
+    const january = rows.filter((r) => r.month === '2027-01').map((r) => [r.organizationId, r.kind, r.paysPence]);
+    expect(january).toEqual([['renews', 'PAID', 1900], ['left', 'FREE', 0], ['guest', 'FREE', 0]]);
   });
 
   it('closes a month the daily run missed for weeks', async () => {

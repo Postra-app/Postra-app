@@ -13,6 +13,7 @@ import {
 } from '@gitroom/nestjs-libraries/ai-cost/ai-cost';
 import {
   aiCostParts,
+  appleHadPaid,
   appleMonth,
   customerKind,
   incomeInMonth,
@@ -63,7 +64,7 @@ export class CustomerMonthService {
     const closed: string[] = [];
     let rows = 0;
     for (const month of [...earlier].sort()) {
-      rows += await this._recordMonth(parseMonth(month)!, payments);
+      rows += await this._recordMonth(parseMonth(month)!, current, payments);
       if (parseMonth(month)! < current - 1 || now.getUTCDate() >= CLOSING_DAY) {
         await this._prisma.customerMonth.updateMany({
           where: { month, closedAt: null },
@@ -72,11 +73,11 @@ export class CustomerMonthService {
         closed.push(month);
       }
     }
-    rows += await this._recordMonth(current, payments);
+    rows += await this._recordMonth(current, current, payments);
     return { rows, closed };
   }
 
-  private async _recordMonth(m: number, payments: typeof readPayments) {
+  private async _recordMonth(m: number, current: number, payments: typeof readPayments) {
     const month = monthName(m);
     const within = { gte: monthStart(m), lt: monthStart(m + 1) };
     const { usdPerGbp } = marginSettings();
@@ -102,21 +103,36 @@ export class CustomerMonthService {
         })
       ).map((r) => [r.organizationId, r._sum.fileSize ?? 0])
     );
-    const closed = new Set(
+    const recorded = new Map(
       (
         await this._prisma.customerMonth.findMany({
-          where: { month, closedAt: { not: null }, organizationId: { not: null } },
-          select: { organizationId: true },
+          where: { month, organizationId: { not: null } },
+          select: {
+            organizationId: true,
+            closedAt: true,
+            incomePence: true,
+            feePence: true,
+            paysPence: true,
+          },
         })
-      ).map((r) => r.organizationId)
+      ).map((r) => [r.organizationId, r])
     );
     let rows = 0;
     for (const org of await this._organizations(monthStart(m + 1))) {
-      if (closed.has(org.id)) continue;
+      const before = recorded.get(org.id);
+      if (before?.closedAt) continue;
       const paid = org.paymentId ? await payments(org.paymentId) : [];
       const money = incomeInMonth(paid, m);
-      let pays = paysPerMonth(paid, m);
-      if (org.apple && !org.isTrailing) {
+      // Last month's payment stands in for a renewal still to come; a plan
+      // that ended, or is now given for free, has none coming.
+      let pays = org.plan && !org.given ? paysPerMonth(paid, m) : Math.max(0, money.income);
+      if (m < current && before?.incomePence && !money.income && !money.refunded) {
+        // An App Store plan is known only as it is today. What an earlier
+        // month recorded while it ran stands, also when the plan has ended.
+        money.income = before.incomePence;
+        money.fee = before.feePence;
+        pays = before.paysPence;
+      } else if (org.apple && !org.isTrailing && appleHadPaid(org.period!, org.appleExpiresAt, m, current)) {
         const apple = appleMonth(org.plan!, org.period!);
         money.income += apple.income;
         money.fee += apple.fee;
@@ -147,11 +163,18 @@ export class CustomerMonthService {
       // An organisation deleted while this runs has no row to write.
       const still = await this._prisma.organization.count({ where: { id: org.id } });
       if (!still) continue;
-      await this._prisma.customerMonth.upsert({
-        where: { month_organizationId: { month, organizationId: org.id } },
-        create: { month, organizationId: org.id, ...data },
-        update: data,
+      // The daily run and the button can overlap: only an open row is written,
+      // in one statement, so a month closed in between keeps its numbers.
+      const { count } = await this._prisma.customerMonth.updateMany({
+        where: { month, organizationId: org.id, closedAt: null },
+        data,
       });
+      if (!count) {
+        await this._prisma.customerMonth.createMany({
+          data: [{ month, organizationId: org.id, ...data }],
+          skipDuplicates: true,
+        });
+      }
       rows++;
     }
     return rows;
@@ -269,6 +292,7 @@ export class CustomerMonthService {
               compReason: true,
               deletedAt: true,
               appleOriginalTransactionId: true,
+              appleExpiresAt: true,
             },
           },
           users: { select: { user: { select: { isSuperAdmin: true, email: true } } } },
@@ -283,6 +307,7 @@ export class CustomerMonthService {
         period: live ? (live.period as string) : null,
         given: !!live && (live.isLifetime || !!live.compReason),
         apple: !!live?.appleOriginalTransactionId,
+        appleExpiresAt: live?.appleExpiresAt ?? null,
         internal: users.some(
           ({ user }) =>
             user.isSuperAdmin || (!!domain && !!user.email?.toLowerCase().endsWith(`@${domain}`))

@@ -93,6 +93,19 @@ export const appleMonth = (tier: string, period: string) => {
   return { income, fee: income - Math.round((income / 1.2) * 0.85) };
 };
 
+/**
+ * Whether the App Store plan running now was already paid for in month `m`:
+ * always for the current month, and for an earlier one when the period running
+ * now started in it (bought on the 31st, read on the 1st).
+ */
+export const appleHadPaid = (period: string, expiresAt: Date | null, m: number, current: number) => {
+  if (m >= current) return true;
+  if (!expiresAt) return false;
+  const start = new Date(expiresAt);
+  start.setUTCMonth(start.getUTCMonth() - (period === 'YEARLY' ? 12 : 1));
+  return monthIndex(start) <= m;
+};
+
 /** AI cost of one organisation, split the way its limits are. */
 export const aiCostParts = (rows: UsageRow[]) => {
   const of = (test: (unit: string) => boolean) => costOfUsage(rows.filter((r) => test(r.unit))).usd;
