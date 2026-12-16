@@ -113,6 +113,7 @@ export const APP_SEGMENTS: ReadonlySet<string> = new Set([
   'admin',
   'agents',
   'ai-usage',
+  'cost-margin',
   'analytics',
   'announcements',
   'api',

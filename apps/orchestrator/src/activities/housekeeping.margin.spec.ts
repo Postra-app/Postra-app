@@ -24,16 +24,17 @@ const report = {
   days: 30,
   usdPerGbp: 1.34,
   threshold: 0.7,
+  freeLimitGbp: 5,
   unknownModels: [] as string[],
   organizations: [
-    { organizationId: 'o1', name: 'Bakery', tier: 'STANDARD', trial: false, planGbp: 19, costUsd: 19.5, share: 0.77, alert: true },
+    { organizationId: 'o1', name: 'Bakery', tier: 'STANDARD', kind: 'PAID', paysGbp: 19, costUsd: 19.5, costGbp: 14.55, share: 0.77, alert: true },
   ],
 };
 
-const activity = (send: jest.Mock) =>
+const activity = (send: jest.Mock, given: object = report) =>
   new HousekeepingActivity(
     {} as any,
-    { marginReport: async () => report } as any,
+    { marginReport: async () => given } as any,
     { sendEmailSync: send } as any,
     { user: { findMany: async () => [{ email: 'admin@example.com' }] } } as any,
     {} as any,
@@ -56,5 +57,15 @@ describe('margin guard mail', () => {
     const again = jest.fn(async () => true);
     await expect(activity(again).checkAiMargins()).resolves.toEqual({ alerts: 0 });
     expect(again).not.toHaveBeenCalled();
+  });
+
+  it('mails once a month about an organisation that pays nothing', async () => {
+    const row = { organizationId: 'o2', name: 'Guest', tier: 'PRO', kind: 'FREE', paysGbp: 0, costUsd: 8, costGbp: 5.97, share: null as number | null, alert: true };
+    const send = jest.fn(async () => true);
+    const guard = activity(send, { ...report, organizations: [row] });
+    await expect(guard.checkAiMargins()).resolves.toEqual({ alerts: 1 });
+    expect([...(ioRedis as any).__store.keys()]).toEqual([expect.stringMatching(/^margin-alert:o2:.*:free$/)]);
+    await expect(guard.checkAiMargins()).resolves.toEqual({ alerts: 0 });
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });

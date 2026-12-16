@@ -4,6 +4,7 @@ import type { HousekeepingActivity } from '@gitroom/orchestrator/activities/hous
 const {
   purgeOldRecords,
   checkAiMargins,
+  recordCustomerMonths,
   expireComps,
   fillVideoPosters,
   expireAppleSubscriptions,
@@ -27,7 +28,8 @@ const { housekeepingStarted, housekeepingFinished } =
 // Started once by the backend when RUN_CRON is set (InfiniteWorkflowRegister),
 // like missingPostWorkflow. Once a day: retention for Errors, AuditLog and
 // AiUsage, stored files behind media deleted long enough ago that nothing
-// refers to, the margin guard (AI cost per organisation vs its plan), comps
+// refers to, what each organisation paid and cost this month, the margin guard
+// (AI cost per organisation vs what it pays), comps
 // whose end date has passed and poster frames for videos without one.
 // A failed day is tried again the next day; one failing does not skip the
 // other.
@@ -54,6 +56,15 @@ export async function housekeepingWorkflow() {
   } catch (err) {
     // Next run tomorrow.
     ok = false;
+  }
+  // Before the guard, which compares AI with the payments read here.
+  if (patched('housekeeping-customer-months')) {
+    try {
+      await recordCustomerMonths();
+    } catch (err) {
+      // Next run tomorrow; the month shows yesterday's numbers.
+      ok = false;
+    }
   }
   if (patched('housekeeping-margin-guard')) {
     try {

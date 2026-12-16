@@ -5,6 +5,7 @@
  */
 const purgeOldRecords = jest.fn();
 const checkAiMargins = jest.fn();
+const recordCustomerMonths = jest.fn();
 const expireComps = jest.fn();
 const fillVideoPosters = jest.fn();
 const expireAppleSubscriptions = jest.fn();
@@ -19,6 +20,7 @@ jest.mock('@temporalio/workflow', () => ({
   proxyActivities: () => ({
     purgeOldRecords,
     checkAiMargins,
+    recordCustomerMonths,
     expireComps,
     fillVideoPosters,
     expireAppleSubscriptions,
@@ -37,6 +39,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   purgeOldRecords.mockResolvedValue({});
   checkAiMargins.mockResolvedValue({});
+  recordCustomerMonths.mockResolvedValue({ rows: 0, closed: [] });
   expireComps.mockResolvedValue({ expired: 0 });
   fillVideoPosters.mockResolvedValue({ filled: 0, none: 0, failed: 0 });
   expireAppleSubscriptions.mockResolvedValue({ ended: 0 });
@@ -45,6 +48,26 @@ beforeEach(() => {
 });
 
 describe('housekeepingWorkflow', () => {
+  it('records customer months before the margin guard, behind its own patch', async () => {
+    await housekeepingWorkflow();
+    expect(patched).toHaveBeenCalledWith('housekeeping-customer-months');
+    expect(recordCustomerMonths.mock.invocationCallOrder[0]).toBeLessThan(
+      checkAiMargins.mock.invocationCallOrder[0]
+    );
+    jest.clearAllMocks();
+    patches = { 'housekeeping-customer-months': false };
+    await housekeepingWorkflow();
+    expect(recordCustomerMonths).not.toHaveBeenCalled();
+    expect(checkAiMargins).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs the margin guard when the customer months failed, and reports the day as failed', async () => {
+    recordCustomerMonths.mockRejectedValue(new Error('Stripe is down'));
+    await housekeepingWorkflow();
+    expect(checkAiMargins).toHaveBeenCalledTimes(1);
+    expect(housekeepingFinished).toHaveBeenCalledWith('check-in-1', false);
+  });
+
   it('takes back ended comps behind its own patch', async () => {
     await housekeepingWorkflow();
     expect(patched).toHaveBeenCalledWith('housekeeping-comp-expiry');

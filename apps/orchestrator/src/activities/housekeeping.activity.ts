@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Activity, ActivityMethod } from 'nestjs-temporal-core';
 import dayjs from 'dayjs';
 import { MaintenanceService } from '@gitroom/nestjs-libraries/database/prisma/maintenance/maintenance.service';
-import { AiUsageService } from '@gitroom/nestjs-libraries/database/prisma/ai-usage/ai-usage.service';
+import { CustomerMonthService } from '@gitroom/nestjs-libraries/database/prisma/customer-months/customer-month.service';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
 import { PrismaService } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
@@ -22,7 +22,7 @@ export class HousekeepingActivity {
   private readonly _logger = new Logger(HousekeepingActivity.name);
   constructor(
     private _maintenance: MaintenanceService,
-    private _aiUsage: AiUsageService,
+    private _customerMonths: CustomerMonthService,
     private _email: EmailService,
     private _prisma: PrismaService,
     private _subscriptions: SubscriptionService,
@@ -121,16 +121,29 @@ export class HousekeepingActivity {
     return { ended: ended.length };
   }
 
+  // What each organisation paid and cost this month (CustomerMonth, the
+  // admin's "Cost & margin"); the previous month closes on the 3rd.
+  @ActivityMethod()
+  async recordCustomerMonths() {
+    const recorded = await this._customerMonths.record();
+    this._logger.log(
+      `customer months: ${recorded.rows} row(s)${recorded.closed.length ? `, closed ${recorded.closed.join(', ')}` : ''}`
+    );
+    return recorded;
+  }
+
   // The margin guard, daily: Postra administrators get one mail when an
-  // organisation's AI cost passes 70% of its plan price, and one more past
-  // 100% — at most once per level per organisation per month.
+  // organisation's AI cost passes 70% of what it pays, and one more past
+  // 100%; for one that pays nothing, when it passes a fixed amount. At most
+  // once per level per organisation per month. It only tells: no account is
+  // blocked or limited because of it.
   @ActivityMethod()
   async checkAiMargins() {
-    const report = await this._aiUsage.marginReport();
+    const report = await this._customerMonths.marginReport();
     const month = dayjs().format('YYYY-MM');
     const fresh: { key: string; row: (typeof report.organizations)[number] }[] = [];
     for (const row of report.organizations.filter((r) => r.alert)) {
-      const level = row.share >= 1 ? 100 : 70;
+      const level = row.share === null ? 'free' : row.share >= 1 ? 100 : 70;
       const key = `margin-alert:${row.organizationId}:${month}:${level}`;
       if (!(await ioRedis.get(key))) fresh.push({ key, row });
     }
@@ -157,7 +170,7 @@ export class HousekeepingActivity {
     for (const { key } of fresh) {
       await ioRedis.set(key, '1', 'EX', 40 * 86_400);
     }
-    this._logger.log(`margin guard: ${fresh.length} organisation(s) over ${report.threshold * 100}%`);
+    this._logger.log(`margin guard: ${fresh.length} organisation(s) to look at`);
     return { alerts: fresh.length };
   }
 }

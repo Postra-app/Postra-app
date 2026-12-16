@@ -1,6 +1,7 @@
 import {
   AI_PRICES_USD,
   costOfUsage,
+  CustomerKind,
   marginReport,
 } from '@gitroom/nestjs-libraries/ai-cost/ai-cost';
 
@@ -64,36 +65,36 @@ describe('AI cost', () => {
 });
 
 describe('margin report', () => {
+  const org = (id: string, kind: CustomerKind, tier: string | null, paysGbp: number) => ({ id, name: id, kind, tier, paysGbp });
   const orgs = [
-    { id: 'starter', name: 'Bakery', tier: 'STANDARD', period: 'MONTHLY', isLifetime: false, isTrailing: false },
-    { id: 'yearly', name: 'Agency', tier: 'ULTIMATE', period: 'YEARLY', isLifetime: false, isTrailing: false },
-    { id: 'trial', name: 'Trial Co', tier: 'PRO', period: 'MONTHLY', isLifetime: false, isTrailing: true },
-    { id: 'lifetime', name: 'Ours', tier: 'ULTIMATE', period: 'MONTHLY', isLifetime: true, isTrailing: false },
+    org('starter', 'PAID', 'STANDARD', 19),
+    org('yearly', 'PAID', 'ULTIMATE', 790 / 12),
+    org('trial', 'TRIAL', 'PRO', 0),
+    org('gift', 'FREE', 'PRO', 0),
+    org('light', 'FREE', 'PRO', 0),
+    org('ours', 'INTERNAL', 'ULTIMATE', 0),
+    org('idle', 'PAID', 'PRO', 29),
   ];
-  const costs = { starter: 18, yearly: 10, trial: 40, lifetime: 500 };
+  const costs = { starter: 18, yearly: 10, trial: 40, gift: 7, light: 6, ours: 500 };
+  const report = marginReport(orgs, costs, { usdPerGbp: 1.34, threshold: 0.7, freeLimitGbp: 5 });
+  const row = (id: string) => report.find((r) => r.organizationId === id);
 
-  it('flags an organisation whose AI cost passes 70% of its plan price, in pounds', () => {
-    // Starter £19 = $25.46 at 1.34; $18 = 70.7%.
-    const report = marginReport(orgs, costs, { usdPerGbp: 1.34, threshold: 0.7 });
-    const starter = report.find((r) => r.organizationId === 'starter')!;
-    expect(starter.planGbp).toBe(19);
-    expect(starter.share).toBeCloseTo(18 / 1.34 / 19, 6);
-    expect(starter.alert).toBe(true);
+  it('flags an organisation whose AI cost passes 70% of what it pays, in pounds', () => {
+    // £19 = $25.46 at 1.34; $18 = 70.7%.
+    expect(row('starter')).toMatchObject({ paysGbp: 19, alert: true });
+    expect(row('starter')!.share).toBeCloseTo(18 / 1.34 / 19, 6);
+    expect(row('yearly')!.alert).toBe(false);
   });
 
-  it('takes a yearly plan as a twelfth of its price', () => {
-    const report = marginReport(orgs, costs, { usdPerGbp: 1.34, threshold: 0.7 });
-    expect(report.find((r) => r.organizationId === 'yearly')!.planGbp).toBeCloseTo(790 / 12, 6);
+  // A Pro plan given to a guest used to look like one that pays £29: $7 of AI
+  // was 18% of it and nobody was told.
+  it('measures a plan nobody pays for against an amount, not against its price', () => {
+    expect(row('gift')).toMatchObject({ kind: 'FREE', paysGbp: 0, share: null, alert: true });
+    expect(row('light')).toMatchObject({ share: null, alert: false });
+    expect(row('trial')).toMatchObject({ kind: 'TRIAL', share: null, alert: true });
   });
 
-  it('watches a trial against its plan price, and leaves lifetime grants out', () => {
-    const report = marginReport(orgs, costs, { usdPerGbp: 1.34, threshold: 0.7 });
-    expect(report.find((r) => r.organizationId === 'trial')).toMatchObject({ trial: true, alert: true });
-    expect(report.find((r) => r.organizationId === 'lifetime')).toBeUndefined();
-  });
-
-  it('puts the dearest first', () => {
-    const report = marginReport(orgs, costs, { usdPerGbp: 1.34, threshold: 0.7 });
-    expect(report.map((r) => r.organizationId)).toEqual(['trial', 'starter', 'yearly']);
+  it('leaves out our own organisations and those that used no AI, the dearest first', () => {
+    expect(report.map((r) => r.organizationId)).toEqual(['trial', 'starter', 'yearly', 'gift', 'light']);
   });
 });

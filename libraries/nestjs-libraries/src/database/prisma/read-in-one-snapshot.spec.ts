@@ -1,6 +1,6 @@
 import { readInOneSnapshot } from './prisma.service';
 import { SubscriptionRepository } from './subscriptions/subscription.repository';
-import { AiUsageService } from './ai-usage/ai-usage.service';
+import { CustomerMonthService } from './customer-months/customer-month.service';
 import { OrganizationRepository } from './organizations/organization.repository';
 import { UsersService } from './users/users.service';
 import { AdminController } from '@gitroom/backend/api/routes/admin.controller';
@@ -25,9 +25,10 @@ const client = (rows: unknown[]) => {
     findMany,
     prisma: {
       subscription: { findMany: outside },
+      organization: { findMany: outside },
       $transaction: async (run: (tx: unknown) => unknown, opts: unknown) => {
         options.push(opts);
-        return run({ subscription: { findMany } });
+        return run({ subscription: { findMany }, organization: { findMany } });
       },
     },
   };
@@ -55,11 +56,12 @@ describe('lists that join a required relation are read in one snapshot', () => {
 
   it('the AI cost report', async () => {
     const { prisma, options, findMany } = client([]);
-    const service = Object.create(AiUsageService.prototype);
+    const service = Object.create(CustomerMonthService.prototype);
     Object.assign(service, {
       _prisma: {
         ...prisma,
         aiUsage: { groupBy: async (): Promise<unknown[]> => [] },
+        customerMonth: { findMany: async (): Promise<unknown[]> => [] },
       },
     });
     const report = await service.marginReport();

@@ -13,6 +13,7 @@ const tabs = [
   { key: 'organizations', path: '/admin/organizations', icon: '🏢', i18n: 'admin_organizations', fallback: 'Organizations' },
   { key: 'subscriptions', path: '/admin/subscriptions', icon: '💳', i18n: 'admin_subscriptions', fallback: 'Subscriptions' },
   { key: 'ai-usage', path: '/admin/ai-usage', icon: '✨', i18n: 'admin_ai_usage', fallback: 'AI Usage' },
+  { key: 'cost-margin', path: '/admin/cost-margin', icon: '💷', i18n: 'admin_cost_margin', fallback: 'Cost & margin', isNew: true },
   { key: 'health', path: '/admin/health', icon: '❤️', i18n: 'admin_health', fallback: 'System Health' },
   { key: 'features', path: '/admin/features', icon: '🧭', i18n: 'admin_features', fallback: 'Features', isNew: true },
   { key: 'errors', path: '/admin/errors', icon: '🐞', i18n: 'admin_errors', fallback: 'Errors' },

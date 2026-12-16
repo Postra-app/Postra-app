@@ -32,6 +32,7 @@ import {
   traceUrl,
   withRecordMode,
 } from '@gitroom/backend/api/routes/admin.features';
+import { CustomerMonthService } from '@gitroom/nestjs-libraries/database/prisma/customer-months/customer-month.service';
 import { AiUsageService } from '@gitroom/nestjs-libraries/database/prisma/ai-usage/ai-usage.service';
 import dayjs from 'dayjs';
 import { fetch } from 'undici';
@@ -84,7 +85,8 @@ export class AdminController {
     private _userService: UsersService,
     private _integrationManager: IntegrationManager,
     private _organizationService?: OrganizationService,
-    private _featureEvents?: FeatureEventsService
+    private _featureEvents?: FeatureEventsService,
+    private _customerMonths?: CustomerMonthService
   ) {}
 
   private assertSuperAdmin(user: User) {
@@ -865,7 +867,25 @@ export class AdminController {
   @Get('/ai-costs')
   async aiCosts(@GetUserFromRequest() user: User) {
     this.assertSuperAdmin(user);
-    return this._aiUsageService.marginReport();
+    return this._customerMonths!.marginReport();
+  }
+
+  // What each organisation paid and cost in a month. Reads what the daily
+  // run stored; the second route works the open months out again now.
+  @Get('/customer-months')
+  async customerMonths(@GetUserFromRequest() user: User, @Query('month') month?: string) {
+    this.assertSuperAdmin(user);
+    const report = await this._customerMonths!.report(month || undefined);
+    if (!report) {
+      throw new HttpException('month: use YYYY-MM', 400);
+    }
+    return report;
+  }
+
+  @Post('/customer-months/refresh')
+  async refreshCustomerMonths(@GetUserFromRequest() user: User) {
+    this.assertSuperAdmin(user);
+    return this._customerMonths!.record();
   }
 
   @Get('/ai-usage')
