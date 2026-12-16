@@ -15,6 +15,16 @@ let now = 0;
 let integration: any;
 const getIntegrationsById = jest.fn(async () => integration && { ...integration });
 const refreshToken = jest.fn();
+// The activities by id, over the same channel.
+const getTokenExpiration = jest.fn(async () => {
+  const channel = await getIntegrationsById();
+  const refreshable = channel && !channel.refreshNeeded;
+  return refreshable ? { expiresAt: channel.tokenExpiration } : null;
+});
+const refreshTokenOfChannel = jest.fn(async (..._args: unknown[]) => ({
+  refreshed: !!(await refreshToken()),
+}));
+let isPatched = true;
 const advance = async (ms: number) => {
   now += ms;
   jest.setSystemTime(now);
@@ -22,7 +32,13 @@ const advance = async (ms: number) => {
 const sleep = jest.fn(advance);
 
 jest.mock('@temporalio/workflow', () => ({
-  proxyActivities: () => ({ getIntegrationsById, refreshToken }),
+  proxyActivities: () => ({
+    getIntegrationsById,
+    refreshToken,
+    getTokenExpiration,
+    refreshTokenOfChannel,
+  }),
+  patched: () => isPatched,
   sleep: (ms: number) => sleep(ms),
 }));
 
@@ -30,6 +46,7 @@ import { refreshTokenWorkflow } from './refresh.token.workflow';
 
 beforeEach(() => {
   jest.clearAllMocks();
+  isPatched = true;
   sleep.mockImplementation(advance);
   now = 1_000_000_000;
   jest.useFakeTimers({ doNotFake: ['setTimeout', 'setImmediate', 'nextTick'] });
@@ -87,4 +104,26 @@ it('stops once the channel is marked for reconnecting', async () => {
   await refreshTokenWorkflow(args);
   expect(refreshToken).toHaveBeenCalledTimes(1);
   expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([58 * DAY]);
+});
+
+it('holds the channel by its id only', async () => {
+  refreshToken.mockImplementation(async () => {
+    integration = null;
+    return { accessToken: 'a' };
+  });
+  await refreshTokenWorkflow(args);
+  expect(refreshTokenOfChannel).toHaveBeenCalledWith('i1', 'o1');
+  expect(getTokenExpiration).toHaveBeenCalled();
+});
+
+it('a run from before the change replays the steps it recorded', async () => {
+  isPatched = false;
+  refreshToken.mockImplementation(async () => {
+    integration = null;
+    return { accessToken: 'a' };
+  });
+  await refreshTokenWorkflow(args);
+  expect(refreshToken).toHaveBeenCalledWith(expect.objectContaining({ id: 'i1' }));
+  expect(getTokenExpiration).not.toHaveBeenCalled();
+  expect(refreshTokenOfChannel).not.toHaveBeenCalled();
 });

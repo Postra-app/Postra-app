@@ -19,7 +19,12 @@ it('the token refresh workflow can reach its activities', () => {
   const { methods } = accessor.extractActivityMethods(
     new IntegrationsActivity({} as any, {} as any)
   );
-  expect([...methods.keys()].sort()).toEqual(['getIntegrationsById', 'refreshToken']);
+  expect([...methods.keys()].sort()).toEqual([
+    'getIntegrationsById',
+    'getTokenExpiration',
+    'refreshToken',
+    'refreshTokenOfChannel',
+  ]);
 });
 
 it('the housekeeping workflow can reach the margin guard', () => {

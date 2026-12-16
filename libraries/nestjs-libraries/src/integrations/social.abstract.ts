@@ -32,13 +32,21 @@ export function truncateForTemporal(value: any, max: number): string {
   return `${str.slice(0, max)}… [truncated ${str.length - max} chars]`;
 }
 
+// The request we sent and the platform's answer, as a failure keeps them. Some
+// platforms take the access token in the request itself, and a failure is
+// written to Temporal's history and to the post.
+const failureField = (value: unknown) =>
+  sanitizeSecrets(truncateForTemporal(value, MAX_FAILURE_FIELD));
+const failureMessage = (message: string) =>
+  sanitizeSecrets(truncateForTemporal(message, MAX_FAILURE_MESSAGE));
+
 export class RefreshToken extends ApplicationFailure {
   constructor(identifier: string, json: string, body: BodyInit, message = '') {
-    super(truncateForTemporal(message, MAX_FAILURE_MESSAGE), 'refresh_token', true, [
+    super(failureMessage(message), 'refresh_token', true, [
       {
         identifier,
-        json: truncateForTemporal(json, MAX_FAILURE_FIELD),
-        body: truncateForTemporal(body, MAX_FAILURE_FIELD),
+        json: failureField(json),
+        body: failureField(body),
       },
     ]);
   }
@@ -46,11 +54,11 @@ export class RefreshToken extends ApplicationFailure {
 
 export class BadBody extends ApplicationFailure {
   constructor(identifier: string, json: string, body: BodyInit, message = '') {
-    super(truncateForTemporal(message, MAX_FAILURE_MESSAGE), 'bad_body', true, [
+    super(failureMessage(message), 'bad_body', true, [
       {
         identifier,
-        json: truncateForTemporal(json, MAX_FAILURE_FIELD),
-        body: truncateForTemporal(body, MAX_FAILURE_FIELD),
+        json: failureField(json),
+        body: failureField(body),
       },
     ]);
   }
@@ -84,7 +92,7 @@ export class NotEnoughScopes {
 // logged without leaking credentials (Meta puts access_token in the query string).
 export function sanitizeSecrets(text: string) {
   return (text || '').replace(
-    /(access_token|refresh_token|appsecret_proof|client_secret|api_key|token)(=|":\s*")([^&\s"']+)/gi,
+    /(access_token|refresh_token|appsecret_proof|client_secret|api_key|token)(=|\\?":\s*\\?")([^&\s"'\\]+)/gi,
     '$1$2***'
   );
 }
