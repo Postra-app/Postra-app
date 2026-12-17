@@ -18,7 +18,6 @@ import { capitalize, chunk } from 'lodash';
 import { Plug } from '@gitroom/helpers/decorators/plug.decorator';
 import { Integration } from '@prisma/client';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
-import { needsMetaAiLabel } from '@gitroom/nestjs-libraries/integrations/social/ai.media';
 import { ThreadsDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/threads.dto';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { percentageChangeFromSeries } from '@gitroom/nestjs-libraries/integrations/social/analytics.utils';
@@ -402,7 +401,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
     replyToId?: string,
     quoteId?: string
   ): Promise<string> {
-    const aiLabel = needsMetaAiLabel(postDetails);
+    const aiLabel = postDetails?.settings?.made_with_ai === true;
 
     // Handle content creation based on media type
     if (!postDetails.media || postDetails.media.length === 0) {

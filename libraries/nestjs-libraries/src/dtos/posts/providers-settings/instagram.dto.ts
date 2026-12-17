@@ -37,7 +37,7 @@ export class InstagramDto {
   @IsBoolean()
   @JSONSchema({
     description:
-      'Adds the "AI info" label to the post, reel, carousel or story. If the content was made with AI, ask the user whether to label it and set this only when they say yes. A video made with AI in Postra is labelled either way: Meta requires it',
+      'Adds the "AI info" label to the post, reel, carousel or story. If the content was made with AI, ask the user whether to label it and set this only when they say yes. Postra never adds it by itself',
   })
   made_with_ai?: boolean;
 

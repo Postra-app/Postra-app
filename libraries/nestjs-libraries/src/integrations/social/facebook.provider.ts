@@ -18,7 +18,6 @@ import {
   SocialAbstract,
   ValidityMedia,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
-import { needsMetaAiLabel } from '@gitroom/nestjs-libraries/integrations/social/ai.media';
 import { FacebookDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/facebook.dto';
 import { DribbbleDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/dribbble.dto';
 import { Integration } from '@prisma/client';
@@ -681,7 +680,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     const [firstPost] = postDetails;
     const isStory = firstPost?.settings?.post_type === 'story';
 
-    const aiLabel = needsMetaAiLabel(firstPost);
+    const aiLabel = firstPost?.settings?.made_with_ai === true;
     const storyLabel = aiLabel ? '&is_ai_generated=true' : '';
 
     let finalId = '';
