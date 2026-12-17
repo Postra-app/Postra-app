@@ -28,6 +28,7 @@ import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/n
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { BrandKitService } from '@gitroom/nestjs-libraries/database/prisma/brand-kit/brand-kit.service';
+import { ownPostsBlock, writingRules } from '@gitroom/nestjs-libraries/openai/writing-rules';
 import { buildBrandContext } from '@gitroom/nestjs-libraries/openai/brand-prompt';
 import { deepWithoutLongDashes } from '@gitroom/helpers/utils/long.dashes';
 import { languageRule } from '@gitroom/nestjs-libraries/openai/language-rule';
@@ -71,6 +72,8 @@ interface WorkflowChannelsState {
   };
   /** Brand Kit rendered once per item — voice for the copy, palette for the picture. */
   brandVoice?: string;
+  /** The customer's own posts, as the pattern for their style. */
+  ownPosts?: string;
   brandVisual?: string;
 }
 
@@ -132,12 +135,14 @@ export class AutopostService {
   // voice or a stock-looking picture goes out without anyone reading it first.
   // One read per feed item, at the top of the graph.
   async loadBrand(state: WorkflowChannelsState) {
-    const kit = await this._brandKitService.getNormalized(
-      state.body.organizationId
-    );
+    const [kit, ownPosts] = await Promise.all([
+      this._brandKitService.getNormalized(state.body.organizationId),
+      this._postsService.getOwnPosts(state.body.organizationId),
+    ]);
     return {
       ...state,
       brandVoice: buildBrandContext(kit, { voice: true }),
+      ownPosts: ownPostsBlock(ownPosts),
       brandVisual: buildBrandContext(kit, { palette: true }),
     };
   }
@@ -419,6 +424,7 @@ export class AutopostService {
         integrations: null,
         id: null,
         brandVoice: null,
+        ownPosts: null,
         brandVisual: null,
       },
     });
@@ -508,9 +514,13 @@ export class AutopostService {
         - Instagram: scroll-stopping first line, 2-3 value paragraphs, CTA, then \\n\\n and 5 hashtags
         - Facebook: casual friendly tone, 2-3 sentences, CTA to read the article
         - Generic: universal, 1-2 sentences, engaging
-        - Use emoji where they fit
+        - Use emoji only where the customer's own posts do
         - Do NOT add a link to the article - the link is appended automatically
         {extraInstructions}
+
+        {rules}
+
+        {ownPosts}
 
         Article:
         {content}
@@ -522,6 +532,8 @@ export class AutopostService {
         // marked data, not as more of the prompt.
         content: wrapUntrusted('article', description),
         extraInstructions,
+        rules: writingRules(),
+        ownPosts: state.ownPosts || '',
         language: languageRule({ scope: 'the posts', follow: 'the article' }),
       });
 

@@ -4,8 +4,8 @@ import { database, throwawayOrg } from '../helpers';
 
 // The scheduled token refresh, through the real Temporal and the real
 // worker: `refreshTokenWorkflow` sleeps until the stored expiry and calls the
-// `refreshToken` activity. That activity was once missing from the worker
-// (no decorator), so every renewal failed before a token expired and nothing
+// refresh activity. That activity was once missing from the worker (no
+// decorator), so every renewal failed before a token expired and nothing
 // showed it until the token died. Bluesky answers a refresh with no token,
 // so the run must end with the channel marked for reconnecting — the
 // activity ran, completed, and the result reached the database.
@@ -35,7 +35,13 @@ test('the scheduled refresh wakes at the stored expiry and its activity runs in 
     const activities = (history.events ?? [])
       .filter((e) => e.activityTaskScheduledEventAttributes)
       .map((e) => e.activityTaskScheduledEventAttributes!.activityType!.name);
-    expect(activities).toContain('refreshToken');
+    expect(activities).toContain('refreshTokenOfChannel');
+    // What the activities exchanged is kept in the history: no token in it.
+    const payloads = JSON.stringify(history.events, (_key, value) =>
+      value instanceof Uint8Array || value?.type === 'Buffer' ? Buffer.from(value.data ?? value).toString() : value
+    );
+    expect(payloads).toContain(channelId);
+    expect(payloads).not.toMatch(/stack-refresh-token|enc2::/);
     const failed = (history.events ?? []).filter((e) => e.activityTaskFailedEventAttributes);
     expect(failed, 'no activity failed (an unregistered one fails every attempt)').toHaveLength(0);
     expect((history.events ?? []).some((e) => e.timerStartedEventAttributes), 'slept until the expiry').toBe(true);

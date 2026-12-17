@@ -155,6 +155,33 @@ describe('customer months', () => {
   });
 });
 
+describe('AI of deleted organisations and visitors', () => {
+  const day = at('2026-12-16');
+  // What the admin screen adds under the table, in clips of $0.175.
+  const otherClips = async (service: CustomerMonthService) =>
+    Math.round((await service.report('2026-12'))!.otherAiUsd / 0.175);
+
+  it('does not take a customer for deleted before the month is worked out, or after their newest clip', async () => {
+    const usage = [
+      { organizationId: 'payer', clips: 4, at: day },
+      { organizationId: 'gone', clips: 2, at: day },
+      { organizationId: null, clips: 1, at: day },
+    ];
+    const { service } = database([org('payer', { paymentId: 'cus_payer' })], usage);
+    expect(await otherClips(service)).toBe(3);
+    await service.record(day, payments);
+    expect(await otherClips(service)).toBe(3);
+    usage.push({ organizationId: 'payer', clips: 8, at: day });
+    expect(await otherClips(service)).toBe(3);
+  });
+
+  it('counts once what a deleted organisation left in the month’s table', async () => {
+    const { rows, service } = database([], [{ organizationId: 'gone', clips: 2, at: day }]);
+    rows.push({ month: '2026-12', organizationId: null, aiTextUsd: 0, aiImagesUsd: 0, aiVideosUsd: 0.35, incomePence: 0, feePence: 0, xUsd: 0, usdPerGbp: 1.34 });
+    expect(await otherClips(service)).toBe(0);
+  });
+});
+
 describe('the margin guard', () => {
   const usage = (organizationId: string) => ({ organizationId, clips: 60, at: at('2026-12-15') }); // $10.50
 

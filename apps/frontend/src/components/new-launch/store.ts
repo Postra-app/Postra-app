@@ -27,6 +27,16 @@ export interface Internal {
   integrationValue: Values[];
 }
 
+/** What "Split into a thread" did to one channel, for its Undo. */
+export interface SplitChannel {
+  id: string;
+  /** Which post was split. */
+  index: number;
+  /** null: the channel had no version of its own before. */
+  before: Values[] | null;
+  after: Values[];
+}
+
 export interface SelectedIntegrations {
   settings: any;
   integration: Integrations;
@@ -151,6 +161,8 @@ interface StoreState {
   // for a comment, 2,000 for the caption). Same keys as `chars`.
   setCommentChars: (id: string, chars: number) => void;
   commentChars: Record<string, number>;
+  splits: SplitChannel[];
+  setSplits: (splits: SplitChannel[]) => void;
   setComments: (comments: boolean | 'no-media') => void;
   setCommentsUnsupported: (commentsUnsupported: CommentsUnsupported[]) => void;
 }
@@ -178,6 +190,7 @@ const initialState = {
   internal: [] as Internal[],
   chars: {},
   commentChars: {},
+  splits: [] as SplitChannel[],
   // Part of what reset() clears: a repeat set in one composer was saved with
   // the next, unrelated post.
   repeater: undefined as number | undefined,
@@ -620,6 +633,7 @@ export const useLaunchStore = create<StoreState>()((set) => ({
     set((state) => ({
       global: value,
     })),
+  setSplits: (splits: SplitChannel[]) => set({ splits }),
   setInternalValue: (integrationId: string, value: Values[]) =>
     set((state) => ({
       internal: state.internal.map((item) =>

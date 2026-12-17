@@ -55,6 +55,7 @@ export type ChannelsContext = {
   organization: string;
   ui: string;
   brandKit: string;
+  ownPosts: string[];
 };
 
 // The runtime answers with its own CORS headers; without these it allows any
@@ -204,8 +205,13 @@ export class CopilotController {
 
     // Give the agent the org's Brand Kit (voice, colors, font) so it writes in
     // the user's brand and reflects it when generating images/designs.
-    const brandKit = await this._brandKitService.getNormalized(organization.id);
+    // Their own posts show how they write (writing-rules.ts).
+    const [brandKit, ownPosts] = await Promise.all([
+      this._brandKitService.getNormalized(organization.id),
+      this._postsService.getOwnPosts(organization.id),
+    ]);
     requestContext.set('brandKit', brandKit ? JSON.stringify(brandKit) : '');
+    requestContext.set('ownPosts', ownPosts);
 
     const agents = MastraAgent.getLocalAgents({
       resourceId: organization.id,

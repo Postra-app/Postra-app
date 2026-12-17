@@ -32,7 +32,8 @@ import {
   TimeoutFailure,
   TimeoutType,
 } from '@temporalio/common';
-import { postWorkflowV109, publishRetry } from './post.workflow.v1.0.9';
+import { postWorkflowV109 } from './post.workflow.v1.0.9';
+import { publishRetry } from './publish.retry';
 
 const integration = {
   id: 'i1',

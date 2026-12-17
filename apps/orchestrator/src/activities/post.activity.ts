@@ -122,6 +122,33 @@ function slimPost(post: any) {
   return rest;
 }
 
+// The channel as a workflow may hold it: what it decides by and the names it
+// puts in a notification. Everything a workflow holds is written to Temporal's
+// history, so no tokens.
+function channelForWorkflow(integration?: Integration | null) {
+  if (!integration) return null;
+  const {
+    id,
+    name,
+    customName,
+    organizationId,
+    providerIdentifier,
+    disabled,
+    refreshNeeded,
+  } = integration;
+  return {
+    id,
+    name,
+    customName,
+    organizationId,
+    providerIdentifier,
+    disabled,
+    refreshNeeded,
+  };
+}
+
+const CHANNEL_REMOVED = 'This channel is no longer connected to Postra.';
+
 // What the customer reads on a post to a channel whose page was never picked.
 export const PAGE_NOT_SELECTED =
   "This channel isn't fully connected yet: no page was chosen. Open Channels, finish connecting it and pick the page to post to, then try again.";
@@ -384,6 +411,106 @@ export class PostActivity {
     }
 
     return getPosts.map(slimPost);
+  }
+
+  // The activities of postWorkflowV110. They take the channel's id, read its
+  // row here and return nothing secret, so neither the tokens nor their
+  // encrypted form reach the workflow's history. The ones above and below
+  // that take a whole Integration serve the runs of older versions.
+  @ActivityMethod()
+  async getPostToPublish(orgId: string, postId: string) {
+    const post = await this.getPost(orgId, postId);
+    if (!post) {
+      return false;
+    }
+    return {
+      ...slimPost(post),
+      integration: channelForWorkflow(post.integration),
+    };
+  }
+
+  @ActivityMethod()
+  async getPostsToPublish(orgId: string, postId: string) {
+    return (await this.getPostsList(orgId, postId)).map((post) => ({
+      ...post,
+      integration: channelForWorkflow(post.integration),
+    }));
+  }
+
+  @ActivityMethod()
+  async isCommentableById(orgId: string, integrationId: string) {
+    const integration = await this.getIntegrationById(orgId, integrationId);
+    return !!integration && this.isCommentable(integration);
+  }
+
+  @ActivityMethod()
+  async commentSupportById(orgId: string, integrationId: string) {
+    const integration = await this.getIntegrationById(orgId, integrationId);
+    return integration ? this.commentSupport(integration) : 'not_granted';
+  }
+
+  @ActivityMethod()
+  async postSocialById(orgId: string, integrationId: string, posts: Post[]) {
+    return withHeartbeat(async () =>
+      this.postSocialBody(
+        await this.channelToPublishOn(orgId, integrationId),
+        posts
+      )
+    );
+  }
+
+  @ActivityMethod()
+  async postCommentById(
+    orgId: string,
+    integrationId: string,
+    postId: string,
+    lastPostId: string | undefined,
+    posts: Post[]
+  ) {
+    return withHeartbeat(async () =>
+      this.postCommentBody(
+        postId,
+        lastPostId,
+        await this.channelToPublishOn(orgId, integrationId),
+        posts
+      )
+    );
+  }
+
+  @ActivityMethod()
+  async globalPlugsById(
+    orgId: string,
+    integrationId: string
+  ): ReturnType<PostActivity['globalPlugs']> {
+    const integration = await this.getIntegrationById(orgId, integrationId);
+    return integration ? this.globalPlugs(integration) : [];
+  }
+
+  @ActivityMethod()
+  async internalPlugsById(
+    orgId: string,
+    integrationId: string,
+    settings: any
+  ): ReturnType<PostActivity['internalPlugs']> {
+    const integration = await this.getIntegrationById(orgId, integrationId);
+    return integration ? this.internalPlugs(integration, settings) : [];
+  }
+
+  // The new token is stored by the refresh; whoever needs it reads it there.
+  @ActivityMethod()
+  async refreshTokenById(orgId: string, integrationId: string, cause: string) {
+    const integration = await this.getIntegrationById(orgId, integrationId);
+    const refresh =
+      !!integration && (await this.refreshTokenWithCause(integration, cause));
+    return { refreshed: !!refresh && !!refresh.accessToken };
+  }
+
+  private async channelToPublishOn(orgId: string, integrationId: string) {
+    const integration = await this.getIntegrationById(orgId, integrationId);
+    if (!integration) {
+      throw new BadBody('', '{}', '{}', CHANNEL_REMOVED);
+    }
+    return integration;
   }
 
   @ActivityMethod()

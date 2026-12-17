@@ -48,8 +48,12 @@ test('a post published in the background turns green without a reload', async ({
     await expect(tile).not.toHaveText(/Published:/);
     // The scheduler sends it...
     await expect.poll(timesSent, { timeout: 120_000, intervals: [1_000, 2_000] }).toBe(1);
-    // ...and the open calendar shows it, no reload.
-    await expect(tile).toHaveText(/Published:/, { timeout: 60_000 });
+    // ...and the open calendar shows it, no reload. Tests running side by
+    // side may have filled the hour meanwhile and folded the tile away.
+    await expect(async () => {
+      await expandShowMore(page);
+      await expect(tile).toHaveText(/Published:/, { timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
     expect(problems).toEqual([]);
   } finally {
     await api.delete(`/posts/${post.group}`);

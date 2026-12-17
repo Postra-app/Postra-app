@@ -16,6 +16,7 @@ jest.mock('nostr-tools', () => ({
 
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
+import { codeOf } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
 
 function service(post: any) {
   const repository = {
@@ -62,6 +63,17 @@ describe('PostsService.validatePosts - body shape', () => {
     await expect(s.validatePosts('org', bad as any)).rejects.toBeInstanceOf(
       BadRequestException
     );
+  });
+
+  // The feature report keeps the code of a refusal, not its message.
+  it('says that the channel is not there, in the answer and in the report', async () => {
+    const { s } = service(null);
+    const refused = await s
+      .validatePosts('org', [{ integration: { id: 'gone' }, value: [{ content: 'x' }] }] as any)
+      .catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(BadRequestException);
+    expect((refused as Error).message).toBe('Integration with id gone not found');
+    expect(codeOf(400, refused)).toBe('HTTP_400:channel_not_found');
   });
 
   it('still treats a missing list as empty', async () => {

@@ -35,3 +35,10 @@ export const cutAtWord = (text: string, max: number): string => {
   const head = clean.slice(0, max + 1).replace(/\s+\S*$/, '');
   return head.slice(0, max).replace(/[\s,;:(-]+$/, '');
 };
+
+/** Whether the parts hold the text word for word, in order; only spaces and
+ *  line breaks may differ. */
+export const keepsEveryWord = (parts: string[], text: string): boolean => {
+  const bare = (value: string) => value.replace(/\s+/g, '');
+  return bare(parts.join('')) === bare(text);
+};

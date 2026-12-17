@@ -11,6 +11,7 @@ import { ModuleRef } from '@nestjs/core';
 import { toolList } from '@gitroom/nestjs-libraries/chat/tools/tool.list';
 import { recordToolUses } from '@gitroom/nestjs-libraries/feature-events/tool.events';
 import dayjs from 'dayjs';
+import { ownPostsBlock, writingRules } from '@gitroom/nestjs-libraries/openai/writing-rules';
 import { buildBrandAgentPrompt } from '@gitroom/nestjs-libraries/openai/brand-prompt';
 import { languageRule } from '@gitroom/nestjs-libraries/openai/language-rule';
 import {
@@ -122,6 +123,9 @@ export class LoadToolsService {
         const brandKit = renderBrandKit(
           requestContext.get('brandKit' as never) as string
         );
+        const ownPosts = ownPostsBlock(
+          requestContext.get('ownPosts' as never) as string[]
+        );
         // Static instructions first, the parts that change per call (time,
         // Brand Kit) last: OpenAI caches only an identical prompt prefix, and
         // a timestamp on the first line meant no call was ever served from
@@ -171,12 +175,15 @@ export class LoadToolsService {
         !!ui
       )}
 
+      ${writingRules()}
+
       Global information:
         - ${languageRule({
           scope: 'everything you say to the user',
           follow: "the user's own messages",
         })}
 ${brandKit}
+${ownPosts}
 ${runChannelsRule(runChannels(requestContext.get('integrations' as never)))}
         - Date (UTC): ${dayjs().format('YYYY-MM-DD HH:mm:ss')}
 `;
