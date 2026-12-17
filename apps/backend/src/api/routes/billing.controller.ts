@@ -475,7 +475,9 @@ export class BillingController {
             : cancelledMailText(
                 dayjs.utc(result.cancel_at).format('D MMMM YYYY'),
                 !!org.isTrailing
-              )
+              ),
+          undefined,
+          org.id
         );
       } catch (e) {
         /* the subscription is cancelled either way */

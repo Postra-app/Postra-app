@@ -77,7 +77,9 @@ export class OrganizationService {
             .sendEmail(
               holder.email,
               'Your Postra API key was replaced',
-              `${REPLACED_BECAUSE[reason]} They could see the organisation's API key, so Postra replaced it and the old key no longer works.<br /><br />If you use the Postra API, MCP or an integration such as Zapier, n8n or Make with the key, copy the new key from Settings, Developers and update it there.`
+              `${REPLACED_BECAUSE[reason]} They could see the organisation's API key, so Postra replaced it and the old key no longer works.<br /><br />If you use the Postra API, MCP or an integration such as Zapier, n8n or Make with the key, copy the new key from Settings, Developers and update it there.`,
+              undefined,
+              organizationId
             )
             .catch((e: unknown) =>
               Logger.warn(
@@ -220,7 +222,9 @@ export class OrganizationService {
       await this._notificationsService.sendEmail(
         body.email,
         'You have been invited to a team on Postra',
-        `You have been invited to join a team on Postra.<br />Click <a href="${url}">here</a> to join.<br />This link works for ${TEAM_INVITE_VALID_DAYS} days.`
+        `You have been invited to join a team on Postra.<br />Click <a href="${url}">here</a> to join.<br />This link works for ${TEAM_INVITE_VALID_DAYS} days.`,
+        undefined,
+        orgId
       );
     }
     return { url };

@@ -61,7 +61,9 @@ export async function digestEmailWorkflow({
           ? toSend[0].title
           : `[Postra] Your latest notifications`,
         toSend.map((p) => p.message).join('<br/>'),
-        'bottom'
+        'bottom',
+        undefined,
+        organizationId
       );
     }
 

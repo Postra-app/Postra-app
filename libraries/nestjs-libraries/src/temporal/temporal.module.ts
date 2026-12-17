@@ -5,13 +5,22 @@ import {
   temporalWorkerTracing,
 } from '@gitroom/nestjs-libraries/tracing/temporal.tracing';
 
-// One worker per task queue: 'main' plus one per provider.
+// Sends the mails of every organisation's queue (send.email.workflow). Each
+// queue pauses between its own mails, but nothing paused between queues: this
+// is the limit for all of them together, kept by the Temporal server across
+// instances, so that many queues at once stay under what a mail provider
+// accepts per second.
+export const EMAIL_TASK_QUEUE = 'email';
+const EMAILS_PER_SECOND = 10;
+
+// One worker per task queue: 'main', 'email', plus one per provider.
 export const temporalWorkers = (
   path: string,
   activityClasses: any[]
 ): WorkerDefinition[] =>
   [
     { identifier: 'main', maxConcurrentJob: undefined },
+    { identifier: EMAIL_TASK_QUEUE, maxConcurrentJob: undefined },
     ...socialIntegrationList,
   ]
     .filter((f) => f.identifier.indexOf('-') === -1)
@@ -40,6 +49,9 @@ export const temporalWorkers = (
         // instance; markPublishing guards a post against going out twice.
         shutdownGraceTime: '25 seconds',
         shutdownForceTime: '40 seconds',
+        ...(integration.identifier === EMAIL_TASK_QUEUE
+          ? { maxTaskQueueActivitiesPerSecond: EMAILS_PER_SECOND }
+          : {}),
         ...(integration.maxConcurrentJob
           ? {
               maxConcurrentActivityTaskExecutions:
