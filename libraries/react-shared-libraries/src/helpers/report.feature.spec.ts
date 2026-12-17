@@ -121,10 +121,12 @@ describe('what only the browser can report', () => {
   it('reports an error shown and a page not found by page, without ids', () => {
     const events = sentBy();
     reportErrorShown('/launches');
+    reportErrorShown('/agents/cmh2x9k1z0001abcd', 'instagram.empty');
     reportPageNotFound('/p/cmh2x9k1z0001abcd/settings');
     jest.advanceTimersByTime(2000);
     expect(events()).toEqual([
       { feature: 'ui.error.shown', outcome: 'rejected', code: '_launches' },
+      { feature: 'ui.error.shown', outcome: 'rejected', code: '_agents_:x.instagram.empty' },
       { feature: 'page.not_found', outcome: 'rejected', code: '_p_:x_settings' },
     ]);
   });

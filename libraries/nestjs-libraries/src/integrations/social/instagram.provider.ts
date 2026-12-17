@@ -46,6 +46,9 @@ export const IG_ALT_TEXT_MAX = 1000;
 // Meta: "Carousels are limited to 20 images, videos, or a mix of the two"
 // (instagram-platform/content-publishing).
 export const IG_CAROUSEL_MAX = 20;
+/** What the customer reads when a post has too many pictures and videos. */
+export const instagramOverLimit = (count: number) =>
+  `Instagram allows up to ${IG_CAROUSEL_MAX} photos or videos in one post. You have ${count}, so remove ${count - IG_CAROUSEL_MAX}.`;
 
 @Rules(
   "Instagram should have at least one attachment, up to 20 pictures and videos together (a carousel), if it's a story, it can have only one picture"
@@ -101,7 +104,7 @@ export class InstagramProvider
       return 'Should have at least one media';
     }
     if (firstPost.length > IG_CAROUSEL_MAX) {
-      return `Instagram carousel only supports up to ${IG_CAROUSEL_MAX} media attachments`;
+      return instagramOverLimit(firstPost.length);
     }
     if (settings?.is_trial_reel) {
       if ((firstPost?.length ?? 0) > 1) {

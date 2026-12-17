@@ -31,9 +31,12 @@ describe.each([
     }
   });
 
-  it('refuses the 21st and says the limit', async () => {
+  it('says the limit and how many to remove', async () => {
     await expect(provider.checkValidity([media(21)], {}, [])).resolves.toBe(
-      'Instagram carousel only supports up to 20 media attachments'
+      'Instagram allows up to 20 photos or videos in one post. You have 21, so remove 1.'
+    );
+    await expect(provider.checkValidity([media(25)], {}, [])).resolves.toBe(
+      'Instagram allows up to 20 photos or videos in one post. You have 25, so remove 5.'
     );
   });
 });

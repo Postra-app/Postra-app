@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { openComposer } from './ui-helpers';
 
 // What only the browser can say (Admin -> Features): the app's "Page not
 // found", an error message shown to the customer, and a request that got no
@@ -86,4 +87,24 @@ test('a request the API answered itself is not reported as unanswered', async ({
   await page.goto('/media');
   await page.waitForTimeout(3000);
   expect(reports.join('\n')).not.toContain('client.request.unanswered');
+});
+
+// Three refusals in a row in a customer's composer said only which page they
+// were on. The report now says which check refused the post, in our words.
+test('a post the composer refuses is reported with the reason, not the text', async ({ page }) => {
+  const words = `refused ${Date.now()} `;
+  await openComposer(page, 'bluesky', words.repeat(20));
+  const shown = reportOf(page, 'ui.error.shown');
+  await page.getByRole('button', { name: 'Add to calendar' }).click();
+  await expect(page.getByText(/post is too long, please fix it/)).toBeVisible();
+
+  const res = await shown;
+  expect(res.status()).toBe(204);
+  const body = res.request().postData();
+  expect(eventsIn(body)).toContainEqual({
+    feature: 'ui.error.shown',
+    outcome: 'rejected',
+    code: '_launches.bluesky.too_long',
+  });
+  expect(body).not.toContain('refused');
 });

@@ -797,7 +797,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   'post_needs_content_or_image',
                   'Your post should have at least one character or one image.'
                 ),
-              'warning'
+              'warning',
+              item.code
             );
             setLoading(false);
             focus(item.id, 'preview');
@@ -816,7 +817,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   item.settingsError ||
                   t('please_fix_your_settings', 'Please fix your settings')
                 }`,
-                'warning'
+                'warning',
+                item.code
               );
               focus(item.id, 'fix');
               setLoading(false);
@@ -829,7 +831,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                 `${capitalize(item.identifier.split('-')[0])} (${
                   item.name
                 }): ${item.errors}`,
-                'warning'
+                'warning',
+                item.code
               );
               focus(item.id, 'preview');
               setLoading(false);
@@ -843,7 +846,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   'post_is_too_long',
                   'post is too long, please fix it'
                 )}`,
-                'warning'
+                'warning',
+                item.code
               );
               focus(item.id, 'preview');
               setLoading(false);

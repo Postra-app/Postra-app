@@ -418,7 +418,8 @@ export const BROWSER_FEATURES = [
   // `<reason>:<METHOD>:<route>`.
   'client.request.unanswered',
   // An error message was put in front of the customer (the warning toast).
-  // The code is the page it was shown on, never the text.
+  // The code is the page it was shown on and, where known, our own code of
+  // the reason (`_launches.instagram.empty`); never the text.
   'ui.error.shown',
   // The app's "Page not found" was rendered; the code is the address asked
   // for, with ids replaced.

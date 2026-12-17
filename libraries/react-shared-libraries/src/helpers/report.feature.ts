@@ -202,9 +202,14 @@ export const reportUnansweredRequest = (request: {
   });
 };
 
-/** An error message was shown to the customer on this page (no text sent). */
-export const reportErrorShown = (pathname: string) =>
-  reportFeature('ui.error.shown', 'rejected', { code: pageOf(pathname) });
+/**
+ * An error message was shown to the customer on this page. The text is not
+ * sent; where we know why, the reason goes along as a code of our own.
+ */
+export const reportErrorShown = (pathname: string, reason?: string) =>
+  reportFeature('ui.error.shown', 'rejected', {
+    code: pageOf(pathname) + (reason ? `.${reason}` : ''),
+  });
 
 /** The app rendered "Page not found" for this address. */
 export const reportPageNotFound = (pathname: string) =>
