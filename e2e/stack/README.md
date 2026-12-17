@@ -56,7 +56,7 @@ Writing tests:
 ## Optional projects
 
 - `pnpm e2e:stack:restart` - kills and restarts the orchestrator mid-publish
-  (post workflow v1.0.9); ~6 min.
+  (post workflow v1.0.10); ~6 min.
 - `pnpm e2e:stack:billing` - billing paths against Stripe **test mode**:
   upgrade quote vs invoice, downgrade side effects, cancel / reactivate /
   expiry, portal. Needs the sandbox keys in the environment and webhooks

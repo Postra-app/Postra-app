@@ -87,11 +87,11 @@ const pendingHeartbeat = async (postId: string) => {
   return payload ? JSON.parse(Buffer.from(payload).toString()) : null;
 };
 
-test('runs post workflow v1.0.9', async () => {
-  const content = `[stack] v1.0.9 ${Date.now()}`;
+test('runs post workflow v1.0.10', async () => {
+  const content = `[stack] v1.0.10 ${Date.now()}`;
   const post = await publishNow(content);
   await expect.poll(async () => (await stored(post.id)).state, { timeout: 90_000 }).toBe('PUBLISHED');
-  expect((await temporal.getHandle(`post_${post.id}`).describe()).type).toBe('postWorkflowV109');
+  expect((await temporal.getHandle(`post_${post.id}`).describe()).type).toBe('postWorkflowV110');
 });
 
 test('worker down when the post is due: it goes out once the worker is back', async () => {

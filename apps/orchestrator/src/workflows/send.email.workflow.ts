@@ -18,7 +18,10 @@ import {
 // it wait meanwhile, which is right: they would fail the same way.
 const { sendEmail } = proxyActivities<EmailActivity>({
   startToCloseTimeout: '10 minute',
-  taskQueue: 'main',
+  // EMAIL_TASK_QUEUE (temporal.module.ts): the limit of mails per second for
+  // every organisation's queue together. Named here, not imported: workflows
+  // are bundled on their own.
+  taskQueue: 'email',
   cancellationType: 'ABANDON',
   retry: {
     initialInterval: '30 seconds',

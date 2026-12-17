@@ -36,6 +36,13 @@ describe('temporal workers', () => {
       (w) => w.workerOptions?.maxTaskQueueActivitiesPerSecond
     );
     expect(limited.map((w) => w.taskQueue)).toEqual(['email']);
+    // The workflow names the queue itself; a name without a worker would
+    // leave every mail waiting.
+    const workflow = readFileSync(
+      join(__dirname, '../../../../apps/orchestrator/src/workflows/send.email.workflow.ts'),
+      'utf8'
+    );
+    expect(workflow).toContain("taskQueue: 'email'");
   });
 });
 

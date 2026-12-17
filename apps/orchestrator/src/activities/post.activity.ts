@@ -237,13 +237,13 @@ export class PostActivity {
           } minutes; started again on "${queue}"`,
           'MissingPostSweep'
         );
-        await workflow.start('postWorkflowV109', {
+        await workflow.start('postWorkflowV110', {
           ...run,
           workflowIdConflictPolicy: 'TERMINATE_EXISTING',
         });
         continue;
       }
-      await workflow.signalWithStart('postWorkflowV109', {
+      await workflow.signalWithStart('postWorkflowV110', {
         ...run,
         signal: 'poke',
         workflowIdConflictPolicy: 'USE_EXISTING',
