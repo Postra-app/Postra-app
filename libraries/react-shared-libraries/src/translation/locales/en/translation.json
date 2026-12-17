@@ -2166,7 +2166,7 @@
   "help_ch_youtube_step_1": "If your Google account has more than one YouTube channel, pick the one to connect from the list.",
   "help_ch_youtube_gotcha_0": "The Google account needs an existing YouTube channel.",
   "help_ch_youtube_gotcha_1": "YouTube accepts video posts only.",
-  "help_ch_youtube_composer_0": "Title (required), visibility (Public / Private / Unlisted), \"Made for kids\" flag and tags.",
+  "help_ch_youtube_composer_0": "Title (required), visibility (Public / Private / Unlisted), \"Made for kids\" and \"Made with AI\" flags and tags.",
   "help_ch_youtube_composer_1": "Exactly one video per post; the post text becomes the video description (limit 5,000 characters).",
   "help_ch_youtube_composer_2": "First comment: text only, up to 10,000 characters. If \"Add comment\" does not show for your YouTube channel, reconnect the channel once so Google gives Postra the permission.",
   "help_ch_tiktok_step_0": "Click \"Add Channel\", pick TikTok, log in and approve access.",

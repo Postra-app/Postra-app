@@ -588,6 +588,9 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
               privacyStatus: settings.type,
               selfDeclaredMadeForKids:
                 settings.selfDeclaredMadeForKids === 'yes',
+              ...(settings.made_with_ai === true
+                ? { containsSyntheticMedia: true }
+                : {}),
             },
           },
           media: {

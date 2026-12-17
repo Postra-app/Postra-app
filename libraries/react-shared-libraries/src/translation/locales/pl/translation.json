@@ -2166,7 +2166,7 @@
   "help_ch_youtube_step_1": "Jeśli Twoje konto Google ma więcej niż jeden kanał YouTube, wybierz z listy ten, który chcesz podłączyć.",
   "help_ch_youtube_gotcha_0": "Konto Google musi mieć istniejący kanał YouTube.",
   "help_ch_youtube_gotcha_1": "YouTube przyjmuje tylko posty z filmem.",
-  "help_ch_youtube_composer_0": "Tytuł (wymagany), widoczność (publiczny / prywatny / niepubliczny), oznaczenie \"dla dzieci\" i tagi.",
+  "help_ch_youtube_composer_0": "Tytuł (wymagany), widoczność (publiczny / prywatny / niepubliczny), oznaczenia \"dla dzieci\" i \"Utworzone przez AI\" oraz tagi.",
   "help_ch_youtube_composer_1": "Dokładnie jeden film na post; tekst posta staje się opisem filmu (limit 5000 znaków).",
   "help_ch_youtube_composer_2": "Pierwszy komentarz: tylko tekst, do 10 000 znaków. Jeśli przy kanale YouTube nie ma przycisku \"Dodaj komentarz\", podłącz kanał ponownie, żeby Google nadał Postrze uprawnienie.",
   "help_ch_tiktok_step_0": "Kliknij \"Dodaj kanał\", wybierz TikTok, zaloguj się i zatwierdź dostęp.",

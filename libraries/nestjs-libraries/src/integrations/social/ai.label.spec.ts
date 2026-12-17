@@ -11,7 +11,7 @@ describe('the AI label is never added by Postra', () => {
   it.each(['facebook', 'instagram', 'threads', 'tiktok', 'youtube', 'x'])(
     '%s does not look at where the file came from',
     (name) => {
-      expect(provider(name)).not.toMatch(/aiGenerated|AiGeneratedMedia|containsSyntheticMedia/);
+      expect(provider(name)).not.toMatch(/aiGenerated|AiGeneratedMedia/);
     }
   );
 

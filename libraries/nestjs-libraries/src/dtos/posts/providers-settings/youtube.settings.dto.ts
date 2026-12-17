@@ -1,5 +1,6 @@
 import {
   IsArray,
+  IsBoolean,
   IsDefined,
   IsIn,
   IsOptional,
@@ -15,6 +16,7 @@ import {
 } from 'class-validator';
 import { MediaDto } from '@gitroom/nestjs-libraries/dtos/media/media.dto';
 import { Type } from 'class-transformer';
+import { JSONSchema } from 'class-validator-jsonschema';
 
 // YouTube caps the combined length of all tags at 500 characters.
 // Tags containing whitespace are wrapped in quotes by YouTube, which adds
@@ -89,4 +91,12 @@ export class YoutubeSettingsDto {
   @IsYoutubeTagsLength()
   @Type(() => YoutubeTagsSettings)
   tags: YoutubeTagsSettings[];
+
+  @IsOptional()
+  @IsBoolean()
+  @JSONSchema({
+    description:
+      'Tells YouTube that the video is altered or synthetic. If the video was made with AI, ask the user whether to declare it and set this only when they say yes. Postra never adds it by itself',
+  })
+  made_with_ai?: boolean;
 }

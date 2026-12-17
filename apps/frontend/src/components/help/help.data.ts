@@ -297,7 +297,7 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
       'YouTube accepts video posts only.',
     ],
     composer: [
-      'Title (required), visibility (Public / Private / Unlisted), "Made for kids" flag and tags.',
+      'Title (required), visibility (Public / Private / Unlisted), "Made for kids" and "Made with AI" flags and tags.',
       'Exactly one video per post; the post text becomes the video description (limit 5,000 characters).',
       'First comment: text only, up to 10,000 characters. If "Add comment" does not show for your YouTube channel, reconnect the channel once so Google gives Postra the permission.',
     ],
