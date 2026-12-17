@@ -2613,9 +2613,9 @@
   "video_join_button": "Połącz klipy",
   "video_join_working": "Składamy Twój film. To potrwa minutę lub dwie; możesz opuścić tę stronę, film będzie w bibliotece mediów.",
   "video_join_too_fast": "Za dużo prób w krótkim czasie. Poczekaj minutę i spróbuj ponownie.",
-  "help_ch_threads_composer_2": "„Utworzone przez AI”: dodaje do posta etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Film zrobiony z AI w Postrze dostaje tę etykietę sam, bo Meta tego wymaga.",
-  "help_ch_facebook_composer_4": "„Utworzone przez AI”: dodaje do posta lub Story etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Film zrobiony z AI w Postrze dostaje tę etykietę sam, bo Meta tego wymaga. Przy zwykłym poście etykieta pojawia się chwilę po publikacji.",
-  "help_ch_instagram_composer_5": "„Utworzone przez AI”: dodaje do posta, Reela lub Story etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Film zrobiony z AI w Postrze dostaje tę etykietę sam, bo Meta tego wymaga.",
+  "help_ch_threads_composer_2": "„Utworzone przez AI”: dodaje do posta etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Postra nigdy nie dodaje jej za Ciebie.",
+  "help_ch_facebook_composer_4": "„Utworzone przez AI”: dodaje do posta lub Story etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Postra nigdy nie dodaje jej za Ciebie. Przy zwykłym poście etykieta pojawia się chwilę po publikacji.",
+  "help_ch_instagram_composer_5": "„Utworzone przez AI”: dodaje do posta, Reela lub Story etykietę Mety „AI info”. Zaznacz, gdy treść powstała z pomocą AI. Postra nigdy nie dodaje jej za Ciebie.",
   "help_ch_instagram_composer_6": "„Płatna współpraca”: dodaje etykietę płatnej współpracy, do postów, za które płaci Ci marka. Treści brandowane muszą być włączone w Twojej aplikacji Instagram.",
   "help_ch_instagram_standalone_composer_3": "Wyjątkiem jest etykieta „Płatna współpraca”: Meta daje ją tylko kontom podłączonym przez „Instagram (with Facebook Page)”."
 }

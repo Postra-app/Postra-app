@@ -1,6 +1,5 @@
 import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
 import { Logger } from '@nestjs/common';
-import { hasAiGeneratedMedia } from '@gitroom/nestjs-libraries/integrations/social/ai.media';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -646,13 +645,8 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
           ...(isPhoto
             ? {}
             : {
-                // TikTok requires AI-generated content to be labelled. The
-                // user's own switch stands, and media we generated declares
-                // itself — TikTok cannot detect it, because our renders strip
-                // the C2PA marker the model embeds.
-                is_aigc:
-                  firstPost.settings.video_made_with_ai ||
-                  hasAiGeneratedMedia(firstPost),
+                // Only the author's own switch: Postra never labels a post by itself.
+                is_aigc: !!firstPost.settings.video_made_with_ai,
               }),
           brand_content_toggle:
             firstPost.settings.brand_content_toggle || false,
