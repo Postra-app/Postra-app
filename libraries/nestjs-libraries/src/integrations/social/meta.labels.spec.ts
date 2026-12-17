@@ -11,7 +11,8 @@ import { ThreadsProvider } from './threads.provider';
 
 // "AI info" and "Paid partnership". Meta refuses both on carousel children,
 // takes the partnership label only with Facebook Login, and labels a Facebook
-// post only as an edit after it is published.
+// post only as an edit after it is published. Both labels are the author's
+// choice: a file that came from a model changes nothing.
 type Call = { url: string; body: string };
 const calls: Call[] = [];
 const bodyOf = (body: unknown) =>
@@ -77,16 +78,10 @@ describe('Instagram', () => {
     expect(calls[0].url).not.toContain('is_paid_partnership');
   });
 
-  it('a video from a model is labelled by itself, a picture is the author\'s call', async () => {
-    await publish({}, [video({ aiGenerated: true })]);
-    expect(calls[0].url).toContain('&is_ai_generated=true');
-    calls.length = 0;
-    await publish({}, [picture(1, { aiGenerated: true })]);
-    expect(calls[0].url).not.toContain('is_ai_generated');
-  });
-
   it('nothing ticked, nothing sent', async () => {
-    await publish({ made_with_ai: false, paid_partnership: false }, [video()]);
+    await publish({ made_with_ai: false, paid_partnership: false }, [video({ aiGenerated: true })]);
+    await publish({}, [video({ aiGenerated: true })]);
+    await publish({}, [picture(1, { aiGenerated: true })]);
     expect(calls.map((c) => c.url).join(' ')).not.toMatch(/is_ai_generated|is_paid_partnership/);
   });
 
@@ -126,7 +121,7 @@ describe('Facebook', () => {
         ? { status: { video_status: ++checks < 3 ? 'processing' : 'ready' }, post_id: '77' }
         : { id: 'v1' }
     );
-    const [result] = await publish(provider, {}, [video({ aiGenerated: true })]);
+    const [result] = await publish(provider, { made_with_ai: true }, [video()]);
     expect(checks).toBe(3);
     expect(label()[0].url).toContain('/page_77?');
     expect(result.postId).toBe('v1');
@@ -156,6 +151,9 @@ describe('Facebook', () => {
   it('nothing ticked, nothing sent', async () => {
     const provider = answering(new FacebookProvider(), ready);
     await publish(provider, {}, [picture(1, { aiGenerated: true })]);
+    await publish(provider, {}, [video({ aiGenerated: true })]);
+    await publish(provider, { post_type: 'story' }, [video({ aiGenerated: true })]);
+    expect(calls.map((c) => c.url).join(' ')).not.toContain('is_ai_generated');
     expect(label()).toHaveLength(0);
   });
 });
@@ -181,6 +179,7 @@ describe('Threads', () => {
 
   it('nothing ticked, nothing sent', async () => {
     await publish({}, [picture()]);
+    await publish({}, [video({ aiGenerated: true })]);
     expect(labelled()).toHaveLength(0);
   });
 });

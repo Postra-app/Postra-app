@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { database, throwawayOrg } from '../helpers';
 
-// The labels Meta offers on a post, and "Add a thread finisher", from the
+// The labels Meta and YouTube offer on a post, and "Add a thread finisher", from the
 // composer's switches to what is saved. The closing post of a thread used to
 // be saved nowhere.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -61,14 +61,16 @@ for (const { provider, partnership } of [
   { provider: 'instagram', partnership: 1 },
   { provider: 'instagram-standalone', partnership: 0 },
   { provider: 'facebook', partnership: 0 },
+  { provider: 'youtube', partnership: 0 },
 ]) {
-  test(`${provider}: offers the labels Meta takes for it`, async ({ page, context }) => {
+  test(`${provider}: offers its labels, none of them ticked`, async ({ page, context }) => {
     const prisma = database();
     const org = await throwawayOrg(prisma, { tier: 'ULTIMATE', totalChannels: 15, channels: 1, provider });
     try {
       await context.addCookies((await org.api.storageState()).cookies);
       await composerFor(page, provider);
       await expect(page.getByRole('checkbox', { name: 'Made with AI' })).toBeVisible();
+      await expect(page.getByRole('checkbox', { name: 'Made with AI' })).not.toBeChecked();
       await expect(page.getByRole('checkbox', { name: 'Paid partnership' })).toHaveCount(partnership);
     } finally {
       await org.remove();

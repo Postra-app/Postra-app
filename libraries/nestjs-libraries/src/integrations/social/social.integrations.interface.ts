@@ -176,8 +176,8 @@ export type MediaContent = {
   alt?: string;
   thumbnail?: string;
   thumbnailTimestamp?: number;
-  // Came from an image or video model. Platforms that require a synthetic
-  // media declaration read this — see hasAiGeneratedMedia.
+  // Came from an image or video model. A record for the library only: the AI
+  // label on a post is the author's choice, never set from this.
   aiGenerated?: boolean;
 };
 

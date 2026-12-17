@@ -23,7 +23,6 @@ import {
   SocialAbstract,
   ValidityMedia,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
-import { needsMetaAiLabel } from '@gitroom/nestjs-libraries/integrations/social/ai.media';
 import { InstagramDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/instagram.dto';
 import { Integration } from '@prisma/client';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
@@ -1034,7 +1033,7 @@ export class InstagramProvider
     // collaborators: the item itself, or the carousel container. Paid
     // partnership exists only with Facebook Login.
     const labels = [
-      needsMetaAiLabel(firstPost) ? '&is_ai_generated=true' : '',
+      firstPost?.settings?.made_with_ai === true ? '&is_ai_generated=true' : '',
       firstPost.settings.paid_partnership && type === 'graph.facebook.com'
         ? '&is_paid_partnership=true'
         : '',
