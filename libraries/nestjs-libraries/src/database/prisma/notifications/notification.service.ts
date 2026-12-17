@@ -192,7 +192,15 @@ export class NotificationService {
           continue;
         }
       }
-      if (await this.sendEmail(user.user.email, subject, message)) {
+      if (
+        await this.sendEmail(
+          user.user.email,
+          subject,
+          message,
+          undefined,
+          orgId
+        )
+      ) {
         queued++;
       }
     }
@@ -200,14 +208,22 @@ export class NotificationService {
   }
 
   // Whether the mail queue took it: without a Temporal client there is no
-  // queue, and the mail goes nowhere.
-  async sendEmail(to: string, subject: string, html: string, replyTo?: string) {
+  // queue, and the mail goes nowhere. `organizationId` is whose queue it
+  // waits in; a mail to us (a problem report) has none.
+  async sendEmail(
+    to: string,
+    subject: string,
+    html: string,
+    replyTo?: string,
+    organizationId?: string
+  ) {
     return !!(await this._emailService.sendEmail(
       to,
       subject,
       html,
       'top',
-      replyTo
+      replyTo,
+      organizationId
     ));
   }
 

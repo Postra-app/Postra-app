@@ -28,6 +28,15 @@ describe('temporal workers', () => {
     expect(queues).toEqual(expect.arrayContaining(['main', 'x', 'mastodon']));
     expect(workers.every((w) => w.activityClasses)).toBe(true);
   });
+
+  // Every organisation has its own mail queue, so the pause after each mail
+  // no longer limits them together.
+  it('limits the mails of all organisations together', () => {
+    const limited = workers.filter(
+      (w) => w.workerOptions?.maxTaskQueueActivitiesPerSecond
+    );
+    expect(limited.map((w) => w.taskQueue)).toEqual(['email']);
+  });
 });
 
 // The split above is only safe while nothing starts a workflow on a provider

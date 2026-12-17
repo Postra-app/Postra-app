@@ -40,6 +40,16 @@ export const isTransientMailError = (err: unknown): boolean => {
   ].includes(code || '');
 };
 
+/**
+ * The mail queue of one organisation, or of Postra itself for a mail that
+ * belongs to none. A queue sends one mail at a time and pauses after each, so
+ * with one queue for everyone a digest waited for the mails of every other
+ * customer, and a single mail the provider kept putting off held all of them
+ * up for half an hour.
+ */
+export const mailQueueId = (organizationId?: string) =>
+  `send_email_${organizationId || 'system'}`;
+
 export type MailOutcome = { sent: boolean; transient: boolean };
 
 @Injectable()
@@ -76,13 +86,14 @@ export class EmailService {
     subject: string,
     html: string,
     addTo: 'top' | 'bottom',
-    replyTo?: string
+    replyTo?: string,
+    organizationId?: string
   ) {
     return this._temporalService.client
       .getRawClient()
       ?.workflow.signalWithStart('sendEmailWorkflow', {
         taskQueue: 'main',
-        workflowId: 'send_email',
+        workflowId: mailQueueId(organizationId),
         signal: 'sendEmail',
         args: [{ queue: [] }],
         signalArgs: [{ to, subject, html, replyTo, addTo }],

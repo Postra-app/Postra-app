@@ -1299,9 +1299,14 @@ export class PostsService {
         const integration = integrationsById.get(post?.integration?.id);
 
         if (!integration) {
-          throw new BadRequestException(
-            `Integration with id ${post?.integration?.id} not found`
-          );
+          // The feature report keeps the code, never the message: with a bare
+          // HTTP_400 it did not say why the assistant was refused.
+          throw new BadRequestException({
+            statusCode: 400,
+            message: `Integration with id ${post?.integration?.id} not found`,
+            error: 'Bad Request',
+            code: 'channel_not_found',
+          });
         }
 
         const provider = this._integrationManager.getSocialIntegration(
