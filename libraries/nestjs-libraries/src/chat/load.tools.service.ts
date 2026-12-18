@@ -13,7 +13,10 @@ import { recordToolUses } from '@gitroom/nestjs-libraries/feature-events/tool.ev
 import dayjs from 'dayjs';
 import { ownPostsBlock, writingRules } from '@gitroom/nestjs-libraries/openai/writing-rules';
 import { buildBrandAgentPrompt } from '@gitroom/nestjs-libraries/openai/brand-prompt';
-import { languageRule } from '@gitroom/nestjs-libraries/openai/language-rule';
+import {
+  languageRule,
+  REPLY_LANGUAGE_RULE,
+} from '@gitroom/nestjs-libraries/openai/language-rule';
 import {
   agentRunBudget,
   organizationOfRun,
@@ -192,8 +195,8 @@ export class LoadToolsService {
       Global information:
         - ${languageRule({
           scope: 'everything you say to the user',
-          follow: "the user's own messages",
-        })}
+          follow: "the user's latest message",
+        })} ${REPLY_LANGUAGE_RULE}
 ${brandKit}
 ${ownPosts}
 ${runChannelsRule(runChannels(requestContext.get('integrations' as never)))}

@@ -1,3 +1,4 @@
+import { AltTextDto } from '@gitroom/nestjs-libraries/dtos/media/alt-text.dto';
 import { noImageCredits } from '@gitroom/nestjs-libraries/services/trial-limit-refusal';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -727,9 +728,10 @@ export class MediaController {
   @UseGuards(AccountAgeGuard, TrialAiDailyGuard)
   generateAltText(
     @GetOrgFromRequest() org: Organization,
-    @Param('id') id: string
+    @Param('id') id: string,
+    @Body() body: AltTextDto = {}
   ) {
-    return this._mediaService.generateAltText(org, id);
+    return this._mediaService.generateAltText(org, id, body ?? {});
   }
 
   @Post('/suggest-hashtags')

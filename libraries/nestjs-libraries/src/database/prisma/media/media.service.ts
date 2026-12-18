@@ -1,3 +1,4 @@
+import { htmlToText } from '@gitroom/helpers/utils/html.to.text';
 import {
   noImageCredits,
   videoNotInTrial,
@@ -1656,7 +1657,8 @@ export class MediaService {
   // user's brand voice.
   async generateAltText(
     org: Organization,
-    id: string
+    id: string,
+    context: { text?: string; language?: string } = {}
   ): Promise<{ alt: string }> {
     // by id and org, so the URL handed to the model is always one of ours
     const media = await this.getMediaByIdOrg(org.id, id);
@@ -1664,7 +1666,10 @@ export class MediaService {
       throw new HttpException('Media not found', 404);
     }
 
-    return this._studioAi.describeImageForAlt(media.path, org.id);
+    return this._studioAi.describeImageForAlt(media.path, org.id, {
+      text: htmlToText(context.text ?? ''),
+      language: context.language,
+    });
   }
 
   async suggestHashtags(

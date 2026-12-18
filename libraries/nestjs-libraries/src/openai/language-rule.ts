@@ -47,6 +47,19 @@ export const PUNCTUATION_RULE =
 export const SPELLING_RULE =
   "SPELLING: when the output is in English, use British spelling (colour, favourite, organise), unless the user's own text uses American spelling. Leave names and hashtags as the user wrote them.";
 
+// Polish was measured on the real model on 2026-12-17: good already, except
+// English dates and amounts in a translation ("do 12 January", "£13.50 za
+// godzinę"), guessing the reader's gender ("Czy już go wypróbowałaś?") and
+// stray English capitals and quotes. Only what failed is here.
+export const POLISH_RULE =
+  'POLISH: when the output is in Polish, write dates, months and amounts the Polish way (12 stycznia, 13,50 £, 2 656 zł) and use Polish letters, „Polish quotation marks” and a capital letter only at the start of a sentence and in names. Speak to the user as "ty". In a post keep "Państwo" when the user writes that way; where "ty" would show whether the reader is a man or a woman (the past tense does: "próbowałeś"), use "wy", the present tense or a form without gender, never "byłeś/byłaś". About yourself too, write without gender ("Gotowe, oto krótsza wersja"), never "zrobiłem/zrobiłam". Say things the way a Polish shop would, not as a calque from English: "napisz do nas", "zadzwoń", "wpadnij" rather than "skontaktuj się z nami".';
+
+// A Polish customer who asks in Polish for a post in English still gets the
+// answer in Polish (3 of 4 tries answered in English on 2026-12-17), and an
+// English request next to a Polish draft gets an English answer (E2E-11-624).
+export const REPLY_LANGUAGE_RULE =
+  "What you say to the user is always in the language of the user's latest message, also when the post is in another language.";
+
 export function languageRule(options: LanguageRuleOptions = {}): string {
   const {
     scope = 'the result',
@@ -66,6 +79,7 @@ export function languageRule(options: LanguageRuleOptions = {}): string {
       : `LANGUAGE: when writing ${scope}, ${match}.`,
     'Never mix languages in one piece of output.',
     SPELLING_RULE,
+    POLISH_RULE,
     // The posts customers publish carry no long dashes; every
     // text surface goes through this rule (ai-surfaces.wiring.spec.ts).
     PUNCTUATION_RULE,

@@ -14,7 +14,13 @@ import {
   writingStyleBlock,
 } from '@gitroom/nestjs-libraries/openai/writing-rules';
 import { wrapUntrusted } from '@gitroom/nestjs-libraries/openai/untrusted-source';
-import { languageRule, SPELLING_RULE } from '@gitroom/nestjs-libraries/openai/language-rule';
+import {
+  languageRule,
+  tooShortToDetectLanguage,
+  POLISH_RULE,
+  REPLY_LANGUAGE_RULE,
+  SPELLING_RULE,
+} from '@gitroom/nestjs-libraries/openai/language-rule';
 import { withoutLongDashes } from '@gitroom/helpers/utils/long.dashes';
 
 import {
@@ -304,8 +310,8 @@ Score 0-100 where:
 - 30-60: some clashes (wrong register, formality, emoji density)
 - 0-30: completely off-brand
 
-Reply in the language of the draft. ${SPELLING_RULE}
-Return concise feedback (2 short sentences, actionable). Tags = up to 4 short labels (e.g. "too formal", "missing CTA").`;
+Reply in the language of the draft, the tags too. ${SPELLING_RULE} ${POLISH_RULE}
+Return concise feedback (2 short sentences, actionable). Tags = up to 4 short labels (e.g. "too formal", "missing CTA"; in Polish "zbyt oficjalnie", "brak wezwania do działania").`;
 
     const style = writingStyleBlock(input.style);
     const userText = [
@@ -407,9 +413,20 @@ Do not include facts, prices, offers, names, links, contact details or topics, a
    */
   async describeImageForAlt(
     imageUrl: string,
-    orgId?: string
+    orgId?: string,
+    // The post the image goes with: the alt text is in its language. The
+    // app's language counts only when the post is too short to tell.
+    context: { text?: string | null; language?: string | null } = {}
   ): Promise<{ alt: string }> {
     const AltSchema = z.object({ alt: z.string() });
+    const postText = (context.text ?? '').trim();
+    const target = tooShortToDetectLanguage(postText)
+      ? LANGUAGE_NAMES[(context.language ?? '').slice(0, 2).toLowerCase()]
+      : undefined;
+    const request = [
+      target && `Target language: ${target}`,
+      wrapUntrusted('post_text', postText),
+    ].filter(Boolean);
 
     const system = `You write alt text for an image attached to a social media post.
 Rules:
@@ -418,7 +435,11 @@ Rules:
 - No "image of", "picture of", "photo showing" - screen readers already say that.
 - Read any prominent text in the image out loud as part of the sentence.
 - Plain, neutral language. No marketing, no hashtags, no emoji.
-- ${SPELLING_RULE}`;
+- ${languageRule({
+      scope: 'the alt text',
+      targetNamedIn: 'the request',
+      follow: 'the post text in the request',
+    })}`;
 
     const parsed = (
       await parseChat(openai, {
@@ -429,6 +450,9 @@ Rules:
             role: 'user',
             content: [
               { type: 'image_url', image_url: { url: imageUrl } },
+              ...(request.length
+                ? [{ type: 'text', text: request.join('\n\n') }]
+                : []),
             ] as never,
           },
         ],
@@ -517,7 +541,7 @@ Rules:
         'Rewrite it so it better matches the declared brand tone of voice.',
       translate: `Translate it into ${
         LANGUAGE_NAMES[input.language ?? ''] || 'English'
-      }. Translate the wording, not the brand: keep names, @mentions, #hashtags, links, numbers and emoji exactly as they are, and keep the line breaks.`,
+      }. Translate the wording, not the brand: keep names, @mentions, #hashtags, links and emoji exactly as they are, and keep the line breaks. Dates, days, months, times and amounts are translated too and written the way the target language writes them (12 January → 12 stycznia, £13.50 → 13,50 £); every one of them stays in the text with the same value. Write it as a native speaker would say it, not word for word.`,
     };
 
     const system = `You are an expert social media copywriter. Rewrite the user's post caption. ${
@@ -526,7 +550,7 @@ Rules:
 ${buildBrandVoicePrompt({ tone: input.tone })}
 ${
   input.action === 'translate'
-    ? `Write the result in the target language named above, whatever language the input is in. ${SPELLING_RULE}`
+    ? `Write the result in the target language named above, whatever language the input is in. ${SPELLING_RULE} ${POLISH_RULE}`
     : `${writingRules(input.platform)}
 ${languageRule({ scope: 'the caption', follow: 'the input' })}`
 } The caption to work on is the last message. Preserve important facts, @mentions, #hashtags and links. Return ONLY the rewritten caption as plain text - no surrounding quotes, no explanation, no markdown or HTML.`;
@@ -570,9 +594,20 @@ ${languageRule({ scope: 'the caption', follow: 'the input' })}`
       throw new HttpException('The last message has to be yours.', 400);
     }
 
+    // The model names both languages before it writes. Told only in the
+    // prompt, an English request next to a Polish draft still got a Polish
+    // reply 8 times out of 8 on the real model (E2E-11-624, 2026-12-18).
     const ChatSchema = z.object({
+      reply_language: z
+        .string()
+        .describe("The language of the user's latest message, which the reply is in. The draft does not count."),
+      posts_language: z
+        .string()
+        .describe('The language the posts are in: the one the user names; else the language of the draft when you change it; else the language of the user\'s latest message.'),
       ...writingNotes,
-      reply: z.string(),
+      reply: z
+        .string()
+        .describe('In reply_language. In Polish, say what you did without a gender: "Gotowe, krótsza wersja z pytaniem na końcu", never "skróciłem" or "skróciłam".'),
       posts: z.array(z.string()).nullable(),
       thread: z.boolean(),
     });
@@ -592,7 +627,8 @@ ${languageRule({ scope: 'the caption', follow: 'the input' })}`
 
 You answer with these fields:
 - "voice" and "angle": notes to yourself before you write; the user does not see them. Empty when you write no post.
-- "reply": what you say to the user in the chat. One or two short sentences. Never repeat the post text here.
+- "reply_language" and "posts_language": the languages, named before you write (see LANGUAGE below).
+- "reply": what you say to the user in the chat, in reply_language. One or two short sentences. Never repeat the post text here.
 - "posts": the post itself whenever you wrote or changed one, otherwise null. One element is one post; use more than one element only when the user asks for a thread or for several variants. Always the complete text, ready to publish, never a fragment or a diff.
 - "thread": true only when the posts are consecutive parts of one thread that go out together. false for a single post and for alternative variants of the same post.
 
@@ -609,9 +645,9 @@ ${writingRules(channel)}
 
 ${buildBrandVoicePrompt({ tone: input.tone })}
 ${languageRule({
-  scope: 'the reply and the posts',
+  scope: 'the reply',
   follow: "the user's latest message",
-})} When the user asks for a post in a named language, write the posts in that language.`;
+})} ${REPLY_LANGUAGE_RULE} The draft and the [Composer state] message never decide the language of the reply: a request in English next to a Polish draft gets an English reply, and the other way round. The posts are in the language the user names; when they name none and you change the draft, keep the language of the draft; a new post with no draft is in the language of the user's latest message.`;
 
     const composer = `[Composer state]
 Channel: ${channel ?? 'none picked yet'}
