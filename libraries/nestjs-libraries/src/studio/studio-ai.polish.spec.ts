@@ -38,7 +38,7 @@ describe('Polish as good as English', () => {
     }
   });
 
-  it('answers in the language of the latest message, whatever language the draft is in (E2E-11-624)', async () => {
+  it('answers in the language of the latest message, whatever language the draft is in', async () => {
     const [system] = await run(
       (s) =>
         s.composeChat({

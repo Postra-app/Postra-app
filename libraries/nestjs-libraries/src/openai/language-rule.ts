@@ -56,7 +56,7 @@ export const POLISH_RULE =
 
 // A Polish customer who asks in Polish for a post in English still gets the
 // answer in Polish (3 of 4 tries answered in English on 2026-12-17), and an
-// English request next to a Polish draft gets an English answer (E2E-11-624).
+// English request next to a Polish draft gets an English answer.
 export const REPLY_LANGUAGE_RULE =
   "What you say to the user is always in the language of the user's latest message, also when the post is in another language.";
 

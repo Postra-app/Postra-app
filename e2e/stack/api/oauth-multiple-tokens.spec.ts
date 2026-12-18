@@ -89,7 +89,7 @@ test('a second sign-in with the same connector and account keeps the first one w
   }
 });
 
-// Tokens live in OAuthAccessToken only (E2E-11-554, step 1 of 2). The old
+// Tokens live in OAuthAccessToken only (step 1 of 2). The old
 // OAuthAuthorization.accessToken column stays in the table for the release
 // before, which still reads it, but this one neither reads nor writes it, so
 // that the next step can drop it.
