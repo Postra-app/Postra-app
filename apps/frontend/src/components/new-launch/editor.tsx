@@ -600,6 +600,7 @@ export const EditorWrapper: FC<{
                     : undefined
                 }
                 onReplace={(html) => changeValue(index)(html)}
+                styleHint={index === 0}
               />
               {index === 0 && <BrandVoiceRibbon content={g.content} />}
               {index === 0 && <AdaptAllChannels />}

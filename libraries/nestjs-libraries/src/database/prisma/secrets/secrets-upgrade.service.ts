@@ -221,18 +221,12 @@ export class SecretsUpgradeService {
     const rows = await this._prisma.oAuthAuthorization.findMany({
       where: {
         ...scope,
-        OR: [
-          {
-            accessToken: { not: null },
-            NOT: { accessToken: { startsWith: LOOKUP_MARKER } },
-          },
-          {
-            authorizationCode: { not: null },
-            NOT: { authorizationCode: { startsWith: LOOKUP_MARKER } },
-          },
-        ],
+        // Tokens live in OAuthAccessToken (oauthAccessTokens below); the old
+        // accessToken column is no longer read.
+        authorizationCode: { not: null },
+        NOT: { authorizationCode: { startsWith: LOOKUP_MARKER } },
       },
-      select: { id: true, accessToken: true, authorizationCode: true },
+      select: { id: true, authorizationCode: true },
     });
     let updated = 0;
     let failed = 0;
@@ -241,11 +235,9 @@ export class SecretsUpgradeService {
         const { count } = await this._prisma.oAuthAuthorization.updateMany({
           where: {
             id: row.id,
-            accessToken: row.accessToken,
             authorizationCode: row.authorizationCode,
           },
           data: {
-            accessToken: row.accessToken && rehash(row.accessToken),
             authorizationCode:
               row.authorizationCode && rehash(row.authorizationCode),
           },

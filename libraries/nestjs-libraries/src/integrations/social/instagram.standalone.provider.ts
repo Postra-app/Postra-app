@@ -17,6 +17,7 @@ import { InstagramDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-set
 import {
   IG_ALT_TEXT_MAX,
   IG_CAROUSEL_MAX,
+  instagramOverLimit,
   InstagramProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/instagram.provider';
 import { Integration } from '@prisma/client';
@@ -58,7 +59,7 @@ export class InstagramStandaloneProvider
       return 'Should have at least one media';
     }
     if (firstPost.length > IG_CAROUSEL_MAX) {
-      return `Instagram carousel only supports up to ${IG_CAROUSEL_MAX} media attachments`;
+      return instagramOverLimit(firstPost.length);
     }
     // Meta takes this label only with Facebook Login. Publishing without it
     // would leave an advert unlabelled.

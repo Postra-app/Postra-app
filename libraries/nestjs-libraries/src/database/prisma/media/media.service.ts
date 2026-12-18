@@ -1,3 +1,4 @@
+import { htmlToText } from '@gitroom/helpers/utils/html.to.text';
 import {
   noImageCredits,
   videoNotInTrial,
@@ -1637,6 +1638,7 @@ export class MediaService {
       {
         caption: body.caption,
         recentPosts,
+        style: brandKit?.style,
         brand: brandKit
           ? {
               primary: brandKit.colors.primary,
@@ -1655,7 +1657,8 @@ export class MediaService {
   // user's brand voice.
   async generateAltText(
     org: Organization,
-    id: string
+    id: string,
+    context: { text?: string; language?: string } = {}
   ): Promise<{ alt: string }> {
     // by id and org, so the URL handed to the model is always one of ours
     const media = await this.getMediaByIdOrg(org.id, id);
@@ -1663,7 +1666,10 @@ export class MediaService {
       throw new HttpException('Media not found', 404);
     }
 
-    return this._studioAi.describeImageForAlt(media.path, org.id);
+    return this._studioAi.describeImageForAlt(media.path, org.id, {
+      text: htmlToText(context.text ?? ''),
+      language: context.language,
+    });
   }
 
   async suggestHashtags(
@@ -1700,6 +1706,7 @@ export class MediaService {
           body.action === 'translate'
             ? undefined
             : await this._postsRepository.getOwnPosts(org.id, body.platform),
+        style: body.action === 'translate' ? undefined : brandKit?.style,
       },
       org.id
     );
@@ -1718,6 +1725,7 @@ export class MediaService {
         platform: body.platform,
         tone: brandKit?.tone,
         ownPosts: await this._postsRepository.getOwnPosts(org.id, body.platform),
+        style: brandKit?.style,
       },
       org.id
     );

@@ -31,10 +31,11 @@ test('a long post is split for the channel it is too long for, can be undone, an
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText(text);
 
-  // Bluesky takes 300 characters, Mastodon 500: only Bluesky is named.
-  await expect(page.getByText(`Too long for ${BLUESKY}. Postra can split it into shorter posts, one after another. Your words stay the same.`)).toBeVisible();
+  // Bluesky takes 300 characters, Mastodon 500: only Bluesky is named,
+  // and by its platform: the account's name does not say whose limit it is.
+  await expect(page.getByText('Too long for Bluesky. Postra can split it into shorter posts, one after another. Your words stay the same.')).toBeVisible();
   await split.click();
-  await expect(page.getByText(`Split into a thread: ${BLUESKY} (2)`)).toBeVisible();
+  await expect(page.getByText('Split into a thread: Bluesky (2)')).toBeVisible();
   await expect(split).toBeHidden();
   await tab(page, BLUESKY).click();
   await expect(page.getByRole('textbox')).toHaveCount(2);

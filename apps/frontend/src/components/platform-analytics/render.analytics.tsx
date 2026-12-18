@@ -7,6 +7,8 @@ import { ChartSocial } from '@gitroom/frontend/components/analytics/chart-social
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { analyticsTotal } from '@gitroom/frontend/components/platform-analytics/analytics.total';
+import { metricLabelKey } from '@gitroom/frontend/components/platform-analytics/analytics.label';
+import i18next from 'i18next';
 
 interface AnalyticsDataItem {
   label: string;
@@ -70,6 +72,7 @@ const AnalyticsCard: FC<{
   total: string | number;
   index: number;
 }> = ({ item, total, index }) => {
+  const t = useT();
   const colorVariants = ['purple', 'green', 'blue'] as const;
   const color = colorVariants[index % colorVariants.length];
 
@@ -100,7 +103,7 @@ const AnalyticsCard: FC<{
               `}
             />
             <span className="text-[15px] font-medium text-newTableText">
-              {item.label}
+              {t(metricLabelKey(item.label), item.label)}
             </span>
           </div>
           {item.percentageChange !== undefined && (
@@ -236,8 +239,11 @@ export const RenderAnalytics: FC<{
   const t = useT();
 
   const totals = useMemo(
-    () => (Array.isArray(data) ? data.map(analyticsTotal) : []),
-    [data]
+    () =>
+      Array.isArray(data)
+        ? data.map((item) => analyticsTotal(item, i18next.resolvedLanguage))
+        : [],
+    [data, i18next.resolvedLanguage]
   );
 
   if (isLoading) {

@@ -501,6 +501,8 @@ ${SETTINGS_BLOCK_RULE}`,
       colors?: { primary?: string; secondary?: string; text?: string };
       font?: string;
       tone?: string;
+      /** "How you write" (writing-rules.ts). */
+      style?: string | null;
     },
     language?: string,
     orgId?: string,
@@ -539,7 +541,7 @@ ${writingRules(platform)}
 
 ${SETTINGS_BLOCK_RULE}`,
           },
-          ...ownPostsMessage(ownPosts),
+          ...ownPostsMessage(ownPosts, brandKit?.style),
           {
             role: 'user',
             content: withSettings(

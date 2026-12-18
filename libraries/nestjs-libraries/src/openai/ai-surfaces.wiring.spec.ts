@@ -143,3 +143,33 @@ describe('the agent prompt keeps what changes per call at the end', () => {
     expect(source.indexOf('${brandKit}')).toBeGreaterThan(staticStart);
   });
 });
+
+// "How you write" reaches every AI that writes copy for the customer. A new
+// surface that passes own posts without the style is the likely way to miss it.
+describe('every copy writer gets the writing style', () => {
+  it.each([
+    ['database/prisma/autopost/autopost.service.ts', /ownPostsBlock\(ownPosts, kit\?\.style\)/],
+    ['agent/agent.graph.service.ts', /ownPostsBlock\(ownPosts, kit\?\.style\)/],
+    ['openai/openai.service.ts', /ownPostsMessage\(ownPosts, brandKit\?\.style\)/],
+    ['studio/studio-ai.service.ts', /ownPostsMessage\(input\.ownPosts, input\.style\)/],
+    ['chat/load.tools.service.ts', /styleOf\(requestContext\.get\('brandKit'/],
+    ['chat/start.mcp.ts', /requestContext\.set\('brandKit'/],
+  ])('%s', (file, pattern) => {
+    expect(read(file)).toMatch(pattern);
+  });
+
+  it('passes no own-posts call without the style', () => {
+    for (const file of ['openai/openai.service.ts', 'studio/studio-ai.service.ts']) {
+      expect(read(file)).not.toMatch(/ownPostsMessage\([^,()]*\)/);
+    }
+    for (const file of ['database/prisma/autopost/autopost.service.ts', 'agent/agent.graph.service.ts', 'chat/load.tools.service.ts']) {
+      expect(read(file)).not.toMatch(/ownPostsBlock\(\s*[^,()]*\)/);
+    }
+  });
+
+  it('the composer passes it to edit, chat and the voice check, but not to a translation', () => {
+    const media = read('database/prisma/media/media.service.ts');
+    expect(media).toContain("style: body.action === 'translate' ? undefined : brandKit?.style");
+    expect(media.match(/style: brandKit\?\.style/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+});

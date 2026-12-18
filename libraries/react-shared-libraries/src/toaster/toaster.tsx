@@ -176,15 +176,16 @@ const ToastRow = ({
 };
 export const useToaster = () => {
   return {
-    show: useCallback((text: string, type?: 'success' | 'warning') => {
+    show: useCallback((text: string, type?: 'success' | 'warning', reason?: string) => {
       // Where people hit errors, counted per page; the text stays here.
+      // `reason` is a code of ours, never a message.
       if (type === 'warning') {
         plausibleEvent('error_shown', {
           page: routeTemplate(window.location.pathname),
         });
         // The same moment in our own feature events, where it has the
         // organisation and sits next to what the server recorded.
-        reportErrorShown(window.location.pathname);
+        reportErrorShown(window.location.pathname, reason);
       }
       toaster.emit('show', {
         text,

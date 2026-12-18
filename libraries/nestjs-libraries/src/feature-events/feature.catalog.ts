@@ -301,6 +301,14 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'POST /media/video-montage/result': failures('studio.video.montage.poll'),
   'GET /brand-kit': f('brand_kit.load'),
   'PUT /brand-kit': f('brand_kit.save'),
+  // Settings → How you write (Plan: glos-klienta, krok 2)
+  'GET /brand-kit/style': f('writing_style.load'),
+  'PUT /brand-kit/style': f('writing_style.save'),
+  'DELETE /brand-kit/style': f('writing_style.delete'),
+  'POST /brand-kit/style/file': f('writing_style.file.upload'),
+  'DELETE /brand-kit/style/file': f('writing_style.file.remove'),
+  'POST /brand-kit/style/make': f('writing_style.make'),
+  'POST /brand-kit/style/try': f('writing_style.try'),
 
   // ── AI assistant ───────────────────────────────────────────────────────
   'POST /copilot/agent': f('assistant.message'),
@@ -418,7 +426,8 @@ export const BROWSER_FEATURES = [
   // `<reason>:<METHOD>:<route>`.
   'client.request.unanswered',
   // An error message was put in front of the customer (the warning toast).
-  // The code is the page it was shown on, never the text.
+  // The code is the page it was shown on and, where known, our own code of
+  // the reason (`_launches.instagram.empty`); never the text.
   'ui.error.shown',
   // The app's "Page not found" was rendered; the code is the address asked
   // for, with ids replaced.

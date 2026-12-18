@@ -1,6 +1,6 @@
 import { keepsEveryWord, splitText } from '@gitroom/helpers/utils/split.text';
 import { providerTextLength } from '@gitroom/helpers/utils/count.length';
-import { isThreadChannel, plainPost, threadParts, trailingHashtags, withThread } from './split-thread.utils';
+import { isThreadChannel, plainPost, threadChannelLabel, threadParts, trailingHashtags, withThread } from './split-thread.utils';
 
 const sentence = (n: number) => `Sentence number ${n} says something short about the bakery on our street.`;
 const long = Array.from({ length: 13 }, (_, i) => sentence(i + 1)).join(' ');
@@ -9,6 +9,17 @@ describe('splitting a post into a thread', () => {
   it('is for the channels whose following posts are a thread', () => {
     expect(['x', 'threads', 'bluesky', 'mastodon'].every(isThreadChannel)).toBe(true);
     expect(['facebook', 'linkedin', 'instagram', 'tiktok', undefined].some(isThreadChannel)).toBe(false);
+  });
+
+  it('names the platform, and the account only when there are two of them', () => {
+    const bluesky = { name: 'Postra', identifier: 'bluesky' };
+    const x = { name: 'postra', identifier: 'x' };
+    const second = { name: 'Bakery', identifier: 'x' };
+    expect(threadChannelLabel(bluesky, [bluesky, x])).toBe('Bluesky');
+    expect([x, second].map((channel) => threadChannelLabel(channel, [bluesky, x, second]))).toEqual([
+      'X (postra)',
+      'X (Bakery)',
+    ]);
   });
 
   it.each([['x', 280], ['threads', 500], ['bluesky', 300], ['mastodon', 500]])(

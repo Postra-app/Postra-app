@@ -16,6 +16,8 @@ import { runWithContext } from './async.storage';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { createOAuthMiddleware } from './oauth-middleware';
 import { askAgentTool } from './ask.agent.tool';
+import { getAuth } from './async.storage';
+import { BrandKitService } from '@gitroom/nestjs-libraries/database/prisma/brand-kit/brand-kit.service';
 import { recordToolUses } from '@gitroom/nestjs-libraries/feature-events/tool.events';
 import {
   directoryInstructions,
@@ -199,7 +201,21 @@ export const startMcp = async (app: INestApplication) => {
     version: '1.0.0',
     tools: {
       ...tools,
-      ask_postra: recordToolUses('ask_postra', askAgentTool('postra', agent)),
+      ask_postra: recordToolUses(
+        'ask_postra',
+        askAgentTool('postra', agent, async (requestContext) => {
+          // The same Brand Kit and own posts the in-app assistant gets
+          // (copilot.controller.ts), for the organisation of this request.
+          const organizationId = getAuth<{ id?: string }>()?.id;
+          if (!organizationId) return;
+          const [brandKit, ownPosts] = await Promise.all([
+            app.get(BrandKitService, { strict: false }).getNormalized(organizationId),
+            app.get(PostsService, { strict: false }).getOwnPosts(organizationId),
+          ]);
+          requestContext.set('brandKit', brandKit ? JSON.stringify(brandKit) : '');
+          requestContext.set('ownPosts', ownPosts);
+        })
+      ),
     },
   };
 

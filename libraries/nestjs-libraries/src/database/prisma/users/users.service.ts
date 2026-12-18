@@ -480,7 +480,10 @@ export class UsersService {
           autoPosts: await this._prisma.autoPost.findMany({ where, select: { title: true, url: true, active: true, createdAt: true, deletedAt: true } }),
           brandKit: await this._prisma.brandKit.findFirst({
             where,
-            select: { logoPath: true, primaryColor: true, secondaryColor: true, textColor: true, font: true, tone: true },
+            select: {
+              logoPath: true, primaryColor: true, secondaryColor: true, textColor: true, font: true, tone: true,
+              styleNotes: true, styleSamples: true, styleFileName: true, styleFileText: true, style: true, styleUpdatedAt: true,
+            },
           }),
           notifications: await this._prisma.notifications.findMany({ where, select: { content: true, link: true, createdAt: true } }),
           aiUsage: await this._prisma.aiUsage.findMany({

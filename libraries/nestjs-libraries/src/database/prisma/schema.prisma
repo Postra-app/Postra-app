@@ -75,6 +75,15 @@ model BrandKit {
   textColor      String       @default("#ffffff")
   font           String       @default("Geist")
   tone           String       @default("professional")
+  // "How you write" in Settings: the customer's own words, up to five of
+  // their texts, the text of an uploaded file, and the short style Postra
+  // made from them, which every AI that writes copy follows.
+  styleNotes     String?
+  styleSamples   String[]     @default([])
+  styleFileName  String?
+  styleFileText  String?
+  style          String?
+  styleUpdatedAt DateTime?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
@@ -1067,11 +1076,11 @@ model OAuthAuthorization {
   userId            String
   organizationId    String
   // Before 6 XII 2026 the grant held its one token here, so a second sign-in
-  // with the same app and account signed the first one out. Tokens now live in
-  // OAuthAccessToken. Until the clean-up migration after the switch this
-  // column still holds the newest one and is still read, for an instance on
-  // the previous release during the rollout.
-  accessToken       String?
+  // with the same app and account signed the first one out. Tokens live in
+  // OAuthAccessToken since then (every one was copied over). Since 18 XII 2026
+  // the code neither reads nor writes this column; it stays in the database
+  // for the release before, which still reads it, and goes in the next step.
+  accessToken       String?   @ignore
   authorizationCode String?
   codeExpiresAt     DateTime?
   // PKCE (RFC 7636, S256 only): the challenge sent with the code request,

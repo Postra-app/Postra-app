@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import {
   languageRule,
   tooShortToDetectLanguage,
@@ -35,7 +37,7 @@ describe('languageRule', () => {
 
   it('names what it governs, so it can be dropped into any prompt', () => {
     expect(languageRule({ scope: 'the caption', follow: 'the topic' })).toBe(
-      "LANGUAGE: when writing the caption, match the language of the topic exactly: detect it from the text itself and answer in that language, English included. Never mix languages in one piece of output. SPELLING: when the output is in English, use British spelling (colour, favourite, organise), unless the user's own text uses American spelling. Leave names and hashtags as the user wrote them. PUNCTUATION: Never use em dashes (—) or en dashes (–). Use a comma, a full stop or a plain hyphen (-) instead."
+      "LANGUAGE: when writing the caption, match the language of the topic exactly: detect it from the text itself and answer in that language, English included. Never mix languages in one piece of output. SPELLING: when the output is in English, use British spelling (colour, favourite, organise), unless the user's own text uses American spelling. Leave names and hashtags as the user wrote them. POLISH: when the output is in Polish, write dates, months and amounts the Polish way (12 stycznia, 13,50 £, 2 656 zł) and use Polish letters, „Polish quotation marks” and a capital letter only at the start of a sentence and in names. Speak to the user as \"ty\". In a post keep \"Państwo\" when the user writes that way; where \"ty\" would show whether the reader is a man or a woman (the past tense does: \"próbowałeś\"), use \"wy\", the present tense or a form without gender, never \"byłeś/byłaś\". About yourself too, write without gender (\"Gotowe, oto krótsza wersja\"), never \"zrobiłem/zrobiłam\". Say things the way a Polish shop would, not as a calque from English: \"napisz do nas\", \"zadzwoń\", \"wpadnij\" rather than \"skontaktuj się z nami\". PUNCTUATION: Never use em dashes (—) or en dashes (–). Use a comma, a full stop or a plain hyphen (-) instead."
     );
   });
 });
@@ -83,3 +85,19 @@ describe('punctuation in every AI text', () => {
   });
 });
 
+
+describe('Polish and the language of the answer (2026-12-17 measurement)', () => {
+  const source = (path: string) => readFileSync(join(__dirname, '..', path), 'utf8');
+
+  it('every writer that follows languageRule gets the Polish rule', () => {
+    const rule = languageRule({ scope: 'the caption' });
+    expect(rule).toContain('POLISH:');
+    expect(rule).toMatch(/12 stycznia, 13,50 £, 2 656 zł/);
+    expect(rule).toMatch(/never "byłeś\/byłaś"/);
+  });
+
+  it('the Agent answers in the language of the latest message, also for a post in another language', () => {
+    const agent = source('chat/load.tools.service.ts');
+    expect(agent).toMatch(/follow: "the user's latest message",\s*\}\)\} \$\{REPLY_LANGUAGE_RULE\}/);
+  });
+});

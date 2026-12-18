@@ -18,7 +18,19 @@ const seconds = (value: number) => {
   return `${Math.floor(whole / 60)}m ${rest < 10 ? '0' : ''}${rest}s`;
 };
 
-export const analyticsTotal = (item: AnalyticsTotalSource): string => {
+// In the app's language, not the browser's: "2 656" in Polish, "2,656" in
+// English. Polish leaves four-digit numbers ungrouped by default; Postra
+// groups them, as its Polish texts do.
+const formatNumber = (value: number, locale?: string, digits = 0) =>
+  new Intl.NumberFormat(locale || undefined, {
+    maximumFractionDigits: digits,
+    useGrouping: 'always',
+  } as Intl.NumberFormatOptions).format(value);
+
+export const analyticsTotal = (
+  item: AnalyticsTotalSource,
+  locale?: string
+): string => {
   const values = (item?.data || [])
     .map((d) => Number(d.total))
     .filter((v) => Number.isFinite(v));
@@ -35,6 +47,7 @@ export const analyticsTotal = (item: AnalyticsTotalSource): string => {
 
   if (item?.unit === 'seconds') return seconds(value);
   // A channel from before `unit` sends `average` alone for percentages.
-  if (item?.unit === 'percent' || rate) return `${twoDecimals(value)}%`;
-  return new Intl.NumberFormat().format(Math.round(value));
+  if (item?.unit === 'percent' || rate)
+    return `${formatNumber(twoDecimals(value), locale, 2)}%`;
+  return formatNumber(Math.round(value), locale);
 };
