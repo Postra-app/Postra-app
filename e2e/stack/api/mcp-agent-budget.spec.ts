@@ -56,6 +56,8 @@ test('the agent asked through MCP is metered to the organisation', async () => {
     // The organisation's prompt cache key goes with the call (OpenAI keeps one
     // org's turns in one cache).
     expect(await seen(`"prompt_cache_key":"postra-agent-${org.orgId}"`)).toBeGreaterThan(0);
+    // It thinks on low (agent-budget.ts): measured as good as medium, faster.
+    expect(await seen('"reasoning":{"effort":"low"')).toBeGreaterThan(0);
     await expect
       .poll(() => prisma.aiUsage.count({ where: { organizationId: org.orgId, engine: 'agent' } }))
       .toBeGreaterThan(0);
