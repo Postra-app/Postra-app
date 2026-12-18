@@ -95,6 +95,7 @@ import { plainToInstance } from 'class-transformer';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import { providerTextLength } from '@gitroom/helpers/utils/count.length';
 import { refusalCode } from '@gitroom/nestjs-libraries/database/prisma/posts/refusal.code';
+import { instagramOverLimit } from '@gitroom/nestjs-libraries/integrations/social/instagram.provider';
 
 type PostWithConditionals = Post & {
   integration?: Integration;
@@ -111,6 +112,10 @@ const postCapException = () =>
 export const MAX_POSTS_PER_REQUEST = 50;
 export const MAX_ITEMS_PER_POST = 100;
 export const MAX_MEDIA_PER_ITEM = 20;
+// What a request may name at all. Between this and MAX_MEDIA_PER_ITEM a post
+// is answered per channel (Instagram says how many to remove) without
+// running the channel's check on the files.
+export const MAX_MEDIA_IN_BODY = 100;
 
 // What the media library gives its rows (Prisma's uuid()).
 const LIBRARY_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -1276,7 +1281,7 @@ export class PostsService {
         if (item?.image != null && !Array.isArray(item.image)) {
           throw new BadRequestException('Each post image must be an array');
         }
-        if ((item?.image || []).length > MAX_MEDIA_PER_ITEM) {
+        if ((item?.image || []).length > MAX_MEDIA_IN_BODY) {
           throw new BadRequestException(
             `At most ${MAX_MEDIA_PER_ITEM} media files in one post`
           );
@@ -1342,17 +1347,26 @@ export class PostsService {
         }
 
         // Provider-specific media validation (the old client `checkValidity`).
+        // A post over the limit gets no check of its files: some checks
+        // download each one. Instagram's own words say how many to remove.
         let errors: string | true = true;
         let checkFailed = false;
-        try {
-          errors = await provider.checkValidity(
-            media,
-            settings,
-            additionalSettings
-          );
-        } catch (err: any) {
-          errors = err?.message || 'Invalid media';
-          checkFailed = true;
+        const overLimit = media.find((list) => list.length > MAX_MEDIA_PER_ITEM);
+        if (overLimit) {
+          errors = integration.providerIdentifier.startsWith('instagram')
+            ? instagramOverLimit(overLimit.length)
+            : `At most ${MAX_MEDIA_PER_ITEM} media files in one post`;
+        } else {
+          try {
+            errors = await provider.checkValidity(
+              media,
+              settings,
+              additionalSettings
+            );
+          } catch (err: any) {
+            errors = err?.message || 'Invalid media';
+            checkFailed = true;
+          }
         }
 
         const maximumCharacters = provider.maxLength(additionalSettings);
