@@ -53,15 +53,40 @@ export const agentModelId = (value = process.env.AGENT_MODEL): string =>
   value?.trim() || AGENT_DEFAULT_MODEL;
 
 /**
+ * How long the model thinks before each step. OpenAI's default is medium;
+ * low: on six questions to the real model (channels, a draft
+ * on two channels, a reschedule, an image, a video, the monthly allowance),
+ * twice each, low called the same tools and gave the same answers, about 8%
+ * faster and with ~45% fewer reasoning tokens.
+ * AGENT_REASONING_EFFORT overrides it, so a level can be tried on a stack or
+ * on production without a release; an unknown value is ignored.
+ */
+export const AGENT_DEFAULT_REASONING_EFFORT = 'low';
+const REASONING_EFFORTS = ['none', 'low', 'medium', 'high'] as const;
+export type AgentReasoningEffort = (typeof REASONING_EFFORTS)[number];
+export const agentReasoningEffort = (
+  value = process.env.AGENT_REASONING_EFFORT
+): AgentReasoningEffort => {
+  const wanted = value?.trim().toLowerCase();
+  return (REASONING_EFFORTS as readonly string[]).includes(wanted ?? '')
+    ? (wanted as AgentReasoningEffort)
+    : AGENT_DEFAULT_REASONING_EFFORT;
+};
+
+/**
  * OpenAI routes calls with the same prompt_cache_key to the same cache, so
  * one organisation's turns (same instructions, tools and history) hit it
  * more often; a cached input token costs a tenth.
  */
-export const agentProviderOptions = (organizationId: string | undefined) => ({
+export const agentProviderOptions = (
+  organizationId: string | undefined,
+  reasoningEffort = agentReasoningEffort()
+) => ({
   openai: {
     promptCacheKey: organizationId
       ? `postra-agent-${organizationId}`
       : 'postra-agent',
+    reasoningEffort,
   },
 });
 

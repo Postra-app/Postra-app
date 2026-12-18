@@ -9,6 +9,7 @@ import {
   Get,
   HttpCode,
   HttpException,
+  Logger,
   Param,
   Post,
   Put,
@@ -29,6 +30,8 @@ import {
   Sections,
 } from '@gitroom/nestjs-libraries/services/auth/permission.exception.class';
 import { Request, Response } from 'express';
+import { isAiOutage } from '@gitroom/nestjs-libraries/openai/ai-outage';
+import { AI_UNAVAILABLE } from '@gitroom/backend/api/routes/ai.unavailable.exception';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { Organization } from '@prisma/client';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
@@ -119,6 +122,27 @@ export const requireBoundedPrompt = (prompt: unknown) => {
       400
     );
   }
+};
+
+/** Writes server-sent events; the headers go with the first one. */
+const eventSender = (res: Response) => (event: object) => {
+  if (!res.headersSent) {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+  }
+  res.write(`data: ${JSON.stringify(event)}\n\n`);
+};
+
+/** What a person may read when a stream fails after it started. */
+const midStreamMessage = (err: unknown): string => {
+  if (isAiOutage(err)) return AI_UNAVAILABLE;
+  // Our own refusals and "the image generator returned nothing" are written
+  // for people; anything else stays out of the browser.
+  if (err instanceof HttpException) {
+    const status = err.getStatus();
+    if (status < 500 || status === 502) return err.message;
+  }
+  return '';
 };
 
 @ApiTags('Media')
@@ -294,6 +318,35 @@ export class MediaController {
     @Body() body: GeneratePostCarouselDto
   ) {
     return this._mediaService.generatePostCarousel(org, body);
+  }
+
+  // The same carousel, with its steps as server-sent events so Studio can show
+  // how far it is: `{"step"}`, then `{"done","result"}`. Errors before the
+  // first step (credits, storage) get the usual status; after it, `{"error"}`.
+  @Post('/generate-carousel-design/stream')
+  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
+  @Throttle({ default: { ttl: 300000, limit: 15 } })
+  @UseGuards(AccountAgeGuard)
+  async generateCarouselDesignStream(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: GeneratePostCarouselDto,
+    @Res({ passthrough: false }) res: Response
+  ) {
+    const send = eventSender(res);
+    try {
+      const result = await this._mediaService.generatePostCarousel(org, body, (progress) =>
+        send(progress)
+      );
+      send({ done: true, result });
+    } catch (err) {
+      if (!res.headersSent) throw err;
+      Logger.error(
+        `Carousel failed mid-stream: ${(err as Error)?.message}`,
+        'MediaController'
+      );
+      send({ error: midStreamMessage(err) });
+    }
+    res.end();
   }
 
   @Put('/:id/canvas')
@@ -751,6 +804,36 @@ export class MediaController {
   @UseGuards(AccountAgeGuard, TrialAiDailyGuard)
   aiEdit(@GetOrgFromRequest() org: Organization, @Body() body: AiEditTextDto) {
     return this._mediaService.aiEditText(org, body);
+  }
+
+  // The same rewrite, streamed as server-sent events, so the ribbon shows the
+  // text while it is written: `{"text"}` as it grows, then `{"done","text"}`.
+  // Before the first event the usual filters answer (503 when AI is down);
+  // after it the status is sent, so a failure is an `{"error"}` event.
+  @Post('/ai-edit/stream')
+  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
+  @Throttle({ default: { ttl: 300000, limit: 30 } })
+  @UseGuards(AccountAgeGuard, TrialAiDailyGuard)
+  async aiEditStream(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: AiEditTextDto,
+    @Res({ passthrough: false }) res: Response
+  ) {
+    const send = eventSender(res);
+    try {
+      const { text } = await this._mediaService.aiEditText(org, body, (partial) =>
+        send({ text: partial })
+      );
+      send({ done: true, text });
+    } catch (err) {
+      if (!res.headersSent) throw err;
+      Logger.error(
+        `AI edit failed mid-stream: ${(err as Error)?.message}`,
+        'MediaController'
+      );
+      send({ error: midStreamMessage(err) });
+    }
+    res.end();
   }
 
   // The chat in the composer. Same gates as the ribbon next to it; a

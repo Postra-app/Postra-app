@@ -97,6 +97,40 @@ test('an organisation without a plan gets 402 from every AI route, and OpenAI he
   }
 });
 
+// Studio shows how far a carousel is: the stream says when the text is being
+// written and as each background is ready, then sends the carousel.
+test('a carousel streamed: its steps, then the slides, paid like the plain one', async () => {
+  test.setTimeout(90_000);
+  const pro = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 0 });
+  try {
+    const before = await imagesLeft(pro.api);
+    const res = await pro.api.post('/media/generate-carousel-design/stream', {
+      data: { prompt: `Three tips for a tidy desk ${Date.now()}`, platform: 'instagram-feed', slidesCount: 3 },
+    });
+    expect(res.status(), (await res.text()).slice(0, 300)).toBe(201);
+    expect(res.headers()['content-type']).toMatch(/^text\/event-stream/);
+    const events = (await res.text())
+      .split('\n\n')
+      .filter((block) => block.startsWith('data: '))
+      .map((block) => JSON.parse(block.slice(6)));
+    expect(events[0]).toEqual({ step: 'slides' });
+    const backgrounds = events.filter((e) => e.step === 'backgrounds');
+    expect(backgrounds[0]).toMatchObject({ done: 0 });
+    expect(backgrounds.at(-1).done).toBe(backgrounds.at(-1).total);
+    const last = events.at(-1);
+    expect(last.done).toBe(true);
+    expect(last.result.slides).toHaveLength(3);
+    // Paid per new background; one the cache already had (fake-openai gives
+    // every run the same picture prompt) costs nothing.
+    const slides: { backgroundUrl: string; cacheHit: boolean }[] = last.result.slides;
+    const made = new Set(slides.filter((slide) => !slide.cacheHit).map((slide) => slide.backgroundUrl)).size;
+    expect(made).toBeLessThanOrEqual(backgrounds.at(-1).total);
+    expect(before - (await imagesLeft(pro.api))).toBe(made);
+  } finally {
+    await pro.remove();
+  }
+});
+
 // A carousel can outlast the browser's wait. Asked again (a timeout, a second
 // click), it was designed again from nothing and every picture paid twice.
 test('the same carousel asked for twice is made and paid for once', async () => {
@@ -112,7 +146,11 @@ test('the same carousel asked for twice is made and paid for once', async () => 
     expect(first.status(), await first.text()).toBe(201);
     expect(second.status(), await second.text()).toBe(201);
     const spent = before - (await imagesLeft(pro.api));
-    expect(spent).toBeGreaterThan(0);
+    // Paid once, for the backgrounds that were new; one the cache already
+    // had (fake-openai gives every run the same picture prompt) is free.
+    const firstSlides: { backgroundUrl: string; cacheHit: boolean }[] = (await first.json()).slides;
+    const made = new Set(firstSlides.filter((slide) => !slide.cacheHit).map((slide) => slide.backgroundUrl)).size;
+    expect(spent).toBe(made);
     expect(spent).toBeLessThanOrEqual(2);
 
     const again = await pro.api.post('/media/generate-carousel-design', { data });

@@ -17,12 +17,16 @@ const AI_ROUTES = [
   "/generate-image-with-prompt",
   "/generate-post-design",
   "/generate-carousel-design",
+  // The same carousel, its steps sent as they happen.
+  "/generate-carousel-design/stream",
   "/:id/auto-caption",
   "/refine-design",
   "/brand-voice-check",
   "/:id/alt-text",
   "/suggest-hashtags",
   "/ai-edit",
+  // The same rewrite, its text sent as it is written.
+  "/ai-edit/stream",
   "/ai-chat",
   "/search-templates",
   // Photo retouch: a vision model decides the adjustments.

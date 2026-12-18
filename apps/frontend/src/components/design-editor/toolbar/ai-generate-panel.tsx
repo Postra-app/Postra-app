@@ -18,7 +18,9 @@ import { Button } from '@gitroom/frontend/components/ui/button';
 import { useBrandKit } from '@gitroom/frontend/components/video-studio/use-brand-kit';
 import { loadCanvasFonts } from '../utils/font-loading';
 import { StudioIcon } from '@gitroom/frontend/components/studio/studio-icons';
-import { WaitingStatus } from '@gitroom/frontend/components/ui/waiting-status';
+import { ProgressStatus, WaitingStatus } from '@gitroom/frontend/components/ui/waiting-status';
+import { readEventStream } from '@gitroom/frontend/components/ai/read-event-stream';
+import { CarouselStep, carouselPercent } from '@gitroom/frontend/components/design-editor/toolbar/carousel-progress';
 import { useAiError } from '@gitroom/frontend/components/ai/use-ai-error';
 import { AiLockNotice, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
 
@@ -53,6 +55,8 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
   const [sourceUrl, setSourceUrl] = useState('');
   // Prompt parked while the user decides whether to replace a non-empty canvas.
   const [confirmPrompt, setConfirmPrompt] = useState<{ prompt: string; link: string } | null>(null);
+  // Where a carousel is; null for a single design, which reports nothing.
+  const [carouselStep, setCarouselStep] = useState<CarouselStep | null>(null);
 
   // No abort when the panel closes: the credit is spent on the server either
   // way, so a design asked for and paid for still lands on the canvas when the
@@ -108,8 +112,9 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
         ...(prompt ? { prompt } : {}),
         ...(link ? { sourceUrl: link } : {}),
       };
+      if (isCarousel) setCarouselStep({ step: 'slides' });
       const res = isCarousel
-        ? await fetch('/media/generate-carousel-design', {
+        ? await fetch('/media/generate-carousel-design/stream', {
             method: 'POST',
             body: JSON.stringify({
               ...brief,
@@ -141,7 +146,29 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
         return;
       }
 
-      const data = await res.json();
+      let data: any;
+      if (isCarousel) {
+        // Steps as the server makes them, then the carousel; a failure after
+        // the first step comes as an event, the status being sent already.
+        let failed = null as string | null;
+        await readEventStream(res.body!, (event) => {
+          if (event.error !== undefined) failed = String(event.error);
+          else if (event.done) data = event.result;
+          else if (event.step === 'slides' || event.step === 'backgrounds') {
+            setCarouselStep(event as CarouselStep);
+          }
+        });
+        if (failed !== null || !data) {
+          toaster.show(
+            failed ||
+              t('ai_generate_failed', 'AI generation failed. Try a different prompt or check your connection.'),
+            'warning'
+          );
+          return;
+        }
+      } else {
+        data = await res.json();
+      }
       // Studio itself may have been closed while the design was being made.
       const c = canvas.current;
       if (!c) return;
@@ -171,6 +198,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
         // generating was evicted. The whole generation is one undo step now.
         await withHistoryPaused(c, async () => {
           for (let i = 0; i < slideSpecs.length; i += 1) {
+            setCarouselStep({ step: 'canvas', done: i, total: slideSpecs.length });
             await renderDesignSpec(c, slideSpecs[i], platform);
             slides.push({
               id: `slide-${Date.now().toString(36)}-${i}`,
@@ -202,6 +230,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
       );
     } finally {
       setGenerating(false);
+      setCarouselStep(null);
     }
   }, [canvas, aiPrompt, platform, isGenerating, fetch, toaster, t, setGenerating, slidesCount, i18n, sourceUrl, aiLocked]);
 
@@ -380,10 +409,27 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
             ? t('ai_generate_carousel_button', 'Generate carousel ({n})').replace('{n}', String(slidesCount))
             : t('ai_generate_button', 'Generate Design')}
       </Button>
-      {/* An estimate of the wait, not a measurement: the request reports
-          nothing until it ends. */}
+      {/* A carousel reports its steps; the bar follows them. */}
+      {isGenerating && carouselStep && (
+        <ProgressStatus
+          percent={carouselPercent(carouselStep)}
+          message={
+            carouselStep.step === 'slides'
+              ? t('ai_progress_carousel_text', 'Writing the slides…')
+              : carouselStep.step === 'backgrounds'
+                ? t('ai_progress_carousel_backgrounds', 'Making the backgrounds: {done} of {total}')
+                    .replace('{done}', String(carouselStep.done))
+                    .replace('{total}', String(carouselStep.total))
+                : t('ai_progress_carousel_canvas', 'Putting the slides on the canvas: {done} of {total}')
+                    .replace('{done}', String(carouselStep.done + 1))
+                    .replace('{total}', String(carouselStep.total))
+          }
+        />
+      )}
+      {/* A single design is an estimate of the wait, not a measurement: the
+          request reports nothing until it ends. */}
       <WaitingStatus
-        active={isGenerating}
+        active={isGenerating && !carouselStep}
         bar
         expectedSeconds={slidesCount > 1 ? 30 + slidesCount * 15 : 30}
         messages={[

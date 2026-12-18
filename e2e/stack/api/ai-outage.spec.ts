@@ -28,6 +28,7 @@ const TEXT = `${OUTAGE}: Postra lets small agencies plan, write and publish soci
 
 for (const [name, path, data] of [
   ['composer "Shorten"', '/media/ai-edit', { text: TEXT, action: 'shorten', platform: 'bluesky' }],
+  ['composer "Shorten", streamed', '/media/ai-edit/stream', { text: TEXT, action: 'shorten', platform: 'bluesky' }],
   ['hashtag suggestions', '/media/suggest-hashtags', { text: TEXT, platform: 'instagram' }],
   ['Studio AI Generate', '/media/generate-post-design', { prompt: `${OUTAGE} autumn coffee offer`, platform: 'instagram-feed' }],
   ['composer AI image', '/media/generate-image-with-prompt', { prompt: `${OUTAGE} a cup of coffee` }],

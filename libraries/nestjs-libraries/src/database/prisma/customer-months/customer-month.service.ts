@@ -170,10 +170,19 @@ export class CustomerMonthService {
         data,
       });
       if (!count) {
-        await this._prisma.customerMonth.createMany({
-          data: [{ month, organizationId: org.id, ...data }],
-          skipDuplicates: true,
-        });
+        try {
+          await this._prisma.customerMonth.createMany({
+            data: [{ month, organizationId: org.id, ...data }],
+            skipDuplicates: true,
+          });
+        } catch (err) {
+          // Deleted between the check above and this write: still nothing to
+          // keep. Any other failure is a real one.
+          if ((err as { code?: string })?.code !== 'P2003') throw err;
+          const gone = !(await this._prisma.organization.count({ where: { id: org.id } }));
+          if (!gone) throw err;
+          continue;
+        }
       }
       rows++;
     }

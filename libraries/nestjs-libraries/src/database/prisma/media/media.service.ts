@@ -156,6 +156,11 @@ type VideoJob = {
   mediaId?: string;
 };
 
+/** Where a carousel is: its text being written, then its backgrounds. */
+export type CarouselProgress =
+  | { step: 'slides' }
+  | { step: 'backgrounds'; done: number; total: number };
+
 @Injectable()
 export class MediaService {
   private storage = UploadFactory.createStorage();
@@ -414,7 +419,11 @@ export class MediaService {
    * the connection that asked: it finishes and is kept even when nobody is
    * waiting any more.
    */
-  async generatePostCarousel(org: Organization, dto: GeneratePostCarouselDto) {
+  async generatePostCarousel(
+    org: Organization,
+    dto: GeneratePostCarouselDto,
+    onProgress?: (progress: CarouselProgress) => void
+  ) {
     await this.assertStorage(org.id, 0);
     const key = `${CAROUSEL_KEY_PREFIX}${createHash('sha256')
       .update(
@@ -436,7 +445,8 @@ export class MediaService {
       return running;
     }
     // Kept before the first await, so a request arriving meanwhile joins it.
-    const run = this.carouselOnce(org, dto, key);
+    // A request that joins sees no steps, only the end.
+    const run = this.carouselOnce(org, dto, key, onProgress);
     carouselRuns.set(key, run);
     const forget = () => carouselRuns.delete(key);
     run.then(forget, forget);
@@ -446,7 +456,8 @@ export class MediaService {
   private async carouselOnce(
     org: Organization,
     dto: GeneratePostCarouselDto,
-    key: string
+    key: string,
+    onProgress?: (progress: CarouselProgress) => void
   ) {
     let claimed: boolean;
     try {
@@ -455,7 +466,7 @@ export class MediaService {
         'OK';
     } catch {
       // Redis away: make it, as before.
-      return this.makePostCarousel(org, dto);
+      return this.makePostCarousel(org, dto, onProgress);
     }
 
     if (!claimed) {
@@ -463,7 +474,7 @@ export class MediaService {
     }
 
     try {
-      const result = await this.makePostCarousel(org, dto);
+      const result = await this.makePostCarousel(org, dto, onProgress);
       await ioRedis
         .set(key, JSON.stringify(result), 'EX', CAROUSEL_REUSE_SECONDS)
         .catch((): undefined => undefined);
@@ -502,7 +513,11 @@ export class MediaService {
     }
   }
 
-  private async makePostCarousel(org: Organization, dto: GeneratePostCarouselDto) {
+  private async makePostCarousel(
+    org: Organization,
+    dto: GeneratePostCarouselDto,
+    onProgress?: (progress: CarouselProgress) => void
+  ) {
     // A full library stops here, before any credit or model time is spent
     // on a file that could not be kept.
     await this.assertStorage(org.id, 0);
@@ -514,6 +529,7 @@ export class MediaService {
     const brandKit =
       dto.brandKit ?? (await this._brandKitService.getNormalized(org.id)) ?? undefined;
 
+    onProgress?.({ step: 'slides' });
     const carousel = await this._openAi.generatePostCarousel(
       await this.designBrief(dto),
       dto.platform,
@@ -559,8 +575,21 @@ export class MediaService {
 
     const bgByKey: Record<string, string | null> = {};
     const cacheHitByKey: Record<string, boolean> = {};
+    // Each background, made or taken from the cache, counts as one step done.
+    const backgrounds = { step: 'backgrounds' as const, done: 0, total: uniquePrompts.size };
+    onProgress?.({ ...backgrounds });
+    const counted =
+      (make: (entry: [string, string]) => Promise<void>) =>
+      async (entry: [string, string]) => {
+        try {
+          await make(entry);
+        } finally {
+          backgrounds.done += 1;
+          onProgress?.({ ...backgrounds });
+        }
+      };
     await Promise.all(
-      [...uniquePrompts.entries()].map(async ([cacheKey, prompt]) => {
+      [...uniquePrompts.entries()].map(counted(async ([cacheKey, prompt]) => {
         const cached = await ioRedis.get(cacheKey);
         if (cached) {
           bgByKey[cacheKey] = cached;
@@ -593,7 +622,7 @@ export class MediaService {
           bgByKey[cacheKey] = null;
           cacheHitByKey[cacheKey] = false;
         }
-      })
+      }))
     );
 
     const firstBg = Object.values(bgByKey).find((u): u is string => !!u) ?? null;
@@ -1690,7 +1719,8 @@ export class MediaService {
 
   async aiEditText(
     org: Organization,
-    body: AiEditTextDto
+    body: AiEditTextDto,
+    onText?: (text: string) => void
   ): Promise<{ text: string }> {
     const brandKit = await this._brandKitService.getNormalized(org.id);
 
@@ -1708,7 +1738,8 @@ export class MediaService {
             : await this._postsRepository.getOwnPosts(org.id, body.platform),
         style: body.action === 'translate' ? undefined : brandKit?.style,
       },
-      org.id
+      org.id,
+      onText
     );
   }
 

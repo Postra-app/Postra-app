@@ -70,6 +70,31 @@ describe('customer months', () => {
     expect(december('trial')).toMatchObject({ kind: 'TRIAL', incomePence: 0 });
   });
 
+  it('skips an organisation deleted between the check and the write, and still records the rest', async () => {
+    const { prisma, rows, service } = database([gift('gone'), gift('stays')]);
+    const deleted = new Set<string>();
+    prisma.organization.count = async ({ where }: Row) => (deleted.has(where.id) ? 0 : 1);
+    const create = prisma.customerMonth.createMany;
+    prisma.customerMonth.createMany = async (args: Row) => {
+      if (args.data[0].organizationId === 'gone') {
+        deleted.add('gone');
+        throw Object.assign(new Error('Foreign key constraint violated'), { code: 'P2003' });
+      }
+      return create(args);
+    };
+    await service.record(at('2026-12-16'), payments);
+    expect(rows.some((r) => r.organizationId === 'gone')).toBe(false);
+    expect(rows.filter((r) => r.month === '2026-12').map((r) => r.organizationId)).toEqual(['stays']);
+  });
+
+  it('does not hide a foreign key failure of an organisation that still exists', async () => {
+    const { prisma, service } = database([gift('here')]);
+    prisma.customerMonth.createMany = async () => {
+      throw Object.assign(new Error('Foreign key constraint violated'), { code: 'P2003' });
+    };
+    await expect(service.record(at('2026-12-16'), payments)).rejects.toThrow('Foreign key');
+  });
+
   it('closes a month on the 3rd of the next one and never changes it again', async () => {
     const usage = [{ organizationId: 'payer', clips: 4, at: at('2026-12-31') }];
     const { rows, service } = database([org('payer', { paymentId: 'cus_payer' })], usage);

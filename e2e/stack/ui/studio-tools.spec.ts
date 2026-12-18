@@ -594,7 +594,7 @@ test('AI Generate: a link alone is sent as the brief, and an unreadable page say
   const message =
     'We could not read an article at that address. Check the link opens without signing in, or paste the text into the prompt instead.';
   let sent: Record<string, unknown> | null = null;
-  await page.route('**/api/media/generate-carousel-design', (route) => {
+  await page.route('**/api/media/generate-carousel-design/stream', (route) => {
     sent = route.request().postDataJSON();
     return route.fulfill({
       status: 422,
