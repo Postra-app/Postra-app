@@ -146,7 +146,11 @@ test('the same carousel asked for twice is made and paid for once', async () => 
     expect(first.status(), await first.text()).toBe(201);
     expect(second.status(), await second.text()).toBe(201);
     const spent = before - (await imagesLeft(pro.api));
-    expect(spent).toBeGreaterThan(0);
+    // Paid once, for the backgrounds that were new; one the cache already
+    // had (fake-openai gives every run the same picture prompt) is free.
+    const firstSlides: { backgroundUrl: string; cacheHit: boolean }[] = (await first.json()).slides;
+    const made = new Set(firstSlides.filter((slide) => !slide.cacheHit).map((slide) => slide.backgroundUrl)).size;
+    expect(spent).toBe(made);
     expect(spent).toBeLessThanOrEqual(2);
 
     const again = await pro.api.post('/media/generate-carousel-design', { data });
