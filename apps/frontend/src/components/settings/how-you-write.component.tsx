@@ -65,15 +65,24 @@ export const HowYouWriteComponent = () => {
   const [tried, setTried] = useState<{ without: string; with: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const styleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const inFlight = useRef<Promise<unknown> | undefined>(undefined);
+  // What this page last sent for each field. A save answers with the whole
+  // style, and by then the person may have typed on in that field or in
+  // another one: the answer must not put the older text back.
+  const [sent, setSent] = useState<Partial<Record<'notes' | 'samples' | 'style', string>>>({});
 
-  // The fields follow what the server last answered (after a load, a new
-  // style, a removed file), adjusted while rendering rather than in an effect.
+  // A field follows the server when the server changed it (a load, a new
+  // style, a deleted style), not when it only echoes what this page sent.
+  // Adjusted while rendering rather than in an effect.
   const [shown, setShown] = useState<WritingStyle | undefined>(undefined);
   if (data && data !== shown) {
+    const changed = (field: 'notes' | 'samples' | 'style', value: string, before?: string) =>
+      (before === undefined || value !== before) && sent[field] !== value;
     setShown(data);
-    setNotes(data.notes);
-    setSamples(data.samples.length ? data.samples : ['']);
-    setStyle(data.style);
+    if (changed('notes', data.notes, shown?.notes)) setNotes(data.notes);
+    if (changed('samples', JSON.stringify(data.samples), shown && JSON.stringify(shown.samples)))
+      setSamples(data.samples.length ? data.samples : ['']);
+    if (changed('style', data.style, shown?.style)) setStyle(data.style);
   }
 
   const fail = useCallback(
@@ -89,10 +98,18 @@ export const HowYouWriteComponent = () => {
 
   const save = useCallback(
     async (body: Partial<{ notes: string; samples: string[]; style: string }>) => {
-      const response = await fetch('/brand-kit/style', {
+      setSent((before) => ({
+        ...before,
+        ...(body.notes !== undefined ? { notes: body.notes } : {}),
+        ...(body.samples !== undefined ? { samples: JSON.stringify(body.samples) } : {}),
+        ...(body.style !== undefined ? { style: body.style } : {}),
+      }));
+      const request = fetch('/brand-kit/style', {
         method: 'PUT',
         body: JSON.stringify(body),
       });
+      inFlight.current = request;
+      const response = await request;
       if (!response.ok) {
         await fail(response);
         return null;
@@ -177,8 +194,13 @@ export const HowYouWriteComponent = () => {
   }, [save]);
 
   const deleteStyle = useCallback(async () => {
+    // A change still waiting to be saved, or on its way, must not land after
+    // the delete and bring the style back.
+    clearTimeout(styleTimer.current);
+    await inFlight.current?.catch((): undefined => undefined);
     const response = await fetch('/brand-kit/style', { method: 'DELETE' });
     if (!response.ok) return fail(response);
+    setSent({});
     mutate((await response.json()) as WritingStyle, { revalidate: false });
     setConfirmDelete(false);
     setTried(null);

@@ -128,6 +128,18 @@ test('the old token column is neither read nor written', async () => {
     expect(await column()).toBe(AuthService.lookupHash(onlyInColumn));
     expect(await mcpStatus(anon, first)).toBe(200);
     expect(await mcpStatus(anon, second)).toBe(200);
+
+    // A revoked grant approved again: the release before this one, still
+    // running during the rollout, reads the column, so the revoked token in
+    // it goes.
+    const grant = (await prisma.oAuthAuthorization.findFirstOrThrow({
+      where: { organizationId: owner.orgId, oauthApp: { clientId: client_id } },
+    }))!;
+    await prisma.oAuthAuthorization.update({ where: { id: grant.id }, data: { revokedAt: new Date() } });
+    const third = await signIn(anon, owner, client_id);
+    expect(await column()).toBeNull();
+    expect(await mcpStatus(anon, third)).toBe(200);
+    expect(await mcpStatus(anon, first)).toBe(401);
   } finally {
     await anon.dispose();
     await owner.remove();

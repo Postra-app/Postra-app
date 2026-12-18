@@ -596,7 +596,7 @@ ${languageRule({ scope: 'the caption', follow: 'the input' })}`
 
     // The model names both languages before it writes. Told only in the
     // prompt, an English request next to a Polish draft still got a Polish
-    // reply 8 times out of 8 on the real model (2026-12-18).
+    // reply 8 times out of 8 on the real model.
     const ChatSchema = z.object({
       reply_language: z
         .string()

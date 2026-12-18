@@ -4,7 +4,7 @@
 import { dateTimeFormat } from './isuscitizen.utils';
 
 // The post window wrote "17/12/2026" while the calendar next to it wrote
-// "17.12.2026" (Polish walk-through, 2026-12-17).
+// "17.12.2026".
 describe('the date in the post window', () => {
   beforeEach(() => {
     localStorage.removeItem('isUS');

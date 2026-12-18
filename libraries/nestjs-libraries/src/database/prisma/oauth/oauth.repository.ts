@@ -202,6 +202,11 @@ export class OAuthRepository {
         await tx.oAuthAccessToken.deleteMany({
           where: { authorizationId: existing.id },
         });
+        // The release before this one still reads the old single-token
+        // column during the rollout and from a rollback image: a revoked
+        // token left there would work again once the grant is active.
+        await tx.$executeRaw`UPDATE "OAuthAuthorization" SET "accessToken" = NULL
+          WHERE "id" = ${existing.id}`;
       }
       return tx.oAuthAuthorization.upsert({
         where: { oauthAppId_userId_organizationId: key },
