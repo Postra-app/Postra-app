@@ -194,7 +194,12 @@ createServer((req, res) => {
             choices: [{ index: 0, delta, finish_reason: finish }],
             ...extra,
           })}\n\n`;
-        res.write(chunk({ role: 'assistant', content }));
+        // In pieces, as OpenAI sends it, so code that shows text while it
+        // arrives has something to show.
+        res.write(chunk({ role: 'assistant', content: '' }));
+        for (let i = 0; i < content.length; i += 12) {
+          res.write(chunk({ content: content.slice(i, i + 12) }));
+        }
         res.write(chunk({}, 'stop'));
         // Like OpenAI: a stream reports usage only when asked to, in a last
         // chunk with no choices. Code that forgets to ask meters nothing.

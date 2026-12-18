@@ -8,6 +8,7 @@ import {
   Get,
   HttpCode,
   HttpException,
+  Logger,
   Param,
   Post,
   Put,
@@ -28,6 +29,8 @@ import {
   Sections,
 } from '@gitroom/nestjs-libraries/services/auth/permission.exception.class';
 import { Request, Response } from 'express';
+import { isAiOutage } from '@gitroom/nestjs-libraries/openai/ai-outage';
+import { AI_UNAVAILABLE } from '@gitroom/backend/api/routes/ai.unavailable.exception';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { Organization } from '@prisma/client';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
@@ -749,6 +752,42 @@ export class MediaController {
   @UseGuards(AccountAgeGuard, TrialAiDailyGuard)
   aiEdit(@GetOrgFromRequest() org: Organization, @Body() body: AiEditTextDto) {
     return this._mediaService.aiEditText(org, body);
+  }
+
+  // The same rewrite, streamed as server-sent events, so the ribbon shows the
+  // text while it is written: `{"text"}` as it grows, then `{"done","text"}`.
+  // Before the first event the usual filters answer (503 when AI is down);
+  // after it the status is sent, so a failure is an `{"error"}` event.
+  @Post('/ai-edit/stream')
+  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
+  @Throttle({ default: { ttl: 300000, limit: 30 } })
+  @UseGuards(AccountAgeGuard, TrialAiDailyGuard)
+  async aiEditStream(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: AiEditTextDto,
+    @Res({ passthrough: false }) res: Response
+  ) {
+    const send = (event: object) => {
+      if (!res.headersSent) {
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+      }
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    };
+    try {
+      const { text } = await this._mediaService.aiEditText(org, body, (partial) =>
+        send({ text: partial })
+      );
+      send({ done: true, text });
+    } catch (err) {
+      if (!res.headersSent) throw err;
+      Logger.error(
+        `AI edit failed mid-stream: ${(err as Error)?.message}`,
+        'MediaController'
+      );
+      send({ error: isAiOutage(err) ? AI_UNAVAILABLE : '' });
+    }
+    res.end();
   }
 
   // The chat in the composer. Same gates as the ribbon next to it; a

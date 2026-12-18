@@ -1,5 +1,8 @@
 import OpenAI from 'openai';
-import { deepWithoutLongDashes } from '@gitroom/helpers/utils/long.dashes';
+import {
+  deepWithoutLongDashes,
+  withoutLongDashes,
+} from '@gitroom/helpers/utils/long.dashes';
 import {
   AiUsageEvent,
   recordAiUsage,
@@ -85,4 +88,104 @@ export async function parseChat(
       return { message: { parsed, content } };
     }),
   };
+}
+
+const ESCAPES: Record<string, string> = {
+  '"': '"',
+  '\\': '\\',
+  '/': '/',
+  b: '\b',
+  f: '\f',
+  n: '\n',
+  r: '\r',
+  t: '\t',
+};
+
+/**
+ * The value of one string field of a JSON object that is still arriving:
+ * what has come so far, decoded, or null before the field has started. An
+ * escape cut in half at the end waits for the next piece.
+ */
+export const partialStringField = (json: string, key: string): string | null => {
+  const opening = new RegExp(`(?<!\\\\)"${key}"\\s*:\\s*"`).exec(json);
+  if (!opening) return null;
+  let out = '';
+  for (let i = opening.index + opening[0].length; i < json.length; i++) {
+    const c = json[i];
+    if (c === '"') return out;
+    if (c !== '\\') {
+      out += c;
+      continue;
+    }
+    const next = json[i + 1];
+    if (next === undefined) return out;
+    if (next === 'u') {
+      const hex = json.slice(i + 2, i + 6);
+      if (hex.length < 4) return out;
+      out += String.fromCharCode(parseInt(hex, 16));
+      i += 5;
+      continue;
+    }
+    out += ESCAPES[next] ?? next;
+    i += 1;
+  }
+  return out;
+};
+
+/**
+ * parseChat, streamed: the same structured answer, metered the same way, and
+ * `onText` gets the named string field as it grows, so a person sees the text
+ * being written instead of a spinner. Only the start is guarded like
+ * parseChat: once the first piece has arrived, an error is the caller's.
+ */
+export async function streamParsedChat(
+  openai: OpenAI,
+  body: any,
+  meter: Pick<AiUsageEvent, 'organizationId' | 'engine'>,
+  onText: (text: string) => void,
+  field = 'text'
+): Promise<any> {
+  const request = {
+    ...withModelParams(body),
+    stream: true,
+    stream_options: { include_usage: true },
+  };
+  return timeAiCall(meter.engine ?? 'unmetered', body?.model ?? 'unknown', async () => {
+    const stream = (await createUnlessStalled(openai, request)) as unknown as AsyncIterable<{
+      choices?: Array<{ delta?: { content?: string | null } }>;
+      usage?: {
+        prompt_tokens?: number;
+        completion_tokens?: number;
+        prompt_tokens_details?: { cached_tokens?: number };
+      } | null;
+    }>;
+    let content = '';
+    let usage: any = null;
+    let shown = '';
+    for await (const chunk of stream) {
+      if (chunk.usage) usage = chunk.usage;
+      const delta = chunk.choices?.[0]?.delta?.content;
+      if (!delta) continue;
+      content += delta;
+      const partial = partialStringField(content, field);
+      if (partial === null) continue;
+      const clean = withoutLongDashes(partial);
+      if (clean !== shown) {
+        shown = clean;
+        onText(clean);
+      }
+    }
+    recordAiUsage({
+      ...meter,
+      model: body?.model ?? 'unknown',
+      inputAmount: usage?.prompt_tokens ?? 0,
+      outputAmount: usage?.completion_tokens ?? 0,
+      cachedAmount: usage?.prompt_tokens_details?.cached_tokens ?? 0,
+    });
+    try {
+      return deepWithoutLongDashes(JSON.parse(content));
+    } catch {
+      return null;
+    }
+  });
 }

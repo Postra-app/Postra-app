@@ -1291,6 +1291,7 @@
   "ai_edit_adapt": "Adapt to platform",
   "ai_edit_fix_tone": "Fix tone",
   "ai_edit_running": "Rewriting…",
+  "ai_edit_writing": "Writing…",
   "ai_edit_failed": "Could not rewrite the text - try again later.",
   "open_menu": "Open menu",
   "main_menu": "Main menu",

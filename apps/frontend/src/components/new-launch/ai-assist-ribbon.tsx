@@ -17,6 +17,7 @@ import {
   diffWords,
 } from '@gitroom/frontend/components/new-launch/ai-word-diff';
 import { isFetchHandledError } from '@gitroom/helpers/utils/fetch.errors';
+import { readAiEditStream } from '@gitroom/frontend/components/new-launch/ai-edit-stream';
 
 interface Props {
   content: string;
@@ -102,6 +103,8 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
     html: string;
     variant: Variant;
   } | null>(null);
+  /** The rewrite while the model is still writing it; null when nothing runs. */
+  const [writing, setWriting] = useState<string | null>(null);
 
   const plainText = aiPlainText(content);
   const ready = plainText.length >= AI_MIN_CONTENT_LEN;
@@ -142,13 +145,15 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
       setLanguages(false);
 
       try {
-        const res = await fetch('/media/ai-edit', {
+        // Streamed, so the text shows while the model writes it instead of
+        // a spinner; nothing reaches the post until Apply, as before.
+        const res = await fetch('/media/ai-edit/stream', {
           method: 'POST',
           body: JSON.stringify({ text: source, action, platform, language }),
           signal: ctrl.signal,
         });
 
-        if (!res.ok) {
+        if (!res.ok || !res.body) {
           await showAiError(
             res,
             t('ai_edit_failed', 'Could not rewrite the text - try again later.')
@@ -156,8 +161,18 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
           return;
         }
 
-        const data = (await res.json()) as { text: string };
-        if (!data?.text) return;
+        setWriting('');
+        const data = await readAiEditStream(res.body, (text) => {
+          if (abortRef.current === ctrl) setWriting(text);
+        });
+        if (data.error !== undefined || !data.text) {
+          toaster.show(
+            data.error ||
+              t('ai_edit_failed', 'Could not rewrite the text - try again later.'),
+            'warning'
+          );
+          return;
+        }
 
         // Remember what the post said before AI touched it, so Restore has
         // somewhere to go even after Apply.
@@ -186,7 +201,10 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
           );
         }
       } finally {
-        if (abortRef.current === ctrl) abortRef.current = null;
+        if (abortRef.current === ctrl) {
+          abortRef.current = null;
+          setWriting(null);
+        }
         setBusy(null);
       }
     },
@@ -318,9 +336,26 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
         </>
       )}
 
+      {/* The rewrite while it is being written. */}
+      {writing !== null && (
+        <div
+          className="basis-full mt-1 rounded-sm border border-newBorder bg-newColColor/60 p-2 text-[11px]"
+          aria-busy="true"
+          data-testid="ai-edit-writing"
+        >
+          <div className="font-semibold text-newTextColor/90 mb-1.5">
+            {t('ai_edit_writing', 'Writing…')}
+          </div>
+          <div className="max-h-[180px] overflow-y-auto whitespace-pre-wrap leading-relaxed text-newTextColor/90">
+            {writing}
+            <span className="inline-block w-[6px] h-[1em] align-text-bottom bg-newTextColor/60 animate-pulse ms-0.5" />
+          </div>
+        </div>
+      )}
+
       {/* The rewrite, before it touches the post: what changed, then Apply.
           Restore puts back the text that was written by hand. */}
-      {variant && (
+      {variant && writing === null && (
         <div className="basis-full mt-1 rounded-sm border border-newBorder bg-newColColor/60 p-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
             <span className="font-semibold text-newTextColor/90">

@@ -3,7 +3,7 @@ import { keepTextReadable } from '@gitroom/nestjs-libraries/studio/studio-contra
 import OpenAI from 'openai';
 import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
-import { parseChat } from '@gitroom/nestjs-libraries/openai/parse-chat';
+import { parseChat, streamParsedChat } from '@gitroom/nestjs-libraries/openai/parse-chat';
 import { recordAiUsage } from '@gitroom/nestjs-libraries/services/ai-usage.record';
 import { buildBrandVoicePrompt } from '@gitroom/nestjs-libraries/openai/brand-prompt';
 import {
@@ -424,7 +424,9 @@ Rules:
       language?: string;
       ownPosts?: string[];
     },
-    orgId?: string
+    orgId?: string,
+    /** Given, the text streams: this gets it as it is written. */
+    onText?: (text: string) => void
   ): Promise<{ text: string }> {
     const EditSchema =
       input.action === 'translate'
@@ -458,20 +460,22 @@ ${
 ${languageRule({ scope: 'the caption', follow: 'the input' })}`
 } The caption to work on is the last message. Preserve important facts, @mentions, #hashtags and links. Return ONLY the rewritten caption as plain text - no surrounding quotes, no explanation, no markdown or HTML.`;
 
-    const parsed = (
-      await parseChat(openai, {
-        model: MODEL_GPT,
-        messages: [
-          { role: 'system', content: system },
-          ...ownPostsMessage(input.ownPosts),
-          { role: 'user', content: input.text },
-        ],
-        response_format: zodResponseFormat(EditSchema, 'editText'),
-        // A moment of thinking: without it the text invents more and
-        // forgets details (ten pairs on the real model, 2026-12-16).
-        reasoning_effort: input.action === 'translate' ? 'none' : 'low',
-      }, { organizationId: orgId ?? null, engine: 'studio' })
-    ).choices[0].message.parsed;
+    const body = {
+      model: MODEL_GPT,
+      messages: [
+        { role: 'system', content: system },
+        ...ownPostsMessage(input.ownPosts),
+        { role: 'user', content: input.text },
+      ],
+      response_format: zodResponseFormat(EditSchema, 'editText'),
+      // A moment of thinking: without it the text invents more and
+      // forgets details (ten pairs on the real model, 2026-12-16).
+      reasoning_effort: input.action === 'translate' ? 'none' : 'low',
+    };
+    const meter = { organizationId: orgId ?? null, engine: 'studio' as const };
+    const parsed = onText
+      ? await streamParsedChat(openai, body, meter, onText)
+      : (await parseChat(openai, body, meter)).choices[0].message.parsed;
 
     if (!parsed) throw new Error('AI returned no edited text');
     // The prompt asks for none; the model still slips one in now and then.

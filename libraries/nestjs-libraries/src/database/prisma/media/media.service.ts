@@ -1684,7 +1684,8 @@ export class MediaService {
 
   async aiEditText(
     org: Organization,
-    body: AiEditTextDto
+    body: AiEditTextDto,
+    onText?: (text: string) => void
   ): Promise<{ text: string }> {
     const brandKit = await this._brandKitService.getNormalized(org.id);
 
@@ -1701,7 +1702,8 @@ export class MediaService {
             ? undefined
             : await this._postsRepository.getOwnPosts(org.id, body.platform),
       },
-      org.id
+      org.id,
+      onText
     );
   }
 

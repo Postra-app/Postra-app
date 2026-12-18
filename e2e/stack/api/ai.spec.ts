@@ -47,6 +47,29 @@ test('"Shorten" in the composer returns the model\'s text and is metered', async
   expect(latest).toMatchObject({ inputAmount: 11, outputAmount: 7 });
 });
 
+test('"Shorten" streamed: the text as it is written, then all of it, metered', async () => {
+  const before = (await usageRows()).length;
+
+  const res = await owner.post('/media/ai-edit/stream', {
+    data: { text: TEXT, action: 'shorten', platform: 'bluesky' },
+  });
+  expect(res.status(), await res.text()).toBe(201);
+  expect(res.headers()['content-type']).toMatch(/^text\/event-stream/);
+  const events = (await res.text())
+    .split('\n\n')
+    .filter((block) => block.startsWith('data: '))
+    .map((block) => JSON.parse(block.slice(6)));
+  const growing = events.filter((e) => !e.done).map((e) => e.text as string);
+  // More than one piece, each the start of the next, before the end.
+  expect(growing.length).toBeGreaterThan(1);
+  growing.slice(1).forEach((text, i) => expect(text.startsWith(growing[i])).toBe(true));
+  expect(events.at(-1)).toEqual({ done: true, text: ANSWER });
+
+  await expect.poll(async () => (await usageRows()).length).toBeGreaterThan(before);
+  const latest = (await usageRows()).sort((x, y) => +y.createdAt - +x.createdAt)[0];
+  expect(latest).toMatchObject({ inputAmount: 11, outputAmount: 7 });
+});
+
 test('hashtag suggestions come back as a list', async () => {
   const res = await owner.post('/media/suggest-hashtags', {
     data: { text: TEXT, platform: 'instagram' },
