@@ -97,6 +97,35 @@ test('an organisation without a plan gets 402 from every AI route, and OpenAI he
   }
 });
 
+// Studio shows how far a carousel is: the stream says when the text is being
+// written and as each background is ready, then sends the carousel.
+test('a carousel streamed: its steps, then the slides, paid like the plain one', async () => {
+  test.setTimeout(90_000);
+  const pro = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 0 });
+  try {
+    const before = await imagesLeft(pro.api);
+    const res = await pro.api.post('/media/generate-carousel-design/stream', {
+      data: { prompt: `Three tips for a tidy desk ${Date.now()}`, platform: 'instagram-feed', slidesCount: 3 },
+    });
+    expect(res.status(), (await res.text()).slice(0, 300)).toBe(201);
+    expect(res.headers()['content-type']).toMatch(/^text\/event-stream/);
+    const events = (await res.text())
+      .split('\n\n')
+      .filter((block) => block.startsWith('data: '))
+      .map((block) => JSON.parse(block.slice(6)));
+    expect(events[0]).toEqual({ step: 'slides' });
+    const backgrounds = events.filter((e) => e.step === 'backgrounds');
+    expect(backgrounds[0]).toMatchObject({ done: 0 });
+    expect(backgrounds.at(-1).done).toBe(backgrounds.at(-1).total);
+    const last = events.at(-1);
+    expect(last.done).toBe(true);
+    expect(last.result.slides).toHaveLength(3);
+    expect(before - (await imagesLeft(pro.api))).toBe(backgrounds.at(-1).total);
+  } finally {
+    await pro.remove();
+  }
+});
+
 // A carousel can outlast the browser's wait. Asked again (a timeout, a second
 // click), it was designed again from nothing and every picture paid twice.
 test('the same carousel asked for twice is made and paid for once', async () => {

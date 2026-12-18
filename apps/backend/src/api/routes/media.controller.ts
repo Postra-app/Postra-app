@@ -123,6 +123,27 @@ export const requireBoundedPrompt = (prompt: unknown) => {
   }
 };
 
+/** Writes server-sent events; the headers go with the first one. */
+const eventSender = (res: Response) => (event: object) => {
+  if (!res.headersSent) {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+  }
+  res.write(`data: ${JSON.stringify(event)}\n\n`);
+};
+
+/** What a person may read when a stream fails after it started. */
+const midStreamMessage = (err: unknown): string => {
+  if (isAiOutage(err)) return AI_UNAVAILABLE;
+  // Our own refusals and "the image generator returned nothing" are written
+  // for people; anything else stays out of the browser.
+  if (err instanceof HttpException) {
+    const status = err.getStatus();
+    if (status < 500 || status === 502) return err.message;
+  }
+  return '';
+};
+
 @ApiTags('Media')
 @Controller('/media')
 export class MediaController {
@@ -296,6 +317,35 @@ export class MediaController {
     @Body() body: GeneratePostCarouselDto
   ) {
     return this._mediaService.generatePostCarousel(org, body);
+  }
+
+  // The same carousel, with its steps as server-sent events so Studio can show
+  // how far it is: `{"step"}`, then `{"done","result"}`. Errors before the
+  // first step (credits, storage) get the usual status; after it, `{"error"}`.
+  @Post('/generate-carousel-design/stream')
+  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
+  @Throttle({ default: { ttl: 300000, limit: 15 } })
+  @UseGuards(AccountAgeGuard)
+  async generateCarouselDesignStream(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: GeneratePostCarouselDto,
+    @Res({ passthrough: false }) res: Response
+  ) {
+    const send = eventSender(res);
+    try {
+      const result = await this._mediaService.generatePostCarousel(org, body, (progress) =>
+        send(progress)
+      );
+      send({ done: true, result });
+    } catch (err) {
+      if (!res.headersSent) throw err;
+      Logger.error(
+        `Carousel failed mid-stream: ${(err as Error)?.message}`,
+        'MediaController'
+      );
+      send({ error: midStreamMessage(err) });
+    }
+    res.end();
   }
 
   @Put('/:id/canvas')
@@ -767,13 +817,7 @@ export class MediaController {
     @Body() body: AiEditTextDto,
     @Res({ passthrough: false }) res: Response
   ) {
-    const send = (event: object) => {
-      if (!res.headersSent) {
-        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-        res.setHeader('Cache-Control', 'no-cache, no-transform');
-      }
-      res.write(`data: ${JSON.stringify(event)}\n\n`);
-    };
+    const send = eventSender(res);
     try {
       const { text } = await this._mediaService.aiEditText(org, body, (partial) =>
         send({ text: partial })
@@ -785,7 +829,7 @@ export class MediaController {
         `AI edit failed mid-stream: ${(err as Error)?.message}`,
         'MediaController'
       );
-      send({ error: isAiOutage(err) ? AI_UNAVAILABLE : '' });
+      send({ error: midStreamMessage(err) });
     }
     res.end();
   }

@@ -48,7 +48,7 @@ test('with OpenAI down, "Shorten" says AI is unavailable and leaves the text alo
     await expect(page.getByText('AI is unavailable right now')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('textbox').first()).toContainText(text);
     // The 503 itself is the expected answer; nothing else may fail.
-    expect(problems.filter((p) => !/^503 POST .*\/media\/ai-edit$/.test(p))).toEqual([]);
+    expect(problems.filter((p) => !/^503 POST .*\/media\/ai-edit\/stream$/.test(p))).toEqual([]);
   } finally {
     await request.post('http://localhost:58090/__outage', { data: { match: OUTAGE, on: false } });
   }
