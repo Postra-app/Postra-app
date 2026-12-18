@@ -84,6 +84,17 @@ const renderBrandKit = (raw?: string) => {
   }
 };
 
+// "How you write" travels inside the same Brand Kit JSON.
+const styleOf = (raw?: string): string | null => {
+  if (!raw) return null;
+  try {
+    const style = JSON.parse(raw)?.style;
+    return typeof style === 'string' ? style : null;
+  } catch {
+    return null;
+  }
+};
+
 @Injectable()
 export class LoadToolsService {
   private readonly _runLogger = new Logger('AgentRun');
@@ -124,7 +135,8 @@ export class LoadToolsService {
           requestContext.get('brandKit' as never) as string
         );
         const ownPosts = ownPostsBlock(
-          requestContext.get('ownPosts' as never) as string[]
+          requestContext.get('ownPosts' as never) as string[],
+          styleOf(requestContext.get('brandKit' as never) as string)
         );
         // Static instructions first, the parts that change per call (time,
         // Brand Kit) last: OpenAI caches only an identical prompt prefix, and

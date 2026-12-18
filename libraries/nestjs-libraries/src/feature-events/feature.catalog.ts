@@ -301,6 +301,14 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'POST /media/video-montage/result': failures('studio.video.montage.poll'),
   'GET /brand-kit': f('brand_kit.load'),
   'PUT /brand-kit': f('brand_kit.save'),
+  // Settings → How you write (Plan: glos-klienta, krok 2)
+  'GET /brand-kit/style': f('writing_style.load'),
+  'PUT /brand-kit/style': f('writing_style.save'),
+  'DELETE /brand-kit/style': f('writing_style.delete'),
+  'POST /brand-kit/style/file': f('writing_style.file.upload'),
+  'DELETE /brand-kit/style/file': f('writing_style.file.remove'),
+  'POST /brand-kit/style/make': f('writing_style.make'),
+  'POST /brand-kit/style/try': f('writing_style.try'),
 
   // ── AI assistant ───────────────────────────────────────────────────────
   'POST /copilot/agent': f('assistant.message'),

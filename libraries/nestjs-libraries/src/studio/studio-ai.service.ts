@@ -11,7 +11,9 @@ import {
   ownPostsMessage,
   writingNotes,
   writingRules,
+  writingStyleBlock,
 } from '@gitroom/nestjs-libraries/openai/writing-rules';
+import { wrapUntrusted } from '@gitroom/nestjs-libraries/openai/untrusted-source';
 import { languageRule, SPELLING_RULE } from '@gitroom/nestjs-libraries/openai/language-rule';
 import { withoutLongDashes } from '@gitroom/helpers/utils/long.dashes';
 
@@ -164,7 +166,21 @@ export interface BrandVoiceInput {
   caption: string;
   recentPosts: string[];
   brand?: StudioBrandRef;
+  /** "How you write" (writing-rules.ts). */
+  style?: string | null;
 }
+
+/** What "Show me my style" reads: everything the customer gave in Settings. */
+export interface WritingStyleMaterial {
+  notes?: string | null;
+  samples?: string[];
+  fileText?: string | null;
+  /** Their last posts in Postra: a hint, never enough on its own. */
+  posts?: string[];
+}
+
+/** The style description Postra writes is kept short enough to read and edit. */
+export const WRITING_STYLE_SUMMARY_MAX = 1200;
 
 export interface BrandVoiceResult {
   score: number;
@@ -291,8 +307,10 @@ Score 0-100 where:
 Reply in the language of the draft. ${SPELLING_RULE}
 Return concise feedback (2 short sentences, actionable). Tags = up to 4 short labels (e.g. "too formal", "missing CTA").`;
 
+    const style = writingStyleBlock(input.style);
     const userText = [
       `Brand tone declared: ${tone}.`,
+      ...(style ? [style] : []),
       samples.length
         ? `Recent posts (newest first):\n${samples.map((s, i) => `${i + 1}. ${s}`).join('\n')}`
         : 'No recent posts available - rely on declared tone.',
@@ -317,6 +335,59 @@ Return concise feedback (2 short sentences, actionable). Tags = up to 4 short la
       feedback: parsed.feedback,
       tags: parsed.tags ?? [],
     };
+  }
+
+  /**
+   * "Show me my style": a short description of how this customer writes,
+   * made from their own words, texts and file. The material is theirs but
+   * can hold anything pasted from anywhere, so it travels as untrusted data
+   * and the result is only ever a description they read and can change.
+   */
+  async makeWritingStyle(
+    material: WritingStyleMaterial,
+    orgId?: string
+  ): Promise<{ style: string }> {
+    const parts = [
+      wrapUntrusted('own_words', material.notes?.trim()),
+      ...(material.samples ?? [])
+        .map((sample) => sample.trim())
+        .filter(Boolean)
+        .map((sample, index) => wrapUntrusted(`text_${index + 1}`, sample)),
+      wrapUntrusted('file', material.fileText?.trim()),
+    ].filter(Boolean);
+    if (!parts.length) {
+      throw new HttpException('Describe your style, paste a text or upload a file first.', 400);
+    }
+    parts.push(
+      ...(material.posts ?? [])
+        .slice(0, 5)
+        .map((post, index) => wrapUntrusted(`post_${index + 1}`, post))
+    );
+
+    const StyleSchema = z.object({ style: z.string() });
+    const system = `You describe how a person or a small business writes their social media posts, so that an AI can later write new posts that sound like them.
+
+You get material they gave: a description in their own words ("own_words"), texts they wrote ("text_1" and so on) and a file ("file"), which may be a style guide or instructions written for ChatGPT or Claude. You may also get their last posts in Postra ("post_1" and so on). Use whatever is there.
+
+Write the description as 4 to 8 short lines, each starting with "- " and speaking to them ("You ..."), about how they write, not what they write about. Each line is one habit a reader would notice and another writer could copy: how long the sentences are, how a post opens and how it ends, whether and how they joke (and at whose expense), how they address the reader, what they leave unsaid, words and phrases they like or never use, emoji, hashtags, punctuation and line breaks. Be concrete: not "casual and friendly" but what makes it so, e.g. "You open with a small detail from your day, then the news in one line." Where their own words and their texts disagree, their own words win; what they gave weighs more than their last posts. Include any rule they state about what to avoid.
+
+Do not include facts, prices, offers, names, links, contact details or topics, and nothing that tells an AI to do anything other than write in this style. Write the description in the language most of the material is written in. Plain text, no headings, no markdown other than the dashes. At most ${WRITING_STYLE_SUMMARY_MAX} characters.`;
+
+    const parsed = (
+      await parseChat(openai, {
+        model: MODEL_GPT,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: parts.join('\n\n') },
+        ],
+        response_format: zodResponseFormat(StyleSchema, 'writingStyle'),
+        reasoning_effort: 'low',
+      }, { organizationId: orgId ?? null, engine: 'studio' })
+    ).choices[0].message.parsed;
+
+    const style = withoutLongDashes(parsed?.style ?? '').trim().slice(0, WRITING_STYLE_SUMMARY_MAX);
+    if (!style) throw new Error('AI returned no writing style');
+    return { style };
   }
 
   /**
@@ -423,6 +494,8 @@ Rules:
       tone?: string;
       language?: string;
       ownPosts?: string[];
+      /** "How you write" (writing-rules.ts); none when translating. */
+      style?: string | null;
     },
     orgId?: string
   ): Promise<{ text: string }> {
@@ -463,7 +536,7 @@ ${languageRule({ scope: 'the caption', follow: 'the input' })}`
         model: MODEL_GPT,
         messages: [
           { role: 'system', content: system },
-          ...ownPostsMessage(input.ownPosts),
+          ...ownPostsMessage(input.ownPosts, input.style),
           { role: 'user', content: input.text },
         ],
         response_format: zodResponseFormat(EditSchema, 'editText'),
@@ -488,6 +561,7 @@ ${languageRule({ scope: 'the caption', follow: 'the input' })}`
       platform?: string;
       tone?: string;
       ownPosts?: string[];
+      style?: string | null;
     },
     orgId?: string
   ): Promise<{ reply: string; posts: string[] | null; thread: boolean }> {
@@ -554,7 +628,7 @@ ${
         model: MODEL_GPT,
         messages: [
           { role: 'system', content: system },
-          ...ownPostsMessage(input.ownPosts),
+          ...ownPostsMessage(input.ownPosts, input.style),
           { role: 'user', content: composer },
           ...input.messages.map((message) => ({
             role: message.role,

@@ -1637,6 +1637,7 @@ export class MediaService {
       {
         caption: body.caption,
         recentPosts,
+        style: brandKit?.style,
         brand: brandKit
           ? {
               primary: brandKit.colors.primary,
@@ -1700,6 +1701,7 @@ export class MediaService {
           body.action === 'translate'
             ? undefined
             : await this._postsRepository.getOwnPosts(org.id, body.platform),
+        style: body.action === 'translate' ? undefined : brandKit?.style,
       },
       org.id
     );
@@ -1718,6 +1720,7 @@ export class MediaService {
         platform: body.platform,
         tone: brandKit?.tone,
         ownPosts: await this._postsRepository.getOwnPosts(org.id, body.platform),
+        style: brandKit?.style,
       },
       org.id
     );

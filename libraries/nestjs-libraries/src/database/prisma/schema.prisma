@@ -75,6 +75,15 @@ model BrandKit {
   textColor      String       @default("#ffffff")
   font           String       @default("Geist")
   tone           String       @default("professional")
+  // "How you write" in Settings: the customer's own words, up to five of
+  // their texts, the text of an uploaded file, and the short style Postra
+  // made from them, which every AI that writes copy follows.
+  styleNotes     String?
+  styleSamples   String[]     @default([])
+  styleFileName  String?
+  styleFileText  String?
+  style          String?
+  styleUpdatedAt DateTime?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 

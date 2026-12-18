@@ -17,10 +17,13 @@ import {
   diffWords,
 } from '@gitroom/frontend/components/new-launch/ai-word-diff';
 import { isFetchHandledError } from '@gitroom/helpers/utils/fetch.errors';
+import { useWritingStyle } from '@gitroom/frontend/components/settings/how-you-write.component';
 
 interface Props {
   content: string;
   platform?: string;
+  /** The first post of the main editor shows where to set "How you write". */
+  styleHint?: boolean;
   onReplace: (html: string) => void;
 }
 
@@ -81,7 +84,7 @@ const normalize = (html: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
+export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace, styleHint }) => {
   const fetch = useFetch();
   const toaster = useToaster();
   const t = useT();
@@ -318,6 +321,8 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
         </>
       )}
 
+      <StyleHint show={!platform && !!styleHint} />
+
       {/* The rewrite, before it touches the post: what changed, then Apply.
           Restore puts back the text that was written by hand. */}
       {variant && (
@@ -492,6 +497,40 @@ export const AiAssistRibbon: FC<Props> = ({ content, platform, onReplace }) => {
             {t('dismiss', 'Dismiss')}
           </button>
         </div>
+      )}
+    </div>
+  );
+};
+
+/**
+ * Under the AI buttons of the main editor: where to show AI how the customer
+ * writes, or that it already does. Opens Settings in a new tab, so the post
+ * being written stays open.
+ */
+const StyleHint: FC<{ show: boolean }> = ({ show }) => {
+  const t = useT();
+  const { data } = useWritingStyle();
+  if (!show || !data) return null;
+  const link = (
+    <a
+      href="/settings?tab=how_you_write"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="underline text-[#7dd3fc] hover:text-white"
+    >
+      {data.style
+        ? t('hyw_change', 'Change')
+        : t('hyw_composer_hint', 'Does AI not sound like you? Show it how you write')}
+    </a>
+  );
+  return (
+    <div className="basis-full mt-1 text-[11px]" data-testid="writing-style-hint">
+      {data.style ? (
+        <span className="text-[#4ade80]">
+          {t('hyw_composer_done', '✓ AI writes in your style.')} {link}
+        </span>
+      ) : (
+        link
       )}
     </div>
   );
