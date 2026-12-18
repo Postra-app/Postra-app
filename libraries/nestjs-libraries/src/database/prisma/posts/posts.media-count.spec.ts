@@ -48,6 +48,7 @@ describe('PostsService.validatePosts - more media than a post takes', () => {
     expect(result.code).toBe(
       'instagram-standalone.media.instagram_allows_up_to_n_photos_or_videos_in_one_p'
     );
+    expect(result.tooManyMedia).toBe(true);
   });
 
   it('does not run any channel check on the files of an over-limit post', async () => {
@@ -65,5 +66,6 @@ describe('PostsService.validatePosts - more media than a post takes', () => {
     const [result] = await check(service(provider, 'facebook'), 20);
     expect(checkValidity).toHaveBeenCalledTimes(1);
     expect(result.errors).toBe(true);
+    expect(result.tooManyMedia).toBe(false);
   });
 });

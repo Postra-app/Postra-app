@@ -258,6 +258,9 @@ export class PostsController {
           'Your post should have at least one character or one image.'
         );
       }
+      if (item.tooManyMedia) {
+        fail(item, item.errors as string);
+      }
     }
 
     // A channel kept as a draft gets these checks once it's scheduled.

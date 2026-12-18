@@ -302,6 +302,9 @@ export class PublicIntegrationsController {
           'Your post should have at least one character or one image.'
         );
       }
+      if (item.tooManyMedia) {
+        fail(item, item.errors as string);
+      }
     }
 
     if (body.type !== 'draft') {

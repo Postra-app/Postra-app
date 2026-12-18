@@ -1399,6 +1399,9 @@ export class PostsService {
           errors,
           emptyContent,
           tooLong,
+          // More files than any platform takes: refused on every save, a
+          // draft too, where the channel's own checks wait until scheduling.
+          tooManyMedia: !!overLimit,
           maximumCharacters,
           code: refusalCode({
             identifier: integration.providerIdentifier,

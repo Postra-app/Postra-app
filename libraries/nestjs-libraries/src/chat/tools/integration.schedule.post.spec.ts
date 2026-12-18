@@ -206,3 +206,47 @@ describe('the platform of a post the agent schedules', () => {
     expect(createPost.mock.calls[0][1].posts[0].settings).toEqual({ post_type: 'story', __type: 'instagram' });
   });
 });
+
+// A draft skips the channel's checks until it is scheduled, but no post can
+// hold more files than any platform takes.
+describe('a draft from the agent with more files than a post takes', () => {
+  it('is refused and nothing is saved', async () => {
+    const createPost = jest.fn().mockResolvedValue([{ postId: 'p1', integration: 'c1' }]);
+    const tool = new IntegrationSchedulePostTool(
+      {
+        createPost,
+        validatePosts: jest.fn().mockResolvedValue([
+          {
+            valid: true,
+            errors: 'Instagram allows up to 20 photos or videos in one post. You have 21, so remove 1.',
+            tooManyMedia: true,
+            name: 'Channel',
+          },
+        ]),
+      } as any,
+      { getIntegrationById: jest.fn().mockResolvedValue({ id: 'c1', providerIdentifier: 'instagram' }) } as any,
+      { postCap: jest.fn().mockResolvedValue(undefined) } as any
+    ) as any;
+    const organization = JSON.stringify({ id: 'o1', createdAt: new Date().toISOString() });
+    const result = await tool.run().execute(
+      {
+        socialPost: [
+          {
+            integrationId: 'c1',
+            isPremium: false,
+            date: new Date(Date.now() + 3_600_000).toISOString(),
+            shortLink: false,
+            type: 'draft',
+            settings: [],
+            postsAndComments: [{ content: '<p>Hello</p>', attachments: [] }],
+          },
+        ],
+      },
+      { requestContext: { get: () => organization, set: () => undefined } }
+    );
+    // The refusal reaches the agent inside the tool's output check, as every
+    // refusal of this tool does.
+    expect(JSON.stringify(result)).toContain('You have 21, so remove 1.');
+    expect(createPost).not.toHaveBeenCalled();
+  });
+});
