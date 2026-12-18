@@ -14,6 +14,7 @@ import { sameComposer } from '@gitroom/frontend/components/new-launch/composer-c
 import {
   isThreadChannel,
   plainPost,
+  threadChannelLabel,
   threadParts,
   trailingHashtags,
   withThread,
@@ -147,7 +148,7 @@ export const SplitThread: FC<{ index: number }> = ({ index }) => {
         if (!own) addRemoveInternal(channel.id);
         setInternalValue(channel.id, after);
         done.push({ id: channel.id, index, before: own ? channel.values : null, after });
-        names.push(`${channel.name} (${parts.length})`);
+        names.push(`${threadChannelLabel(channel, targets)} (${parts.length})`);
       }
     } catch (err) {
       // A refusal the shared fetch has already shown needs no second message.
@@ -190,7 +191,7 @@ export const SplitThread: FC<{ index: number }> = ({ index }) => {
           </button>
           <span className="text-[11px] text-newTextColor/60">
             {t('split_thread_hint', 'Too long for {{channels}}. Postra can split it into shorter posts, one after another. Your words stay the same.', {
-              channels: targets.map((channel) => channel.name).join(', '),
+              channels: targets.map((channel) => threadChannelLabel(channel, targets)).join(', '),
             })}
           </span>
         </>

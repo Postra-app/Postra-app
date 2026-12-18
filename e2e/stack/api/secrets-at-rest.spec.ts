@@ -57,12 +57,13 @@ test('legacy secrets work before and after the upgrade, and are stored in the ne
       },
     });
     const oauthToken = `pos_legacy_${owner.orgId}`;
+    // A token from before the at-rest format, in the table tokens live in.
     await prisma.oAuthAuthorization.create({
       data: {
         oauthAppId: app.id,
         userId: owner.userId,
         organizationId: owner.orgId,
-        accessToken: encrypt_legacy_using_IV(oauthToken),
+        tokens: { create: { accessToken: encrypt_legacy_using_IV(oauthToken) } },
       },
     });
 
@@ -74,6 +75,7 @@ test('legacy secrets work before and after the upgrade, and are stored in the ne
     const result = await new SecretsUpgradeService(prisma as never).run(owner.orgId);
     expect(result.organizations.failed + result.integrations.failed).toBe(0);
     expect(result.oauthApps.failed + result.oauthAuthorizations.failed).toBe(0);
+    expect(result.oauthAccessTokens.failed).toBe(0);
 
     const org = await prisma.organization.findUniqueOrThrow({ where: { id: owner.orgId } });
     expect(org.apiKey).toMatch(/^enc2::k1:/);
@@ -88,8 +90,11 @@ test('legacy secrets work before and after the upgrade, and are stored in the ne
       client_id: 'c-1',
       auth_token: 't-1',
     });
-    const grant = await prisma.oAuthAuthorization.findFirstOrThrow({ where: { oauthAppId: app.id } });
-    expect(grant.accessToken).toMatch(/^sha256:/);
+    const grant = await prisma.oAuthAuthorization.findFirstOrThrow({
+      where: { oauthAppId: app.id },
+      include: { tokens: true },
+    });
+    expect(grant.tokens.map((token) => token.accessToken)).toEqual([expect.stringMatching(/^sha256:/)]);
     expect((await prisma.oAuthApp.findUniqueOrThrow({ where: { id: app.id } })).clientSecret).toMatch(
       /^sha256:/
     );

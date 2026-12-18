@@ -1,6 +1,7 @@
 'use client';
 
 import { EventEmitter } from 'events';
+import i18next from 'i18next';
 import React, { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { TopTitle } from '@gitroom/frontend/components/launches/helpers/top.title.component';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -316,6 +317,8 @@ export const MediaComponentInner: FC<{
 }> = (props) => {
   const { onClose, onSelect, media } = props;
   const setActivateExitButton = useLaunchStore((e) => e.setActivateExitButton);
+  // The post the image goes with (its first part), for the alt text's language.
+  const postText = useLaunchStore((e) => e.global?.[0]?.content || '');
   const newFetch = useFetch();
   const [newThumbnail, setNewThumbnail] = useState<string | null>(null);
   // The frame itself. Reading it back through fetch(blob:) is refused by
@@ -402,8 +405,13 @@ export const MediaComponentInner: FC<{
                 if (aiLocked()) return;
                 setAltBusy(true);
                 try {
+                  // The alt text is in the language of the post it goes with.
                   const res = await newFetch(`/media/${media.id}/alt-text`, {
                     method: 'POST',
+                    body: JSON.stringify({
+                      text: postText,
+                      language: i18next.resolvedLanguage || undefined,
+                    }),
                   });
                   if (!res.ok) throw new Error(String(res.status));
                   const data = (await res.json()) as { alt: string };

@@ -1,3 +1,5 @@
+import i18next from 'i18next';
+import { metricLabelKey } from '@gitroom/frontend/components/platform-analytics/analytics.label';
 import React, { FC, Fragment, useCallback, useMemo, useState } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -72,7 +74,9 @@ export const StatisticsModal: FC<{
 
   const totals = useMemo(() => {
     if (!analyticsData || !Array.isArray(analyticsData)) return [];
-    return analyticsData.map(analyticsTotal);
+    return analyticsData.map((item) =>
+      analyticsTotal(item, i18next.resolvedLanguage)
+    );
   }, [analyticsData]);
 
   const isLoading = isLoadingStatistics || isLoadingAnalytics;
@@ -129,7 +133,7 @@ export const StatisticsModal: FC<{
                           <div className="flex items-center gap-[10px]">
                             <div className={`h-[8px] w-[8px] rounded-full shadow-[0_0_10px_rgba(255,255,255,0.12)] ${accentClass}`} />
                             <span className="text-[15px] font-medium text-textColor/85">
-                              {p.label}
+                              {t(metricLabelKey(p.label), p.label)}
                             </span>
                           </div>
                         </div>

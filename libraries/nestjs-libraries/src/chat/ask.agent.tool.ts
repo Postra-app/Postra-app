@@ -30,7 +30,20 @@ type AskableAgent = {
  * characters for one short answer, more than Claude or ChatGPT accept from a
  * tool. The client only needs the agent's reply.
  */
-export const askAgentTool = (key: string, agent: AskableAgent) =>
+/**
+ * Puts into the request context what the in-app assistant gets from its
+ * controller (the Brand Kit with "How you write", the customer's own
+ * posts); without it `ask_<key>` wrote in no brand voice at all.
+ */
+export type PrepareAgentContext = (
+  requestContext: RequestContext<Record<string, unknown>>
+) => Promise<void>;
+
+export const askAgentTool = (
+  key: string,
+  agent: AskableAgent,
+  prepare?: PrepareAgentContext
+) =>
   createTool({
     id: `ask_${key}`,
     description: `Ask agent '${agent.name}' a question. Agent description: ${agent.getDescription()}`,
@@ -58,6 +71,9 @@ export const askAgentTool = (key: string, agent: AskableAgent) =>
         requestContext.set(name, value)
       );
       try {
+        // Without the brand the answer is still useful; a failed read must
+        // not cost the person their question.
+        await prepare?.(requestContext).catch((): void => undefined);
         const { text } = await agent.generate(message, {
           requestContext,
           tracingContext: context?.tracingContext,

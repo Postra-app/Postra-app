@@ -9,6 +9,12 @@ export interface BrandKitInput {
   textColor?: string;
   font?: string;
   tone?: string;
+  styleNotes?: string | null;
+  styleSamples?: string[];
+  styleFileName?: string | null;
+  styleFileText?: string | null;
+  style?: string | null;
+  styleUpdatedAt?: Date | null;
 }
 
 @Injectable()

@@ -33,6 +33,7 @@ import { SignaturesComponent } from '@gitroom/frontend/components/settings/signa
 import { Autopost } from '@gitroom/frontend/components/autopost/autopost';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { GlobalSettings } from '@gitroom/frontend/components/settings/global.settings';
+import { HowYouWriteComponent } from '@gitroom/frontend/components/settings/how-you-write.component';
 import { ApprovedAppsComponent } from '@gitroom/frontend/components/approved-apps/approved-apps.component';
 
 // The Developers tab: API key, the published `@postra/node` SDK, MCP and
@@ -88,12 +89,14 @@ export const SettingsPopup: FC<{
     close();
   }, []);
 
-  const [tab, setTab] = useState('global_settings');
+  // `?tab=how_you_write` opens a tab directly (the link in the post window).
+  const [tab, setTab] = useState(() => url.get('tab') || 'global_settings');
 
   const t = useT();
   const list = useMemo(() => {
     const arr = [];
     arr.push({ tab: 'global_settings', label: t('global_settings', 'Global Settings') });
+    arr.push({ tab: 'how_you_write', label: t('how_you_write', 'How you write') });
     // Populate tabs based on user permissions. Listing and removing members
     // is admin-only on the API, so a team member would open the tab to a 403.
     if ((user?.tier?.team_members ?? 0) > 1 && isGeneral && user?.role !== 'USER') {
@@ -183,6 +186,11 @@ export const SettingsPopup: FC<{
               {tab === 'global_settings' && (
                 <div>
                   <GlobalSettings />
+                </div>
+              )}
+              {tab === 'how_you_write' && (
+                <div>
+                  <HowYouWriteComponent />
                 </div>
               )}
               {tab === 'teams' && (user?.tier?.team_members ?? 0) > 1 && isGeneral && (

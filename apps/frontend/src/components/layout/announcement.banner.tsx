@@ -75,7 +75,7 @@ const AnnouncementDetailModal: FC<{
   }, [announcement.id, onDelete]);
 
   return (
-    <div className="flex flex-col gap-[16px] min-w-[500px]">
+    <div className="flex flex-col gap-[16px] min-w-[500px] phone:min-w-0">
       <div className="text-newTextColor/60 text-[13px]">
         {new Date(announcement.createdAt).toLocaleDateString(undefined, {
           timeZone: getTimezone(),

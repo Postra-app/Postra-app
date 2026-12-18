@@ -142,7 +142,7 @@ export class AutopostService {
     return {
       ...state,
       brandVoice: buildBrandContext(kit, { voice: true }),
-      ownPosts: ownPostsBlock(ownPosts),
+      ownPosts: ownPostsBlock(ownPosts, kit?.style),
       brandVisual: buildBrandContext(kit, { palette: true }),
     };
   }

@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import { DatePicker as MantineDatePicker, TimePicker } from '@mantine/dates';
 import { useClickOutside } from '@mantine/hooks';
 import { Button } from '@gitroom/frontend/components/ui/button';
-import { isUSCitizen } from './isuscitizen.utils';
+import { dateTimeFormat, isUSCitizen } from './isuscitizen.utils';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
   fromPicker,
@@ -72,13 +72,13 @@ export const DatePicker: FC<{
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={`${t('publish_date', 'Publish date')}: ${date.format(
-          isUSCitizen() ? 'MM/DD/YYYY hh:mm A' : 'DD/MM/YYYY HH:mm'
+          dateTimeFormat()
         )}`}
         className="px-[16px] w-full h-full justify-center flex gap-[8px] items-center cursor-pointer"
       >
         <CalendarIcon />
         <span>
-          {date.format(isUSCitizen() ? 'MM/DD/YYYY hh:mm A' : 'DD/MM/YYYY HH:mm')}
+          {date.format(dateTimeFormat())}
         </span>
       </button>
       {open && (

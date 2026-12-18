@@ -94,6 +94,7 @@ import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import { providerTextLength } from '@gitroom/helpers/utils/count.length';
+import { refusalCode } from '@gitroom/nestjs-libraries/database/prisma/posts/refusal.code';
 
 type PostWithConditionals = Post & {
   integration?: Integration;
@@ -1327,6 +1328,7 @@ export class PostsService {
         // Settings DTO validation — mirrors the client `form.trigger()`.
         let valid = true;
         let settingsError = '';
+        let settingsField = '';
         if (provider?.dto) {
           const instance = plainToInstance(provider.dto, settings, {
             enableImplicitConversion: true,
@@ -1335,11 +1337,13 @@ export class PostsService {
             skipMissingProperties: false,
           });
           settingsError = this.firstValidationError(validationErrors);
+          settingsField = validationErrors[0]?.property || '';
           valid = validationErrors.length === 0;
         }
 
         // Provider-specific media validation (the old client `checkValidity`).
         let errors: string | true = true;
+        let checkFailed = false;
         try {
           errors = await provider.checkValidity(
             media,
@@ -1348,6 +1352,7 @@ export class PostsService {
           );
         } catch (err: any) {
           errors = err?.message || 'Invalid media';
+          checkFailed = true;
         }
 
         const maximumCharacters = provider.maxLength(additionalSettings);
@@ -1381,6 +1386,15 @@ export class PostsService {
           emptyContent,
           tooLong,
           maximumCharacters,
+          code: refusalCode({
+            identifier: integration.providerIdentifier,
+            emptyContent,
+            valid,
+            settingsField,
+            errors,
+            checkFailed,
+            tooLong,
+          }),
         };
       })
     );

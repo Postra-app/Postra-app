@@ -54,3 +54,38 @@ describe('ask_<agent> as an MCP client sees it', () => {
     });
   });
 });
+
+// `ask_postra` ran the agent with no Brand Kit and no own posts, so a
+// customer's "How you write" never reached answers given over MCP.
+describe('ask_<agent> brand context', () => {
+  it('gives the agent what prepare puts in the request context', async () => {
+    let seen: unknown;
+    const tool: any = askAgentTool(
+      'postra',
+      {
+        name: 'postra',
+        getDescription: () => 'Postra',
+        generate: async (_message, options: any) => {
+          seen = options.requestContext.get('brandKit');
+          return { text: 'ok' };
+        },
+      },
+      async (requestContext) => {
+        requestContext.set('brandKit', JSON.stringify({ style: '- short sentences' }));
+      }
+    );
+    await expect(tool.execute({ message: 'write a post' }, {})).resolves.toEqual({ text: 'ok' });
+    expect(JSON.parse(seen as string).style).toBe('- short sentences');
+  });
+
+  it('still answers when reading the brand fails', async () => {
+    const tool: any = askAgentTool(
+      'postra',
+      { name: 'postra', getDescription: () => 'Postra', generate: async () => ({ text: 'ok' }) },
+      async () => {
+        throw new Error('database unavailable');
+      }
+    );
+    await expect(tool.execute({ message: 'write a post' }, {})).resolves.toEqual({ text: 'ok' });
+  });
+});

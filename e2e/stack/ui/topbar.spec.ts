@@ -98,7 +98,7 @@ test('the notifications open from the keyboard', async ({ page }) => {
   await expect(bell).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('an announcement opens from the keyboard', async ({ page }) => {
+test('an announcement opens from the keyboard and fits a phone', async ({ page }) => {
   // Answered in this browser only: a real announcement would show in every
   // parallel test.
   await page.route('**/api/announcements', (route) =>
@@ -117,7 +117,14 @@ test('an announcement opens from the keyboard', async ({ page }) => {
   await page.goto('/launches');
   await page.getByRole('button', { name: 'Planned maintenance tonight' }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Publishing pauses for ten minutes at 23:00 UK time.')).toBeVisible();
+  const text = page.getByText('Publishing pauses for ten minutes at 23:00 UK time.');
+  await expect(text).toBeVisible();
+
+  // The text has to be on the screen, not only in the page.
+  await page.setViewportSize({ width: 390, height: 800 });
+  const box = async () => (await text.boundingBox())!;
+  await expect.poll(async () => (await box()).x).toBeGreaterThanOrEqual(0);
+  expect((await box()).x + (await box()).width).toBeLessThanOrEqual(390);
 });
 
 // A click anywhere else

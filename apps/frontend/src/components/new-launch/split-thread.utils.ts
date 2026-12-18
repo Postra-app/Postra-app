@@ -1,5 +1,6 @@
 import { splitText } from '@gitroom/helpers/utils/split.text';
 import { providerTextLength } from '@gitroom/helpers/utils/count.length';
+import { platformName } from '@gitroom/helpers/utils/platform.name';
 import { aiPlainText, aiTextToHtml } from '@gitroom/frontend/components/new-launch/ai-text.utils';
 import { ComposerValue } from '@gitroom/frontend/components/new-launch/composer-chat.utils';
 
@@ -8,6 +9,17 @@ import { ComposerValue } from '@gitroom/frontend/components/new-launch/composer-
 const THREAD_CHANNELS = ['x', 'threads', 'bluesky', 'mastodon'];
 export const isThreadChannel = (identifier?: string) =>
   THREAD_CHANNELS.includes(identifier || '');
+
+/** What a channel is called in the hint: its platform, and the account's own
+ *  name too when the post goes to two accounts of the same platform. */
+export const threadChannelLabel = (
+  channel: { name: string; identifier: string },
+  channels: { identifier: string }[]
+): string => {
+  const platform = platformName(channel.identifier);
+  const same = channels.filter((item) => item.identifier === channel.identifier);
+  return same.length > 1 ? `${platform} (${channel.name})` : platform;
+};
 
 const TRAILING_TAGS = /(?:^|\s)(#[^\s#]+(?:\s+#[^\s#]+)*)\s*$/;
 

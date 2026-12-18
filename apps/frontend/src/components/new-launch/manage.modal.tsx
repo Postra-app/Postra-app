@@ -40,7 +40,10 @@ import {
   useModals,
 } from '@gitroom/frontend/components/layout/new-modal';
 import { composerWork } from '@gitroom/frontend/components/new-launch/unsaved-work';
-import { isUSCitizen } from '@gitroom/frontend/components/launches/helpers/isuscitizen.utils';
+import {
+  dateTimeFormat,
+  isUSCitizen,
+} from '@gitroom/frontend/components/launches/helpers/isuscitizen.utils';
 import { capitalize } from 'lodash';
 import { SelectCustomer } from '@gitroom/frontend/components/launches/select.customer';
 import { DummyCodeComponent } from '@gitroom/frontend/components/new-launch/dummy.code.component';
@@ -464,7 +467,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             'The publish date {{date}} is in the past, so the post would go out right away. Post it now, or pick a new date?',
             {
               date: pickerDate.format(
-                isUSCitizen() ? 'MM/DD/YYYY hh:mm A' : 'DD/MM/YYYY HH:mm'
+                dateTimeFormat()
               ),
             }
           ),
@@ -608,7 +611,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               ? channelName(p.integration)
               : `${channelName(p.integration)} at ${dateOf(p.integration)
                   .local()
-                  .format('DD/MM/YYYY HH:mm')}`
+                  .format(dateTimeFormat())}`
           )
           .join(', ');
         const recurring =
@@ -797,7 +800,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   'post_needs_content_or_image',
                   'Your post should have at least one character or one image.'
                 ),
-              'warning'
+              'warning',
+              item.code
             );
             setLoading(false);
             focus(item.id, 'preview');
@@ -816,7 +820,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   item.settingsError ||
                   t('please_fix_your_settings', 'Please fix your settings')
                 }`,
-                'warning'
+                'warning',
+                item.code
               );
               focus(item.id, 'fix');
               setLoading(false);
@@ -829,7 +834,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                 `${capitalize(item.identifier.split('-')[0])} (${
                   item.name
                 }): ${item.errors}`,
-                'warning'
+                'warning',
+                item.code
               );
               focus(item.id, 'preview');
               setLoading(false);
@@ -843,7 +849,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   'post_is_too_long',
                   'post is too long, please fix it'
                 )}`,
-                'warning'
+                'warning',
+                item.code
               );
               focus(item.id, 'preview');
               setLoading(false);

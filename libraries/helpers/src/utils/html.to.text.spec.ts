@@ -67,4 +67,30 @@ describe('htmlToText - nested markup', () => {
     expect(out).toContain('Hi Postra (https://postra.co.uk)');
     expect(out).not.toContain('<');
   });
+
+  // Text a customer typed reaches this function (alt text, their own posts).
+  // Openings without an end made the old regular expressions backtrack over
+  // the rest of the text from each of them: 50 000 characters of "<a href=x "
+  // took 164 seconds.
+  it.each([
+    ['links without a close', '<a href=x '],
+    ['links with a close tag missing', '<a href="x">'],
+    ['style blocks without a close', '<style>'],
+    ['script openings without an end', '<script '],
+    ['comments without an end', '<!--'],
+    ['closing tags without a block', '</style '],
+  ])('reads 50 000 characters of %s in linear time', (_name, unit) => {
+    const hostile = unit.repeat(Math.ceil(50000 / unit.length));
+    const started = Date.now();
+    htmlToText(hostile);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it('keeps a quoted href that contains ">"', () => {
+    expect(htmlToText('<a href="https://x.co/?a>b">here</a>')).toBe('here (https://x.co/?a>b)');
+  });
+
+  it('keeps the markup of a link without an href as text', () => {
+    expect(htmlToText('<a name="top">Top</a> and <a href="https://x.co">x</a>')).toBe('Top and x (https://x.co)');
+  });
 });
