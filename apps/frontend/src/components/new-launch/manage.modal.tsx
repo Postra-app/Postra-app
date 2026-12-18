@@ -40,7 +40,10 @@ import {
   useModals,
 } from '@gitroom/frontend/components/layout/new-modal';
 import { composerWork } from '@gitroom/frontend/components/new-launch/unsaved-work';
-import { isUSCitizen } from '@gitroom/frontend/components/launches/helpers/isuscitizen.utils';
+import {
+  dateTimeFormat,
+  isUSCitizen,
+} from '@gitroom/frontend/components/launches/helpers/isuscitizen.utils';
 import { capitalize } from 'lodash';
 import { SelectCustomer } from '@gitroom/frontend/components/launches/select.customer';
 import { DummyCodeComponent } from '@gitroom/frontend/components/new-launch/dummy.code.component';
@@ -464,7 +467,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             'The publish date {{date}} is in the past, so the post would go out right away. Post it now, or pick a new date?',
             {
               date: pickerDate.format(
-                isUSCitizen() ? 'MM/DD/YYYY hh:mm A' : 'DD/MM/YYYY HH:mm'
+                dateTimeFormat()
               ),
             }
           ),
@@ -608,7 +611,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               ? channelName(p.integration)
               : `${channelName(p.integration)} at ${dateOf(p.integration)
                   .local()
-                  .format('DD/MM/YYYY HH:mm')}`
+                  .format(dateTimeFormat())}`
           )
           .join(', ');
         const recurring =
