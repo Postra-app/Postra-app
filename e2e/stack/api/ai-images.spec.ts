@@ -120,7 +120,12 @@ test('a carousel streamed: its steps, then the slides, paid like the plain one',
     const last = events.at(-1);
     expect(last.done).toBe(true);
     expect(last.result.slides).toHaveLength(3);
-    expect(before - (await imagesLeft(pro.api))).toBe(backgrounds.at(-1).total);
+    // Paid per new background; one the cache already had (fake-openai gives
+    // every run the same picture prompt) costs nothing.
+    const slides: { backgroundUrl: string; cacheHit: boolean }[] = last.result.slides;
+    const made = new Set(slides.filter((slide) => !slide.cacheHit).map((slide) => slide.backgroundUrl)).size;
+    expect(made).toBeLessThanOrEqual(backgrounds.at(-1).total);
+    expect(before - (await imagesLeft(pro.api))).toBe(made);
   } finally {
     await pro.remove();
   }
