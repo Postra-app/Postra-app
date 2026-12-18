@@ -54,7 +54,7 @@ export const agentModelId = (value = process.env.AGENT_MODEL): string =>
 
 /**
  * How long the model thinks before each step. OpenAI's default is medium;
- * low since 2026-12-18: on six questions to the real model (channels, a draft
+ * low: on six questions to the real model (channels, a draft
  * on two channels, a reschedule, an image, a video, the monthly allowance),
  * twice each, low called the same tools and gave the same answers, about 8%
  * faster and with ~45% fewer reasoning tokens.
