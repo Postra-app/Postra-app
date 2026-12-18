@@ -273,6 +273,13 @@ If the tools return errors, you would need to rerun it with the right parameters
             };
           }
 
+          // A draft too: no post can hold more files than this.
+          if (validation.tooManyMedia) {
+            return {
+              errors: `${validation.name}: ${validation.errors}, please fix it, and try integrationSchedulePostTool again.`,
+            };
+          }
+
           if (platform.type !== 'draft') {
             if (!validation.valid) {
               return {
