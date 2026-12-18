@@ -89,10 +89,11 @@ test('a second sign-in with the same connector and account keeps the first one w
   }
 });
 
-// During the rollout an instance on the previous release runs beside the new
-// one, and it knows only OAuthAuthorization.accessToken: there it reads tokens
-// and there it writes the ones it issues.
-test('tokens keep working across the rollout from the single-token release', async () => {
+// Tokens live in OAuthAccessToken only (E2E-11-554, step 1 of 2). The old
+// OAuthAuthorization.accessToken column stays in the table for the release
+// before, which still reads it, but this one neither reads nor writes it, so
+// that the next step can drop it.
+test('the old token column is neither read nor written', async () => {
   const anon = await request.newContext({ baseURL: BACKEND_URL });
   const owner = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 5, channels: 1 });
   try {
@@ -101,27 +102,32 @@ test('tokens keep working across the rollout from the single-token release', asy
         data: { client_name: 'ChatGPT', redirect_uris: [CHATGPT], token_endpoint_auth_method: 'none' },
       })
     ).json();
-    const grantOf = () =>
-      prisma.oAuthAuthorization.findFirstOrThrow({
-        where: { organizationId: owner.orgId, oauthApp: { clientId: client_id } },
-      });
+    const column = async () =>
+      (
+        await prisma.$queryRaw<{ accessToken: string | null }[]>`
+          SELECT a."accessToken" FROM "OAuthAuthorization" a
+          JOIN "OAuthApp" app ON app.id = a."oauthAppId"
+          WHERE a."organizationId" = ${owner.orgId} AND app."clientId" = ${client_id}`
+      )[0]?.accessToken ?? null;
 
-    // A token the new release issues is also where the previous one looks.
-    const fromNew = await signIn(anon, owner, client_id);
-    expect((await grantOf()).accessToken).toBe(AuthService.lookupHash(fromNew));
+    // A new token goes to the table only.
+    const first = await signIn(anon, owner, client_id);
+    expect(await mcpStatus(anon, first)).toBe(200);
+    expect(await column()).toBeNull();
 
-    // A token the previous release issued (only in the old column) survives
-    // the next sign-in on the new one.
-    const fromOld = 'pos_issued_by_the_previous_release';
-    await prisma.oAuthAuthorization.update({
-      where: { id: (await grantOf()).id },
-      data: { accessToken: AuthService.lookupHash(fromOld) },
-    });
-    const next = await signIn(anon, owner, client_id);
-    expect(await mcpStatus(anon, fromOld)).toBe(200);
-    expect(await mcpStatus(anon, fromNew)).toBe(200);
-    expect(await mcpStatus(anon, next)).toBe(200);
-    expect((await grantOf()).accessToken).toBe(AuthService.lookupHash(next));
+    // Something only in the old column is not a token any more.
+    const onlyInColumn = 'pos_only_in_the_old_column';
+    await prisma.$executeRaw`
+      UPDATE "OAuthAuthorization" a SET "accessToken" = ${AuthService.lookupHash(onlyInColumn)}
+      FROM "OAuthApp" app
+      WHERE app.id = a."oauthAppId" AND a."organizationId" = ${owner.orgId} AND app."clientId" = ${client_id}`;
+    expect(await mcpStatus(anon, onlyInColumn)).toBe(401);
+
+    // The next sign-in leaves the column alone, and both tokens work.
+    const second = await signIn(anon, owner, client_id);
+    expect(await column()).toBe(AuthService.lookupHash(onlyInColumn));
+    expect(await mcpStatus(anon, first)).toBe(200);
+    expect(await mcpStatus(anon, second)).toBe(200);
   } finally {
     await anon.dispose();
     await owner.remove();

@@ -217,8 +217,6 @@ export class OAuthRepository {
           codeExpiresAt: data.codeExpiresAt,
           codeChallenge: data.codeChallenge,
           redirectUri: data.redirectUri,
-          // The token from before the switch to OAuthAccessToken, if any.
-          ...(existing?.revokedAt ? { accessToken: null } : {}),
           revokedAt: null,
         },
       });
@@ -266,27 +264,12 @@ export class OAuthRepository {
       if (!count) {
         return 0;
       }
-      // The old column, while it is still read, keeps the newest token: an
-      // instance on the previous release, running beside this one during the
-      // rollout, knows only that column. What it holds now goes into the table
-      // first, so a token that such an instance issued is not lost when the
-      // column moves on.
-      const grant = await tx.oAuthAuthorization.findUnique({
-        where: { id },
-        select: { accessToken: true },
-      });
-      if (grant?.accessToken) {
-        await tx.oAuthAccessToken.createMany({
-          data: [{ authorizationId: id, accessToken: grant.accessToken }],
-          skipDuplicates: true,
-        });
-      }
+      // Tokens live in OAuthAccessToken only. The release before this one
+      // also kept the newest in OAuthAuthorization.accessToken, and copied
+      // what that column held into the table here, so every token it issued
+      // is in the table already.
       await tx.oAuthAccessToken.create({
         data: { authorizationId: id, accessToken: storedToken },
-      });
-      await tx.oAuthAuthorization.update({
-        where: { id },
-        data: { accessToken: storedToken },
       });
       const older = await tx.oAuthAccessToken.findMany({
         where: { authorizationId: id },
@@ -307,12 +290,7 @@ export class OAuthRepository {
     const authorization = await this._oauthAuth.model.oAuthAuthorization.findFirst({
       where: {
         revokedAt: null,
-        OR: [
-          { tokens: { some: { accessToken: { in: storedTokens } } } },
-          // Issued before the switch to OAuthAccessToken (or by an instance
-          // still on the previous release while this one starts).
-          { accessToken: { in: storedTokens } },
-        ],
+        tokens: { some: { accessToken: { in: storedTokens } } },
       },
       include: {
         organization: {
@@ -358,7 +336,7 @@ export class OAuthRepository {
       where: {
         userId,
         revokedAt: null,
-        OR: [{ tokens: { some: {} } }, { accessToken: { not: null } }],
+        tokens: { some: {} },
       },
       // What the Approved Apps page shows, nothing more: the full rows carried
       // the app's client secret hash and this grant's access token hash.
