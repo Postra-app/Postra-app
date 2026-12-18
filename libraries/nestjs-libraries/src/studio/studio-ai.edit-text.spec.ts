@@ -1,5 +1,9 @@
 const parseChat = jest.fn();
-jest.mock('@gitroom/nestjs-libraries/openai/parse-chat', () => ({ parseChat: (...a: unknown[]) => parseChat(...a) }));
+const streamParsedChat = jest.fn();
+jest.mock('@gitroom/nestjs-libraries/openai/parse-chat', () => ({
+  parseChat: (...a: unknown[]) => parseChat(...a),
+  streamParsedChat: (...a: unknown[]) => streamParsedChat(...a),
+}));
 
 import { StudioAiService } from './studio-ai.service';
 
@@ -34,6 +38,20 @@ describe('composer AI in the customer’s style', () => {
     expect(messages[0].content).not.toContain('Bring a mug');
     expect(messages[1].content).toContain('We open at 7. Bring a mug.');
     expect(messages[2]).toEqual({ role: 'user', content: 'Our new menu' });
+  });
+
+  it('streamed, sends the model the same prompt, the writing style included', async () => {
+    const input = { text: 'Our new menu', action: 'improve', platform: 'threads', ownPosts: ['We open at 7.'], style: 'Short, warm, no exclamation marks.' };
+    const plain = await prompt(input);
+    expect(plain[1].content).toContain('no exclamation marks');
+    streamParsedChat.mockReset();
+    streamParsedChat.mockResolvedValue({ text: 'ok' });
+    const onText = jest.fn();
+    await new (StudioAiService as any)().editText(input, 'org-1', onText);
+    const [, body, meter, given] = streamParsedChat.mock.calls[0];
+    expect(body.messages).toEqual(plain);
+    expect(meter).toEqual({ organizationId: 'org-1', engine: 'studio' });
+    expect(given).toBe(onText);
   });
 
   it('leaves a translation as it is', async () => {
