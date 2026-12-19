@@ -145,6 +145,7 @@ export const APP_SEGMENTS: ReadonlySet<string> = new Set([
   'p',
   'plugs',
   'register',
+  'review',
   'settings',
   'social',
   'stats',

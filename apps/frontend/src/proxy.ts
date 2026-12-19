@@ -74,6 +74,8 @@ export async function proxy(request: NextRequest) {
   if (
     nextUrl.pathname.startsWith('/uploads/') ||
     nextUrl.pathname.startsWith('/p/') ||
+    // "Ask for approval": the client answering has no account.
+    nextUrl.pathname === '/review' ||
     // Invite links are opened by the customer's client, who has no account here.
     nextUrl.pathname.startsWith('/connect/') ||
     // App Links / Universal Links verification. Android and iOS fetch these

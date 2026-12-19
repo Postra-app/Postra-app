@@ -34,6 +34,13 @@ import { ssrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf
 // dispatcher below (throws "invalid onRequestStart method"); see design-render.
 import { fetch } from 'undici';
 import { isOwnMediaUrl } from '@gitroom/helpers/utils/own.media.url';
+import { PostReviewService } from '@gitroom/nestjs-libraries/database/prisma/post-reviews/post-review.service';
+import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
+import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
+import {
+  AnswerPostReviewDto,
+  OpenPostReviewDto,
+} from '@gitroom/nestjs-libraries/dtos/posts/post-review.dto';
 
 const pump = promisify(pipeline);
 
@@ -43,7 +50,10 @@ export class PublicController {
   constructor(
     private _agentGraphInsertService: AgentGraphInsertService,
     private _postsService: PostsService,
-    private _subscriptionService: SubscriptionService
+    private _subscriptionService: SubscriptionService,
+    private _postReviewService: PostReviewService,
+    private _organizationService: OrganizationService,
+    private _permissionsService: PermissionsService
   ) {}
 
   // Info, not warn: warn and error go to Sentry, and a policy can report on
@@ -89,6 +99,29 @@ export class PublicController {
   // client. Return only what that page renders — the whole row used to go out,
   // including Post.error (stack traces, and on rows older than the write-side
   // redaction, possibly provider tokens) and internal ids.
+  // The client's side of "Ask for approval", without an account. The key
+  // travels in the body, never in an address, so it stays out of the load
+  // balancer's logs, traces and Sentry; a wrong, expired or turned-off key is
+  // the same 404.
+  @Post('/reviews/open')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 60 } })
+  openReview(@Body() body: OpenPostReviewDto) {
+    return this._postReviewService.view(body.token);
+  }
+
+  @Post('/reviews/answer')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  answerReview(@Body() body: AnswerPostReviewDto) {
+    return this._postReviewService.answer(body.token, body, async (orgId) => {
+      const org = await this._organizationService.getOrgById(orgId);
+      return org
+        ? this._permissionsService.postCap(org.id, org.createdAt, org.isTrailing)
+        : undefined;
+    });
+  }
+
   @Get(`/posts/:id`)
   async getPreview(@Param('id') id: string) {
     return (await this._postsService.getPostsRecursively(id, true)).map(

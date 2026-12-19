@@ -475,6 +475,11 @@ export class UsersService {
             select: { id: true, name: true, path: true, type: true, alt: true, aiGenerated: true, createdAt: true, deletedAt: true },
           }),
           signatures: await this._prisma.signatures.findMany({ where, select: { content: true, autoAdd: true, createdAt: true } }),
+          postReviews: await this._prisma.postReview.findMany({
+            where,
+            select: { postId: true, status: true, reviewerName: true, note: true, decidedAt: true, createdAt: true, expiresAt: true, revokedAt: true },
+            orderBy: { createdAt: 'asc' },
+          }),
           sets: await this._prisma.sets.findMany({ where, select: { name: true, content: true, createdAt: true } }),
           webhooks: await this._prisma.webhooks.findMany({ where, select: { name: true, url: true, createdAt: true, deletedAt: true } }),
           autoPosts: await this._prisma.autoPost.findMany({ where, select: { title: true, url: true, active: true, createdAt: true, deletedAt: true } }),

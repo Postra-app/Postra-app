@@ -197,6 +197,9 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'GET /posts/:id/statistics': all('analytics.post.statistics'),
   'GET /posts/:id/can-comment': f('composer.comment.check'),
   'POST /posts/:id/comments': f('composer.comment.create'),
+  'POST /posts/:id/reviews': f('preview.review.create'),
+  'PUT /posts/:id/reviews/:reviewId': f('preview.review.schedule_switch'),
+  'DELETE /posts/:id/reviews/:reviewId': f('preview.review.turn_off'),
   'GET /posts/find-slot': f('composer.slot.find'),
   'GET /posts/find-slot/:id': f('composer.slot.find_channel'),
   'POST /posts/valid': f('composer.post.validate'),
@@ -229,6 +232,10 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'DELETE /signatures/:id': f('signatures.delete'),
   'GET /public/posts/:id': all('preview.public.open'),
   'GET /public/posts/:id/comments': f('preview.public.comments'),
+  'POST /public/reviews/open': all('preview.review.open'),
+  'POST /public/reviews/answer': f('preview.review.answer', {
+    variant: { from: 'body', key: 'decision', values: ['approve', 'changes'] },
+  }),
   'GET /public/stream': f('preview.public.stream'),
 
   // ── Media library and uploads ──────────────────────────────────────────
