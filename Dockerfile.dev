@@ -79,11 +79,9 @@ RUN pnpm install --frozen-lockfile
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
     NODE_OPTIONS="--max-old-space-size=4096" pnpm run build
 
-# Prebuild the maintenance CLI (apps/commands — e.g. `sync-channel-slots` after
-# enabling a new platform). It must ship in the image: the prod box is a
-# t3.medium and a nest build inside the running container OOMs (2026-07-14).
-# Run on prod with:
-#   docker compose exec -T app node /app/apps/commands/dist/apps/commands/src/main.js <command>
+# Prebuild the maintenance CLI (apps/commands, e.g. `sync-channel-slots` after
+# enabling a new platform). It ships in the image: building it inside a
+# running container needs more memory than the app leaves free.
 RUN NODE_OPTIONS="--max-old-space-size=4096" pnpm run commands:build:development
 
 # The native TypeScript 7 compiler (@typescript/typescript-<os>-<arch>, a Go

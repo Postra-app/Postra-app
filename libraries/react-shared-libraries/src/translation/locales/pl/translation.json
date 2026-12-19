@@ -2736,5 +2736,9 @@
   "review_published": "Ten post jest już opublikowany, więc odpowiedzi nie można już zmienić.",
   "review_changed": "Post zmienił się od wysłania linku. Sprawdź go jeszcze raz.",
   "review_link_gone": "Ten link już nie działa. Poproś osobę, która go wysłała, o nowy.",
-  "review_sent_with_postra": "Wysłane przez Postrę"
+  "review_sent_with_postra": "Wysłane przez Postrę",
+  "review_status_waiting": "Czeka na akceptację",
+  "review_status_approved": "Zatwierdzone: {{name}}",
+  "review_status_changes": "Prośba o zmiany: {{name}}",
+  "review_status_your_client": "klient"
 }

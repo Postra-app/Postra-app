@@ -198,6 +198,7 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'GET /posts/:id/can-comment': f('composer.comment.check'),
   'POST /posts/:id/comments': f('composer.comment.create'),
   'POST /posts/:id/reviews': f('preview.review.create'),
+  'GET /posts/:id/reviews': f('preview.review.status'),
   'PUT /posts/:id/reviews/:reviewId': f('preview.review.schedule_switch'),
   'DELETE /posts/:id/reviews/:reviewId': f('preview.review.turn_off'),
   'GET /posts/find-slot': f('composer.slot.find'),

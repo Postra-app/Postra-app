@@ -2736,5 +2736,9 @@
   "review_published": "This post is already out, so the answer can't be changed now.",
   "review_changed": "This post has changed since the link was sent. Please look at it again.",
   "review_link_gone": "This link doesn't work any more. Please ask the person who sent it for a new one.",
-  "review_sent_with_postra": "Sent with Postra"
+  "review_sent_with_postra": "Sent with Postra",
+  "review_status_waiting": "Waiting for approval",
+  "review_status_approved": "Approved by {{name}}",
+  "review_status_changes": "Changes asked by {{name}}",
+  "review_status_your_client": "your client"
 }

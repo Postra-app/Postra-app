@@ -133,6 +133,15 @@ export class PostsController {
     );
   }
 
+  // The client's latest answer, for the author.
+  @Get('/:id/reviews')
+  latestReview(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    return this._postReviewService.latest(org.id, id);
+  }
+
   @Put('/:id/reviews/:reviewId')
   @Throttle({ default: { ttl: 300_000, limit: 60 } })
   updateReview(

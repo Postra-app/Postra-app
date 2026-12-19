@@ -160,31 +160,79 @@ const ApprovalLink: FC<{ postId: string; close: () => void }> = ({
   );
 };
 
+type Latest = {
+  status: 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED';
+  reviewerName: string | null;
+  note: string | null;
+  changed: boolean;
+  revokedAt: string | null;
+  expiresAt: string;
+} | null;
+
+// What the client answered, for the author, next to the button.
+const ReviewStatus: FC<{ review: Latest }> = ({ review }) => {
+  const t = useT();
+  if (!review) return null;
+  const name = review.reviewerName || t('review_status_your_client', 'your client');
+  const open = !review.revokedAt && new Date(review.expiresAt).getTime() > Date.now();
+  const waiting = review.status === 'PENDING' || review.changed;
+  if (waiting && !open) return null;
+  return (
+    <div className="flex flex-col gap-[2px] text-[13px] max-w-[360px]" data-testid="review-status">
+      <span className="font-semibold text-white">
+        {waiting
+          ? t('review_status_waiting', 'Waiting for approval')
+          : review.status === 'APPROVED'
+          ? t('review_status_approved', 'Approved by {{name}}', { name })
+          : t('review_status_changes', 'Changes asked by {{name}}', { name })}
+      </span>
+      {!waiting && review.status === 'CHANGES_REQUESTED' && !!review.note && (
+        <span className="text-gray-300 whitespace-pre-wrap break-words">“{review.note}”</span>
+      )}
+    </div>
+  );
+};
+
 export const AskForApproval: FC<{ postId: string }> = ({ postId }) => {
   const t = useT();
   const modals = useModals();
-  // Only the team signed in to the workspace can make a link; the client
-  // opening the shared preview cannot.
+  const fetch = useFetch();
   // Signed out, the context holds an empty object, not undefined.
   const user = useUser();
-  if (!user?.orgId) {
+  const signedIn = !!user?.orgId;
+  const [latest, setLatest] = useState<Latest>(null);
+  const load = useCallback(async () => {
+    const res = await fetch(`/posts/${postId}/reviews`);
+    if (res.ok) setLatest((await res.json()).review);
+  }, [postId]);
+  useEffect(() => {
+    if (signedIn) load();
+  }, [signedIn, load]);
+
+  // Only the team signed in to the workspace can make a link; the client
+  // opening the shared preview cannot.
+  if (!signedIn) {
     return null;
   }
   return (
-    <Button
-      secondary
-      onClick={() =>
-        modals.openModal({
-          title: t(
-            'review_dialog_title',
-            'Ask your client to approve this post'
-          ),
-          closeOnClickOutside: true,
-          children: (close) => <ApprovalLink postId={postId} close={close} />,
-        })
-      }
-    >
-      {t('ask_for_approval', 'Ask for approval')}
-    </Button>
+    <div className="flex items-center gap-[12px] flex-wrap">
+      <Button
+        secondary
+        onClick={() =>
+          modals.openModal({
+            title: t(
+              'review_dialog_title',
+              'Ask your client to approve this post'
+            ),
+            closeOnClickOutside: true,
+            onClose: load,
+            children: (close) => <ApprovalLink postId={postId} close={close} />,
+          })
+        }
+      >
+        {t('ask_for_approval', 'Ask for approval')}
+      </Button>
+      <ReviewStatus review={latest} />
+    </div>
   );
 };

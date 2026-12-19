@@ -82,6 +82,12 @@ test('the author makes an approval link and the client approves on a 390 px phon
     await page.getByRole('button', { name: 'Turn off link' }).last().click();
     await phone.reload();
     await expect(phone.getByText("This link doesn't work any more. Please ask the person who sent it for a new one.")).toBeVisible();
+
+    // The author sees the answer and the notes next to the button.
+    await page.reload();
+    const status = page.getByTestId('review-status');
+    await expect(status.getByText('Changes asked by Sam')).toBeVisible();
+    await expect(status.getByText('“Please use the other photo”')).toBeVisible();
   } finally {
     await client.close();
     await api.delete(`/posts/${(await listPosts(api)).find((p) => p.content.includes(content))?.group}`);

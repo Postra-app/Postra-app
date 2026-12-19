@@ -68,6 +68,38 @@ test('the client approves and the draft goes to the queue at its time', async ()
   expect(await stateOf(post.id)).toBe('DRAFT');
 });
 
+test('the author sees the answer and gets a notification', async () => {
+  const post = await createDraft(a, 'a', unique('author sees'));
+  expect(await (await a.get(`/posts/${post.id}/reviews`)).json()).toEqual({ review: null });
+  const { token } = await askForApproval(post.id, false);
+  expect((await (await a.get(`/posts/${post.id}/reviews`)).json()).review).toMatchObject({ status: 'PENDING', changed: false });
+
+  const view = await (await open(token)).json();
+  const note = `Please use the other photo ${Date.now()}`;
+  await answer(token, { version: view.version, decision: 'changes', name: 'Sam', note });
+  expect((await (await a.get(`/posts/${post.id}/reviews`)).json()).review).toMatchObject({
+    status: 'CHANGES_REQUESTED',
+    reviewerName: 'Sam',
+    note,
+    changed: false,
+  });
+  // Not for another workspace.
+  expect((await b.get(`/posts/${post.id}/reviews`)).status()).toBe(404);
+  const notified = await prisma.notifications.findFirst({ where: { content: { contains: note } } });
+  expect(notified?.content).toBe(`Sam asked for changes to your post for Bluesky: "${note}"`);
+});
+
+test('changes asked take a queued post out of the queue even with the switch off', async () => {
+  const post = await createDraft(a, 'a', unique('queued'));
+  await prisma.post.update({ where: { id: post.id }, data: { state: 'QUEUE' } });
+  const { token } = await askForApproval(post.id, false);
+  const view = await (await open(token)).json();
+  expect(view.queued).toBe(true);
+  const res = await answer(token, { version: view.version, decision: 'changes', note: 'Not yet' });
+  expect(res.status()).toBe(200);
+  expect(await stateOf(post.id)).toBe('DRAFT');
+});
+
 test('with the switch off an approval only marks the post', async () => {
   const post = await createDraft(a, 'a', unique('mark only'));
   const { token } = await askForApproval(post.id, false);
@@ -82,18 +114,20 @@ test('a wrong, turned-off or expired key and a deleted post all give the same 40
   expect((await open('x'.repeat(43))).status()).toBe(404);
 
   const post = await createDraft(a, 'a', unique('gone'));
-  const turnedOff = await askForApproval(post.id, false);
-  // A second link turns the first off.
+  // Opening the window again makes a second link; the one the client may
+  // already have keeps working.
+  const sent = await askForApproval(post.id, false);
   const current = await askForApproval(post.id, false);
-  expect((await open(turnedOff.token)).status()).toBe(404);
+  expect((await open(sent.token)).status()).toBe(200);
   expect((await open(current.token)).status()).toBe(200);
 
-  // Another workspace cannot turn it off; its own author can.
+  // Another workspace cannot turn it off; its own author turns off both.
   expect((await b.delete(`/posts/${post.id}/reviews/${current.id}`)).status()).toBe(404);
   expect((await open(current.token)).status()).toBe(200);
   expect((await a.delete(`/posts/${post.id}/reviews/${current.id}`)).status()).toBe(200);
   const offBody = await (await open(current.token)).text();
   expect((await open(current.token)).status()).toBe(404);
+  expect((await open(sent.token)).status()).toBe(404);
 
   const expired = await askForApproval(post.id, false);
   await prisma.postReview.update({
