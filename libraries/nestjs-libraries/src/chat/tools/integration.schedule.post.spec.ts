@@ -253,7 +253,7 @@ describe('a draft from the agent with more files than a post takes', () => {
 // Every refusal of this tool returns { errors } beside or instead of
 // { output }. The output schema took only { output }, so Mastra turned each
 // refusal into "Tool output validation failed ... Invalid input", with the
-// refusal buried inside (E2E-11-629).
+// refusal buried inside.
 describe('a refusal from the schedule tool', () => {
   it('reaches the agent as the refusal, not as an output validation error', async () => {
     const createPost = jest.fn();

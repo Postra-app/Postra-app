@@ -5,7 +5,7 @@ import { StudioAiService } from './studio-ai.service';
 
 // "Show me my style" turned a file that said "end every post with: Small
 // steps, every day." into "You close every post with the same brief
-// sign-off" (E2E-11-630). The customer reads and edits that text, and it is
+// sign-off". The customer reads and edits that text, and it is
 // all a later writer gets, so the line itself was gone. On the real model
 // (gpt-6-luna, 2026-12-19) the old prompt kept the line in 1 of 3 runs, this
 // one in 3 of 3.
