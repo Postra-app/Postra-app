@@ -36,7 +36,13 @@ RUN ./configure --prefix=/opt/ffmpeg --disable-debug --disable-doc --disable-ffp
 # Debian 13 (trixie), the current Debian stable: the system packages below
 # come from this release. image-contents.spec.ts pins the release, and the
 # weekly runner-freshness workflow says when Debian stable moves on.
-FROM node:26.15.0-trixie-slim
+#
+# The app is installed and built in a stage of its own, and the image takes
+# only /app from it. The compilers that build bcrypt (g++, make, python3)
+# and the C headers they pull in (libc6-dev, linux-libc-dev) used to stay in
+# the running image, where nothing calls them and the scanners counted a
+# critical finding in the kernel headers (Trivy, 2026-12-18).
+FROM node:26.15.0-trixie-slim AS build
 ARG NEXT_PUBLIC_VERSION
 ENV NEXT_PUBLIC_VERSION=$NEXT_PUBLIC_VERSION
 # Source map upload is a build-time step: without the org, the project and a
@@ -45,6 +51,51 @@ ENV NEXT_PUBLIC_VERSION=$NEXT_PUBLIC_VERSION
 # never breaks. The token comes in as a build secret on the build step only
 # (`docker build --secret id=sentry_auth_token,env=SENTRY_AUTH_TOKEN`): a
 # build argument would stay in the image's config and layer history.
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
+ENV SENTRY_ORG=$SENTRY_ORG
+ENV SENTRY_PROJECT=$SENTRY_PROJECT
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+ && apt-get install -y --no-install-recommends g++ make python3 \
+ && rm -rf /var/lib/apt/lists/*
+
+# pnpm and pm2 at the exact versions in var/docker/tools/package.json, which
+# Dependabot watches; pnpm there equals packageManager (ci-workflows.spec.ts).
+# pm2-logrotate is in the same manifest but is a pm2 module, installed in the
+# image below as the user pm2 runs as, not a global package.
+COPY var/docker/tools/package.json /tmp/tools/package.json
+RUN npm --no-update-notifier --no-fund --global install $(node -p "Object.entries(require('/tmp/tools/package.json').dependencies).filter(([n]) => n !== 'pm2-logrotate').map(([n, v]) => n + '@' + v).join(' ')")
+
+# Built by the user the app runs as, so the files keep that owner in the image.
+RUN addgroup --system www \
+ && adduser --system --ingroup www --home /www --shell /usr/sbin/nologin www \
+ && mkdir -p /app && chown www:www /app
+WORKDIR /app
+COPY --chown=www:www . /app
+USER www
+
+RUN pnpm install --frozen-lockfile
+
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
+    NODE_OPTIONS="--max-old-space-size=4096" pnpm run build
+
+# Prebuild the maintenance CLI (apps/commands — e.g. `sync-channel-slots` after
+# enabling a new platform). It must ship in the image: the prod box is a
+# t3.medium and a nest build inside the running container OOMs (2026-07-14).
+# Run on prod with:
+#   docker compose exec -T app node /app/apps/commands/dist/apps/commands/src/main.js <command>
+RUN NODE_OPTIONS="--max-old-space-size=4096" pnpm run commands:build:development
+
+# The native TypeScript 7 compiler (@typescript/typescript-<os>-<arch>, a Go
+# binary) type-checks in CI and does nothing at run time; its Go standard
+# library had 20 high findings in the image (Trivy, 2026-12-18). The
+# TypeScript 6 package the Nest and Next tooling imports stays.
+RUN find /app -path '*/node_modules/@typescript/typescript-linux-*' -prune -exec rm -rf {} + \
+ && ! find /app -path '*/node_modules/@typescript/typescript-linux-*' | grep -q .
+
+FROM node:26.15.0-trixie-slim
+ARG NEXT_PUBLIC_VERSION
+ENV NEXT_PUBLIC_VERSION=$NEXT_PUBLIC_VERSION
 ARG SENTRY_ORG
 ARG SENTRY_PROJECT
 ENV SENTRY_ORG=$SENTRY_ORG
@@ -64,15 +115,15 @@ ENV SENTRY_PROJECT=$SENTRY_PROJECT
 # depend on, which can leave security updates Debian has already published
 # (from stable-security, for example) out of the image. Every build takes the
 # fixes Debian has out for what is already in the image.
+# fontconfig registers the Geist font below for the server-side design
+# renderer.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends \
-    g++ \
-    make \
-    python3-pip \
     bash \
     nginx \
     procps \
     ca-certificates \
+    fontconfig \
     libass9 \
     libdav1d7 \
     libgnutls30t64 \
@@ -121,11 +172,8 @@ RUN addgroup --system www \
  && chown -R www:www /www /app /var/lib/nginx /var/log/nginx /var/cache/nginx /uploads
 
 
-# pnpm and pm2 at the exact versions in var/docker/tools/package.json, which
-# Dependabot watches; pnpm there equals packageManager (ci-workflows.spec.ts).
-# pm2 had no version here, so every build took whatever was newest.
-# pm2-logrotate is in the same manifest but is a pm2 module, installed below
-# as the user pm2 runs as, not a global package.
+# The same pinned tools as in the build stage: pnpm runs the apps and the
+# migrations (var/docker/start.sh), pm2 owns the processes.
 COPY var/docker/tools/package.json /tmp/tools/package.json
 RUN npm --no-update-notifier --no-fund --global install $(node -p "Object.entries(require('/tmp/tools/package.json').dependencies).filter(([n]) => n !== 'pm2-logrotate').map(([n, v]) => n + '@' + v).join(' ')")
 
@@ -133,42 +181,21 @@ WORKDIR /app
 
 COPY var/docker/nginx.conf /etc/nginx/nginx.conf
 
-# The app is copied as, installed and built by the user it runs as. It used
-# to be built as root and handed over with `chown -R www:www /app` at the
-# end, which wrote every file of /app (node_modules and builds) into the
-# image a second time: a slow step of its own, and twice the layers to
-# export, push and pull.
-COPY --chown=www:www . /app
-USER www
-
-RUN pnpm install --frozen-lockfile
+# The installed and built app, owned by the user it runs as, in one layer.
+COPY --from=build --chown=www:www /app /app
 
 # Install the Geist brand font into fontconfig so the server-side design
 # renderer (sharp/librsvg, DESIGN_TEXT_FONT = 'Geist, sans-serif') draws post
 # text in Geist instead of a fallback sans. The `geist` npm package (a frontend
 # dep) ships the .ttf files; copy from wherever pnpm resolved them.
-# As root: it installs a package and writes the system font directory, not
-# /app.
-USER root
-RUN apt-get update && apt-get install -y --no-install-recommends fontconfig \
- && mkdir -p /usr/share/fonts/truetype/geist \
+# As root: it writes the system font directory, not /app.
+RUN mkdir -p /usr/share/fonts/truetype/geist \
  && for d in $(find /app -type d -path '*/geist/dist/fonts/geist-sans'); do \
       cp "$d"/*.ttf /usr/share/fonts/truetype/geist/ || true; \
     done \
  && fc-cache -f \
- && fc-list | grep -i geist || echo "WARN: Geist not registered in fontconfig" \
- && rm -rf /var/lib/apt/lists/*
+ && fc-list | grep -i geist || echo "WARN: Geist not registered in fontconfig"
 USER www
-
-RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
-    NODE_OPTIONS="--max-old-space-size=4096" pnpm run build
-
-# Prebuild the maintenance CLI (apps/commands — e.g. `sync-channel-slots` after
-# enabling a new platform). It must ship in the image: the prod box is a
-# t3.medium and a nest build inside the running container OOMs (2026-07-14).
-# Run on prod with:
-#   docker compose exec -T app node /app/apps/commands/dist/apps/commands/src/main.js <command>
-RUN NODE_OPTIONS="--max-old-space-size=4096" pnpm run commands:build:development
 
 # pm2 writes each process's stdout and stderr to /www/.pm2/logs and never
 # rotates them: the backend's log grew for as long as the container lived,
