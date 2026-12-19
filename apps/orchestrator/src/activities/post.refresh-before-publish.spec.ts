@@ -78,7 +78,8 @@ describe('publishing on a channel whose stored token has expired', () => {
   });
 
   it('leaves a channel waiting for a reconnect or without a refresh token to the usual path', async () => {
-    for (const channel of [{ refreshNeeded: true }, { inBetweenSteps: true }, { refreshToken: null }]) {
+    const channels: Array<Record<string, unknown>> = [{ refreshNeeded: true }, { inBetweenSteps: true }, { refreshToken: null }];
+    for (const channel of channels) {
       const t = setup({ expiresInMs: -HOUR, channel });
       await t.activity.postSocialById('o1', 'i1', [{ id: 'p1' }]);
       expect(t.refresh).not.toHaveBeenCalled();
