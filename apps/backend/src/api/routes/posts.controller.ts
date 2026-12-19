@@ -1,3 +1,8 @@
+import { PostReviewService } from '@gitroom/nestjs-libraries/database/prisma/post-reviews/post-review.service';
+import {
+  CreatePostReviewDto,
+  UpdatePostReviewDto,
+} from '@gitroom/nestjs-libraries/dtos/posts/post-review.dto';
 import { Throttle } from '@nestjs/throttler';
 import { withIdempotencyKey } from '@gitroom/backend/services/posts/idempotency';
 import { AccountAgeGuard } from '@gitroom/backend/services/auth/account-age.guard';
@@ -51,7 +56,8 @@ export class PostsController {
     private _postsService: PostsService,
     private _agentGraphService: AgentGraphService,
     private _shortLinkService: ShortLinkService,
-    private _permissionsService: PermissionsService
+    private _permissionsService: PermissionsService,
+    private _postReviewService: PostReviewService
   ) {}
 
   @Get('/:id/statistics')
@@ -106,6 +112,57 @@ export class PostsController {
     @Body() body: CreateCommentDto
   ) {
     return this._postsService.createComment(org.id, user.id, id, body.comment);
+  }
+
+  // "Ask for approval": a link for the author's client, who answers without
+  // an account (PublicController /public/reviews). The key is in the answer
+  // once; a new link turns the earlier ones of the post off.
+  @Post('/:id/reviews')
+  @Throttle({ default: { ttl: 300_000, limit: 30 } })
+  createReview(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+    @Body() body: CreatePostReviewDto
+  ) {
+    return this._postReviewService.create(
+      org.id,
+      user.id,
+      id,
+      body.scheduleOnApproval
+    );
+  }
+
+  // The client's latest answer, for the author.
+  @Get('/:id/reviews')
+  latestReview(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    return this._postReviewService.latest(org.id, id);
+  }
+
+  @Put('/:id/reviews/:reviewId')
+  @Throttle({ default: { ttl: 300_000, limit: 60 } })
+  updateReview(
+    @GetOrgFromRequest() org: Organization,
+    @Param('reviewId') reviewId: string,
+    @Body() body: UpdatePostReviewDto
+  ) {
+    return this._postReviewService.setScheduleOnApproval(
+      org.id,
+      reviewId,
+      body.scheduleOnApproval
+    );
+  }
+
+  @Delete('/:id/reviews/:reviewId')
+  @Throttle({ default: { ttl: 300_000, limit: 60 } })
+  revokeReview(
+    @GetOrgFromRequest() org: Organization,
+    @Param('reviewId') reviewId: string
+  ) {
+    return this._postReviewService.revoke(org.id, reviewId);
   }
 
   @Get('/tags')

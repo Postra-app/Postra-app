@@ -202,11 +202,6 @@ export class OAuthRepository {
         await tx.oAuthAccessToken.deleteMany({
           where: { authorizationId: existing.id },
         });
-        // The release before this one still reads the old single-token
-        // column during the rollout and from a rollback image: a revoked
-        // token left there would work again once the grant is active.
-        await tx.$executeRaw`UPDATE "OAuthAuthorization" SET "accessToken" = NULL
-          WHERE "id" = ${existing.id}`;
       }
       return tx.oAuthAuthorization.upsert({
         where: { oauthAppId_userId_organizationId: key },
@@ -269,10 +264,7 @@ export class OAuthRepository {
       if (!count) {
         return 0;
       }
-      // Tokens live in OAuthAccessToken only. The release before this one
-      // also kept the newest in OAuthAuthorization.accessToken, and copied
-      // what that column held into the table here, so every token it issued
-      // is in the table already.
+      // Tokens live in OAuthAccessToken only, one row per sign-in.
       await tx.oAuthAccessToken.create({
         data: { authorizationId: id, accessToken: storedToken },
       });

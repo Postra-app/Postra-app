@@ -43,9 +43,13 @@ function LayoutContextInner(params: { children: ReactNode }) {
   const last5xx = useRef(0);
   const afterRequest = useCallback(
     async (url: string, options: RequestInit, response: Response) => {
+      // Pages opened without an account: the shared preview, and the
+      // client's page of "Ask for approval" (its 401 from /user/self sent the
+      // client to the sign-in page).
       if (
         typeof window !== 'undefined' &&
-        window.location.href.includes('/p/')
+        (window.location.href.includes('/p/') ||
+          window.location.pathname === '/review')
       ) {
         return true;
       }

@@ -55,6 +55,7 @@ model Organization {
   webhooks            Webhooks[]
   oauthApp            OAuthApp[]
   oauthAuthorizations OAuthAuthorization[]
+  postReviews         PostReview[]
   brandKit            BrandKit?
   mobilePushTokens    MobilePushToken[]
   pendingGrants       PendingGrant[]
@@ -86,7 +87,6 @@ model BrandKit {
   styleUpdatedAt DateTime?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
-
 }
 
 model Tags {
@@ -174,6 +174,7 @@ model User {
   oauthAuthorizations   OAuthAuthorization[]
   totp                  UserTotp?
   identities            UserIdentity[]
+  postReviews           PostReview[]
 
   @@unique([email, providerName])
   @@unique([emailNormalized, providerName])
@@ -226,7 +227,7 @@ model UserTotp {
 }
 
 model UsedCodes {
-  id           String       @id @default(uuid())
+  id           String        @id @default(uuid())
   // Double-redeem race guard. The "UsedCodes_code_key" index lives in the
   // squashed migrations/00000000000000_init. Boot runs `prisma migrate deploy`
   // (scripts/db-migrate.mjs); adding this @unique while boot still ran
@@ -241,19 +242,19 @@ model UsedCodes {
 }
 
 model UserOrganization {
-  id             String       @id @default(uuid())
-  userId         String
-  organizationId String
-  disabled       Boolean      @default(false)
-  role           Role         @default(USER)
+  id                    String       @id @default(uuid())
+  userId                String
+  organizationId        String
+  disabled              Boolean      @default(false)
+  role                  Role         @default(USER)
   // Per organisation: one timestamp on User marked every organisation's
   // notifications read when the bell was opened in one. Null
   // until the bell is first opened here; User.lastReadNotifications stands in.
   lastReadNotifications DateTime?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  organization          Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, organizationId])
   @@index([disabled])
@@ -413,37 +414,37 @@ model Credits {
 }
 
 model Subscription {
-  id               String           @id @default(cuid())
-  organizationId   String           @unique
-  subscriptionTier SubscriptionTier
-  identifier       String?
-  cancelAt         DateTime?
-  period           Period
-  totalChannels    Int
-  isLifetime       Boolean          @default(false)
+  id                         String           @id @default(cuid())
+  organizationId             String           @unique
+  subscriptionTier           SubscriptionTier
+  identifier                 String?
+  cancelAt                   DateTime?
+  period                     Period
+  totalChannels              Int
+  isLifetime                 Boolean          @default(false)
   // Stripe's billing_cycle_anchor: the AI allowance month starts here, with
   // the invoices. Empty for plans Stripe does not bill.
-  periodAnchor     DateTime?
+  periodAnchor               DateTime?
   // A plan given without a payment (an admin comp): why, and when it ends.
   // The daily housekeeping run takes it back after compEndsAt. Empty on
   // every plan Stripe bills.
-  compReason       String?
-  compEndsAt       DateTime?
+  compReason                 String?
+  compEndsAt                 DateTime?
   // Set when the plan is billed by Apple (an App Store subscription bought in
   // the iOS app): the id every renewal of that purchase carries, and how
   // Apple's notifications find the row. Empty on Stripe plans and comps.
-  appleOriginalTransactionId String? @unique
+  appleOriginalTransactionId String?          @unique
   // When Apple signed the state this row was last written from. A delivery
   // signed earlier is stale and is not applied over it.
-  appleSignedAt    DateTime?
+  appleSignedAt              DateTime?
   // The end of the period Apple was last known to be paid for (with its
   // billing grace period). The daily housekeeping run ends a plan a day
   // past it when no notification has said it renewed.
-  appleExpiresAt   DateTime?
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
-  deletedAt        DateTime?
-  organization     Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  appleExpiresAt             DateTime?
+  createdAt                  DateTime         @default(now())
+  updatedAt                  DateTime         @updatedAt
+  deletedAt                  DateTime?
+  organization               Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([deletedAt])
   @@index([compEndsAt])
@@ -615,6 +616,8 @@ model Post {
   submittedForOrder          Orders?                   @relation(fields: [submittedForOrderId], references: [id], onDelete: SetNull)
   submittedForOrganization   Organization?             @relation("submittedForOrg", fields: [submittedForOrganizationId], references: [id], onDelete: SetNull)
   tags                       TagsPosts[]
+
+  reviews PostReview[]
 
   @@index([group])
   @@index([batchId])
@@ -1071,16 +1074,10 @@ model OAuthApp {
 }
 
 model OAuthAuthorization {
-  id                String       @id @default(uuid())
+  id                String             @id @default(uuid())
   oauthAppId        String
   userId            String
   organizationId    String
-  // Before 6 XII 2026 the grant held its one token here, so a second sign-in
-  // with the same app and account signed the first one out. Tokens live in
-  // OAuthAccessToken since then (every one was copied over). Since 18 XII 2026
-  // the code neither reads nor writes this column; it stays in the database
-  // for the release before, which still reads it, and goes in the next step.
-  accessToken       String?   @ignore
   authorizationCode String?
   codeExpiresAt     DateTime?
   // PKCE (RFC 7636, S256 only): the challenge sent with the code request,
@@ -1090,15 +1087,14 @@ model OAuthAuthorization {
   // the same one (RFC 6749 §4.1.3).
   redirectUri       String?
   revokedAt         DateTime?
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
-  oauthApp          OAuthApp     @relation(fields: [oauthAppId], references: [id], onDelete: Cascade)
-  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  oauthApp          OAuthApp           @relation(fields: [oauthAppId], references: [id], onDelete: Cascade)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   tokens            OAuthAccessToken[]
 
   @@unique([oauthAppId, userId, organizationId])
-  @@index([accessToken])
   @@index([authorizationCode])
   @@index([oauthAppId])
   @@index([userId])
@@ -1238,21 +1234,21 @@ model AiUsage {
 // Cascades on user/org delete so account erasure (RODO art. 17) doesn't leave
 // orphaned push tokens behind.
 model MobilePushToken {
-  id             String       @id @default(uuid())
-  userId         String
-  organizationId String
-  token          String       @unique
-  platform       String
+  id               String       @id @default(uuid())
+  userId           String
+  organizationId   String
+  token            String       @unique
+  platform         String
   // SHA-256 of the random secret the app keeps in the device's keychain
   // It proves the device, which the token string cannot: the
   // token leaks into logs and backups. A token moves to another account only
   // with the same secret, so the next person on a phone whose session ended
   // without signing out gets its notifications, and a leaked token does not.
   deviceSecretHash String?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
   @@index([userId])
@@ -1370,4 +1366,46 @@ model AppleEndedPurchase {
   signedAt              DateTime
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
+}
+
+// "Ask for approval": a link the author sends to their client, who reads the
+// post and approves it or asks for changes without a Postra account.
+// One valid link per post: a new one turns the
+// earlier ones off, and every row stays as the history of answers.
+model PostReview {
+  id                 String           @id @default(uuid())
+  organizationId     String
+  // The first post of the thread on one channel.
+  postId             String
+  // AuthService.lookupHash of the key in the link; the key is shown once.
+  tokenHash          String           @unique
+  // Hash of the text, the pictures and the channel the client last saw:
+  // set when the link is made and again with every answer. Different from
+  // the post now = the answer no longer counts.
+  contentHash        String
+  status             PostReviewStatus @default(PENDING)
+  scheduleOnApproval Boolean          @default(false)
+  // What the client typed. Personal data: deleted with the post and the
+  // workspace, part of the data export.
+  reviewerName       String?
+  note               String?
+  decidedAt          DateTime?
+  createdById        String
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  expiresAt          DateTime
+  revokedAt          DateTime?
+  organization       Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  post               Post             @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdBy          User             @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([postId])
+  @@index([createdById])
+}
+
+enum PostReviewStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
 }

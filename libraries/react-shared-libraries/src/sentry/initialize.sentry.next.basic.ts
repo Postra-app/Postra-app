@@ -1,6 +1,10 @@
 import * as Sentry from '@sentry/nextjs';
 import { NETWORK_FAILURE_PATTERNS } from '@gitroom/helpers/utils/fetch.errors';
 import { SENTRY_DATA_COLLECTION } from '@gitroom/helpers/utils/sentry.data.collection';
+import {
+  scrubBreadcrumb,
+  scrubReviewKey,
+} from '@gitroom/react/sentry/review.key.scrub';
 
 export const initializeSentryBasic = (environment: string, dsn: string, extension: any) => {
   if (!dsn) {
@@ -62,7 +66,10 @@ export const initializeSentryBasic = (environment: string, dsn: string, extensio
       debug: environment === 'development',
       tracesSampleRate,
 
+      beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),
+      beforeSendTransaction: (event) => scrubReviewKey(event),
       beforeSend(event, hint) {
+        scrubReviewKey(event);
         if (event.exception && event.exception.values) {
           for (const exception of event.exception.values) {
             // customFetch rejects with FetchHandledError when the response was

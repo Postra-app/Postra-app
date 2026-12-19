@@ -56,12 +56,43 @@ describe('the production image', () => {
     // node:<version>-<codename>-slim. The weekly runner-freshness workflow
     // opens an issue when Debian stable is newer than this.
     const from = instructions.filter(({ line }) => line.startsWith('FROM '));
-    // Two stages on the same base: the ffmpeg build and the image itself, so
-    // the libraries ffmpeg was linked against are the ones it runs with.
-    expect(from).toHaveLength(2);
+    // Three stages on the same base: the ffmpeg build, the app build and the
+    // image itself, so what was compiled is what runs with it.
+    expect(from).toHaveLength(3);
     expect(from[0].line).toMatch(/^FROM node:\d+\.\d+\.\d+-trixie-slim AS ffmpeg$/);
-    expect(from[1].line).toMatch(/^FROM node:\d+\.\d+\.\d+-trixie-slim$/);
-    expect(from[0].line.replace(' AS ffmpeg', '')).toBe(from[1].line);
+    expect(from[1].line).toMatch(/^FROM node:\d+\.\d+\.\d+-trixie-slim AS build$/);
+    expect(from[2].line).toMatch(/^FROM node:\d+\.\d+\.\d+-trixie-slim$/);
+    expect(from[0].line.replace(' AS ffmpeg', '')).toBe(from[2].line);
+    expect(from[1].line.replace(' AS build', '')).toBe(from[2].line);
+  });
+
+  // Trivy on the image of 2026-12-18: the compilers that build bcrypt and the
+  // kernel headers they pull in (1 critical), and the native TypeScript
+  // compiler, a Go binary (20 high), all sat in the running image. They
+  // belong to the build: the image takes only /app from the build stage.
+  it('runs without compilers, C headers or the native TypeScript compiler', () => {
+    const from = instructions.filter(({ line }) => line.startsWith('FROM '));
+    const build = from.find(({ line }) => / AS build$/.test(line))!;
+    const runtime = from[from.length - 1];
+    expect(build).toBeDefined();
+    const inRuntime = runLines.filter(({ index }) => index > runtime.index);
+    const inBuild = runLines.filter(({ index }) => index > build.index && index < runtime.index);
+    const installs = (lines: typeof runLines) =>
+      lines.filter(({ line }) => line.includes('apt-get install')).map(({ line }) => line).join(' ');
+    expect(installs(inBuild)).toMatch(/\sg\+\+\s/);
+    for (const tool of ['g\\+\\+', 'gcc', 'make', 'python3[\\w-]*', 'libc6-dev', 'linux-libc-dev', 'build-essential']) {
+      expect(installs(inRuntime)).not.toMatch(new RegExp(`\\s${tool}(\\s|$)`));
+    }
+    // The installed app comes from the build stage, not a second install.
+    expect(inRuntime.some(({ line }) => /pnpm (install|run build)/.test(line))).toBe(false);
+    expect(dockerfile).toContain('COPY --from=build --chown=www:www /app /app');
+    // The native compiler is removed in the build stage, after the last step
+    // that could use it, and the removal is checked in the same step.
+    const removal = inBuild.find(({ line }) => line.includes("@typescript/typescript-linux-*' -prune -exec rm -rf"));
+    expect(removal).toBeDefined();
+    for (const step of inBuild.filter(({ line }) => /\bpnpm (install|run)\b/.test(line))) {
+      expect(step.index).toBeLessThan(removal!.index);
+    }
   });
 
   // Debian's ffmpeg package brought librsvg, gdk-pixbuf and libtiff with it:

@@ -189,6 +189,9 @@ If the tools return errors, you would need to rerun it with the right parameters
           )
           .describe('Individual post'),
       }),
+      // A refusal is { errors }, alone or beside the posts already saved.
+      // The schema took only { output }, so every refusal reached the agent
+      // as an output validation error with the refusal inside it.
       outputSchema: z.object({
         output: z
           .array(
@@ -197,7 +200,8 @@ If the tools return errors, you would need to rerun it with the right parameters
               integration: z.string(),
             })
           )
-          .or(z.object({ errors: z.string() })),
+          .optional(),
+        errors: z.string().optional(),
       }),
       execute: async (inputData, context) => {
         checkAuth(inputData, context);

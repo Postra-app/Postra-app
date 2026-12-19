@@ -248,8 +248,9 @@ export class CopilotController {
       runtime,
     });
 
-    // ALS scope so the metered gpt-5.5 model (built once at boot) can attribute
-    // its token usage to this request's organization.
+    // ALS scope so the metered agent model (built once at boot; agentModelId()
+    // in chat/agent-budget.ts) can attribute its token usage to this request's
+    // organization.
     return aiUsageOrgContext.run(organization.id, () =>
       copilotRuntimeHandler(req, res)
     );

@@ -244,9 +244,47 @@ describe('a draft from the agent with more files than a post takes', () => {
       },
       { requestContext: { get: () => organization, set: () => undefined } }
     );
-    // The refusal reaches the agent inside the tool's output check, as every
-    // refusal of this tool does.
-    expect(JSON.stringify(result)).toContain('You have 21, so remove 1.');
+    expect(result.errors).toContain('You have 21, so remove 1.');
+    expect(JSON.stringify(result)).not.toContain('validation failed');
+    expect(createPost).not.toHaveBeenCalled();
+  });
+});
+
+// Every refusal of this tool returns { errors } beside or instead of
+// { output }. The output schema took only { output }, so Mastra turned each
+// refusal into "Tool output validation failed ... Invalid input", with the
+// refusal buried inside.
+describe('a refusal from the schedule tool', () => {
+  it('reaches the agent as the refusal, not as an output validation error', async () => {
+    const createPost = jest.fn();
+    const tool = new IntegrationSchedulePostTool(
+      {
+        createPost,
+        validatePosts: jest.fn().mockResolvedValue([{ valid: false, emptyContent: true, errors: true, name: 'Channel' }]),
+      } as any,
+      { getIntegrationById: jest.fn().mockResolvedValue({ id: 'c1', providerIdentifier: 'x' }) } as any,
+      { postCap: jest.fn().mockResolvedValue(undefined) } as any
+    ) as any;
+    const organization = JSON.stringify({ id: 'o1', createdAt: new Date().toISOString() });
+    const result = await tool.run().execute(
+      {
+        socialPost: [
+          {
+            integrationId: 'c1',
+            isPremium: false,
+            date: new Date(Date.now() + 3_600_000).toISOString(),
+            shortLink: false,
+            type: 'schedule',
+            settings: [],
+            postsAndComments: [{ content: '', attachments: [] }],
+          },
+        ],
+      },
+      { requestContext: { get: () => organization, set: () => undefined } }
+    );
+    expect(result).toEqual({
+      errors: 'Channel: Your post should have at least one character or one image.',
+    });
     expect(createPost).not.toHaveBeenCalled();
   });
 });

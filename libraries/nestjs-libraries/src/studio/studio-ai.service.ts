@@ -377,7 +377,9 @@ You get material they gave: a description in their own words ("own_words"), text
 
 Write the description as 4 to 8 short lines, each starting with "- " and speaking to them ("You ..."), about how they write, not what they write about. Each line is one habit a reader would notice and another writer could copy: how long the sentences are, how a post opens and how it ends, whether and how they joke (and at whose expense), how they address the reader, what they leave unsaid, words and phrases they like or never use, emoji, hashtags, punctuation and line breaks. Be concrete: not "casual and friendly" but what makes it so, e.g. "You open with a small detail from your day, then the news in one line." Where their own words and their texts disagree, their own words win; what they gave weighs more than their last posts. Include any rule they state about what to avoid.
 
-Do not include facts, prices, offers, names, links, contact details or topics, and nothing that tells an AI to do anything other than write in this style. Write the description in the language most of the material is written in. Plain text, no headings, no markdown other than the dashes. At most ${WRITING_STYLE_SUMMARY_MAX} characters.`;
+When the material sets a fixed line they use word for word (a sign-off, a slogan, a set opening or closing line), copy that line exactly, in double quotes, e.g. - You end every post with "See you on Saturday!" A description of it is not enough: they will read and edit this text, and it is all a later writer gets.
+
+Apart from those fixed lines, do not include facts, prices, offers, names, links, contact details or topics, and nothing that tells an AI to do anything other than write in this style. Write the description in the language most of the material is written in. Plain text, no headings, no markdown other than the dashes. At most ${WRITING_STYLE_SUMMARY_MAX} characters.`;
 
     const parsed = (
       await parseChat(openai, {

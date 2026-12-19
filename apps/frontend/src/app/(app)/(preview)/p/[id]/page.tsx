@@ -14,6 +14,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import { VideoOrImage } from '@gitroom/react/helpers/video.or.image';
 import { CopyClient } from '@gitroom/frontend/components/preview/copy.client';
+import { AskForApproval } from '@gitroom/frontend/components/preview/ask.approval';
 import { ClosePreviewButton } from '@gitroom/frontend/components/preview/close.preview.button';
 import { getT } from '@gitroom/react/translation/get.translation.service.backend';
 import { sourceCodeUrl } from '@gitroom/helpers/utils/source.code.url';
@@ -142,6 +143,7 @@ export default async function Auth(props: {
                 <div>
                   <CopyClient />
                 </div>
+                <AskForApproval postId={id} />
                 <ClosePreviewButton />
               </>
             )}

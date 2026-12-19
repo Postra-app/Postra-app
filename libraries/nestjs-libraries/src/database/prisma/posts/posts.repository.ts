@@ -68,7 +68,8 @@ export class PostsRepository {
     private _tags: PrismaRepository<'tags'>,
     private _tagsPosts: PrismaRepository<'tagsPosts'>,
     private _errors: PrismaRepository<'errors'>,
-    private _prismaTransaction: PrismaTransaction
+    private _prismaTransaction: PrismaTransaction,
+    private _postReview?: PrismaRepository<'postReview'>
   ) {}
 
   // The customer's own posts, as the pattern for how the AI writes for them
@@ -676,6 +677,12 @@ export class PostsRepository {
     if (!count) {
       return null;
     }
+
+    // What a client typed on an approval link (name, notes) goes with the
+    // post.
+    await this._postReview?.model.postReview.deleteMany({
+      where: { organizationId: orgId, post: { group } },
+    });
 
     return this._post.model.post.findFirst({
       where: {
