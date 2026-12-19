@@ -1,7 +1,6 @@
 import { APIRequestContext, expect, request, test } from '@playwright/test';
 import { createHash, randomBytes } from 'crypto';
 import { BACKEND_URL, database, throwawayOrg } from '../helpers';
-import { AuthService } from '@gitroom/helpers/auth/auth.service';
 
 // One connector (one registered client) used by the same person for the same
 // organisation from two places, e.g. ChatGPT and Codex, or a directory's
@@ -89,11 +88,15 @@ test('a second sign-in with the same connector and account keeps the first one w
   }
 });
 
-// Tokens live in OAuthAccessToken only (step 1 of 2). The old
-// OAuthAuthorization.accessToken column stays in the table for the release
-// before, which still reads it, but this one neither reads nor writes it, so
-// that the next step can drop it.
-test('the old token column is neither read nor written', async () => {
+// Tokens live in OAuthAccessToken only. The old single-token column of
+// OAuthAuthorization was emptied on 18 XII 2026 and dropped on 19 XII; a
+// sign-in, a revoke and a new approval must work without it.
+test('the old token column is gone and sign-in works without it', async () => {
+  const columns = await prisma.$queryRaw<{ column_name: string }[]>`
+    SELECT column_name FROM information_schema.columns
+    WHERE table_name = 'OAuthAuthorization' AND column_name = 'accessToken'`;
+  expect(columns).toEqual([]);
+
   const anon = await request.newContext({ baseURL: BACKEND_URL });
   const owner = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 5, channels: 1 });
   try {
@@ -102,44 +105,20 @@ test('the old token column is neither read nor written', async () => {
         data: { client_name: 'ChatGPT', redirect_uris: [CHATGPT], token_endpoint_auth_method: 'none' },
       })
     ).json();
-    const column = async () =>
-      (
-        await prisma.$queryRaw<{ accessToken: string | null }[]>`
-          SELECT a."accessToken" FROM "OAuthAuthorization" a
-          JOIN "OAuthApp" app ON app.id = a."oauthAppId"
-          WHERE a."organizationId" = ${owner.orgId} AND app."clientId" = ${client_id}`
-      )[0]?.accessToken ?? null;
-
-    // A new token goes to the table only.
     const first = await signIn(anon, owner, client_id);
-    expect(await mcpStatus(anon, first)).toBe(200);
-    expect(await column()).toBeNull();
-
-    // Something only in the old column is not a token any more.
-    const onlyInColumn = 'pos_only_in_the_old_column';
-    await prisma.$executeRaw`
-      UPDATE "OAuthAuthorization" a SET "accessToken" = ${AuthService.lookupHash(onlyInColumn)}
-      FROM "OAuthApp" app
-      WHERE app.id = a."oauthAppId" AND a."organizationId" = ${owner.orgId} AND app."clientId" = ${client_id}`;
-    expect(await mcpStatus(anon, onlyInColumn)).toBe(401);
-
-    // The next sign-in leaves the column alone, and both tokens work.
     const second = await signIn(anon, owner, client_id);
-    expect(await column()).toBe(AuthService.lookupHash(onlyInColumn));
     expect(await mcpStatus(anon, first)).toBe(200);
     expect(await mcpStatus(anon, second)).toBe(200);
 
-    // A revoked grant approved again: the release before this one, still
-    // running during the rollout, reads the column, so the revoked token in
-    // it goes.
-    const grant = (await prisma.oAuthAuthorization.findFirstOrThrow({
+    // A revoked grant approved again: only the new token works.
+    const grant = await prisma.oAuthAuthorization.findFirstOrThrow({
       where: { organizationId: owner.orgId, oauthApp: { clientId: client_id } },
-    }))!;
+    });
     await prisma.oAuthAuthorization.update({ where: { id: grant.id }, data: { revokedAt: new Date() } });
     const third = await signIn(anon, owner, client_id);
-    expect(await column()).toBeNull();
     expect(await mcpStatus(anon, third)).toBe(200);
     expect(await mcpStatus(anon, first)).toBe(401);
+    expect(await mcpStatus(anon, second)).toBe(401);
   } finally {
     await anon.dispose();
     await owner.remove();
