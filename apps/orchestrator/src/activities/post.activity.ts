@@ -453,7 +453,7 @@ export class PostActivity {
   async postSocialById(orgId: string, integrationId: string, posts: Post[]) {
     return withHeartbeat(async () =>
       this.postSocialBody(
-        await this.channelToPublishOn(orgId, integrationId),
+        await this.channelWithLiveToken(orgId, integrationId),
         posts
       )
     );
@@ -471,7 +471,7 @@ export class PostActivity {
       this.postCommentBody(
         postId,
         lastPostId,
-        await this.channelToPublishOn(orgId, integrationId),
+        await this.channelWithLiveToken(orgId, integrationId),
         posts
       )
     );
@@ -503,6 +503,53 @@ export class PostActivity {
     const refresh =
       !!integration && (await this.refreshTokenWithCause(integration, cause));
     return { refreshed: !!refresh && !!refresh.accessToken };
+  }
+
+  // A provider without refreshCron (TikTok stores its token for 23 hours,
+  // YouTube and Google Business for an hour) was refreshed only after the
+  // platform refused the token: a channel posting
+  // every morning got a 401 every morning, then a refresh and a second pass,
+  // with no margin left if the refresh failed in that minute.
+  // When the stored expiry has passed, refresh before publishing. A failed
+  // refresh here changes nothing for the post: the 401 path still runs and
+  // tells the customer if the channel needs a reconnect.
+  private async channelWithLiveToken(orgId: string, integrationId: string) {
+    const integration = await this.channelToPublishOn(orgId, integrationId);
+    const provider = this._integrationManager.getSocialIntegration(
+      integration.providerIdentifier
+    );
+    const expired =
+      !!integration.tokenExpiration &&
+      new Date(integration.tokenExpiration).getTime() <= Date.now();
+    if (
+      !expired ||
+      !integration.refreshToken ||
+      integration.refreshNeeded ||
+      integration.inBetweenSteps ||
+      !provider?.refreshBeforePublish
+    ) {
+      return integration;
+    }
+    try {
+      const refreshed = await this._refreshIntegrationService.refresh(
+        integration,
+        'expired before publishing'
+      );
+      if (!refreshed || !refreshed.accessToken) {
+        return integration;
+      }
+      if (provider.refreshWait) {
+        await timer(10000);
+      }
+      return (await this.getIntegrationById(orgId, integrationId)) || integration;
+    } catch (err) {
+      this._logger.warn(
+        `[publish] early refresh of ${integration.providerIdentifier} ${integration.id} failed: ${
+          (err as Error)?.message || err
+        }`
+      );
+      return integration;
+    }
   }
 
   private async channelToPublishOn(orgId: string, integrationId: string) {

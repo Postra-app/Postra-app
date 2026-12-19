@@ -204,6 +204,12 @@ export interface SocialProvider
   // expiration date (Facebook and Instagram page tokens), so it is never
   // refreshed before a call; only a token the platform rejects is.
   noRefreshBeforeCall?: boolean;
+  // The access token lives a day or less, nothing refreshes it on a schedule
+  // (no refreshCron) and publishing calls the platform with it. When its
+  // stored expiry has passed, it is refreshed before the post goes out
+  // instead of after the platform refuses it. Not for a provider
+  // that publishes with another token (Discord posts with the bot's).
+  refreshBeforePublish?: boolean;
   // Posts go to a page or location the customer picks after the login
   // step; until then the channel holds the account id and cannot publish.
   pageRequiredToPost?: boolean;

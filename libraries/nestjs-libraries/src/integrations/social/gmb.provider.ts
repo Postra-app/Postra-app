@@ -42,6 +42,7 @@ const clientAndGmb = () => {
 export class GmbProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3;
   identifier = 'gmb';
+  refreshBeforePublish = true;
   name = 'Google Business Profile';
   isBetweenSteps = true;
   // Google Business Profile Help, photo guidelines: JPG or PNG.

@@ -65,6 +65,7 @@ export const tiktokRedirectUri = () => {
 export class TiktokProvider extends SocialAbstract implements SocialProvider {
   private readonly _logger = new Logger(TiktokProvider.name);
   identifier = 'tiktok';
+  refreshBeforePublish = true;
   name = 'TikTok';
   isBetweenSteps = false;
   // developers.tiktok.com, Media Transfer Guide, image restrictions.
