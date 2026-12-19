@@ -35,15 +35,6 @@ jest.mock(
   })
 );
 
-// nestjs-command keeps one yargs for the whole process, and a refused command
-// line leaves it half-reset. A real one per test instead.
-let mockParser: ReturnType<typeof createParser>;
-jest.mock('yargs', () => ({
-  __esModule: true,
-  get default() {
-    return mockParser;
-  },
-}));
 jest.mock(
   '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service',
   () => ({ OrganizationService: class {} })
@@ -53,8 +44,7 @@ jest.mock('@gitroom/nestjs-libraries/services/email.service', () => ({
 }));
 
 import { Test } from '@nestjs/testing';
-import { CommandModule, CommandService } from 'nestjs-command';
-import createParser from 'yargs/yargs';
+import { CliModule, CommandService } from '../command.service';
 import { ErrorsService } from '@gitroom/nestjs-libraries/database/prisma/errors/errors.service';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { MaintenanceService } from '@gitroom/nestjs-libraries/database/prisma/maintenance/maintenance.service';
@@ -82,7 +72,7 @@ import { SyncChannelSlots } from './sync.channel.slots';
 // flag no service call gets `true`, with it at least one does.
 //
 // The command line goes through the real parser (yargs, set up by
-// nestjs-command). It is strict, and it refused every flag these commands
+// command.service.ts). It is strict, and it refused every flag these commands
 // document as "Unknown argument" because none of them was declared.
 
 type Call = { method: string; args: unknown[] };
@@ -138,10 +128,8 @@ beforeEach(async () => {
   calls.length = 0;
   jest.spyOn(console, 'log').mockImplementation(() => undefined);
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
-  // A refused command line rejects instead of ending the test run.
-  mockParser = createParser([]).exitProcess(false);
   const app = await Test.createTestingModule({
-    imports: [CommandModule],
+    imports: [CliModule],
     providers: [
       ...[
         EmailService,

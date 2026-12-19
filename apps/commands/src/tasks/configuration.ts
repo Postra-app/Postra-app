@@ -1,4 +1,4 @@
-import { Command } from 'nestjs-command';
+import { Command } from '../command.service';
 import { Injectable } from '@nestjs/common';
 import { ConfigurationChecker } from '@gitroom/helpers/configuration/configuration.checker';
 

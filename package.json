@@ -197,7 +197,6 @@
     "mime-types": "3.0.2",
     "multer": "^2.5.0",
     "music-metadata": "13.2.2",
-    "nestjs-command": "^3.1.5",
     "nestjs-real-ip": "^3.0.1",
     "nestjs-temporal-core": "^3.5.1",
     "next": "16.5.1",
@@ -253,7 +252,7 @@
     "use-debounce": "^10.1.1",
     "webextension-polyfill": "^0.12.0",
     "ws": "^8.23.2",
-    "yargs": "^17.7.3",
+    "yargs": "^18.2.1",
     "yup": "^1.7.1",
     "zod": "^4.6.6",
     "zustand": "^5.1.0"
