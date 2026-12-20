@@ -634,8 +634,8 @@ importers:
         specifier: ^7.5.2
         version: 7.5.2(react@19.3.1)
       react-tooltip:
-        specifier: 6.0.13
-        version: 6.0.13(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 6.0.14
+        version: 6.0.14(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-use-cookie:
         specifier: ^1.6.1
         version: 1.6.1(react@19.3.1)
@@ -12681,8 +12681,8 @@ packages:
     peerDependencies:
       react: 19.3.1
 
-  react-tooltip@6.0.13:
-    resolution: {integrity: sha512-s3ysSiI8X2ulPQdEWkGSdW3k9fQJa01oH9p33yFHXjzmksEoTiOPaquIkRgrfAQp7c3PweUFlKcFPi32QwB6HA==}
+  react-tooltip@6.0.14:
+    resolution: {integrity: sha512-8R8f7pIxNZuN2spKtV2AyaKawl0FCYkJJdlNzrxuOpFnaXbAhOktqBre+VwoDnkGomzzWRhAQy5ndLREfpNxbg==}
     peerDependencies:
       react: 19.3.1
       react-dom: 19.3.1
@@ -28064,7 +28064,7 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  react-tooltip@6.0.13(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  react-tooltip@6.0.14(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@floating-ui/dom': 1.8.0
       clsx: 2.1.1

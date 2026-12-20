@@ -222,7 +222,7 @@
     "react-i18next": "18.0.3",
     "react-sortablejs": "^6.1.4",
     "react-tag-autocomplete": "^7.5.2",
-    "react-tooltip": "6.0.13",
+    "react-tooltip": "6.0.14",
     "react-use-cookie": "^1.6.1",
     "react-use-keypress": "^1.4.0",
     "redis": "^6.4.0",
