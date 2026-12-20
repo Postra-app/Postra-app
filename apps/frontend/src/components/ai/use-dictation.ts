@@ -11,11 +11,15 @@ import {
   withSpoken,
 } from '@gitroom/frontend/components/ai/dictation.utils';
 
-const REMEMBERED = 'postra-spoken-language';
+const interfaceLanguage = () => i18next.resolvedLanguage || 'en';
 
-const remembered = () => {
+// Kept for each interface language: English picked while Postra was in English
+// must not be what the recogniser hears after a switch to Polish.
+const remembered = () => `postra-spoken-language:${interfaceLanguage()}`;
+
+const rememberedLanguage = () => {
   try {
-    return window.localStorage.getItem(REMEMBERED);
+    return window.localStorage.getItem(remembered());
   } catch {
     // storage switched off in the browser: the choice lasts until a reload
     return null;
@@ -45,13 +49,24 @@ export const useDictation = (
 
   useEffect(() => {
     if (!recogniserOf(window)) return;
-    const found = spokenLanguages(
-      i18next.resolvedLanguage || 'en',
-      navigator.languages || []
-    );
-    const kept = remembered();
-    setLanguages(found);
-    setLanguage(kept && found.includes(kept) ? kept : found[0]);
+    const follow = () => {
+      const found = spokenLanguages(
+        interfaceLanguage(),
+        navigator.languages || []
+      );
+      const kept = rememberedLanguage();
+      const next = kept && found.includes(kept) ? kept : found[0];
+      setLanguages(found);
+      setLanguage(next);
+      if (active.current && active.current.lang !== next) {
+        restartIn.current = next;
+        active.current.abort();
+      }
+    };
+    follow();
+    // The language menu changes the texts in place, without a new page.
+    i18next.on('languageChanged', follow);
+    return () => i18next.off('languageChanged', follow);
   }, []);
 
   const start = useCallback((spoken: string) => {
@@ -132,7 +147,7 @@ export const useDictation = (
   const speak = useCallback((next: string) => {
     setLanguage(next);
     try {
-      window.localStorage.setItem(REMEMBERED, next);
+      window.localStorage.setItem(remembered(), next);
     } catch {
       // as above
     }

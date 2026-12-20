@@ -169,6 +169,32 @@ test('someone who speaks another language than the interface can pick it, and it
   await expect.poll(started).toEqual(['pl-PL']);
 });
 
+// The language was read once, when the page opened: after a switch to Polish
+// the recogniser went on hearing English and wrote English words. A language
+// picked earlier from the list did the same, even after a reload.
+test('the microphone follows a change of the interface language', { tag: '@safari' }, async ({ page }) => {
+  await fakeSpeech(page, ['en-GB', 'en', 'pl']);
+  await page.goto('/agents');
+  const started = () => page.evaluate(() => (window as any).__speech.started);
+  const spoken = page.getByRole('combobox', { name: 'Language you speak' });
+
+  await page.getByRole('button', { name: START }).click();
+  await spoken.selectOption({ label: 'Polish' });
+  await expect.poll(started).toEqual(['en-GB', 'pl-PL']);
+  await spoken.selectOption({ label: 'English' });
+  await expect.poll(started).toEqual(['en-GB', 'pl-PL', 'en-GB']);
+  await page.getByRole('button', { name: STOP }).click();
+
+  await page.getByRole('button', { name: 'Change Language' }).click();
+  await page.getByRole('button', { name: /polski/i }).click();
+  await page.getByRole('button', { name: 'Mów zamiast pisać' }).click();
+  await expect.poll(started).toEqual(['en-GB', 'pl-PL', 'en-GB', 'pl-PL']);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Mów zamiast pisać' }).click();
+  await expect.poll(started).toEqual(['pl-PL']);
+});
+
 test('a browser without speech recognition shows no microphone', async ({ page }) => {
   await page.addInitScript(() => {
     for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) {
