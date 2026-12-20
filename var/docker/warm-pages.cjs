@@ -1,13 +1,8 @@
 // Renders the busiest pages once when the container starts.
 //
 // Next.js loads each page's server entry at start (preloadEntriesOnStart),
-// but the server builds of its client components are loaded on the first
-// render. On a new instance the first person to open the calendar waited for
-// that: 4-5 s, once 11.5 s, against 0.4-0.9 s afterwards; the traces showed
-// almost all of it in `NextNodeServer.clientComponentLoading`.
-// The load balancer sends traffic once the backend answers /api/monitor/live,
-// 30-60 s after start, and the frontend is up within seconds, so this runs
-// first in practice.
+// but the server builds of its client components only on the first render, so
+// without this the first person to open the calendar waits for them.
 //
 // A placeholder `auth` header gets past the sign-in redirect in proxy.ts,
 // which only checks that the cookie is there; the backend refuses it, so the

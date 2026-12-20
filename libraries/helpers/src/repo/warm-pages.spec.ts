@@ -1,9 +1,8 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-// The first open of the calendar on a new instance took 4-5 s,
-// almost all of it Next.js loading the page's client components on the
-// first render. The container renders the busiest pages once at start.
+// Next.js loads a page's client components on its first render, which makes the
+// first open slow. The container renders the busiest pages once at start.
 
 const root = join(__dirname, '..', '..', '..', '..');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
