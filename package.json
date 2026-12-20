@@ -261,12 +261,12 @@
   "devDependencies": {
     "@crxjs/vite-plugin": "^3.0.0",
     "@nestjs/schematics": "^11.1.0",
-    "@nestjs/testing": "^11.2.12",
+    "@nestjs/testing": "^11.2.14",
     "@playwright/test": "1.66.0",
     "@pmmmwh/react-refresh-webpack-plugin": "^0.6.3",
     "@swc-node/register": "1.12.1",
     "@swc/cli": "0.8.2",
-    "@swc/core": "1.16.30",
+    "@swc/core": "1.16.31",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/react": "16.3.3",
     "@types/chrome": "^0.3.10",
@@ -293,7 +293,7 @@
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "4.6.2",
-    "flag-icons": "7.8.0",
+    "flag-icons": "7.9.0",
     "fs-extra": "^11.4.1",
     "jest": "30.5.2",
     "jest-environment-jsdom": "30.5.2",
@@ -309,7 +309,7 @@
     "ts-node": "10.9.2",
     "tsup": "9.0.0",
     "typescript": "catalog:",
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   },
   "volta": {
     "node": "26.15.0"
