@@ -22,6 +22,9 @@ trap 'stop SIGINT' INT
 
 nginx || exit 1
 pnpm run pm2-start || exit 1
+# The first render of the calendar, agents and Studio, before customers get
+# there (warm-pages.cjs). In the background: it waits for the frontend.
+node /app/var/docker/warm-pages.cjs &
 # Every app's output on the container's stdout, as before (docker logs,
 # Alloy). In the background, so the shell is free to take the signal.
 pm2 logs &

@@ -91,5 +91,9 @@ test('a second Studio tab left alone does not overwrite the draft', { tag: '@saf
   await page.getByRole('button', { name: /Add text/ }).click();
   await expect.poll(async () => textsIn(await draftTexts(page))).toBe(3);
 
-  expect(textsIn(await draftTexts(second))).toBe(3);
+  // Each tab of WebKit is its own process and sees another tab's write to
+  // localStorage a moment later, so this is polled. A tab that put its older
+  // design back would keep answering 2.
+  await expect.poll(async () => textsIn(await draftTexts(second))).toBe(3);
+  expect(textsIn(await draftTexts(page))).toBe(3);
 });

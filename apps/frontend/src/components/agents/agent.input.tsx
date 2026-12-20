@@ -8,6 +8,12 @@ import { useParams } from 'next/navigation';
 import { useAgentThreads } from '@gitroom/frontend/components/agents/use.agent.threads';
 import AutoResizingTextarea from '@gitroom/frontend/components/agents/agent.textarea';
 import { useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useDictation } from '@gitroom/frontend/components/ai/use-dictation';
+import {
+  DictationButton,
+  DictationStatus,
+} from '@gitroom/frontend/components/ai/dictation';
 import { useChatContext, InputProps } from '@copilotkit/react-ui';
 const MAX_NEWLINES = 6;
 
@@ -25,6 +31,7 @@ export const Input = ({
   onChange: (value: string) => void;
   placeholder?: string;
 }) => {
+  const t = useT();
   const context = useChatContext();
   const copilotContext = useCopilotContext();
   const showPoweredBy = !copilotContext.copilotApiConfig?.publicApiKey;
@@ -46,6 +53,14 @@ export const Input = ({
   };
 
   const [text, setText] = useState('');
+  const write = (next: string) => {
+    onChange(next);
+    setText(next);
+    // Only what was in the box at Enter may go out by itself: an edit after
+    // it cancels the waiting send.
+    setQueued(false);
+  };
+  const dictation = useDictation(text, write);
   const aiLocked = useAiGate();
   // An open interrupt waits for its own answer, not a new message.
   const { interrupt, isAvailable, messages } = useCopilotChatInternal();
@@ -86,6 +101,8 @@ export const Input = ({
   const send = () => {
     // The hour after signup: say when AI unlocks, keep the text for later.
     if (!text.trim() || interrupt || aiLocked()) return;
+    // What is in the box goes out; a word still being recognised does not.
+    dictation.cancel();
     if (inProgress || !ready) {
       setQueued(true);
       return;
@@ -140,11 +157,9 @@ export const Input = ({
           maxRows={MAX_NEWLINES}
           value={text}
           onChange={(event) => {
-            onChange(event.target.value);
-            setText(event.target.value);
-            // Only what was in the box at Enter may go out by itself: an
-            // edit after it cancels the waiting send.
-            setQueued(false);
+            // Typing takes over: speech would overwrite the correction.
+            dictation.cancel();
+            write(event.target.value);
           }}
           onCompositionStart={() => setIsComposing(true)}
           onCompositionEnd={() => setIsComposing(false)}
@@ -155,6 +170,7 @@ export const Input = ({
             }
           }}
         />
+        <DictationStatus dictation={dictation} className="py-[6px]" />
         <div className="copilotKitInputControls">
           {onUpload && (
             <button onClick={onUpload} className="copilotKitInputControlButton">
@@ -163,11 +179,20 @@ export const Input = ({
           )}
 
           <div style={{ flexGrow: 1 }} />
+          <DictationButton
+            dictation={dictation}
+            className="copilotKitInputControlButton"
+          />
           <button
             disabled={sendDisabled}
             onClick={isInProgress && !hideStopButton ? onStop : send}
             data-copilotkit-in-progress={inProgress}
             data-copilotkit-ready={ready}
+            aria-label={
+              canStop
+                ? t('assistant_stop', 'Stop the answer')
+                : t('assistant_send', 'Send')
+            }
             data-test-id={
               inProgress
                 ? 'copilot-chat-request-in-progress'

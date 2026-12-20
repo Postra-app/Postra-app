@@ -443,7 +443,7 @@ const TAB_SOURCE: AppTabGuide[] = [
     id: 'agent',
     name: 'Agent',
     description:
-      'An AI assistant that knows your channels - chat with it to brainstorm, draft and schedule posts.',
+      'An AI assistant that knows your channels - chat with it to brainstorm, draft and schedule posts. In Chrome, Edge and Safari you can also speak instead of typing: press the microphone next to the send button.',
   },
   {
     id: 'analytics',
@@ -816,6 +816,11 @@ const FAQ_SOURCE: FaqItem[] = [
     question: 'How do first comments and threads work?',
     answer:
       'Depending on the channel, the composer shows an extra button below your post. "Add comment" publishes a first comment right under the post on the platform - supported on LinkedIn, LinkedIn Page and Instagram (text only), Telegram, Discord, Facebook Pages, Slack (as replies in the message thread), YouTube (text only) and TikTok (text only, after you turn it on in the channel menu with "Enable first comment"). "Add post in a thread" chains additional posts into a thread - that\'s how X, Threads, Bluesky and Mastodon work. In both cases you can add several entries, reorder them, and give each one a Delay (1 min - 2 h presets or a custom number of minutes) so it publishes that long after the previous one. Pinterest, WordPress, Dev.to and Google Business Profile don\'t support first comments. Where a channel supports them but the button is missing, reconnect that channel - the feature follows the permissions the platform granted at connect time. Separately, the comments you see when opening a post on the Calendar are internal team notes - they are never published anywhere.',
+  },
+  {
+    question: 'Can I speak to the AI assistant instead of typing?',
+    answer:
+      'Yes, in Chrome, Edge and Safari. Press the microphone next to the send button, in the Agent or in the AI Assistant chat when you create a post, and say what you want. The words appear in the message box; read them, correct them if you need to, then send. Nothing is sent on its own. The first time, your browser asks if Postra may use the microphone: choose Allow. Postra listens for one language at a time. If the words come out wrong, pick the language you speak from the list that appears while Postra is listening. It stops by itself after two minutes. Your browser turns the speech into text: Postra never receives or keeps the recording.',
   },
   {
     question: 'How do I use the Postra API?',

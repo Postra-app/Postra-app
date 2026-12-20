@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, Page, test } from '@playwright/test';
 import { database, throwawayOrg } from '../helpers';
-import { openComposer, watchForErrors } from './ui-helpers';
+import { animationsFinished, openComposer, watchForErrors } from './ui-helpers';
 
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
@@ -263,6 +263,7 @@ test('the chat passes axe, open and with a draft in it', async ({ page }) => {
   await openComposer(page, 'bluesky', TEXT);
   const chat = await ask(page, 'Write a post');
   await expect(chat.getByTestId('assistant-draft')).toHaveCount(1);
+  await animationsFinished(page);
   await page.evaluate(AXE);
   const found = await page.evaluate(async () => {
     const result = await (window as any).axe.run(

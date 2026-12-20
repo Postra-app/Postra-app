@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { CommandModule as ExternalCommandModule } from 'nestjs-command';
+import { CliModule } from './command.service';
 import { DatabaseModule } from '@gitroom/nestjs-libraries/database/prisma/database.module';
 import { RefreshTokens } from './tasks/refresh.tokens';
 import { ConfigurationTask } from './tasks/configuration';
@@ -36,7 +36,7 @@ import { TemporalStubModule } from './temporal.stub.module';
   // Temporal server, and commands never touch Temporal — so provide a global
   // no-op TemporalService via TemporalStubModule instead.
   imports: [
-    ExternalCommandModule,
+    CliModule,
     DatabaseModule,
     AgentModule,
     TemporalStubModule,

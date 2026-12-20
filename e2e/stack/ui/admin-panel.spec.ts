@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { BrowserContext, expect, Page, test } from '@playwright/test';
 import { BACKEND_URL, database, throwawayOrg } from '../helpers';
 import { totpCode, totpStep } from '../../../libraries/helpers/src/auth/totp';
+import { animationsFinished } from './ui-helpers';
 
 // axe (WCAG 2.2 A/AA) on every tab of the admin panel, as a Postra
 // administrator sees it after the second step. a11y.spec.ts covers the
@@ -81,6 +82,7 @@ test.describe('every admin tab passes axe', () => {
         await expect(page).toHaveURL(new RegExp(`${tab}$`));
         await expect(page.getByRole('navigation', { name: 'Admin sections' })).toBeVisible();
         await page.waitForLoadState('networkidle');
+        await animationsFinished(page);
         await page.evaluate(AXE);
         const violations: string[] = await page.evaluate(async () => {
           const result = await (window as any).axe.run(document, {
@@ -314,6 +316,7 @@ test('Cost & margin shows what is left of each customer without scrolling, and w
     await expect(row.getByRole('cell', { name: '79%' })).toBeVisible();
     await expect(row.getByRole('cell', { name: 'Pays · Starter' })).toBeVisible();
     await expect(page.getByText('This month is closed')).toBeVisible();
+    await animationsFinished(page);
     await page.evaluate(AXE);
     const problems = await page.evaluate(async () =>
       (await (window as any).axe.run()).violations

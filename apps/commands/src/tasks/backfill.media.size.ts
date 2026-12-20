@@ -1,4 +1,4 @@
-import { Command, Option } from 'nestjs-command';
+import { Command, Option } from '../command.service';
 import { Injectable } from '@nestjs/common';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { APPLY } from '../cli.args';

@@ -1,3 +1,5 @@
+import { register } from 'module';
+import { pathToFileURL } from 'url';
 import { diag, DiagLogLevel, type DiagLogger } from '@opentelemetry/api';
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto';
@@ -193,7 +195,31 @@ export interface TracingHandle {
   shutdown(): Promise<void>;
 }
 
+// The instrumentations patch what is loaded with `require`. NestJS 12 is
+// published as ES modules and loads Express with `import`, which needs this
+// loader hook too, in a CommonJS app like this one as well (OpenTelemetry's
+// doc/esm-support.md); without it a request's span is called "POST" and has no
+// route. NestJS itself is patched in two of its files, which the package name
+// does not cover: without them the controllers have no spans. Nothing else is
+// listed, so every other module loads as it does without tracing.
+const HOOKED_IMPORTS = [
+  'express',
+  /\/@nestjs\/core\/(nest-factory|router\/router-execution-context)\.js$/,
+];
+const hookImports = () => {
+  try {
+    register(
+      pathToFileURL(require.resolve('@opentelemetry/instrumentation/hook.mjs')),
+      { data: { include: HOOKED_IMPORTS } }
+    );
+  } catch (err) {
+    // Traces without route names are better than no traces.
+    console.warn(`Tracing: no ES module hook, spans have no routes: ${(err as Error)?.message ?? err}`);
+  }
+};
+
 export const startTracing = (options: TracingOptions): TracingHandle => {
+  hookImports();
   const version = process.env.NEXT_PUBLIC_VERSION;
   const exporter =
     options.exporter ?? new OTLPTraceExporter({ url: options.endpoint });

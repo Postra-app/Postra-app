@@ -1,4 +1,4 @@
-import { Command, Option } from 'nestjs-command';
+import { Command, Option } from '../command.service';
 import { Injectable } from '@nestjs/common';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';

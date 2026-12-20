@@ -1,4 +1,4 @@
-import { Command, Option } from 'nestjs-command';
+import { Command, Option } from '../command.service';
 import { Injectable } from '@nestjs/common';
 import { MaintenanceService } from '@gitroom/nestjs-libraries/database/prisma/maintenance/maintenance.service';
 import { APPLY, countFlag } from '../cli.args';

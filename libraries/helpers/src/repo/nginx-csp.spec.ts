@@ -51,14 +51,21 @@ describe('var/docker/nginx.conf Content-Security-Policy', () => {
 
 // There was no Permissions-Policy anywhere, so any script on the page
 // - our own, Stripe's, Plausible's, or one that got in - could ask for the
-// camera, the microphone or the location. Postra uses none of them.
+// camera, the microphone or the location. Postra uses the microphone, for
+// speaking to the assistant, and none of the others.
 describe('var/docker/nginx.conf Permissions-Policy', () => {
   const policy = conf.match(/add_header\s+Permissions-Policy\s+"([^"]+)"\s+always;/)?.[1];
 
   it('turns off the device features the app never uses', () => {
-    for (const feature of ['camera', 'microphone', 'geolocation', 'usb']) {
+    for (const feature of ['camera', 'geolocation', 'usb']) {
       expect(policy).toMatch(new RegExp(`${feature}=\\(\\)`));
     }
+  });
+
+  // With `microphone=()` Chrome answers the speech recogniser "not-allowed"
+  // before it asks the customer anything.
+  it('lets our own pages, and no embedded ones, use the microphone', () => {
+    expect(policy).toContain('microphone=(self)');
   });
 
   it('is sent beside the other security headers of the server block', () => {

@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { CommandModule } from './command.module';
-import { CommandService } from 'nestjs-command';
+import { CommandService } from './command.service';
 import { cliArgs } from './cli.args';
 
 async function bootstrap() {

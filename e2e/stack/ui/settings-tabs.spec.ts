@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, Page, test } from '@playwright/test';
+import { animationsFinished } from './ui-helpers';
 
 // Every Settings tab, not only the one /settings opens on: axe and phone
 // width measured Global Settings and nothing behind the other seven tabs.
@@ -18,10 +19,11 @@ const TABS = [
 ];
 
 const violations = async (page: Page) => {
+  await animationsFinished(page);
   await page.evaluate(AXE);
   return page.evaluate(async () => {
     const result = await (window as any).axe.run(
-      { exclude: [['.uppy-Dashboard'], ['.copilotKitInputControlButton']] },
+      { exclude: [['.uppy-Dashboard']] },
       { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }
     );
     return result.violations

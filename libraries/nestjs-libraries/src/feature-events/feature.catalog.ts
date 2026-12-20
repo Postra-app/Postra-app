@@ -428,6 +428,9 @@ export const BROWSER_FEATURES = [
   'studio.download',
   // A file going straight to storage, outside our API (Uppy's S3 parts).
   'media.upload.browser',
+  // Speaking to the assistant instead of typing. The browser recognises the
+  // speech, so our API sees none of it; the code is the browser's own.
+  'assistant.voice',
   // A screen fell over (the route error boundary); the code names the page.
   'page.crash',
   // A request that got no answer from our API: no network, a timeout, or an
