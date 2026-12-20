@@ -199,12 +199,18 @@ export interface TracingHandle {
 // published as ES modules and loads Express with `import`, which needs this
 // loader hook too, in a CommonJS app like this one as well (OpenTelemetry's
 // doc/esm-support.md); without it a request's span is called "POST" and has no
-// route. Express only: every other module loads as it does without tracing.
+// route. NestJS itself is patched in two of its files, which the package name
+// does not cover: without them the controllers have no spans. Nothing else is
+// listed, so every other module loads as it does without tracing.
+const HOOKED_IMPORTS = [
+  'express',
+  /\/@nestjs\/core\/(nest-factory|router\/router-execution-context)\.js$/,
+];
 const hookImports = () => {
   try {
     register(
       pathToFileURL(require.resolve('@opentelemetry/instrumentation/hook.mjs')),
-      { data: { include: ['express'] } }
+      { data: { include: HOOKED_IMPORTS } }
     );
   } catch (err) {
     // Traces without route names are better than no traces.
