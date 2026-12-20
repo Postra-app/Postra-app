@@ -3,9 +3,9 @@ import { expect, request, test } from '@playwright/test';
 import { BACKEND_URL, database, throwawayOrg } from '../helpers';
 
 // Guessing a password through the sign-in form, against the real backend and
-// Redis: one address gets five tries in fifteen minutes, and an account takes
-// ten wrong passwords from anywhere before it stops accepting even the right
-// one for fifteen minutes. Locally the backend reads the client address from
+// Redis: signing in with the right password never counts, an address gets thirty
+// failures in fifteen minutes, and an account takes ten wrong passwords from
+// anywhere before it stops accepting even the right one for fifteen minutes. Locally the backend reads the client address from
 // the last X-Forwarded-For entry, as it does behind the load balancer, so a
 // different header stands for a different machine.
 const from = (ip: string) =>
@@ -20,22 +20,46 @@ const ownAddress = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 
 const signIn = (api: Awaited<ReturnType<typeof from>>, email: string, password: string) =>
   api.post('/auth/login', { data: { provider: 'LOCAL', email, password } });
 
-test('one address gets five tries, then 429', async () => {
+test('the right password is never refused for how often people sign in from one address', async () => {
   const prisma = database();
   const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 0 });
+  const address = ownAddress();
+  const web = await from(address);
+  const phone = await request.newContext({
+    baseURL: BACKEND_URL,
+    extraHTTPHeaders: { 'x-forwarded-for': address, 'x-client': 'mobile' },
+  });
+  try {
+    for (let i = 0; i < 8; i++) {
+      // A slip now and then, as people do, on the web and in the phone app.
+      if (i % 4 === 0) expect((await signIn(web, org.email, `typo-${i}-Aa1`)).status()).toBe(400);
+      expect((await signIn(web, org.email, org.password)).status()).toBe(200);
+      expect((await signIn(phone, org.email, org.password)).status()).toBe(200);
+    }
+  } finally {
+    await web.dispose();
+    await phone.dispose();
+    await org.remove();
+    await prisma.$disconnect();
+  }
+});
+
+test('an address that fails thirty times, on any accounts, is refused and told when to come back', async () => {
   const api = await from(ownAddress());
   try {
     const statuses: number[] = [];
-    for (let i = 0; i < 6; i++) {
-      statuses.push((await signIn(api, org.email, `wrong-${i}-Aa1`)).status());
+    for (let i = 0; i < 30; i++) {
+      statuses.push((await signIn(api, `nobody-${i}-${randomInt(1e9)}@example.com`, 'guess-Aa1')).status());
     }
-    expect(statuses).toEqual([400, 400, 400, 400, 400, 429]);
-    // Throttled before the password is looked at: the right one is refused too.
-    expect((await signIn(api, org.email, org.password)).status()).toBe(429);
+    expect(new Set(statuses)).toEqual(new Set([400]));
+    await expect
+      .poll(async () => (await signIn(api, `nobody-${randomInt(1e9)}@example.com`, 'guess-Aa1')).status())
+      .toBe(429);
+    const refused = await signIn(api, 'nobody@example.com', 'guess-Aa1');
+    expect(Number(refused.headers()['retry-after'])).toBeGreaterThan(0);
+    expect(Number(refused.headers()['retry-after'])).toBeLessThanOrEqual(900);
   } finally {
     await api.dispose();
-    await org.remove();
-    await prisma.$disconnect();
   }
 });
 

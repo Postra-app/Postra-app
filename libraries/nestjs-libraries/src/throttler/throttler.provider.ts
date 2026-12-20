@@ -1,6 +1,10 @@
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { ExecutionContext, Injectable } from '@nestjs/common';
-import { Request } from 'express';
+import { Request, Response } from 'express';
+import {
+  countsOnlyFailures,
+  limitFailedSignIns,
+} from '@gitroom/nestjs-libraries/throttler/sign-in.failures';
 
 // Copy of @nestjs/throttler's THROTTLER_LIMIT constant (not exported from the
 // package root); @Throttle() stores metadata under `${THROTTLER_LIMIT}${name}`.
@@ -37,9 +41,22 @@ export class ThrottlerBehindProxyGuard extends ThrottlerGuard {
   public override async canActivate(
     context: ExecutionContext
   ): Promise<boolean> {
-    const { url, method, body } = context
-      .switchToHttp()
-      .getRequest<Request>();
+    const request = context.switchToHttp().getRequest<Request>();
+    const { url, method, body } = request;
+
+    // Signing in: a right password never counts.
+    if (
+      this.reflector.getAllAndOverride<boolean | undefined>(
+        countsOnlyFailures,
+        [context.getHandler(), context.getClass()]
+      )
+    ) {
+      await limitFailedSignIns(
+        await this.getTracker(request),
+        context.switchToHttp().getResponse<Response>()
+      );
+      return true;
+    }
 
     if (
       method === 'POST' &&
@@ -55,7 +72,7 @@ export class ThrottlerBehindProxyGuard extends ThrottlerGuard {
     }
 
     // Authentication endpoints — enforce throttling to stop brute-force and
-    // abuse. login/register/forgot carry their own @Throttle limits; other
+    // abuse. register/forgot carry their own @Throttle limits; other
     // /auth POSTs fall back to the global default limit. These are
     // unauthenticated, so getTracker buckets them by client IP.
     if (method === 'POST' && url.includes('/auth/')) {
