@@ -2479,7 +2479,7 @@
   "dictation_listening": "Listening… Check the text before you send it.",
   "dictation_language": "Language you speak",
   "dictation_blocked": "Postra cannot use the microphone. Allow it for this page in your browser, then try again.",
-  "dictation_unavailable": "Speech recognition is not available in this browser right now. You can type your message instead.",
+  "dictation_unavailable": "Speech recognition is off in this browser. On an iPhone, iPad or Mac, turn on Dictation in the keyboard settings. You can also type your message.",
   "dictation_silence": "I did not hear anything. Check your microphone and try again.",
   "dictation_no_microphone": "No microphone found. Connect one and try again.",
   "dictation_network": "Speech recognition needs an internet connection. Check it and try again.",

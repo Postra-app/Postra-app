@@ -74,9 +74,10 @@ export const DictationStatus: FC<{
       'dictation_blocked',
       'Postra cannot use the microphone. Allow it for this page in your browser, then try again.'
     ),
+    // Safari refuses while Siri and Dictation are both off (WebKit 225298).
     unavailable: t(
       'dictation_unavailable',
-      'Speech recognition is not available in this browser right now. You can type your message instead.'
+      'Speech recognition is off in this browser. On an iPhone, iPad or Mac, turn on Dictation in the keyboard settings. You can also type your message.'
     ),
     silence: t(
       'dictation_silence',

@@ -2479,7 +2479,7 @@
   "dictation_listening": "Słucham… Sprawdź tekst przed wysłaniem.",
   "dictation_language": "Język, w którym mówisz",
   "dictation_blocked": "Postra nie ma dostępu do mikrofonu. Zezwól na niego dla tej strony w przeglądarce i spróbuj ponownie.",
-  "dictation_unavailable": "Rozpoznawanie mowy nie działa teraz w tej przeglądarce. Możesz wpisać wiadomość.",
+  "dictation_unavailable": "Rozpoznawanie mowy jest wyłączone w tej przeglądarce. Na iPhonie, iPadzie lub Macu włącz Dyktowanie w ustawieniach klawiatury. Możesz też wpisać wiadomość.",
   "dictation_silence": "Nic nie słychać. Sprawdź mikrofon i spróbuj ponownie.",
   "dictation_no_microphone": "Nie znaleziono mikrofonu. Podłącz go i spróbuj ponownie.",
   "dictation_network": "Rozpoznawanie mowy wymaga internetu. Sprawdź połączenie i spróbuj ponownie.",
