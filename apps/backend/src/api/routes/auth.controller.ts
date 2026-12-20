@@ -15,6 +15,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import {
+  CountOnlyFailures,
+  markSignInFailed,
+} from '@gitroom/nestjs-libraries/throttler/sign-in.failures';
 import { Response, Request } from 'express';
 
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
@@ -208,7 +212,7 @@ export class AuthController {
   }
 
   @Post('/login')
-  @Throttle({ default: { ttl: 900000, limit: 5 } })
+  @CountOnlyFailures()
   async login(
     @Req() req: Request,
     @Body() body: LoginUserDto,
@@ -372,7 +376,7 @@ export class AuthController {
   // provider: sign in with that), 403 (sign-ups are closed) from 400 (try
   // again).
   @Post('/google/native')
-  @Throttle({ default: { ttl: 900000, limit: 10 } })
+  @CountOnlyFailures()
   async googleNative(
     @Body() body: GoogleNativeLoginDto,
     @Res({ passthrough: false }) response: Response,
@@ -395,7 +399,7 @@ export class AuthController {
   // Sign in with Apple in the iOS app (App Review 4.8), the same answers as
   // Google's. Off (400) until APPLE_SIGN_IN_ENABLED is set.
   @Post('/apple/native')
-  @Throttle({ default: { ttl: 900000, limit: 10 } })
+  @CountOnlyFailures()
   async appleNative(
     @Body() body: AppleNativeLoginDto,
     @Res({ passthrough: false }) response: Response,
@@ -611,9 +615,9 @@ export class AuthController {
   }
 
   // The activation link opened in another browser, with the password chosen
-  // at sign-up: activates and signs this browser in. Throttled as signing in.
+  // at sign-up: activates and signs this browser in. Limited as signing in.
   @Post('/activate/sign-in')
-  @Throttle({ default: { ttl: 900000, limit: 5 } })
+  @CountOnlyFailures()
   async activateSignIn(
     @Body('code') code: string,
     @Body('password') password: string,
@@ -652,6 +656,7 @@ export class AuthController {
       return response.status(400).type('text/plain').send(ACTIVATION_LINK_INVALID);
     }
     if (!jwt) {
+      markSignInFailed(response);
       return response.status(200).json({ can: false });
     }
     response.clearCookie(REGISTRATION_PROOF_COOKIE, sessionCookieOptions());

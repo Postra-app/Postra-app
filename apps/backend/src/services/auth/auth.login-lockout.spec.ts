@@ -31,7 +31,7 @@ const { AuthService: AuthChecker } = require('@gitroom/helpers/auth/auth.service
 const { Provider } = require('@prisma/client');
 
 // The per-address lockout that stops password
-// guessing spread over many IPs (the route's own throttle is per IP) had no
+// guessing spread over many IPs (sign-in.failures.ts counts per IP) had no
 // test. Ten wrong passwords lock the address for the window, the right
 // password included; a success clears the count.
 describe('login lockout', () => {
