@@ -6,7 +6,7 @@ import { join } from 'path';
 // first render. The container renders the busiest pages once at start.
 
 const root = join(__dirname, '..', '..', '..', '..');
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { warmPages, PAGES } = require(join(root, 'var/docker/warm-pages.cjs'));
 
 const response = (status: number) => ({ status, arrayBuffer: async () => new ArrayBuffer(0) });

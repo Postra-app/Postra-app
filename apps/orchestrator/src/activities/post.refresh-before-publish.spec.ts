@@ -100,10 +100,12 @@ describe('publishing on a channel whose stored token has expired', () => {
 
 describe('providers that refresh before publishing', () => {
   it('are TikTok, YouTube and Google Business, and not Discord', () => {
+    /* eslint-disable @typescript-eslint/no-require-imports */
     const { TiktokProvider } = require('@gitroom/nestjs-libraries/integrations/social/tiktok.provider');
     const { YoutubeProvider } = require('@gitroom/nestjs-libraries/integrations/social/youtube.provider');
     const { GmbProvider } = require('@gitroom/nestjs-libraries/integrations/social/gmb.provider');
     const { DiscordProvider } = require('@gitroom/nestjs-libraries/integrations/social/discord.provider');
+    /* eslint-enable @typescript-eslint/no-require-imports */
     expect(new TiktokProvider().refreshBeforePublish).toBe(true);
     expect(new YoutubeProvider().refreshBeforePublish).toBe(true);
     expect(new GmbProvider().refreshBeforePublish).toBe(true);
