@@ -15,7 +15,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { CountOnlyFailures } from '@gitroom/nestjs-libraries/throttler/sign-in.failures';
+import {
+  CountOnlyFailures,
+  markSignInFailed,
+} from '@gitroom/nestjs-libraries/throttler/sign-in.failures';
 import { Response, Request } from 'express';
 
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
@@ -653,6 +656,7 @@ export class AuthController {
       return response.status(400).type('text/plain').send(ACTIVATION_LINK_INVALID);
     }
     if (!jwt) {
+      markSignInFailed(response);
       return response.status(200).json({ can: false });
     }
     response.clearCookie(REGISTRATION_PROOF_COOKIE, sessionCookieOptions());

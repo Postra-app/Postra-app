@@ -18,34 +18,53 @@ export const countsOnlyFailures = COUNT_ONLY_FAILURES;
 export const MAX_FAILED_SIGN_INS = 30;
 const WINDOW_SECONDS = 15 * 60;
 
-const keyFor = (address: string) => `signin_failures:${address}`;
-
 type Answer = {
   statusCode: number;
+  locals?: Record<string, unknown>;
   setHeader: (name: string, value: string) => unknown;
   once: (event: 'finish', listener: () => void) => unknown;
 };
 
-const countFailure = async (address: string) => {
-  const key = keyFor(address);
-  const total = await ioRedis.incr(key);
-  // As in the account's lock: a count without an expiry never ends.
-  if (total === 1 || (await ioRedis.ttl(key)) < 0) {
-    await ioRedis.expire(key, WINDOW_SECONDS);
+/** For a sign-in that failed although it is answered 200. */
+export const markSignInFailed = (response: {
+  locals: Record<string, unknown>;
+}) => {
+  response.locals.signInFailed = true;
+};
+
+const giveBack = async (key: string) => {
+  // The window can end while a sign-in runs: never leave a count below zero.
+  if ((await ioRedis.decr(key)) < 0) {
+    await ioRedis.del(key);
   }
 };
 
-/** Refuses an address with too many failures; counts this one if it fails. */
+/**
+ * Refuses an address with too many failures. Every attempt is counted as it
+ * arrives and given back when it succeeds, so many sent at the same moment
+ * cannot all pass before the first one is counted.
+ */
 export const limitFailedSignIns = async (address: string, response: Answer) => {
-  const failures = Number((await ioRedis.get(keyFor(address))) || 0);
-  if (failures >= MAX_FAILED_SIGN_INS) {
-    const left = await ioRedis.ttl(keyFor(address));
-    response.setHeader('Retry-After', String(left > 0 ? left : WINDOW_SECONDS));
+  const key = `signin_failures:${address}`;
+  const total = await ioRedis.incr(key);
+  let left = await ioRedis.ttl(key);
+  // As in the account's lock: a count without an expiry never ends.
+  if (total === 1 || left < 0) {
+    await ioRedis.expire(key, WINDOW_SECONDS);
+    left = WINDOW_SECONDS;
+  }
+  if (total > MAX_FAILED_SIGN_INS) {
+    await giveBack(key);
+    response.setHeader('Retry-After', String(left));
     throw new ThrottlerException();
   }
   response.once('finish', () => {
-    const { statusCode } = response;
-    if (statusCode < 400 || statusCode >= 500 || statusCode === 429) return;
-    countFailure(address).catch((): void => undefined);
+    const { statusCode, locals } = response;
+    const failed =
+      !!locals?.signInFailed ||
+      (statusCode >= 400 && statusCode < 500 && statusCode !== 429);
+    if (!failed) {
+      giveBack(key).catch((): void => undefined);
+    }
   });
 };
