@@ -491,18 +491,20 @@ const TAB_SOURCE: AppTabGuide[] = [
 // code; keep in sync when a release adds or moves a feature.
 const MOBILE_SOURCE = {
   intro:
-    'Postra for iPhone and Android covers the everyday basics, so you can post without a computer. Sign in with your Postra email and password. An account made with Google signs in with the Google button on Android; on iPhone, Google sign-in is on the web only for now.',
+    'With Postra for iPhone and Android you can write, schedule and publish posts without a computer, in the same workspace as on the web. Sign in with your email and password or with Google. On iPhone you can also sign in with Apple, create a new account and choose a plan. On Android, create your account on the web first.',
   canDo: [
-    'Calendar: see your scheduled, draft and published posts.',
-    'New post: write the text, add a photo or video, pick your channels, then post now, schedule it or save a draft. A first comment is available on the channels that support it.',
+    'Calendar: your scheduled, draft and published posts. Tap a post to edit it, move it to another time, delete it, or try again when it failed to publish.',
+    'Agent: the same AI agent as on the web. It writes and schedules posts and makes images and videos. Before it moves or deletes a post, it asks you to approve.',
+    'New post: write the text yourself or with AI Assistant, add a photo or video or make a picture with AI Image, and pick your channels. Then post now, schedule it or save a draft. You can add a first comment on the channels that support it.',
     'Media: your media library, the same one as on the web. Add photos and videos from your phone, or start a post from a file.',
-    'Channels: see all your channels and connect Facebook, Instagram (with a Facebook Page), LinkedIn, TikTok, YouTube, X and Threads. The other channels, and reconnecting a channel, are done on the web.',
-    'Account: language, sign out and deleting your account.',
+    'Channels (in Account): connect, reconnect and post to Facebook, Instagram, TikTok, LinkedIn, LinkedIn Page, Pinterest, YouTube, Threads, Google Business Profile, X, Bluesky, Mastodon, Discord and Slack. Telegram is connected on the web; after that you can post to it from the phone.',
+    'Account: your channels, language, subscription on iPhone, sign out and deleting your account.',
   ],
   webOnly: [
-    'Studio, Auto Post, Analytics and the Agent.',
-    'Billing, plans and team members.',
-    'Posting to YouTube, Pinterest, Discord, Slack, WordPress and Dev.to: they need settings the app does not have yet (a title, a board, a server channel).',
+    'Studio, Auto Post and Analytics.',
+    'Setting up "How you write". Once your style is saved, AI in the phone app follows it too.',
+    'Team members, and plans paid by card.',
+    'WordPress and Dev.to: connecting them and posting to them.',
     'Videos longer than 10 minutes or larger than 1 GB.',
   ],
   limits: [
@@ -734,6 +736,12 @@ const SETTINGS_SOURCE: SettingsSectionGuide[] = [
       'Your profile, interface language, time format and time zone, email notifications and account deletion.',
   },
   {
+    name: 'How you write',
+    availability: 'All plans',
+    description:
+      'Teach AI to write like you. Describe your style, paste a few of your own texts or upload a file, then check the result and change what you like. One style for the whole workspace. See "Can AI write in my style?" below.',
+  },
+  {
     name: 'Teams',
     availability: 'Plans with team seats',
     description:
@@ -821,6 +829,11 @@ const FAQ_SOURCE: FaqItem[] = [
     question: 'Can I speak to the AI assistant instead of typing?',
     answer:
       'Yes, in Chrome, Edge and Safari. Press the microphone next to the send button, in the Agent or in the AI Assistant chat when you create a post, and say what you want. The words appear in the message box; read them, correct them if you need to, then send. Nothing is sent on its own. The first time, your browser asks if Postra may use the microphone: choose Allow. Postra listens for one language at a time. If the words come out wrong, pick the language you speak from the list that appears while Postra is listening. It stops by itself after two minutes. Your browser turns the speech into text: Postra never receives or keeps the recording.',
+  },
+  {
+    question: 'Can AI write in my style?',
+    answer:
+      'Yes. Open Settings → How you write and do one of three things: describe your style in your own words, paste up to 5 texts you wrote, or upload a file (TXT, MD or PDF, up to 2 MB), for example the instructions you use in ChatGPT or Claude. Press "Show me my style" and Postra writes a short description of it. Read it and change what does not fit. From then on AI follows it in posts, in the Agent and in Auto Post. Postra copies how you write, not what you write about. The style is shared by everyone in your workspace. "Delete my style" removes it together with everything you gave for it.',
   },
   {
     question: 'How do I use the Postra API?',
