@@ -34,6 +34,25 @@ export const watchForErrors = (page: Page) => {
   return problems;
 };
 
+// A window fades in for about 0.2 s, and axe reads its half-transparent text
+// as low contrast (1.0 to 2.6 measured in the first 80 ms). Wait for what is
+// running to end before measuring; spinners and pulses never end and are left
+// alone.
+export const animationsFinished = (page: Page) =>
+  page.evaluate(async () => {
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.playState === 'running' &&
+            a.effect?.getComputedTiming().endTime !== Infinity
+        )
+        // Cancelled when its element goes away: nothing left to wait for.
+        .map((a) => a.finished.catch((): void => undefined))
+    );
+  });
+
 export const openComposer = async (page: Page, provider: string, text: string) => {
   await page.goto('/launches');
   await page.getByRole('button', { name: 'Create Post' }).click();

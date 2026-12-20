@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, Page, test } from '@playwright/test';
 import { database } from '../helpers';
 import { USERS } from '../seed';
+import { animationsFinished } from './ui-helpers';
 
 // axe (WCAG 2.2 A/AA) on the screens a customer lives in (P8). Critical
 // and serious violations fail the test. Measured on production 2026-10-04
@@ -35,6 +36,7 @@ const SCREENS = [
 ];
 
 const violations = async (page: Page) => {
+  await animationsFinished(page);
   await page.evaluate(AXE);
   return page.evaluate(async () => {
     const result = await (window as any).axe.run(

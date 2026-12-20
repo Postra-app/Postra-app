@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { animationsFinished } from './ui-helpers';
 
 // In the light theme the plain windows (language, sign out, confirmations,
 // "Payment required") kept the dark navy panel under near-black text.
@@ -19,6 +20,7 @@ test('a plain window in the light theme is light and readable', async ({ page })
   const [r, g, b] = (background.match(/[\d.]+/g) || []).map(Number);
   expect(r + g + b, `panel background ${background}`).toBeGreaterThan(600);
 
+  await animationsFinished(page);
   await page.evaluate(AXE);
   const contrast = await page.evaluate(async () => {
     const result = await (window as any).axe.run('[role="dialog"]', {

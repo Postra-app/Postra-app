@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BrowserContext, expect, Page, test } from '@playwright/test';
 import { database, throwawayOrg } from '../helpers';
+import { animationsFinished } from './ui-helpers';
 
 // The media library as a customer sees it: with files in it. The shared
 // axe and phone-width screens open /media on the seeded organisations,
@@ -16,6 +17,7 @@ const PNG = Buffer.from(
 );
 
 const violations = async (page: Page) => {
+  await animationsFinished(page);
   await page.evaluate(AXE);
   return page.evaluate(async () => {
     const result = await (window as any).axe.run(
