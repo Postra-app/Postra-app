@@ -12,7 +12,6 @@ import { isFetchHandledError } from '@gitroom/helpers/utils/fetch.errors';
 import Link from 'next/link';
 import { Button } from '@gitroom/frontend/components/ui/button';
 import { Input } from '@gitroom/react/form/input';
-import { Checkbox } from '@gitroom/react/form/checkbox';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { classValidatorResolver } from '@hookform/resolvers/class-validator';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
@@ -269,7 +268,7 @@ export function RegisterAfter({
     defaultValues: {
       providerToken: token,
       provider: provider,
-      termsAccepted: false,
+      // No default for termsAccepted: one would untick a box ticked early.
     },
   });
   const fetchData = useFetch();
@@ -346,7 +345,7 @@ export function RegisterAfter({
   };
   return (
     <FormProvider {...form}>
-      <form className="flex-1 flex min-w-0" onSubmit={form.handleSubmit(onSubmit)}>
+      <form method="post" className="flex-1 flex min-w-0" onSubmit={form.handleSubmit(onSubmit)}>
         {/* min-w-0 here and on the form: a flex item is never narrower than
             its content, and Safari counts a text field as 20 characters wide,
             so at 320px the form ran 13px past the screen. */}
@@ -516,14 +515,31 @@ export function RegisterAfter({
                 )}
               >
                 <div className="flex items-start gap-[10px]">
-                  <Checkbox
-                    name="termsAccepted"
-                    className="shrink-0"
-                    ariaLabel={t(
-                      'accept_terms_aria',
-                      'I accept the Terms of Service and Privacy Policy, and confirm that I am 18 or older'
-                    )}
-                  />
+                  {/* The browser's own checkbox: it can be ticked before the
+                      scripts have loaded, and the form then reads it. */}
+                  <span className="relative shrink-0 w-[24px] h-[24px]">
+                    <input
+                      type="checkbox"
+                      {...form.register('termsAccepted')}
+                      aria-label={t(
+                        'accept_terms_aria',
+                        'I accept the Terms of Service and Privacy Policy, and confirm that I am 18 or older'
+                      )}
+                      className="peer absolute inset-0 m-0 w-[24px] h-[24px] appearance-none cursor-pointer rounded-[4px] border-2 border-customColor1 bg-customColor2 checked:border-forth checked:bg-forth outline-hidden focus-visible:ring-2 focus-visible:ring-[#38bdf8] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+                    />
+                    <svg
+                      aria-hidden
+                      viewBox="0 0 24 24"
+                      className="absolute inset-[2px] hidden pointer-events-none text-white peer-checked:block"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </span>
                   <div>
                     {t('i_accept_the', 'I accept the')}
                     &nbsp;

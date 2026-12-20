@@ -57,6 +57,7 @@ import {
   AccountDeletionService,
   DELETE_LINK_INVALID,
 } from '@gitroom/backend/services/auth/account.deletion.service';
+import { authErrorAnswer } from '@gitroom/backend/services/auth/auth.error.answer';
 import { AuthService as AuthChecker } from '@gitroom/helpers/auth/auth.service';
 import { SignupSource } from '@gitroom/helpers/utils/signup.source';
 
@@ -202,7 +203,7 @@ export class AuthController {
       // makes CodeQL flag this as reflected XSS / exception-text-as-HTML even
       // though the message is server-generated. text/plain keeps the browser
       // from ever rendering it as markup, and the client reads it via .text().
-      response.status(400).type('text/plain').send(e.message);
+      response.status(400).type('text/plain').send(authErrorAnswer(e));
     }
   }
 
@@ -300,7 +301,7 @@ export class AuthController {
       // makes CodeQL flag this as reflected XSS / exception-text-as-HTML even
       // though the message is server-generated. text/plain keeps the browser
       // from ever rendering it as markup, and the client reads it via .text().
-      response.status(400).type('text/plain').send(e.message);
+      response.status(400).type('text/plain').send(authErrorAnswer(e));
     }
   }
 
@@ -326,7 +327,7 @@ export class AuthController {
         reset: !!reset,
       };
     } catch (e: any) {
-      throw new HttpException(e.message, 400);
+      throw new HttpException(authErrorAnswer(e), 400);
     }
   }
 
@@ -459,7 +460,7 @@ export class AuthController {
         userAgent,
         metadata: { provider, via: 'mobile', reason: e?.message?.slice(0, 200) },
       });
-      return response.status(400).type('text/plain').send(e?.message);
+      return response.status(400).type('text/plain').send(authErrorAnswer(e));
     }
 
     const name = provider === Provider.APPLE ? 'Apple' : 'Google';

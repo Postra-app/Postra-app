@@ -142,6 +142,7 @@ export function Activate() {
         ) : (
           <FormProvider {...form}>
             <form
+              method="post"
               onSubmit={form.handleSubmit(onSubmit)}
               className="flex flex-col gap-4"
             >

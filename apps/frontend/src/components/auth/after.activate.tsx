@@ -109,7 +109,7 @@ const ActivateSignIn = ({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={signIn} data-testid="activate-sign-in">
+      <form method="post" onSubmit={signIn} data-testid="activate-sign-in">
         <h1 className="mb-4 text-start text-[40px] font-bold tracking-[-0.04em] text-white">
           {t('activate_sign_in_title', 'Email confirmed')}
         </h1>

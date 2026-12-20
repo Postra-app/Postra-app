@@ -227,16 +227,41 @@ describe('Help names only what the app has', () => {
     expect(pl.help_faq_7_a).toContain('Pinterest, WordPress, Dev.to i Google Business Profile nie obsługują pierwszych komentarzy.');
   });
 
-  it('the phone app: Google sign-in on Android, and which channels it connects', () => {
-    expect(MOBILE_APP.intro).toContain('Android');
-    expect(MOBILE_APP.intro).toContain('Google button on Android');
+  // Help said the phone had no Agent, no posting to YouTube, Pinterest, Discord
+  // or Slack and no reconnecting, long after the app could do all of it.
+  it('the phone app: sign-in, the Agent, and which channels it connects and posts to', () => {
+    expect(MOBILE_APP.intro).toContain('with Google');
+    expect(MOBILE_APP.intro).toContain('sign in with Apple');
+    expect(MOBILE_APP.canDo.some((l) => l.startsWith('Agent:'))).toBe(true);
     const channels = MOBILE_APP.canDo.find((l) => l.startsWith('Channels'))!;
-    for (const name of ['Facebook', 'LinkedIn', 'TikTok', 'YouTube', 'X', 'Threads']) {
+    for (const name of [
+      'Facebook', 'Instagram', 'TikTok', 'LinkedIn', 'LinkedIn Page', 'Pinterest', 'YouTube',
+      'Threads', 'Google Business Profile', 'X', 'Bluesky', 'Mastodon', 'Discord', 'Slack', 'Telegram',
+    ]) {
       expect(channels).toContain(name);
     }
-    expect(channels).not.toContain('most channels');
+    expect(channels).toContain('reconnect');
+    const webOnly = MOBILE_APP.webOnly.join(' ');
+    for (const name of ['Agent', 'YouTube', 'Pinterest', 'Discord', 'Slack']) {
+      expect(webOnly).not.toContain(name);
+    }
     // The phone app's fifth tab is Account (strings.ts 'tabs.account').
     expect(MOBILE_APP.canDo.some((l) => l.startsWith('Account:'))).toBe(true);
+  });
+
+  // "How you write" shipped without a word in Help.
+  it('How you write: in Settings explained and in the FAQ, with the labels of its screen', () => {
+    const section = help.SETTINGS_SECTIONS.find((s: { name: string }) => s.name === en.how_you_write)!;
+    const faq = FAQ_ITEMS.find((f) => /write in my style/.test(f.question))!;
+    expect(section.description).toContain(faq.question);
+    for (const label of [en.how_you_write, en.hyw_show_style, en.hyw_delete, en.hyw_file_types.split(',')[0]]) {
+      expect(faq.answer).toContain(label);
+    }
+    const polish = Object.entries(pl).find(([k, v]) => /^help_faq_\d+_q$/.test(k) && v === 'Czy AI może pisać moim stylem?')!;
+    const answer = (pl as Record<string, string>)[polish[0].replace(/_q$/, '_a')];
+    for (const label of [pl.how_you_write, pl.hyw_show_style, pl.hyw_delete]) {
+      expect(answer).toContain(label);
+    }
   });
 
   it('MCP: names the remote connectors the Developers tab offers', () => {
