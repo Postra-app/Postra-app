@@ -20,6 +20,7 @@ const fakeSpeech = (page: Page, languages = ['en-GB', 'en']) =>
       onresult: any = null;
       onerror: any = null;
       onend: any = null;
+      last: any = null;
       start() {
         speech.active = this;
         speech.started.push(this.lang);
@@ -29,6 +30,8 @@ const fakeSpeech = (page: Page, languages = ['en-GB', 'en']) =>
       }
       abort() {
         setTimeout(() => {
+          // What was already on its way still arrives before the end.
+          if (this.last) this.onresult?.(this.last);
           this.onerror?.({ error: 'aborted' });
           this.onend?.();
         }, 0);
@@ -43,9 +46,9 @@ const fakeSpeech = (page: Page, languages = ['en-GB', 'en']) =>
 
 const say = (page: Page, ...parts: string[]) =>
   page.evaluate((said) => {
-    (window as any).__speech.active.onresult({
-      results: said.map((transcript) => [{ transcript }]),
-    });
+    const { active } = (window as any).__speech;
+    active.last = { results: said.map((transcript) => [{ transcript }]) };
+    active.onresult(active.last);
   }, parts);
 
 const breakOff = (page: Page, error: string) =>
@@ -91,7 +94,7 @@ test('the Agent: speech lands in the box and nothing is sent', async ({ page, co
     const input = page.getByPlaceholder(/Write your (post|message)/);
     await input.fill('For Friday:');
     await page.getByRole('button', { name: START }).click();
-    await expect(page.getByText('Listening… Check the text before you send it.')).toBeVisible();
+    await expect(page.getByText('Listening… Wrong words? Change the language. Check the text before you send it.')).toBeVisible();
 
     await say(page, 'write a post');
     await expect(input).toHaveValue('For Friday: write a post');
@@ -193,6 +196,29 @@ test('the microphone follows a change of the interface language', { tag: '@safar
   await page.reload();
   await page.getByRole('button', { name: 'Mów zamiast pisać' }).click();
   await expect.poll(started).toEqual(['pl-PL']);
+});
+
+// An English Postra in a browser without Polish offered no Polish, and the
+// English words made out of Polish speech stayed in the box.
+test('Polish spoken to an English Postra: pick the language, and the wrong words go', async ({ page }) => {
+  await fakeSpeech(page, ['en-GB', 'pt']);
+  await page.goto('/agents');
+  const started = () => page.evaluate(() => (window as any).__speech.started);
+  const box = page.getByPlaceholder('Write your message...');
+  const spoken = page.getByRole('combobox', { name: 'Language you speak' });
+
+  await box.fill('For Monday:');
+  await page.getByRole('button', { name: START }).click();
+  await expect(spoken.locator('option')).toHaveText(['English', 'Polish', 'Portuguese']);
+  await say(page, 'Zala Nova posted that she menu');
+  await expect(box).toHaveValue('For Monday: Zala Nova posted that she menu');
+
+  await spoken.selectOption({ label: 'Polish' });
+  await expect.poll(started).toEqual(['en-GB', 'pl-PL']);
+  await expect(box).toHaveValue('For Monday:');
+
+  await say(page, 'zaplanuj nowy post');
+  await expect(box).toHaveValue('For Monday: zaplanuj nowy post');
 });
 
 test('a browser without speech recognition shows no microphone', async ({ page }) => {

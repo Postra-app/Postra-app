@@ -44,8 +44,19 @@ export const useDictation = (
 
   const active = useRef<Recogniser | null>(null);
   const restartIn = useRef<string | null>(null);
+  const startedWith = useRef('');
   const latest = useRef({ value, onText });
   latest.current = { value, onText };
+
+  /** Listen again, in another language, without the words heard in this one. */
+  const restart = useCallback((next: string) => {
+    if (!active.current) return;
+    restartIn.current = next;
+    const { onText } = latest.current;
+    latest.current = { value: startedWith.current, onText };
+    onText(startedWith.current);
+    active.current.abort();
+  }, []);
 
   useEffect(() => {
     if (!recogniserOf(window)) return;
@@ -58,16 +69,13 @@ export const useDictation = (
       const next = kept && found.includes(kept) ? kept : found[0];
       setLanguages(found);
       setLanguage(next);
-      if (active.current && active.current.lang !== next) {
-        restartIn.current = next;
-        active.current.abort();
-      }
+      if (active.current && active.current.lang !== next) restart(next);
     };
     follow();
     // The language menu changes the texts in place, without a new page.
     i18next.on('languageChanged', follow);
     return () => i18next.off('languageChanged', follow);
-  }, []);
+  }, [restart]);
 
   const start = useCallback((spoken: string) => {
     const Recognition = recogniserOf(window);
@@ -75,6 +83,7 @@ export const useDictation = (
     const recogniser = new Recognition();
     const before = latest.current.value;
     const startedAt = Date.now();
+    startedWith.current = before;
     let code = '';
     let heard = false;
 
@@ -83,7 +92,8 @@ export const useDictation = (
     // Chrome on Android ignores `continuous` and ends at the first pause.
     recogniser.continuous = !/Android/i.test(navigator.userAgent);
     recogniser.onresult = ({ results }) => {
-      if (active.current !== recogniser) return;
+      // A late result of a language just left must not bring its words back.
+      if (active.current !== recogniser || restartIn.current) return;
       const text = withSpoken(before, results);
       if (text === before && !heard) return;
       heard = true;
@@ -151,11 +161,8 @@ export const useDictation = (
     } catch {
       // as above
     }
-    if (active.current) {
-      restartIn.current = next;
-      active.current.abort();
-    }
-  }, []);
+    restart(next);
+  }, [restart]);
 
   useEffect(() => {
     if (!listening) return;

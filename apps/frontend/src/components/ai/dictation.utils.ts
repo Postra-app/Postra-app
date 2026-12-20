@@ -1,6 +1,8 @@
 // Speaking instead of typing, with the recogniser built into the browser (Web
 // Speech API). TypeScript's DOM library has no types for it: the parts used.
 
+import { languages as postraLanguages } from '@gitroom/react/translation/i18n.config';
+
 export interface SpeechResults {
   length: number;
   [index: number]: { [index: number]: { transcript: string } | undefined };
@@ -45,10 +47,12 @@ export const withSpoken = (before: string, results: SpeechResults) => {
 const REGION: Record<string, string> = { en: 'en-GB', pl: 'pl-PL' };
 
 /**
- * The recogniser does not detect the language, it has to be told. The
- * interface language first, then the others the browser is set to: someone
- * with an English Postra may well speak Polish to it. One entry per
- * language, with the region the browser names.
+ * The recogniser does not detect the language, it has to be told, and turns
+ * any other language into words of the one it was given. The interface
+ * language first, then Postra's other languages, always: someone with an
+ * English Postra and an English browser may well speak Polish to it. Then
+ * the others the browser is set to. One entry per language, with the region
+ * the browser names.
  */
 export const spokenLanguages = (
   interfaceLanguage: string,
@@ -56,7 +60,11 @@ export const spokenLanguages = (
 ) => {
   const base = (tag: string) => tag.toLowerCase().split('-')[0];
   const found = new Map<string, string>();
-  for (const tag of [interfaceLanguage, ...browserLanguages]) {
+  for (const tag of [
+    interfaceLanguage,
+    ...postraLanguages,
+    ...browserLanguages,
+  ]) {
     const key = base(tag);
     if (!key || found.has(key)) continue;
     const regional = browserLanguages.find(

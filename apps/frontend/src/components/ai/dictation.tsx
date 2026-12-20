@@ -100,8 +100,7 @@ export const DictationStatus: FC<{
       'Speech recognition stopped. Try again or type your message.'
     ),
   };
-  const choice =
-    languages.length > 1 && (listening || problem === 'language');
+  const choice = listening || problem === 'language';
 
   return (
     <div
@@ -132,7 +131,7 @@ export const DictationStatus: FC<{
       )}
       <span role="status">
         {listening
-          ? t('dictation_listening', 'Listening… Check the text before you send it.')
+          ? t('dictation_listening', 'Listening… Wrong words? Change the language. Check the text before you send it.')
           : problem
           ? problems[problem]
           : ''}

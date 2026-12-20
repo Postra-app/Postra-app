@@ -27,14 +27,24 @@ describe('speaking instead of typing', () => {
     expect(withSpoken('Hello', results('', ' '))).toBe('Hello');
   });
 
-  it('offers the interface language first, then the browser ones, once each', () => {
+  it('offers the interface language, the other one of Postra, then the browser ones, once each', () => {
     expect(spokenLanguages('en', ['en-GB', 'en-US', 'en', 'pl'])).toEqual([
       'en-GB',
       'pl-PL',
     ]);
     expect(spokenLanguages('pl', ['en-US', 'en'])).toEqual(['pl-PL', 'en-US']);
-    expect(spokenLanguages('en', ['fr-FR', 'fr'])).toEqual(['en-GB', 'fr-FR']);
-    expect(spokenLanguages('en', [])).toEqual(['en-GB']);
+    expect(spokenLanguages('en', ['fr-FR', 'fr'])).toEqual([
+      'en-GB',
+      'pl-PL',
+      'fr-FR',
+    ]);
+  });
+
+  // An English Postra in a browser without Polish: there was no way to say
+  // "I speak Polish", and Polish came out as English words.
+  it('offers English and Polish whatever the browser is set to', () => {
+    expect(spokenLanguages('en', ['en-GB', 'pt'])).toEqual(['en-GB', 'pl-PL', 'pt']);
+    expect(spokenLanguages('pl', [])).toEqual(['pl-PL', 'en-GB']);
   });
 
   it('finds the recogniser under either name, and none in Firefox', () => {
