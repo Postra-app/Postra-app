@@ -115,7 +115,10 @@ export function Login() {
   };
   return (
     <FormProvider {...form}>
-      <form className="flex-1 flex min-w-0" onSubmit={form.handleSubmit(onSubmit)}>
+      {/* post: pressed before the scripts have loaded, the browser sends the
+          form itself, and a form without a method puts the password in the
+          address. The same on every form of these pages. */}
+      <form method="post" className="flex-1 flex min-w-0" onSubmit={form.handleSubmit(onSubmit)}>
         {/* min-w-0 here and on the form: a flex item is never narrower than
             its content, and Safari counts a text field as 20 characters wide,
             so at 320px the form ran 13px past the screen. */}

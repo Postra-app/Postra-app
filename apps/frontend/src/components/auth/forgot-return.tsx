@@ -89,7 +89,7 @@ export function ForgotReturn({
   };
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)}>
+      <form method="post" onSubmit={form.handleSubmit(onSubmit)}>
         <div>
           <h1 className="mb-4 cursor-pointer text-start text-[40px] font-bold tracking-[-0.04em] text-white">
             {confirmed
