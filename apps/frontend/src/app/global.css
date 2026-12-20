@@ -1200,6 +1200,24 @@ html[dir='rtl'] [dir='ltr'] {
   .copilotKitInputControlButton svg {
     transform: scale(0.92);
   }
+
+  /* CopilotKit's are 24px, hard to hit with a thumb. */
+  .copilotKitInputControlButton {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 36px !important;
+    height: 36px !important;
+  }
+}
+
+.agent .dictation-button.copilotKitInputControlButton[data-listening='true'],
+body.light
+  .agent
+  .dictation-button.copilotKitInputControlButton[data-listening='true'] {
+  background: #e11d48 !important;
+  border-color: transparent !important;
+  color: #fff !important;
 }
 
 body.light .agent-side-panel {
@@ -1246,6 +1264,13 @@ body.light .agent-thread-item:hover {
 }
 
 body.light .agent {
+  /* The chat's background comes from a variable agent.chat.tsx sets for the
+     dark theme: light messages lay on a dark grey slab. */
+  .copilotKitChat,
+  .copilotKitInputContainer {
+    background: transparent !important;
+  }
+
   .copilotKitInput {
     background: linear-gradient(
       180deg,

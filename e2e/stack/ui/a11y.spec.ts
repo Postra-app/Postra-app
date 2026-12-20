@@ -10,9 +10,8 @@ import { animationsFinished } from './ui-helpers';
 // in the calendar, an invalid role on every channel row, unnamed selects,
 // scroll areas the keyboard could not reach.
 //
-// Two third-party widgets are left out until their own fixes: Uppy's
-// dashboard (aria-label on a div with no role) and CopilotKit's send button
-// (an icon with no name).
+// One third-party widget is left out until its own fix: Uppy's dashboard
+// (aria-label on a div with no role).
 
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
@@ -40,7 +39,7 @@ const violations = async (page: Page) => {
   await page.evaluate(AXE);
   return page.evaluate(async () => {
     const result = await (window as any).axe.run(
-      { exclude: [['.uppy-Dashboard'], ['.copilotKitInputControlButton']] },
+      { exclude: [['.uppy-Dashboard']] },
       {
         runOnly: {
           type: 'tag',

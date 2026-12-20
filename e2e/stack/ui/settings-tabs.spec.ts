@@ -23,7 +23,7 @@ const violations = async (page: Page) => {
   await page.evaluate(AXE);
   return page.evaluate(async () => {
     const result = await (window as any).axe.run(
-      { exclude: [['.uppy-Dashboard'], ['.copilotKitInputControlButton']] },
+      { exclude: [['.uppy-Dashboard']] },
       { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }
     );
     return result.violations

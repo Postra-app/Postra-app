@@ -19,6 +19,11 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { AiLockBadge, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
+import { useDictation } from '@gitroom/frontend/components/ai/use-dictation';
+import {
+  DictationButton,
+  DictationStatus,
+} from '@gitroom/frontend/components/ai/dictation';
 import { useExistingData } from '@gitroom/frontend/components/launches/helpers/use.existing.data';
 import {
   CHAT_MAX_MESSAGE,
@@ -193,6 +198,12 @@ export const ComposerChat: FC<{
     setUsed(null);
   }, [used, write]);
 
+  const speak = useCallback(
+    (text: string) => setDraft(text.slice(0, CHAT_MAX_MESSAGE)),
+    []
+  );
+  const dictation = useDictation(draft, speak);
+  const stopListening = dictation.cancel;
   const aiLocked = useAiGate();
   const send = useCallback(
     async (event?: FormEvent) => {
@@ -201,6 +212,8 @@ export const ComposerChat: FC<{
       // The hour after signup: the message stays in the field to send later.
       if (!text || busy || aiLocked()) return;
 
+      // What is in the field goes out; a word still being recognised does not.
+      stopListening();
       const next: ChatMessage[] = [
         ...messages,
         { id: makeId(8), role: 'user', content: text },
@@ -291,7 +304,7 @@ export const ComposerChat: FC<{
         setBusy(false);
       }
     },
-    [draft, busy, messages, composer, platform, fetch, t, aiLocked]
+    [draft, busy, messages, composer, platform, fetch, t, aiLocked, stopListening]
   );
 
   const onKeyDown = useCallback(
@@ -359,7 +372,10 @@ export const ComposerChat: FC<{
             )}
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                stopListening();
+                setOpen(false);
+              }}
               aria-label={t('assistant_close', 'Close the assistant')}
               className="w-[28px] h-[28px] rounded-full hover:bg-white/[0.08] text-[16px] leading-none"
             >
@@ -452,12 +468,16 @@ export const ComposerChat: FC<{
 
           <form
             onSubmit={send}
-            className="shrink-0 border-t border-newBorder p-[10px] flex items-end gap-[8px]"
+            className="shrink-0 border-t border-newBorder p-[10px] flex flex-wrap items-end gap-[8px]"
           >
             <textarea
               ref={inputRef}
               value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => {
+                // Typing takes over: speech would overwrite the correction.
+                stopListening();
+                setDraft(event.target.value);
+              }}
               onKeyDown={onKeyDown}
               rows={2}
               maxLength={CHAT_MAX_MESSAGE}
@@ -466,7 +486,16 @@ export const ComposerChat: FC<{
                 'assistant_placeholder',
                 'Write a post about…'
               )}
-              className="flex-1 resize-none rounded-[10px] bg-newColColor border border-newBorder px-[10px] py-[8px] text-[13px] outline-hidden focus:border-newAccent placeholder:text-newTextColor/40"
+              className="flex-1 min-w-0 resize-none rounded-[10px] bg-newColColor border border-newBorder px-[10px] py-[8px] text-[13px] outline-hidden focus:border-newAccent placeholder:text-newTextColor/40"
+            />
+            <DictationButton
+              dictation={dictation}
+              className={clsx(
+                'h-[36px] w-[36px] shrink-0 flex items-center justify-center rounded-[10px] border border-newBorder transition-colors',
+                dictation.listening
+                  ? 'bg-rose-600 text-white'
+                  : 'bg-newColColor text-newTextColor hover:bg-white/[0.08]'
+              )}
             />
             <button
               type="submit"
@@ -476,13 +505,17 @@ export const ComposerChat: FC<{
               {t('assistant_send', 'Send')}
               <AiLockBadge className="ms-1" />
             </button>
+            <DictationStatus dictation={dictation} className="basis-full" />
           </form>
         </section>
       )}
 
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          stopListening();
+          setOpen((value) => !value);
+        }}
         aria-expanded={open}
         aria-label={
           open

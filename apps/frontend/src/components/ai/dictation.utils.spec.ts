@@ -1,0 +1,63 @@
+import {
+  clock,
+  problemOf,
+  recogniserOf,
+  spokenLanguages,
+  withSpoken,
+} from './dictation.utils';
+
+const results = (...said: string[]) =>
+  Object.assign(
+    said.map((transcript) => [{ transcript }]),
+    { length: said.length }
+  ) as any;
+
+describe('speaking instead of typing', () => {
+  it('adds what was said after what was already in the field', () => {
+    expect(withSpoken('', results('Write a post'))).toBe('Write a post');
+    expect(withSpoken('Hello.', results('Write a post', ' about tea'))).toBe(
+      'Hello. Write a post about tea'
+    );
+    expect(withSpoken('Hello.\n', results('Write'))).toBe('Hello.\nWrite');
+  });
+
+  // Chrome's first result is often empty (measured in Chrome 159).
+  it('leaves the field alone while nothing has been understood', () => {
+    expect(withSpoken('Hello', results())).toBe('Hello');
+    expect(withSpoken('Hello', results('', ' '))).toBe('Hello');
+  });
+
+  it('offers the interface language first, then the browser ones, once each', () => {
+    expect(spokenLanguages('en', ['en-GB', 'en-US', 'en', 'pl'])).toEqual([
+      'en-GB',
+      'pl-PL',
+    ]);
+    expect(spokenLanguages('pl', ['en-US', 'en'])).toEqual(['pl-PL', 'en-US']);
+    expect(spokenLanguages('en', ['fr-FR', 'fr'])).toEqual(['en-GB', 'fr-FR']);
+    expect(spokenLanguages('en', [])).toEqual(['en-GB']);
+  });
+
+  it('finds the recogniser under either name, and none in Firefox', () => {
+    class A {}
+    expect(recogniserOf({ SpeechRecognition: A })).toBe(A);
+    expect(recogniserOf({ webkitSpeechRecognition: A })).toBe(A);
+    expect(recogniserOf({})).toBeUndefined();
+    expect(recogniserOf(undefined)).toBeUndefined();
+  });
+
+  it('tells a stop from a problem', () => {
+    expect(problemOf('aborted')).toBeUndefined();
+    expect(problemOf('not-allowed')).toBe('blocked');
+    expect(problemOf('no-speech')).toBe('silence');
+    expect(problemOf('something-new')).toBe('failed');
+  });
+
+  it('shows minutes and seconds', () => {
+    expect([clock(0), clock(9), clock(75), clock(120)]).toEqual([
+      '0:00',
+      '0:09',
+      '1:15',
+      '2:00',
+    ]);
+  });
+});
