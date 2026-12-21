@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { Logo } from '@gitroom/frontend/components/new-layout/logo';
 import { consentRedirect } from '@gitroom/frontend/components/oauth/consent.redirect';
+import { rememberConsentReturn } from '@gitroom/frontend/components/oauth/consent.return';
 
 const safeHost = (url?: string) => {
   try {
@@ -25,6 +26,12 @@ export default function OAuthAuthorizePage() {
   // and let a person in several pick.
   const [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
   const [orgId, setOrgId] = useState('');
+  // A workspace without a plan (tier FREE with billing on) cannot use an
+  // approved app: every call would be refused as an invalid token. Someone
+  // who signs up while connecting skips the plan screen, so the plan is
+  // offered here first. The free trial is promised only while it is on offer.
+  const [needsPlan, setNeedsPlan] = useState(false);
+  const [trialOffered, setTrialOffered] = useState(false);
 
   const clientId = searchParams.get('client_id');
   const responseType = searchParams.get('response_type');
@@ -91,6 +98,8 @@ export default function OAuthAuthorizePage() {
           setOrgs(list.map(({ id, name }: any) => ({ id, name })));
         }
         setOrgId(self?.orgId || '');
+        setNeedsPlan(self?.tier === 'FREE');
+        setTrialOffered(!!self?.allowTrial);
       })
       .catch((): undefined => undefined);
   }, []);
@@ -110,6 +119,11 @@ export default function OAuthAuthorizePage() {
       // A network error or a handled 402: stay on the screen, still usable.
     }
     setSubmitting(false);
+  }, []);
+
+  const choosePlan = useCallback(() => {
+    rememberConsentReturn();
+    window.location.href = '/billing';
   }, []);
 
   const currentOrg = orgs.find((o) => o.id === orgId) || (orgs.length === 1 ? orgs[0] : undefined);
@@ -291,16 +305,44 @@ export default function OAuthAuthorizePage() {
             )
           )}
 
-          <div className="flex gap-[12px]">
-            <button
-              onClick={() => handleAction('approve')}
-              // Approving is agreeing to the organisation named above: until
-              // the screen names one there is nothing to agree to.
-              disabled={submitting || !currentOrg}
-              className="flex-1 bg-[#612BD3] hover:bg-[#7B3FF2] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
+          {needsPlan && (
+            <div
+              data-testid="oauth-needs-plan"
+              className="bg-[#2A2929] rounded-[8px] p-[16px] flex flex-col gap-[8px]"
             >
-              Authorize
-            </button>
+              <div className="text-[16px] font-semibold">
+                Your workspace needs a plan first
+              </div>
+              <div className="text-[14px] text-gray-400">
+                {appInfo.app.name} can use Postra once your workspace has a
+                plan.{' '}
+                {trialOffered &&
+                  'Every plan starts with a free 5-day trial, no card needed. '}
+                After you choose, you come back here to finish connecting.
+              </div>
+            </div>
+          )}
+
+          <div className="flex gap-[12px]">
+            {needsPlan ? (
+              <button
+                onClick={choosePlan}
+                disabled={submitting}
+                className="flex-1 bg-[#612BD3] hover:bg-[#7B3FF2] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
+              >
+                Choose a plan
+              </button>
+            ) : (
+              <button
+                onClick={() => handleAction('approve')}
+                // Approving is agreeing to the organisation named above: until
+                // the screen names one there is nothing to agree to.
+                disabled={submitting || !currentOrg}
+                className="flex-1 bg-[#612BD3] hover:bg-[#7B3FF2] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
+              >
+                Authorize
+              </button>
+            )}
             <button
               onClick={() => handleAction('deny')}
               disabled={submitting}
