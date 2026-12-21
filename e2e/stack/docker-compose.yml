@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: postra
       POSTGRES_DB: postra
     ports:
-      - 55432:5432
+      - "127.0.0.1:55432:5432"
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
@@ -23,7 +23,7 @@ services:
   redis:
     image: redis:8.12.1-alpine
     ports:
-      - 56379:6379
+      - "127.0.0.1:56379:6379"
     healthcheck:
       test: redis-cli ping
       interval: 2s
@@ -34,4 +34,4 @@ services:
     image: temporalio/temporal:1.10.2
     command: ['server', 'start-dev', '--ip', '0.0.0.0', '--headless']
     ports:
-      - 57233:7233
+      - "127.0.0.1:57233:7233"
