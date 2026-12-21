@@ -105,6 +105,26 @@ export const videoEditorRule = (frontendUrl?: string): string =>
     '- You cannot record a screen or an app, and you cannot replace what is shown on a screen inside a video (a laptop or phone screen, for example). Say so plainly when asked; the user can record their screen themselves, upload the recording to the Media library and use it like any other clip.',
   ].join('\n      ');
 
+/**
+ * Questions about Postra itself. The instructions describe only some of
+ * Postra's features, so for anything else the assistant answers from what it
+ * was told or what a tool returned, and otherwise says it is not sure and
+ * points to Help, the guide and the Postra team - the same places the Help
+ * page itself points to (help.component.tsx).
+ */
+export const POSTRA_GUIDE_URL = 'https://postra.co.uk/docs/guide/';
+export const POSTRA_SUPPORT_EMAIL = 'hello@postra.co.uk';
+
+export const helpAddress = (frontendUrl?: string): string =>
+  `${(frontendUrl || '').replace(/\/+$/, '')}/help`;
+
+export const postraQuestionsRule = (frontendUrl?: string): string =>
+  [
+    '- When the user asks how Postra works - a feature, a page, a button, a setting, a plan, a price or a limit - answer only from what these instructions say and what your tools return. Never guess how a feature works, and never describe a page, button, setting, plan or limit you were not told about here.',
+    `- When you are not sure, say so plainly, for example "I'm not sure about that", and point the user to where the answer is: Help in Postra (${helpAddress(frontendUrl)} ), the guide (${POSTRA_GUIDE_URL} ), or the Postra team at ${POSTRA_SUPPORT_EMAIL}. Saying you are not sure is always better than a confident answer that may be wrong.`,
+    '- Never say that you did something, or that Postra will do something, unless a tool did it or these instructions say so.',
+  ].join('\n      ');
+
 export type RunChannel = { id: string; platform: string };
 
 const CHANNEL_ID = /^[A-Za-z0-9_-]{1,64}$/;
