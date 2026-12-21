@@ -122,6 +122,23 @@ describe('waiting for a kie.ai clip', () => {
     expect(err.message).not.toMatch(/real people|brands|explicit/i);
   });
 
+  // A clip that failed on its sound used to be told to drop real people,
+  // brands and anything explicit, which was not why it failed.
+  it('a failed sound (400 "Audio generation failed") says the sound failed, not the description', async () => {
+    kie.mockResolvedValueOnce(
+      answer({
+        code: 200,
+        data: { state: 'fail', failCode: '400', failMsg: 'Audio generation failed. Please try a different prompt or send feedback.' },
+      })
+    );
+    const err = await veo.finish('task-8').catch((e) => e);
+    expect(err.getStatus()).toBe(422);
+    expect(err.message).toBe(
+      'The video model could not make the sound for this clip. Please try again, or describe the scene a little differently. No video credit was used.'
+    );
+    expect(err.message).not.toMatch(/real people|brands|explicit/i);
+  });
+
   it('a refused prompt or picture (400) still says what to change', async () => {
     kie.mockResolvedValueOnce(answer({ code: 200, data: { state: 'fail', failCode: 400, failMsg: 'flagged' } }));
     const err = await veo.finish('task-7').catch((e) => e);
