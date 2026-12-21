@@ -73,6 +73,16 @@ test('opening Add Channel is recorded as the first step of connecting', async ({
   }
 });
 
+test('cancelling on the sign-in page of LinkedIn says so in our words', async ({ page }) => {
+  // LinkedIn has its own codes for Cancel; the page showed "Could not add
+  // provider. The user cancelled LinkedIn login".
+  await page.goto(
+    '/integrations/social/linkedin?error=user_cancelled_login&error_description=The+user+cancelled+LinkedIn+login&state=cancelled'
+  );
+  await expect(page.getByText('You declined the connection request.')).toBeVisible();
+  await expect(page.getByText(/cancelled LinkedIn login/)).toHaveCount(0);
+});
+
 test('cancelling on X says so too, without trying to connect', async ({ page }) => {
   // X (OAuth 1.0a) comes back from a cancel with only `denied=<request token>`:
   // no `error`, no `oauth_token`. The page posted an empty state and showed
