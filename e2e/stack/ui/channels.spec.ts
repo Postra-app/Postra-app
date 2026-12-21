@@ -42,6 +42,21 @@ test('declining on the platform says so in plain words, and adds nothing', async
   await expect(page.getByText(/resource owner/)).toHaveCount(0);
 });
 
+test('cancelling on X says so too, without trying to connect', async ({ page }) => {
+  // X (OAuth 1.0a) comes back from a cancel with only `denied=<request token>`:
+  // no `error`, no `oauth_token`. The page posted an empty state and showed
+  // "This connection attempt has expired".
+  let posted = false;
+  await page.route('**/api/integrations/social-connect/x', (route) => {
+    if (route.request().method() === 'POST') posted = true;
+    return route.continue();
+  });
+  await page.goto('/integrations/social/x?denied=request-token-1');
+  await expect(page.getByText('You declined the connection request.')).toBeVisible();
+  await expect(page.getByText(/connection attempt has expired/)).toHaveCount(0);
+  expect(posted).toBe(false);
+});
+
 test('a forged or expired callback shows why it failed', async ({ page }) => {
   // The backend answers 400 "This connection attempt has expired…"; the page
   // read that body twice and showed only "Could not add provider".

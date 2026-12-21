@@ -75,9 +75,12 @@ export const ContinueIntegration: FC<{
     if (!error) return;
     fireEvents('channel_connect_failed', {
       provider,
-      reason: searchParams?.error === 'access_denied' ? 'declined' : 'failed',
+      reason:
+        searchParams?.error === 'access_denied' || searchParams?.denied
+          ? 'declined'
+          : 'failed',
     });
-  }, [error, fireEvents, provider, searchParams?.error]);
+  }, [error, fireEvents, provider, searchParams?.error, searchParams?.denied]);
 
   // Helper to handle navigation - redirects if logged or returnURL exists, otherwise shows inline
   const navigateOrShow = useCallback(
@@ -247,15 +250,21 @@ export const ContinueIntegration: FC<{
       // OAuth providers redirect back with `?error=access_denied` (and an
       // `error_description`) when the user declines consent. Surface that
       // instead of POSTing an empty code and showing a generic failure.
-      if (searchParams?.error || searchParams?.error_description) {
+      // X (OAuth 1.0a) says it differently: a cancel comes back with only
+      // `denied=<request token>`, no `error` and no `oauth_token`, and the
+      // page posted an empty state ("This connection attempt has expired").
+      const declined = !!searchParams?.denied;
+      if (searchParams?.error || searchParams?.error_description || declined) {
         // ⚠️ A refusal has to reach the app too. Before this, the app was told
         // nothing: the browser showed "Could not add provider" and nothing came
         // back over `postra://`, so the app sat on an open tab forever (the
         // app fixed its own side of the same loop).
         if (
           await handOffToApp({
-            state: searchParams.state || modifiedParams?.state,
-            error: searchParams.error,
+            // On X the request token in `denied` is the flow's state.
+            state:
+              searchParams.state || modifiedParams?.state || searchParams.denied,
+            error: searchParams.error || (declined ? 'access_denied' : undefined),
             error_description: searchParams.error_description,
           })
         ) {
@@ -266,7 +275,7 @@ export const ContinueIntegration: FC<{
         // OAuth jargon ("The resource owner or authorization server denied
         // the request"). Other errors keep it — there it is the only clue.
         setErrorMessage(
-          searchParams.error === 'access_denied'
+          searchParams.error === 'access_denied' || declined
             ? t('oauth_access_denied', 'You declined the connection request.')
             : searchParams.error_description ||
                 t('could_not_add_provider', 'Could not add provider.')
