@@ -2,7 +2,8 @@
 
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { stashConnectCode } from '@gitroom/frontend/components/launches/helpers/connect.code';
-import React, { FC, useCallback, useMemo, useRef } from 'react';
+import React, { FC, useCallback, useEffect, useMemo, useRef } from 'react';
+import { reportFeature } from '@gitroom/react/helpers/report.feature';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { isFetchHandledError } from '@gitroom/helpers/utils/fetch.errors';
 import { Input } from '@gitroom/react/form/input';
@@ -497,6 +498,16 @@ export const AddProviderComponent: FC<{
   const { update, social, article, onboarding, isMobile } = props;
   const { isGeneral, extensionId } = useVariables();
   const user = useUser();
+  // The first step of the connection funnel: the list of platforms was put
+  // in front of the customer. Somebody who looks and picks nothing never
+  // reaches our API, so only the page can say. An invitee has no account to
+  // record it for.
+  useEffect(() => {
+    if (props.invite) return;
+    reportFeature('channels.add.open', 'ok', {
+      code: onboarding ? 'onboarding' : undefined,
+    });
+  }, []);
   // Platforms the current tier may connect; anything outside the list is shown
   // locked (dimmed + a badge) rather than hidden, so users can see what a higher
   // plan unlocks. Undefined when billing is off / no user ⇒ nothing is locked.

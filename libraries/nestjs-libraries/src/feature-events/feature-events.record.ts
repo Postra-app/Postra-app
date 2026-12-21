@@ -28,6 +28,8 @@ export interface FeatureEvent {
   client: FeatureClient;
   source?: FeatureSource;
   provider?: string;
+  // `<system>:<browser>` (browser.kind.ts): a label, never the User-Agent.
+  browser?: string;
   organizationId?: string | null;
   userId?: string | null;
   traceId?: string | null;
@@ -44,6 +46,7 @@ export const setFeatureEventSink = (next: Sink | undefined) => {
 };
 
 const NAME = /^[a-z0-9_.-]{1,100}$/;
+const BROWSER = /^[a-z]{1,10}:[a-z-]{1,30}$/;
 const CODE_UNSAFE = /[^A-Za-z0-9_.:-]/g;
 
 /** A code is a label: short, plain characters, never a message. */
@@ -103,6 +106,7 @@ export const recordFeatureEvent = (event: FeatureEvent) => {
       durationMs,
       traceId,
       provider: event.provider?.slice(0, 60),
+      browser: BROWSER.test(event.browser ?? '') ? event.browser : undefined,
     });
     if (pending && typeof (pending as Promise<unknown>).catch === 'function') {
       (pending as Promise<unknown>).catch((): undefined => undefined);

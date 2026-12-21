@@ -1276,6 +1276,20 @@ export class AdminController {
     };
   }
 
+  /**
+   * Where each attempt to connect a channel stopped: opened "Add channel",
+   * picked a platform, came back from it, connected, picked a page, ready.
+   */
+  @Get('/connect-funnel')
+  async connectFunnel(
+    @GetUserFromRequest() user: User,
+    @Query('hours') hours?: string
+  ) {
+    this.assertSuperAdmin(user);
+    const span = parseFeatureHours(hours);
+    return { hours: span, ...(await this._featureEvents!.connectFunnel(span)) };
+  }
+
   /** The actions actually present, for the filter. */
   @Get('/audit/actions')
   async listAuditActions(@GetUserFromRequest() user: User) {

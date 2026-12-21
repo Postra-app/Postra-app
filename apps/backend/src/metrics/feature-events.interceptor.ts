@@ -15,6 +15,7 @@ import {
   featureOfRequest,
   routeKey,
 } from '@gitroom/nestjs-libraries/feature-events/feature.catalog';
+import { browserKind } from '@gitroom/nestjs-libraries/feature-events/browser.kind';
 import {
   codeOf,
   currentTraceId,
@@ -29,6 +30,8 @@ type FeatureRequest = Request & {
   user?: { id?: string };
   featureError?: unknown;
   featureOutcome?: { outcome: FeatureOutcome; code?: string };
+  featureActor?: FeatureActor;
+  featureReadOnly?: boolean;
   featureTracked?: boolean;
 };
 
@@ -44,6 +47,38 @@ export const markFeatureOutcome = (
 ) => {
   if (req && typeof req === 'object') {
     (req as FeatureRequest).featureOutcome = { outcome, code };
+  }
+};
+
+/**
+ * This call of a recorded route was a read, not a use: it is kept only if it
+ * fails. The assistant's route also answers the chat page's own questions
+ * (which agents exist, a thread's state), and each of those was counted as
+ * a message to the assistant.
+ */
+export const markFeatureRead = (req: unknown) => {
+  if (req && typeof req === 'object') {
+    (req as FeatureRequest).featureReadOnly = true;
+  }
+};
+
+export interface FeatureActor {
+  organizationId?: string;
+  userId?: string;
+  client?: FeatureClient;
+}
+
+/**
+ * Who a use belongs to, on a route that sits outside the session middleware
+ * and so has no `req.org`: the return from a platform's sign-in page finds
+ * its organisation by the flow's `state`. Without it every connected channel
+ * was recorded with no account, and nobody could say whose attempt stopped.
+ * Later calls add to earlier ones.
+ */
+export const markFeatureActor = (req: unknown, actor: FeatureActor) => {
+  if (req && typeof req === 'object') {
+    const target = req as FeatureRequest;
+    target.featureActor = { ...target.featureActor, ...actor };
   }
 };
 
@@ -104,16 +139,21 @@ const trackFeatureUse = (context: ExecutionContext) => {
   res.once('finish', () => {
     const marked = req.featureOutcome;
     const outcome = marked?.outcome ?? outcomeOfStatus(res.statusCode);
-    if (record === 'failures' && outcome === 'ok') return;
+    if ((record === 'failures' || req.featureReadOnly) && outcome === 'ok') {
+      return;
+    }
+    const actor = req.featureActor;
+    const client = actor?.client ?? clientOf(req, feature);
     recordFeatureEvent({
       feature,
       outcome,
       code: marked?.code ?? codeOf(res.statusCode, req.featureError),
       durationMs: performance.now() - started,
-      client: clientOf(req, feature),
+      client,
       provider: providerOf(req, feature),
-      organizationId: req.org?.id,
-      userId: req.user?.id,
+      browser: browserKind(req.headers?.['user-agent'], client),
+      organizationId: req.org?.id ?? actor?.organizationId,
+      userId: req.user?.id ?? actor?.userId,
       traceId,
     });
   });

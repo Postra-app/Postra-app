@@ -1270,6 +1270,8 @@ model FeatureEvent {
   client         String
   source         String   @default("server")
   provider       String?
+  // `<system>:<browser>`, from the User-Agent (browser.kind.ts).
+  browser        String?
   organizationId String?
   userId         String?
   traceId        String?

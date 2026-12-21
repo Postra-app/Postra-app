@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
+import {
+  buildConnectFunnel,
+  CONNECT_FUNNEL_FEATURES,
+  summariseConnectFunnel,
+} from '@gitroom/nestjs-libraries/feature-events/connect.funnel';
 import { setFeatureEventSink } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
 
 /** How long a feature event is kept: the policy's "technical logs". */
@@ -36,6 +41,7 @@ export class FeatureEventsService {
           client: event.client,
           source: event.source,
           provider: event.provider ?? null,
+          browser: event.browser ?? null,
           organizationId: event.organizationId ?? null,
           userId: event.userId ?? null,
           traceId: event.traceId ?? null,
@@ -124,6 +130,58 @@ export class FeatureEventsService {
         organizationName: r.organizationId
           ? names.get(r.organizationId) ?? null
           : null,
+      })),
+    };
+  }
+
+  /**
+   * Where each attempt to connect a channel stopped over the last `hours`
+   * (connect.funnel.ts), with the organisation's name. The window reaches a
+   * little further back, so an attempt that began just before it is not cut
+   * in half; only attempts that moved inside the window are returned.
+   */
+  async connectFunnel(hours: number) {
+    const since = new Date(Date.now() - hours * 3_600_000);
+    const rows = await this._prisma.featureEvent.findMany({
+      where: {
+        createdAt: { gte: new Date(since.getTime() - 3_600_000) },
+        feature: { in: CONNECT_FUNNEL_FEATURES },
+      },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        createdAt: true,
+        feature: true,
+        outcome: true,
+        code: true,
+        client: true,
+        provider: true,
+        browser: true,
+        organizationId: true,
+      },
+    });
+    const funnel = buildConnectFunnel(rows);
+    const attempts = funnel.attempts.filter((a) => a.lastAt >= since);
+    const orgIds = [...new Set(attempts.map((a) => a.organizationId))];
+    const orgs = orgIds.length
+      ? await this._prisma.organization.findMany({
+          where: { id: { in: orgIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const names = new Map(orgs.map((o) => [o.id, o.name]));
+    return {
+      summary: summariseConnectFunnel(
+        attempts,
+        rows.filter(
+          (row) =>
+            row.createdAt >= since &&
+            !row.organizationId &&
+            row.feature === 'channels.connect.return'
+        ).length
+      ),
+      attempts: attempts.map((a) => ({
+        ...a,
+        organizationName: names.get(a.organizationId) ?? null,
       })),
     };
   }
