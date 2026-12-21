@@ -101,3 +101,42 @@ test('Authorize waits until the screen names the organisation', async ({ page })
   await expect(page.getByRole('button', { name: 'Authorize' })).toBeDisabled();
   await expect(page.getByTestId('oauth-organisation')).toHaveCount(0);
 });
+
+// 21 XII 2026: a person signed up while connecting Claude, so the workspace
+// had no plan; Authorize worked, and Claude was then refused on every call.
+// Without a plan the screen offers the plan first, and comes back after it.
+test('a workspace without a plan is sent to choose one, and comes back', async ({ page }) => {
+  await page.route('**/api/user/self', async (route) => {
+    const self = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...self, tier: 'FREE' } });
+  });
+  const url = await consentUrl();
+  await page.goto(url);
+  const notice = page.getByTestId('oauth-needs-plan');
+  await expect(notice).toContainText('Your workspace needs a plan first', { timeout: 20_000 });
+  await expect(notice).toContainText(
+    'Claude can use Postra once your workspace has a plan. Every plan starts with a free 5-day trial, no card needed. After you choose, you come back here to finish connecting.'
+  );
+  await expect(page.getByRole('button', { name: 'Authorize' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Deny' })).toBeEnabled();
+
+  await page.getByRole('button', { name: 'Choose a plan' }).click();
+  await page.waitForURL(/\/billing/, { timeout: 20_000 });
+
+  // The plan is confirmed (the stack has no Stripe: the check answers 2).
+  await page.unroute('**/api/user/self');
+  await page.route('**/api/billing/check/**', (route) => route.fulfill({ json: { status: 2 } }));
+  await page.goto('/launches?onboarding=true&check=stack-consent');
+  await page.waitForURL((u) => u.pathname === '/oauth/authorize', { timeout: 20_000 });
+  expect(new URL(page.url()).search).toBe(new URL(url, 'http://x').search);
+  await expect(page.getByRole('button', { name: 'Authorize' })).toBeVisible({ timeout: 20_000 });
+});
+
+// With a plan nothing changes, and a plan bought later without a connector
+// waiting goes to the calendar as before.
+test('a confirmed plan with no connector waiting stays in the app', async ({ page }) => {
+  await page.route('**/api/billing/check/**', (route) => route.fulfill({ json: { status: 2 } }));
+  await page.goto('/launches?check=stack-plain');
+  await expect(page.locator('.fixed.bg-black\\/40')).toHaveCount(0, { timeout: 20_000 });
+  expect(new URL(page.url()).pathname).toBe('/launches');
+});

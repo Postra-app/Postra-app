@@ -18,6 +18,7 @@ import { AuthorizeOAuthQueryDto, ApproveOAuthDto } from '@gitroom/nestjs-librari
 import { TokenExchangeDto } from '@gitroom/nestjs-libraries/dtos/oauth/token-exchange.dto';
 import { RegisterClientDto } from '@gitroom/nestjs-libraries/dtos/oauth/register-client.dto';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
+import { lacksSubscription } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/lacks.subscription';
 import {
   AuthorizationActions,
   Sections,
@@ -137,6 +138,19 @@ export class OAuthAuthorizedController {
     if (body.organization_id && body.organization_id !== org.id) {
       throw new HttpException(
         'The selected organization changed, reload the page and try again',
+        HttpStatus.CONFLICT
+      );
+    }
+
+    // Every call of an approved app goes through lacksSubscription (the MCP
+    // server, the public API): approving for a workspace without a plan gave
+    // the assistant a token that was refused at once, as "invalid_token", so
+    // Claude asked to connect again and nobody learned a plan was missing
+    // (21 XII 2026). The consent screen offers the plan first; this is the
+    // lock behind it. 409, not 402: a 402 opens the app's billing dialog.
+    if (lacksSubscription(org as Parameters<typeof lacksSubscription>[0])) {
+      throw new HttpException(
+        'This workspace has no plan yet. Choose a plan, then connect again.',
         HttpStatus.CONFLICT
       );
     }
