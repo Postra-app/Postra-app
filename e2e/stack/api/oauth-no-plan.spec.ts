@@ -3,11 +3,10 @@ import { createHash, randomBytes } from 'crypto';
 import Redis from 'ioredis';
 import { BACKEND_URL, database, throwawayOrg } from '../helpers';
 
-// 21 XII 2026, production: a person signed up while connecting Claude, so the
-// workspace had no plan. The approval and the token went through, and then
-// every MCP call was refused as "invalid_token" (12 times), which Claude reads
-// as a broken token. The approval is now refused, with what to do, before a
-// token exists.
+// Someone who signs up while connecting an assistant skips the plan screen.
+// A token for a workspace without a plan is refused on every MCP call as
+// "invalid_token", which assistants read as a broken token, so the approval
+// itself is refused, with what to do, before a token exists.
 
 const CLAUDE = 'https://claude.ai/api/mcp/auth_callback';
 const prisma = database();

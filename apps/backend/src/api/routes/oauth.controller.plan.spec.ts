@@ -1,9 +1,9 @@
 import { OAuthAuthorizedController } from '@gitroom/backend/api/routes/oauth.controller';
 
-// 21 XII 2026: a person signed up while connecting Claude, so the workspace
-// had no plan. The approval went through, the assistant got a token, and
-// every call was then refused as "invalid_token". An approval for a workspace
-// without a plan is refused here, with what to do, before any token exists.
+// Someone who signs up while connecting an assistant skips the plan screen.
+// A token for a workspace without a plan is refused on every call as
+// "invalid_token", so the approval itself is refused, with what to do, before
+// any token exists.
 describe('approving an app for a workspace without a plan', () => {
   const app = {
     id: 'app_1',

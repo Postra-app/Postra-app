@@ -102,13 +102,13 @@ test('Authorize waits until the screen names the organisation', async ({ page })
   await expect(page.getByTestId('oauth-organisation')).toHaveCount(0);
 });
 
-// 21 XII 2026: a person signed up while connecting Claude, so the workspace
-// had no plan; Authorize worked, and Claude was then refused on every call.
-// Without a plan the screen offers the plan first, and comes back after it.
+// A workspace without a plan cannot use an approved assistant, so the screen
+// offers the plan first, and comes back after it. The free trial is promised
+// only while the workspace can still have one.
 test('a workspace without a plan is sent to choose one, and comes back', async ({ page }) => {
   await page.route('**/api/user/self', async (route) => {
     const self = await (await route.fetch()).json();
-    await route.fulfill({ json: { ...self, tier: 'FREE' } });
+    await route.fulfill({ json: { ...self, tier: 'FREE', allowTrial: true } });
   });
   const url = await consentUrl();
   await page.goto(url);
@@ -130,6 +130,21 @@ test('a workspace without a plan is sent to choose one, and comes back', async (
   await page.waitForURL((u) => u.pathname === '/oauth/authorize', { timeout: 20_000 });
   expect(new URL(page.url()).search).toBe(new URL(url, 'http://x').search);
   await expect(page.getByRole('button', { name: 'Authorize' })).toBeVisible({ timeout: 20_000 });
+});
+
+test('a workspace that used its trial is not promised one', async ({ page }) => {
+  await page.route('**/api/user/self', async (route) => {
+    const self = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...self, tier: 'FREE', allowTrial: false } });
+  });
+  await page.goto(await consentUrl());
+  const notice = page.getByTestId('oauth-needs-plan');
+  await expect(notice).toContainText(
+    'Claude can use Postra once your workspace has a plan. After you choose, you come back here to finish connecting.',
+    { timeout: 20_000 }
+  );
+  await expect(notice).not.toContainText('free 5-day trial');
+  await expect(page.getByRole('button', { name: 'Choose a plan' })).toBeVisible();
 });
 
 // With a plan nothing changes, and a plan bought later without a connector

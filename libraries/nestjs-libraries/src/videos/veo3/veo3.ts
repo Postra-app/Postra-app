@@ -224,9 +224,9 @@ export class Veo3 extends VideoAbstract<Veo3Params> {
         const code = String(info.data.failCode ?? '');
         // Veo makes the sound with the picture, and the sound alone can
         // fail: kie.ai then answers 400 "Audio generation failed. Please try
-        // a different prompt or send feedback." (seen on production 21 XII
-        // 2026; not in kie.ai's docs, which have no switch to leave the sound
-        // out). It is not a refused description, so it does not say so.
+        // a different prompt or send feedback." (not in kie.ai's docs, which
+        // have no switch to leave the sound out). It is not a refused
+        // description, so it does not say so.
         if (code === '400' && /audio generation failed/i.test(String(info.data.failMsg ?? ''))) {
           throw new HttpException(
             'The video model could not make the sound for this clip. Please try again, or describe the scene a little differently. No video credit was used.',

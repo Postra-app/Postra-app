@@ -3,9 +3,8 @@
  */
 import { rememberConsentReturn, takeConsentReturn } from './consent.return';
 
-// 21 XII 2026: a person signed up while connecting Claude, so the workspace
-// had no plan, and the connector was refused on every call. The consent
-// screen now sends them to choose a plan and brings them back here.
+// A workspace without a plan is sent from the consent screen to choose one,
+// and brought back to the consent screen once the plan is confirmed.
 describe('coming back to the consent screen after choosing a plan', () => {
   const consent = '/oauth/authorize?response_type=code&client_id=abc&state=s';
 

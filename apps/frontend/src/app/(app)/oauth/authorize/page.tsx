@@ -26,11 +26,12 @@ export default function OAuthAuthorizePage() {
   // and let a person in several pick.
   const [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
   const [orgId, setOrgId] = useState('');
-  // A workspace without a plan (tier FREE with billing on) cannot use the
-  // connector: every call would be refused. 21 XII 2026 a person who signed
-  // up while connecting Claude approved, got a token, and Claude was refused
-  // twelve times with nothing saying a free trial would fix it.
+  // A workspace without a plan (tier FREE with billing on) cannot use an
+  // approved app: every call would be refused as an invalid token. Someone
+  // who signs up while connecting skips the plan screen, so the plan is
+  // offered here first. The free trial is promised only while it is on offer.
   const [needsPlan, setNeedsPlan] = useState(false);
+  const [trialOffered, setTrialOffered] = useState(false);
 
   const clientId = searchParams.get('client_id');
   const responseType = searchParams.get('response_type');
@@ -98,6 +99,7 @@ export default function OAuthAuthorizePage() {
         }
         setOrgId(self?.orgId || '');
         setNeedsPlan(self?.tier === 'FREE');
+        setTrialOffered(!!self?.allowTrial);
       })
       .catch((): undefined => undefined);
   }, []);
@@ -313,9 +315,10 @@ export default function OAuthAuthorizePage() {
               </div>
               <div className="text-[14px] text-gray-400">
                 {appInfo.app.name} can use Postra once your workspace has a
-                plan. Every plan starts with a free 5-day trial, no card
-                needed. After you choose, you come back here to finish
-                connecting.
+                plan.{' '}
+                {trialOffered &&
+                  'Every plan starts with a free 5-day trial, no card needed. '}
+                After you choose, you come back here to finish connecting.
               </div>
             </div>
           )}

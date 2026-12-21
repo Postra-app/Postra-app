@@ -122,8 +122,8 @@ describe('waiting for a kie.ai clip', () => {
     expect(err.message).not.toMatch(/real people|brands|explicit/i);
   });
 
-  // 21 XII 2026: a customer's clip failed on its sound and was told to drop
-  // real people, brands and anything explicit, which said nothing true.
+  // A clip that failed on its sound used to be told to drop real people,
+  // brands and anything explicit, which was not why it failed.
   it('a failed sound (400 "Audio generation failed") says the sound failed, not the description', async () => {
     kie.mockResolvedValueOnce(
       answer({

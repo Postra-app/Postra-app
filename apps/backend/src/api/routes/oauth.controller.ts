@@ -143,11 +143,11 @@ export class OAuthAuthorizedController {
     }
 
     // Every call of an approved app goes through lacksSubscription (the MCP
-    // server, the public API): approving for a workspace without a plan gave
-    // the assistant a token that was refused at once, as "invalid_token", so
-    // Claude asked to connect again and nobody learned a plan was missing
-    // (21 XII 2026). The consent screen offers the plan first; this is the
-    // lock behind it. 409, not 402: a 402 opens the app's billing dialog.
+    // server, the public API), so a token for a workspace without a plan is
+    // refused at once as "invalid_token", and assistants read that as a
+    // broken token and ask to connect again. The consent screen offers the
+    // plan first; this is the lock behind it. 409, not 402: a 402 opens the
+    // app's billing dialog.
     if (lacksSubscription(org as Parameters<typeof lacksSubscription>[0])) {
       throw new HttpException(
         'This workspace has no plan yet. Choose a plan, then connect again.',
