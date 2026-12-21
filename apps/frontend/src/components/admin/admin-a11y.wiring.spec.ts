@@ -19,9 +19,11 @@ describe('every admin tab', () => {
   // by running a command over SSM. Thirteen with comps (end dates, plans
   // promised to an email), shown under Subscriptions. Fourteen with
   // features: whether each feature customers use works. Fifteen with cost &
-  // margin: what each customer pays and costs in a month.
-  it('there are fifteen of them', () => {
-    expect(tabs).toHaveLength(15);
+  // margin: what each customer pays and costs in a month. Sixteen with the
+  // channel connection funnel, shown on the Features tab: the step each
+  // attempt to connect a channel stopped at.
+  it('there are sixteen of them', () => {
+    expect(tabs).toHaveLength(16);
   });
 
   // Four of them had no heading element at all, and the rest mixed h1 with

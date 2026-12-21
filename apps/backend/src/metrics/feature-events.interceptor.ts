@@ -15,11 +15,13 @@ import {
   featureOfRequest,
   routeKey,
 } from '@gitroom/nestjs-libraries/feature-events/feature.catalog';
+import { browserKind } from '@gitroom/nestjs-libraries/feature-events/browser.kind';
 import {
   codeOf,
   currentTraceId,
   FeatureClient,
   FeatureOutcome,
+  flowOf,
   outcomeOfStatus,
   recordFeatureEvent,
 } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
@@ -29,6 +31,8 @@ type FeatureRequest = Request & {
   user?: { id?: string };
   featureError?: unknown;
   featureOutcome?: { outcome: FeatureOutcome; code?: string };
+  featureActor?: FeatureActor;
+  featureReadOnly?: boolean;
   featureTracked?: boolean;
 };
 
@@ -45,6 +49,48 @@ export const markFeatureOutcome = (
   if (req && typeof req === 'object') {
     (req as FeatureRequest).featureOutcome = { outcome, code };
   }
+};
+
+/**
+ * This call of a recorded route was a read, not a use: it is kept only if it
+ * fails. The assistant's route also answers the chat page's own questions
+ * (which agents exist, a thread's state), and each of those was counted as
+ * a message to the assistant.
+ */
+export const markFeatureRead = (req: unknown) => {
+  if (req && typeof req === 'object') {
+    (req as FeatureRequest).featureReadOnly = true;
+  }
+};
+
+export interface FeatureActor {
+  organizationId?: string;
+  userId?: string;
+  client?: FeatureClient;
+  flow?: string;
+}
+
+/**
+ * Who a use belongs to, on a route that sits outside the session middleware
+ * and so has no `req.org`: the return from a platform's sign-in page finds
+ * its organisation by the flow's `state`. Without it every connected channel
+ * was recorded with no account, and nobody could say whose attempt stopped.
+ * Later calls add to earlier ones.
+ */
+export const markFeatureActor = (req: unknown, actor: FeatureActor) => {
+  if (req && typeof req === 'object') {
+    const target = req as FeatureRequest;
+    target.featureActor = { ...target.featureActor, ...actor };
+  }
+};
+
+/**
+ * Which attempt to connect a channel this step belongs to, from the flow's
+ * state, so two attempts of one account at one platform stay apart.
+ */
+export const markFeatureFlow = (req: unknown, state: unknown) => {
+  const flow = flowOf(state);
+  if (flow) markFeatureActor(req, { flow });
 };
 
 const pathOf = (target: object) => {
@@ -104,16 +150,22 @@ const trackFeatureUse = (context: ExecutionContext) => {
   res.once('finish', () => {
     const marked = req.featureOutcome;
     const outcome = marked?.outcome ?? outcomeOfStatus(res.statusCode);
-    if (record === 'failures' && outcome === 'ok') return;
+    if ((record === 'failures' || req.featureReadOnly) && outcome === 'ok') {
+      return;
+    }
+    const actor = req.featureActor;
+    const client = actor?.client ?? clientOf(req, feature);
     recordFeatureEvent({
       feature,
       outcome,
       code: marked?.code ?? codeOf(res.statusCode, req.featureError),
       durationMs: performance.now() - started,
-      client: clientOf(req, feature),
+      client,
       provider: providerOf(req, feature),
-      organizationId: req.org?.id,
-      userId: req.user?.id,
+      browser: browserKind(req.headers?.['user-agent'], client),
+      flow: actor?.flow,
+      organizationId: req.org?.id ?? actor?.organizationId,
+      userId: req.user?.id ?? actor?.userId,
       traceId,
     });
   });

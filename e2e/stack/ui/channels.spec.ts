@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signedIn, stateFile } from '../helpers';
+import { database, signedIn, stateFile } from '../helpers';
 import { USERS } from '../seed';
 
 // Adding a channel. Meta platforms first show a checklist; "Not yet — show me
@@ -35,11 +35,42 @@ test('Meta checklist: "Not yet" closes it, and a second try reaches Meta', async
 });
 
 test('declining on the platform says so in plain words, and adds nothing', async ({ page }) => {
+  // The return is reported with the platform's code, so the connection
+  // funnel knows this attempt ended with Cancel; never with its description.
+  const reported = page.waitForRequest(/social-connect\/mastodon\/handoff/);
   await page.goto(
     '/integrations/social/mastodon?error=access_denied&error_description=The+resource+owner+or+authorization+server+denied+the+request.&state=declined'
   );
   await expect(page.getByText('You declined the connection request.')).toBeVisible();
   await expect(page.getByText(/resource owner/)).toHaveCount(0);
+  const asked = new URL((await reported).url()).searchParams;
+  expect(asked.get('state')).toBe('declined');
+  expect(asked.get('error')).toBe('access_denied');
+  expect([...asked.keys()].sort()).toEqual(['error', 'state']);
+});
+
+// The first step of the connection funnel. Somebody who opens the list and
+// picks no platform never reaches the API, so the page says it was opened.
+test('opening Add Channel is recorded as the first step of connecting', async ({ page }) => {
+  const prisma = database();
+  const since = new Date();
+  try {
+    await page.goto('/launches');
+    await page.getByRole('button', { name: 'Add Channel' }).click();
+    await expect(page.getByText('Facebook Page', { exact: true })).toBeVisible();
+    const org = await prisma.organization.findFirstOrThrow({ where: { name: USERS.a.org } });
+    await expect
+      .poll(
+        () =>
+          prisma.featureEvent.findFirst({
+            where: { feature: 'channels.add.open', organizationId: org.id, createdAt: { gte: since } },
+          }),
+        { timeout: 30_000 }
+      )
+      .toMatchObject({ outcome: 'ok', client: 'web', source: 'browser', browser: expect.stringMatching(/^desktop:/) });
+  } finally {
+    await prisma.$disconnect();
+  }
 });
 
 test('cancelling on X says so too, without trying to connect', async ({ page }) => {

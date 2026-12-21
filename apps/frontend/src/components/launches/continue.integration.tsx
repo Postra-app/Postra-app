@@ -209,11 +209,19 @@ export const ContinueIntegration: FC<{
       const state = query.get('state');
       if (!state) return false;
 
+      // The platform's refusal goes along as its code only (`access_denied`),
+      // so the return is recorded as declined; never its description.
+      const refusal = /^[A-Za-z0-9_.-]{1,60}$/.test(query.get('error') ?? '')
+        ? `&error=${encodeURIComponent(query.get('error')!)}`
+        : query.get('error')
+        ? '&error=other'
+        : '';
+
       try {
         const response = await fetch(
           `/integrations/social-connect/${provider}/handoff?state=${encodeURIComponent(
             state
-          )}`
+          )}${refusal}`
         );
         if (!response.ok) return false;
 
@@ -264,7 +272,9 @@ export const ContinueIntegration: FC<{
             // On X the request token in `denied` is the flow's state.
             state:
               searchParams.state || modifiedParams?.state || searchParams.denied,
-            error: searchParams.error || (declined ? 'access_denied' : undefined),
+            // A description alone is still a refusal.
+            error:
+              searchParams.error || (declined ? 'access_denied' : 'other'),
             error_description: searchParams.error_description,
           })
         ) {

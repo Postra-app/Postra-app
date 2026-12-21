@@ -36,6 +36,7 @@ import {
 } from '@gitroom/nestjs-libraries/chat/agent-run-slot';
 import { PendingActionService } from '@gitroom/nestjs-libraries/chat/pending-action.service';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
+import { markFeatureRead } from '@gitroom/backend/metrics/feature-events.interceptor';
 import { ThreadTitleDto } from '@gitroom/nestjs-libraries/dtos/copilot/thread-title.dto';
 import { Request, Response } from 'express';
 import { RequestContext } from '@mastra/core/di';
@@ -189,6 +190,10 @@ export class CopilotController {
         release().catch((): undefined => undefined);
       });
       recordAgentMessage(organization.id);
+    } else {
+      // Not a message: the page asking which agents exist or loading a
+      // thread. Recorded only if it fails.
+      markFeatureRead(req);
     }
 
     const requestContext = new RequestContext<ChannelsContext>();

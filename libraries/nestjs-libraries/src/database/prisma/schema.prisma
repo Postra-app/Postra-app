@@ -1270,6 +1270,11 @@ model FeatureEvent {
   client         String
   source         String   @default("server")
   provider       String?
+  // `<system>:<browser>`, from the User-Agent (browser.kind.ts).
+  browser        String?
+  // Which attempt to connect a channel a step belongs to: a hash of the
+  // flow's state, never the state.
+  flow           String?
   organizationId String?
   userId         String?
   traceId        String?

@@ -5,6 +5,7 @@ import { Organization, User } from '@prisma/client';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
 import { FeatureEventsDto } from '@gitroom/nestjs-libraries/dtos/telemetry/feature.events.dto';
+import { browserKind } from '@gitroom/nestjs-libraries/feature-events/browser.kind';
 import { recordFeatureEvent } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
 
 /**
@@ -24,9 +25,11 @@ export class TelemetryController {
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
     @Body() body: FeatureEventsDto,
-    @Headers('x-client') client?: string
+    @Headers('x-client') client?: string,
+    @Headers('user-agent') userAgent?: string
   ) {
     const mobile = client === 'mobile';
+    const browser = browserKind(userAgent, mobile ? 'mobile' : 'web');
     for (const event of body.events) {
       recordFeatureEvent({
         feature: event.feature,
@@ -35,6 +38,7 @@ export class TelemetryController {
         durationMs: event.durationMs,
         client: mobile ? 'mobile' : 'web',
         source: mobile ? 'device' : 'browser',
+        browser,
         organizationId: org?.id,
         userId: user?.id,
       });

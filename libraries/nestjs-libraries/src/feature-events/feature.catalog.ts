@@ -147,8 +147,11 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'GET /integrations/social/:integration': f('channels.connect.start', {
     record: 'all',
   }),
+  // Asked by the callback page on every return from a platform's sign-in
+  // page: the third step of the connection funnel, so every one is kept.
   'GET /integrations/social-connect/:integration/handoff': f(
-    'channels.connect.handoff'
+    'channels.connect.return',
+    { record: 'all' }
   ),
   'POST /integrations/social-connect/:integration': f('channels.connect'),
   'POST /integrations/provider/:id/connect': f('channels.connect.page'),
@@ -386,7 +389,11 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'GET /public/v1/posts/:id/missing': f('api.posts.missing_content'),
   'GET /public/v1/is-connected': f('api.connected'),
   'GET /public/v1/integrations': f('api.channels.list'),
-  'GET /public/v1/social/:integration': f('api.channels.connect.start'),
+  // Opens an attempt to connect a channel, like the app's own route: kept
+  // on every use, or the connection funnel would never see it start.
+  'GET /public/v1/social/:integration': f('api.channels.connect.start', {
+    record: 'all',
+  }),
   'DELETE /public/v1/integrations/:id': f('api.channels.delete'),
   'GET /public/v1/integration-settings/:id': f('api.channels.settings'),
   'POST /public/v1/integration-trigger/:id': f('api.channels.trigger'),
@@ -445,6 +452,10 @@ export const BROWSER_FEATURES = [
   // The app's "Page not found" was rendered; the code is the address asked
   // for, with ids replaced.
   'page.not_found',
+  // "Add channel" was opened: the first step of the connection funnel, in
+  // the browser and in the phone app. Somebody who opens it and picks no
+  // platform never reaches our API.
+  'channels.add.open',
 ] as const;
 
 /**

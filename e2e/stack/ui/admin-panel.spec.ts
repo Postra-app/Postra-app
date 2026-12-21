@@ -247,6 +247,64 @@ test('Features lists a failing feature first and opens its failures', async ({ p
   }
 });
 
+// "We must see at which step people stopped connecting a channel": one row
+// per attempt, with the account, the platform, the browser and the step.
+test('Features shows where each attempt to connect a channel stopped', async ({ page }) => {
+  test.setTimeout(180_000);
+  const prisma = database();
+  const staff = await signInAsAdmin(page, prisma);
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+  const step = { outcome: 'ok', client: 'web', organizationId: staff.orgId };
+  try {
+    await prisma.featureEvent.createMany({
+      data: [
+        // Went to Instagram from the browser inside the Instagram app and
+        // never came back.
+        { ...step, feature: 'channels.connect.start', provider: 'instagram', browser: 'ios:in-app-instagram', createdAt: ago(120) },
+        // Pressed Cancel on TikTok.
+        { ...step, feature: 'channels.connect.start', provider: 'tiktok', browser: 'android:chrome', createdAt: ago(90) },
+        { ...step, feature: 'channels.connect.return', provider: 'tiktok', browser: 'android:chrome', outcome: 'rejected', code: 'access_denied', createdAt: ago(89) },
+        // Connected.
+        { ...step, feature: 'channels.add.open', source: 'browser', browser: 'desktop:chrome', createdAt: ago(60) },
+        { ...step, feature: 'channels.connect.start', provider: 'linkedin', browser: 'desktop:chrome', createdAt: ago(59) },
+        { ...step, feature: 'channels.connect.return', provider: 'linkedin', browser: 'desktop:chrome', createdAt: ago(58) },
+        { ...step, feature: 'channels.connect', provider: 'linkedin', browser: 'desktop:chrome', createdAt: ago(58) },
+      ],
+    });
+    await page.goto('/admin/features');
+    const funnel = page.getByTestId('admin-connect-funnel');
+    await expect(funnel.getByRole('heading', { name: 'Channel connection', level: 2 })).toBeVisible({ timeout: 30_000 });
+
+    // Other specs connect channels at the same time: this account's rows.
+    const { name } = await prisma.organization.findUniqueOrThrow({ where: { id: staff.orgId } });
+    const rows = funnel.getByRole('row').filter({ hasText: name });
+    const left = rows.filter({ hasText: 'instagram' });
+    await expect(left).toContainText("Left on the platform's sign-in page");
+    await expect(left).toContainText('2 / 6');
+    await expect(left).toContainText('ios:in-app-instagram');
+    const cancelled = rows.filter({ hasText: 'tiktok' });
+    await expect(cancelled).toContainText('Cancelled on the platform');
+    await expect(cancelled).toContainText('access_denied');
+    const connected = rows.filter({ hasText: 'linkedin' });
+    await expect(connected).toContainText('Channel connected');
+    await expect(connected).toContainText('6 / 6');
+
+    // An attempt older than the period is not listed.
+    await funnel.getByLabel('Channel connection period').selectOption('24');
+    await expect(rows.filter({ hasText: 'linkedin' })).toBeVisible();
+    await prisma.featureEvent.updateMany({
+      where: { organizationId: staff.orgId, provider: 'instagram' },
+      data: { createdAt: ago(30 * 60) },
+    });
+    await funnel.getByRole('button', { name: 'Refresh' }).click();
+    await expect(rows.filter({ hasText: 'instagram' })).toHaveCount(0);
+  } finally {
+    await prisma.featureEvent.deleteMany({ where: { organizationId: staff.orgId } });
+    await staff.remove();
+    await prisma.$disconnect();
+  }
+});
+
 // A feature recorded on every use that never worked shows 0%, not "-" like
 // a read recorded only on failure; and more failures than one page are
 // reachable page by page.

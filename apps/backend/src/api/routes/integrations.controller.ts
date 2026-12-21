@@ -12,9 +12,12 @@ import {
   Post,
   Put,
   Query,
+  Req,
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
+import { Request } from 'express';
+import { markFeatureFlow } from '@gitroom/backend/metrics/feature-events.interceptor';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import {
   IntegrationManager,
@@ -454,7 +457,8 @@ export class IntegrationsController {
     @Query('onboarding') onboarding: string,
     @Query('invite') invite: string,
     @GetOrgFromRequest() org: Organization,
-    @GetUserFromRequest() user: User
+    @GetUserFromRequest() user: User,
+    @Req() req?: Request
   ) {
     if (
       !this._integrationManager
@@ -588,6 +592,8 @@ export class IntegrationsController {
         await ioRedis.set(`preview:${state}`, integration, 'EX', 3600);
       }
 
+      // The attempt this start opens, for the connection funnel.
+      markFeatureFlow(req, state);
       await ioRedis.set(`organization:${state}`, org.id, 'EX', 3600);
       await ioRedis.set(`login:${state}`, codeVerifier, 'EX', 3600);
       await ioRedis.set(

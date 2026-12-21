@@ -16,7 +16,9 @@ import { Test } from '@nestjs/testing';
 import {
   FeatureEventsGuard,
   FeatureEventsInterceptor,
+  markFeatureActor,
   markFeatureOutcome,
+  markFeatureRead,
 } from './feature-events.interceptor';
 
 // A plan limit or a trial's daily AI allowance refuses in a guard, before
@@ -89,6 +91,35 @@ class FakeIntegrationsController {
   finish() {
     throw new ForbiddenException('The platform refused');
   }
+
+  // The real route has no session: it finds the organisation by the state.
+  @Get('/social-connect/:integration/handoff')
+  comeBack(@Req() req: { query: { state?: string; error?: string } }) {
+    if (req.query.state) {
+      markFeatureActor(req, { organizationId: `org-of-${req.query.state}` });
+      markFeatureActor(req, { userId: 'user-9' });
+    }
+    if (req.query.error) {
+      markFeatureOutcome(req, 'rejected', req.query.error);
+    }
+    return { handoff: false };
+  }
+}
+
+// The assistant's route answers a message and, on every load of the chat
+// page, the page's own questions.
+@Controller('/copilot')
+class FakeCopilotController {
+  @Post('/agent')
+  agent(@Body() body: { method?: string }, @Req() req: unknown) {
+    if (body.method !== 'agent/run') {
+      markFeatureRead(req);
+    }
+    if (body.method === 'broken') {
+      throw new BadRequestException('unknown method');
+    }
+    return { ok: true };
+  }
 }
 
 @Controller('/admin')
@@ -112,6 +143,7 @@ describe('FeatureEventsInterceptor', () => {
       controllers: [
         FakePostsController,
         FakeIntegrationsController,
+        FakeCopilotController,
         FakeAdminController,
       ],
     }).compile();
@@ -203,6 +235,65 @@ describe('FeatureEventsInterceptor', () => {
         provider: 'tiktok',
       }),
     ]);
+  });
+
+  // Opening the assistant's page was counted as a message to it.
+  it('does not count the chat page loading as a message', async () => {
+    await call('POST', '/copilot/agent', { method: 'info' });
+    expect(events).toEqual([]);
+    await call('POST', '/copilot/agent', { method: 'agent/run' });
+    expect(events).toEqual([
+      expect.objectContaining({ feature: 'assistant.message', outcome: 'ok' }),
+    ]);
+    // A read that fails is still kept.
+    await call('POST', '/copilot/agent', { method: 'broken' });
+    expect(events[1]).toMatchObject({
+      feature: 'assistant.message',
+      outcome: 'rejected',
+      code: 'HTTP_400',
+    });
+  });
+
+  // 13 of 13 connected channels were recorded with no account: the callback
+  // route sits outside the session middleware.
+  it('records whose attempt it was on a route without a session', async () => {
+    await call('GET', '/integrations/social-connect/instagram/handoff?state=s1');
+    await call(
+      'GET',
+      '/integrations/social-connect/instagram/handoff?state=s2&error=access_denied'
+    );
+    expect(events).toEqual([
+      expect.objectContaining({
+        feature: 'channels.connect.return',
+        outcome: 'ok',
+        provider: 'instagram',
+        organizationId: 'org-of-s1',
+        userId: 'user-9',
+      }),
+      expect.objectContaining({
+        feature: 'channels.connect.return',
+        outcome: 'rejected',
+        code: 'access_denied',
+        organizationId: 'org-of-s2',
+      }),
+    ]);
+  });
+
+  it('says what kind of browser the use came from, never the User-Agent', async () => {
+    const instagram =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 410.0.0.26.115';
+    await call('GET', '/integrations/social/facebook', undefined, {
+      'user-agent': instagram,
+    });
+    await call('POST', '/posts', { type: 'draft' }, {
+      'x-client': 'mobile',
+      'user-agent': 'okhttp/4.12.0',
+    });
+    expect(events.map((e) => e.browser)).toEqual([
+      'ios:in-app-instagram',
+      'android:app',
+    ]);
+    expect(JSON.stringify(events)).not.toContain('Mozilla');
   });
 
   it('keeps anything that is not a provider name out of the platform', async () => {

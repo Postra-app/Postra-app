@@ -20,7 +20,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { markFeatureOutcome } from '@gitroom/backend/metrics/feature-events.interceptor';
+import {
+  markFeatureActor,
+  markFeatureFlow,
+  markFeatureOutcome,
+} from '@gitroom/backend/metrics/feature-events.interceptor';
 import { randomBytes } from 'crypto';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { ConnectIntegrationDto } from '@gitroom/nestjs-libraries/dtos/integrations/connect.integration.dto';
@@ -223,7 +227,56 @@ export class NoAuthIntegrationsController {
    * supplied itself. `state` stays single-use — this route does not spend it.
    */
   @Get('/social-connect/:integration/handoff')
-  async getConnectHandoff(@Query('state') state: string) {
+  async getConnectHandoff(
+    @Query('state') state: string,
+    @Query('error') error?: string,
+    @Req() req?: Request
+  ) {
+    const answer = await this.connectHandoff(state);
+    await this.markConnectReturn(req, state, error, answer);
+    return answer;
+  }
+
+  /**
+   * The callback page asks here first on every return from a platform, so
+   * this is where "the customer came back" is recorded (the feature
+   * `channels.connect.return`): for which organisation, and whether the
+   * platform sent them back with a refusal (`access_denied` when they
+   * pressed Cancel). A start with no return is somebody who stopped on the
+   * platform's own sign-in page. Only the platform's error code is kept,
+   * never its description.
+   */
+  private async markConnectReturn(
+    req: Request | undefined,
+    state: string,
+    error: string | undefined,
+    answer: { handoff: boolean; connected?: boolean }
+  ) {
+    if (!req) return;
+    if (!state || typeof state !== 'string') {
+      markFeatureOutcome(req, 'rejected', 'NO_STATE');
+      return;
+    }
+    markFeatureFlow(req, state);
+    const organizationId = await ioRedis.get(`organization:${state}`);
+    if (organizationId) {
+      markFeatureActor(req, {
+        organizationId,
+        ...(answer.handoff ? { client: 'mobile' as const } : {}),
+      });
+    }
+    if (typeof error === 'string' && error) {
+      markFeatureOutcome(
+        req,
+        'rejected',
+        error.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 60)
+      );
+    } else if (!organizationId && !answer.connected) {
+      markFeatureOutcome(req, 'rejected', 'STATE_EXPIRED');
+    }
+  }
+
+  private async connectHandoff(state: string) {
     const noHandoff = { handoff: false };
     if (!state) {
       return noHandoff;
@@ -328,6 +381,10 @@ export class NoAuthIntegrationsController {
         400
       );
     }
+    // This route has no session middleware, so the recorded use had no
+    // account at all: say whose attempt this is, refused or not.
+    markFeatureActor(req, { organizationId: organization });
+    markFeatureFlow(req, body.state);
 
     // SECURITY: this route is unauthenticated by design (the OAuth provider
     // redirects the browser here), so the target org comes from Redis keyed by
@@ -394,6 +451,7 @@ export class NoAuthIntegrationsController {
         id: sessionUser.id,
         tokenVersion: sessionUser.tokenVersion ?? 0,
       };
+      markFeatureActor(req, { userId: sessionUser.id });
     }
 
     const org = await this._organizationService.getOrgById(organization);
@@ -744,10 +802,10 @@ export class NoAuthIntegrationsController {
     let pages: any[] = [];
     // The platform gave an error, not an empty list.
     let pagesFailed = false;
-    if (
-      integrationProvider.isBetweenSteps &&
-      (!refresh || createUpdate.inBetweenSteps)
-    ) {
+    const needsPage =
+      !!integrationProvider.isBetweenSteps &&
+      (!refresh || createUpdate.inBetweenSteps);
+    if (needsPage) {
       try {
         // Check which method the provider uses (pages or companies)
         const fetchMethod =
@@ -859,6 +917,13 @@ export class NoAuthIntegrationsController {
       ...safeIntegration
     } = createUpdate as any;
 
+    // Connected at the platform, but not a channel yet: the customer still
+    // has to pick a page or an account (the funnel's fifth step). Said last,
+    // so a failure above is still recorded as one.
+    if (needsPage) {
+      markFeatureOutcome(req, 'ok', 'PAGE_CHOICE');
+    }
+
     return {
       ...safeIntegration,
       onboarding: onboarding === 'true',
@@ -874,7 +939,11 @@ export class NoAuthIntegrationsController {
 
   @Post('/public/provider/:id/connect')
   @Throttle({ default: { ttl: 300_000, limit: 20 } })
-  async saveProviderPage(@Param('id') id: string, @Body() body: any) {
+  async saveProviderPage(
+    @Param('id') id: string,
+    @Body() body: any,
+    @Req() req?: Request
+  ) {
     if (!body.state) {
       throw new BadRequestException('Invalid state');
     }
@@ -897,6 +966,8 @@ export class NoAuthIntegrationsController {
     }
 
     const org = await this._organizationService.getOrgById(organization);
+    markFeatureActor(req, { organizationId: organization });
+    markFeatureFlow(req, body.state);
 
     const saved = Array.isArray(body.pages)
       ? await this._integrationService.saveProviderPages(
