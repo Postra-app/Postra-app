@@ -23,6 +23,9 @@ export interface FunnelEvent {
   client: string;
   provider?: string | null;
   browser?: string | null;
+  // The attempt a step belongs to. Steps recorded before flows existed, and
+  // the signed-in page choice, have none.
+  flow?: string | null;
   organizationId?: string | null;
 }
 
@@ -97,10 +100,19 @@ export const buildConnectFunnel = (
   const byOrg = new Map<string, Open[]>();
   let unmatched = 0;
 
-  const latest = (
+  // The attempt a step belongs to: the one with the step's own flow when it
+  // names one we saw start, so two attempts of one account at one platform
+  // are not mixed up; otherwise the newest attempt the step fits.
+  const flows = new Map<string, FunnelAttempt>();
+  const attemptOf = (
     list: Open[],
+    event: FunnelEvent,
     match: (attempt: FunnelAttempt) => boolean
   ): FunnelAttempt | undefined => {
+    const known = event.flow
+      ? flows.get(`${event.organizationId}:${event.flow}`)
+      : undefined;
+    if (known) return match(known) ? known : undefined;
     for (let i = list.length - 1; i >= 0; i--) {
       if (!list[i].openOnly && match(list[i].attempt)) return list[i].attempt;
     }
@@ -180,6 +192,9 @@ export const buildConnectFunnel = (
       } else {
         list.push({ openOnly: false, attempt });
       }
+      if (event.flow) {
+        flows.set(`${event.organizationId}:${event.flow}`, attempt);
+      }
       attempt.provider = provider;
       attempt.client = event.client;
       attempt.browser = event.browser ?? attempt.browser;
@@ -194,8 +209,9 @@ export const buildConnectFunnel = (
     }
 
     if (event.feature === 'channels.connect.return') {
-      const attempt = latest(
+      const attempt = attemptOf(
         list,
+        event,
         (a) => a.provider === provider && a.step === 2 && a.status !== 'stopped'
       );
       if (!attempt) continue;
@@ -213,8 +229,9 @@ export const buildConnectFunnel = (
 
     if (event.feature === 'channels.connect') {
       // The phone app's own sign-in (an SDK token) has no return step.
-      const attempt = latest(
+      const attempt = attemptOf(
         list,
+        event,
         (a) =>
           a.provider === provider &&
           (a.step === 2 || a.step === 3 || a.step === 4) &&
@@ -243,7 +260,7 @@ export const buildConnectFunnel = (
     }
 
     // A page or an account was picked (the route names no platform).
-    const attempt = latest(list, (a) => a.step === 5);
+    const attempt = attemptOf(list, event, (a) => a.step === 5);
     if (!attempt) continue;
     attempt.lastAt = at;
     if (ok) {

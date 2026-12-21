@@ -126,7 +126,14 @@ describe('GET /integrations/social-connect/:integration/handoff', () => {
     it('says whose flow came back', async () => {
       store.set('organization:st-20', 'org-20');
       const req = await ask('st-20');
-      expect(req.featureActor).toEqual({ organizationId: 'org-20' });
+      // With a label for the attempt: a hash of the state, never the state.
+      expect(req.featureActor).toEqual({
+        organizationId: 'org-20',
+        flow: expect.stringMatching(/^[a-f0-9]{16}$/),
+      });
+      expect(JSON.stringify(req.featureActor)).not.toContain('st-20');
+      expect((await ask('st-20')).featureActor.flow).toBe(req.featureActor.flow);
+      expect((await ask('st-21')).featureActor.flow).not.toBe(req.featureActor.flow);
       expect(req.featureOutcome).toBeUndefined();
     });
 
@@ -134,7 +141,7 @@ describe('GET /integrations/social-connect/:integration/handoff', () => {
       store.set('organization:st-21', 'org-21');
       store.set('redirect:st-21', 'postra://integrations');
       const req = await ask('st-21');
-      expect(req.featureActor).toEqual({
+      expect(req.featureActor).toMatchObject({
         organizationId: 'org-21',
         client: 'mobile',
       });

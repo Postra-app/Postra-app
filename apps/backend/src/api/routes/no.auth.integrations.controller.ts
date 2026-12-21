@@ -22,6 +22,7 @@ import {
 import { Request, Response } from 'express';
 import {
   markFeatureActor,
+  markFeatureFlow,
   markFeatureOutcome,
 } from '@gitroom/backend/metrics/feature-events.interceptor';
 import { randomBytes } from 'crypto';
@@ -256,6 +257,7 @@ export class NoAuthIntegrationsController {
       markFeatureOutcome(req, 'rejected', 'NO_STATE');
       return;
     }
+    markFeatureFlow(req, state);
     const organizationId = await ioRedis.get(`organization:${state}`);
     if (organizationId) {
       markFeatureActor(req, {
@@ -382,6 +384,7 @@ export class NoAuthIntegrationsController {
     // This route has no session middleware, so the recorded use had no
     // account at all: say whose attempt this is, refused or not.
     markFeatureActor(req, { organizationId: organization });
+    markFeatureFlow(req, body.state);
 
     // SECURITY: this route is unauthenticated by design (the OAuth provider
     // redirects the browser here), so the target org comes from Redis keyed by
@@ -803,9 +806,6 @@ export class NoAuthIntegrationsController {
       !!integrationProvider.isBetweenSteps &&
       (!refresh || createUpdate.inBetweenSteps);
     if (needsPage) {
-      // Connected at the platform, but not a channel yet: the customer still
-      // has to pick a page or an account (the funnel's fifth step).
-      markFeatureOutcome(req, 'ok', 'PAGE_CHOICE');
       try {
         // Check which method the provider uses (pages or companies)
         const fetchMethod =
@@ -917,6 +917,13 @@ export class NoAuthIntegrationsController {
       ...safeIntegration
     } = createUpdate as any;
 
+    // Connected at the platform, but not a channel yet: the customer still
+    // has to pick a page or an account (the funnel's fifth step). Said last,
+    // so a failure above is still recorded as one.
+    if (needsPage) {
+      markFeatureOutcome(req, 'ok', 'PAGE_CHOICE');
+    }
+
     return {
       ...safeIntegration,
       onboarding: onboarding === 'true',
@@ -960,6 +967,7 @@ export class NoAuthIntegrationsController {
 
     const org = await this._organizationService.getOrgById(organization);
     markFeatureActor(req, { organizationId: organization });
+    markFeatureFlow(req, body.state);
 
     const saved = Array.isArray(body.pages)
       ? await this._integrationService.saveProviderPages(

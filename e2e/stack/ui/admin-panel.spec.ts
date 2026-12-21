@@ -275,7 +275,9 @@ test('Features shows where each attempt to connect a channel stopped', async ({ 
     const funnel = page.getByTestId('admin-connect-funnel');
     await expect(funnel.getByRole('heading', { name: 'Channel connection', level: 2 })).toBeVisible({ timeout: 30_000 });
 
-    const rows = funnel.getByRole('row');
+    // Other specs connect channels at the same time: this account's rows.
+    const { name } = await prisma.organization.findUniqueOrThrow({ where: { id: staff.orgId } });
+    const rows = funnel.getByRole('row').filter({ hasText: name });
     const left = rows.filter({ hasText: 'instagram' });
     await expect(left).toContainText("Left on the platform's sign-in page");
     await expect(left).toContainText('2 / 6');

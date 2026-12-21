@@ -21,6 +21,7 @@ import {
   currentTraceId,
   FeatureClient,
   FeatureOutcome,
+  flowOf,
   outcomeOfStatus,
   recordFeatureEvent,
 } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
@@ -66,6 +67,7 @@ export interface FeatureActor {
   organizationId?: string;
   userId?: string;
   client?: FeatureClient;
+  flow?: string;
 }
 
 /**
@@ -80,6 +82,15 @@ export const markFeatureActor = (req: unknown, actor: FeatureActor) => {
     const target = req as FeatureRequest;
     target.featureActor = { ...target.featureActor, ...actor };
   }
+};
+
+/**
+ * Which attempt to connect a channel this step belongs to, from the flow's
+ * state, so two attempts of one account at one platform stay apart.
+ */
+export const markFeatureFlow = (req: unknown, state: unknown) => {
+  const flow = flowOf(state);
+  if (flow) markFeatureActor(req, { flow });
 };
 
 const pathOf = (target: object) => {
@@ -152,6 +163,7 @@ const trackFeatureUse = (context: ExecutionContext) => {
       client,
       provider: providerOf(req, feature),
       browser: browserKind(req.headers?.['user-agent'], client),
+      flow: actor?.flow,
       organizationId: req.org?.id ?? actor?.organizationId,
       userId: req.user?.id ?? actor?.userId,
       traceId,

@@ -16,7 +16,10 @@ import {
   UsePipes,
   NotFoundException,
   UseGuards,
+  Req,
 } from '@nestjs/common';
+import { markFeatureFlow } from '@gitroom/backend/metrics/feature-events.interceptor';
+import { Request } from 'express';
 import { withIdempotencyKey } from '@gitroom/backend/services/posts/idempotency';
 import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { CustomFileValidationPipe } from '@gitroom/nestjs-libraries/upload/custom.upload.validation';
@@ -392,7 +395,8 @@ export class PublicIntegrationsController {
   async getIntegrationUrl(
     @Param('integration') integration: string,
     @Query('refresh') refresh: string,
-    @GetOrgFromRequest() org: Organization
+    @GetOrgFromRequest() org: Organization,
+    @Req() req?: Request
   ) {
     Sentry.metrics.count('public_api-request', 1);
     if (
@@ -465,6 +469,8 @@ export class PublicIntegrationsController {
         await ioRedis.set(`refresh:${state}`, refreshAccount, 'EX', 3600);
       }
 
+      // The attempt this start opens, for the connection funnel.
+      markFeatureFlow(req, state);
       await ioRedis.set(`organization:${state}`, org.id, 'EX', 3600);
       await ioRedis.set(`login:${state}`, codeVerifier, 'EX', 3600);
 

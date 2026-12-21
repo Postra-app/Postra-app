@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { Logger } from '@nestjs/common';
 import { trace } from '@opentelemetry/api';
 import { Counter, register } from 'prom-client';
@@ -30,6 +31,8 @@ export interface FeatureEvent {
   provider?: string;
   // `<system>:<browser>` (browser.kind.ts): a label, never the User-Agent.
   browser?: string;
+  // The attempt a step of connecting a channel belongs to (flowOf).
+  flow?: string;
   organizationId?: string | null;
   userId?: string | null;
   traceId?: string | null;
@@ -47,6 +50,7 @@ export const setFeatureEventSink = (next: Sink | undefined) => {
 
 const NAME = /^[a-z0-9_.-]{1,100}$/;
 const BROWSER = /^[a-z]{1,10}:[a-z-]{1,30}$/;
+const FLOW = /^[a-f0-9]{16}$/;
 const CODE_UNSAFE = /[^A-Za-z0-9_.:-]/g;
 
 /** A code is a label: short, plain characters, never a message. */
@@ -66,6 +70,16 @@ export const featureEventsCounter =
     help: 'Customer uses of a feature, by feature, outcome and source',
     labelNames: ['feature', 'outcome', 'source'],
   });
+
+/**
+ * A label for one attempt to connect a channel, the same on every step of
+ * it: a hash of the flow's state. The state itself is a one-time secret of
+ * the flow and is never kept.
+ */
+export const flowOf = (state: unknown): string | undefined =>
+  typeof state === 'string' && state
+    ? createHash('sha256').update(state).digest('hex').slice(0, 16)
+    : undefined;
 
 /** The id of the trace the caller runs in, to open it in Tempo. */
 export const currentTraceId = (): string | undefined => {
@@ -107,6 +121,7 @@ export const recordFeatureEvent = (event: FeatureEvent) => {
       traceId,
       provider: event.provider?.slice(0, 60),
       browser: BROWSER.test(event.browser ?? '') ? event.browser : undefined,
+      flow: FLOW.test(event.flow ?? '') ? event.flow : undefined,
     });
     if (pending && typeof (pending as Promise<unknown>).catch === 'function') {
       (pending as Promise<unknown>).catch((): undefined => undefined);

@@ -169,6 +169,26 @@ describe('buildConnectFunnel', () => {
     expect(summary).toMatchObject({ picked: 2, ready: 1 });
   });
 
+  // Two tries at one platform, and the first one comes back first: without
+  // the flow, its return and its channel went to the second try.
+  it('gives each step to its own attempt when two run at once', () => {
+    const { attempts } = buildConnectFunnel(
+      [
+        event(0, 'channels.connect.start', { provider: 'tiktok', flow: 'f1', browser: 'ios:in-app-tiktok' }),
+        event(1, 'channels.connect.start', { provider: 'tiktok', flow: 'f2' }),
+        event(2, 'channels.connect.return', { provider: 'tiktok', flow: 'f1', browser: 'ios:in-app-tiktok' }),
+        event(2, 'channels.connect', { provider: 'tiktok', flow: 'f1' }),
+        // A reload of the finished attempt's page changes nothing.
+        event(3, 'channels.connect.return', { provider: 'tiktok', flow: 'f1' }),
+      ],
+      later
+    );
+    const first = attempts.find((a) => a.startedAt.getTime() === at(0).getTime());
+    const second = attempts.find((a) => a.startedAt.getTime() === at(1).getTime());
+    expect(first).toMatchObject({ status: 'ready', browser: 'ios:in-app-tiktok' });
+    expect(second).toMatchObject({ step: 2, stop: 'left_at_platform', browser: 'ios:safari' });
+  });
+
   it('keeps accounts apart and counts returns it cannot match', () => {
     const { attempts, summary } = buildConnectFunnel(
       [

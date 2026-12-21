@@ -124,6 +124,26 @@ test('each attempt to connect a channel is one row with the step it stopped at',
         { timeout: 30_000 }
       )
       .toBeGreaterThanOrEqual(4);
+    // The steps of one attempt carry one label, and another attempt another:
+    // a hash of the flow's state, never the state.
+    const steps = await prisma.featureEvent.findMany({
+      where: {
+        organizationId: org.orgId,
+        createdAt: { gte: since },
+        feature: { startsWith: 'channels.connect' },
+      },
+      select: { feature: true, flow: true, outcome: true },
+    });
+    const flowsOf = (feature: string, outcome: string) =>
+      steps.filter((s) => s.feature === feature && s.outcome === outcome).map((s) => s.flow);
+    const [readyFlow] = flowsOf('channels.connect', 'ok');
+    expect(readyFlow).toMatch(/^[a-f0-9]{16}$/);
+    expect(flowsOf('channels.connect.return', 'ok')).toEqual([readyFlow]);
+    expect(flowsOf('channels.connect.start', 'ok')).toContain(readyFlow);
+    expect(new Set(flowsOf('channels.connect.start', 'ok')).size).toBe(3);
+    expect(flowsOf('channels.connect.return', 'rejected')).not.toContain(readyFlow);
+    expect(JSON.stringify(steps)).not.toContain(state);
+
     // A label is kept, never the User-Agent.
     const kinds = await prisma.featureEvent.findMany({
       where: { organizationId: org.orgId, createdAt: { gte: since } },

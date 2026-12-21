@@ -42,6 +42,7 @@ export class FeatureEventsService {
           source: event.source,
           provider: event.provider ?? null,
           browser: event.browser ?? null,
+          flow: event.flow ?? null,
           organizationId: event.organizationId ?? null,
           userId: event.userId ?? null,
           traceId: event.traceId ?? null,
@@ -156,6 +157,7 @@ export class FeatureEventsService {
         client: true,
         provider: true,
         browser: true,
+        flow: true,
         organizationId: true,
       },
     });

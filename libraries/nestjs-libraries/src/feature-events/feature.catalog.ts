@@ -389,7 +389,11 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'GET /public/v1/posts/:id/missing': f('api.posts.missing_content'),
   'GET /public/v1/is-connected': f('api.connected'),
   'GET /public/v1/integrations': f('api.channels.list'),
-  'GET /public/v1/social/:integration': f('api.channels.connect.start'),
+  // Opens an attempt to connect a channel, like the app's own route: kept
+  // on every use, or the connection funnel would never see it start.
+  'GET /public/v1/social/:integration': f('api.channels.connect.start', {
+    record: 'all',
+  }),
   'DELETE /public/v1/integrations/:id': f('api.channels.delete'),
   'GET /public/v1/integration-settings/:id': f('api.channels.settings'),
   'POST /public/v1/integration-trigger/:id': f('api.channels.trigger'),
