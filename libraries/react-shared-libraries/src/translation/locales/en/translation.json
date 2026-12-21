@@ -2761,5 +2761,14 @@
   "review_status_waiting": "Waiting for approval",
   "review_status_approved": "Approved by {{name}}",
   "review_status_changes": "Changes asked by {{name}}",
-  "review_status_your_client": "your client"
+  "review_status_your_client": "your client",
+  "connect_help_in_app_title": "Open Postra in {{browser}} first",
+  "connect_help_in_app_text": "This is a browser inside another app, so each platform will ask for your password here. In {{browser}} you are usually signed in already. You will sign in to Postra there once more.",
+  "connect_help_in_app_ios_steps": "Copy the link, open Safari and paste it in the address bar.",
+  "connect_help_open_chrome": "Open in Chrome",
+  "connect_help_copy_link": "Copy link",
+  "connect_help_link_copied": "Link copied",
+  "connect_help_password": "Forgot your password? Reset it in that platform's app on this phone first, then come back and connect.",
+  "connect_help_android_app": "With the Facebook app on this phone, the Postra app for Android connects Facebook and Instagram without a password.",
+  "connect_help_get_app": "Get the Postra app"
 }

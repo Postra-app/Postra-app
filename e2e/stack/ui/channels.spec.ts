@@ -283,3 +283,37 @@ test.describe('Bluesky channel of organisation B', () => {
     await expect(page.getByRole('dialog').getByText('Custom URL', { exact: true })).toHaveCount(0);
   });
 });
+
+// Adding a channel on a phone. Inside the browser of another app the
+// platform asks for a password, and people who only use the platform's app
+// do not know it: the dialog says where it works without one.
+test.describe('on a phone, inside the Instagram app', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 360.0.0.0.0 (iPhone15,2; iOS 18_1; en_GB; en; scale=3.00; 1179x2556; 0)',
+  });
+
+  test('Add Channel offers Safari and says where a password is reset', async ({ page }) => {
+    await page.goto('/launches');
+    await page.getByRole('button', { name: 'Add Channel' }).first().click();
+    const help = page.getByTestId('connect-phone-help');
+    await expect(help).toBeVisible();
+    await expect(help).toContainText('Open Postra in Safari first');
+    await expect(help).toContainText('Forgot your password?');
+    await expect(help.getByRole('button', { name: 'Copy link' })).toBeVisible();
+    // The box fits the phone and the platforms are still below it.
+    const box = await help.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    await expect(page.getByText('Facebook Page', { exact: true })).toBeVisible();
+  });
+});
+
+test('Add Channel on a computer has no phone help', async ({ page }) => {
+  await page.goto('/launches');
+  await page.getByRole('button', { name: 'Add Channel' }).click();
+  await expect(page.getByText('Facebook Page', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('connect-phone-help')).toHaveCount(0);
+});

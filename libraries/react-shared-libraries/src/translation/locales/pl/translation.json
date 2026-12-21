@@ -2761,5 +2761,14 @@
   "review_status_waiting": "Czeka na akceptację",
   "review_status_approved": "Zatwierdzone: {{name}}",
   "review_status_changes": "Prośba o zmiany: {{name}}",
-  "review_status_your_client": "klient"
+  "review_status_your_client": "klient",
+  "connect_help_in_app_title": "Najpierw otwórz Postrę w {{browser}}",
+  "connect_help_in_app_text": "To przeglądarka wewnątrz innej aplikacji, więc każda platforma poprosi tu o hasło. W {{browser}} zwykle jesteś już zalogowany. Do Postry zalogujesz się tam jeszcze raz.",
+  "connect_help_in_app_ios_steps": "Skopiuj link, otwórz Safari i wklej go w pasek adresu.",
+  "connect_help_open_chrome": "Otwórz w Chrome",
+  "connect_help_copy_link": "Kopiuj link",
+  "connect_help_link_copied": "Link skopiowany",
+  "connect_help_password": "Nie pamiętasz hasła? Najpierw zresetuj je w apce tej platformy na tym telefonie, potem wróć i podłącz kanał.",
+  "connect_help_android_app": "Jeśli masz na tym telefonie aplikację Facebooka, aplikacja Postra na Androida podłączy Facebooka i Instagram bez hasła.",
+  "connect_help_get_app": "Pobierz aplikację Postra"
 }
