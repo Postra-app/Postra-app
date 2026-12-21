@@ -204,7 +204,6 @@ describe('what the assistant knows about the video editor', () => {
     expect(rule).toContain('You cannot watch a video');
     expect(rule).toContain('Never guess seconds or the text for a clip');
     // The tool the rule names is one the assistant really has.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const list = readFileSync(join(__dirname, 'tools/tool.list.ts'), 'utf8');
     expect(list).toContain('AssembleVideoTool,');
   });
@@ -212,5 +211,39 @@ describe('what the assistant knows about the video editor', () => {
   it('is part of the instructions the assistant runs with, in the app and through MCP alike', () => {
     const service = readFileSync(join(__dirname, 'load.tools.service.ts'), 'utf8');
     expect(service).toContain('${videoEditorRule(process.env.FRONTEND_URL)}');
+  });
+});
+
+// A question about a feature the instructions do not describe is answered
+// with "I'm not sure" and where to look, never with a guess.
+describe('what the assistant says about Postra when it is not sure', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { postraQuestionsRule, helpAddress } = require('@gitroom/nestjs-libraries/chat/agent-instructions');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const read = (file: string) => require('fs').readFileSync(require('path').join(__dirname, file), 'utf8');
+
+  it('answers only from what it was told, and says when it is not sure', () => {
+    const rule = postraQuestionsRule('https://app.postra.co.uk');
+    expect(rule).toContain('Never guess how a feature works');
+    expect(rule).toContain('answer only from what these instructions say and what your tools return');
+    expect(rule).toContain("I'm not sure about that");
+    expect(rule).toContain('Never say that you did something');
+  });
+
+  it('points to Help on this Postra, the guide and the Postra team - where the Help page points', () => {
+    expect(helpAddress('https://app.postra.co.uk/')).toBe('https://app.postra.co.uk/help');
+    const rule = postraQuestionsRule('https://self.hosted.example');
+    expect(rule).toContain('https://self.hosted.example/help');
+    const help = read('../../../../apps/frontend/src/components/help/help.component.tsx');
+    const guide = help.match(/GUIDE_URL = '([^']+)'/)?.[1];
+    const email = help.match(/mailto:([^"]+)"/)?.[1];
+    expect(guide).toBeTruthy();
+    expect(email).toBeTruthy();
+    expect(rule).toContain(guide);
+    expect(rule).toContain(email);
+  });
+
+  it('is part of the instructions the assistant runs with', () => {
+    expect(read('load.tools.service.ts')).toContain('${postraQuestionsRule(process.env.FRONTEND_URL)}');
   });
 });

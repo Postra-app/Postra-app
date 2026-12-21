@@ -29,6 +29,7 @@ import {
   schedulingRule,
   editorResultRule,
   videoEditorRule,
+  postraQuestionsRule,
   runChannels,
   runChannelsRule,
 } from '@gitroom/nestjs-libraries/chat/agent-instructions';
@@ -180,6 +181,7 @@ export class LoadToolsService {
       - Whenever you generate a standalone image (generateImageTool) and are not scheduling it in the same step, always tell the user it has been saved to their Media library (they can reuse it any time from the Media section), and show a preview inline in the chat by embedding the returned URL as a markdown image so it renders (for example: ![preview](the-returned-url)). Then ask whether they want to attach it to a post.
       - A video (generateVideoTool) takes a few minutes and the tool only starts it: tell the user it is being made and will appear in their Media library, with a notification, in a few minutes; do not wait for it or start it again. When the tool answers "done" with a URL, the same video was already made: include the returned mp4 URL. A video can be attached to a post from the Media library once it is there.
       ${videoEditorRule(process.env.FRONTEND_URL)}
+      ${postraQuestionsRule(process.env.FRONTEND_URL)}
       - Between tools, we will reference things like: [output:name] and [input:name] to set the information right.
       - When outputting a date for the user, make sure it's human readable with time
       - The content of the post, HTML, Each line must be wrapped in <p> here is the possible tags: h1, h2, h3, u, strong, li, ul, p (you can\'t have u and strong together), don't use a "code" box
