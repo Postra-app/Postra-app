@@ -10,7 +10,7 @@ services:
   postra-postgres:
     image: postgres:17.12-alpine
     container_name: postra-postgres
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: postra-local-pwd
       POSTGRES_USER: postra-local
@@ -18,7 +18,7 @@ services:
     volumes:
       - postgres-volume:/var/lib/postgresql/data
     ports:
-      - 5432:5432
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: pg_isready -U postra-local -d postra-db-local
       interval: 5s
@@ -30,9 +30,9 @@ services:
   postra-redis:
     image: redis:8.12.1-alpine
     container_name: postra-redis
-    restart: always
+    restart: unless-stopped
     ports:
-      - 6379:6379
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: redis-cli ping
       interval: 5s
@@ -45,10 +45,10 @@ services:
   postra-pg-admin:
     image: dpage/pgadmin4:9.19.0
     container_name: postra-pg-admin
-    restart: always
+    restart: unless-stopped
     profiles: [tools]
     ports:
-      - 8081:80
+      - "127.0.0.1:8081:80"
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@admin.com
       PGADMIN_DEFAULT_PASSWORD: admin
@@ -58,12 +58,12 @@ services:
   postra-redisinsight:
     image: redis/redisinsight:3.10.2
     container_name: postra-redisinsight
-    restart: always
+    restart: unless-stopped
     profiles: [tools]
     links:
       - postra-redis
     ports:
-      - 5540:5540
+      - "127.0.0.1:5540:5540"
     volumes:
       - redisinsight:/data
     networks:
@@ -120,7 +120,7 @@ services:
     image: temporalio/server:1.32.2
     profiles: [temporal]
     ports:
-      - "7233:7233"
+      - "127.0.0.1:7233:7233"
     depends_on:
       temporal-schema:
         condition: service_completed_successfully
@@ -173,7 +173,7 @@ services:
     networks:
       - temporal-network
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
 volumes:
   redisinsight:
