@@ -4,6 +4,7 @@ import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { stashConnectCode } from '@gitroom/frontend/components/launches/helpers/connect.code';
 import React, { FC, useCallback, useEffect, useMemo, useRef } from 'react';
 import { reportFeature } from '@gitroom/react/helpers/report.feature';
+import { ConnectPhoneHelp } from '@gitroom/frontend/components/launches/connect.phone.help.component';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { isFetchHandledError } from '@gitroom/helpers/utils/fetch.errors';
 import { Input } from '@gitroom/react/form/input';
@@ -867,6 +868,8 @@ export const AddProviderComponent: FC<{
 
   return (
     <div className="w-full flex flex-col gap-[20px] rounded-[4px] relative">
+      {/* A phone browser; the native app (isMobile) has its own hint. */}
+      {!isMobile && <ConnectPhoneHelp />}
       {showCounter && (
         <div className="text-[14px] text-newTextColor/80 mt-[-8px]">
           {channelsFull && user?.isTrailing

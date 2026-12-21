@@ -1,5 +1,6 @@
 'use client';
 
+import { declinedAtPlatform } from '@gitroom/frontend/components/launches/connect.declined';
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CONNECT_CODE_STORED,
@@ -76,9 +77,7 @@ export const ContinueIntegration: FC<{
     fireEvents('channel_connect_failed', {
       provider,
       reason:
-        searchParams?.error === 'access_denied' || searchParams?.denied
-          ? 'declined'
-          : 'failed',
+        declinedAtPlatform(searchParams || {}) ? 'declined' : 'failed',
     });
   }, [error, fireEvents, provider, searchParams?.error, searchParams?.denied]);
 
@@ -285,7 +284,7 @@ export const ContinueIntegration: FC<{
         // OAuth jargon ("The resource owner or authorization server denied
         // the request"). Other errors keep it — there it is the only clue.
         setErrorMessage(
-          searchParams.error === 'access_denied' || declined
+          declinedAtPlatform(searchParams)
             ? t('oauth_access_denied', 'You declined the connection request.')
             : searchParams.error_description ||
                 t('could_not_add_provider', 'Could not add provider.')

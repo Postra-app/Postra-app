@@ -456,6 +456,10 @@ export const BROWSER_FEATURES = [
   // the browser and in the phone app. Somebody who opens it and picks no
   // platform never reaches our API.
   'channels.add.open',
+  // Inside another app's browser, where platforms ask for a password, the
+  // person took the offer to move to the phone's own browser; the code says
+  // how (`open_chrome`, `copy_link`).
+  'channels.add.browser',
 ] as const;
 
 /**

@@ -865,6 +865,11 @@ const FAQ_SOURCE: FaqItem[] = [
     answer:
       'Your API key gives full access to your workspace, so treat it like a password: keep it on your own server or in your AI tool\'s settings, never in a website\'s code or a public repository. If it ever leaks, press Rotate in Settings → Developers - the old key stops working at once. Only workspace owners and admins can see the key, so when one of them leaves the team, becomes a member or is suspended, Postra replaces the key by itself and emails the owners and admins. Apps you signed in to with your Postra account are listed in Settings → Approved apps, where you can revoke them. Webhook messages carry no passwords or channel tokens, only the post details listed above, and each is signed so your server can tell it came from Postra.',
   },
+  {
+    question: "A platform asks for a password I don't know. How do I connect it?",
+    answer:
+      "When you add a channel, the platform (Facebook, Instagram, TikTok, LinkedIn and the others) shows its own sign-in page; Postra never sees your password. If you are already signed in to that platform in the same browser, it only asks you to confirm. On a phone, three things help. Use the phone's own browser (Safari on iPhone, Chrome on Android), not a browser that opened inside another app: Add Channel shows a note when it sees one. If you forgot the password, reset it in that platform's app first, then come back and connect. On Android, with the Facebook app on the phone, the Postra app connects Facebook and Instagram without a password.",
+  },
 ];
 
 // Help in every loaded language. The English
