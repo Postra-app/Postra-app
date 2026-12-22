@@ -184,7 +184,11 @@ export class LinkedinPageProvider
       process.env.LINKEDIN_PAGE_CLIENT_ID
     }&redirect_uri=${encodeURIComponent(
       `${process.env.FRONTEND_URL}/integrations/social/linkedin-page`
-    )}&state=${state}&scope=${encodeURIComponent(this.scopes.join(' '))}`;
+    )}&state=${state}&scope=${encodeURIComponent(
+      this.scopes.join(' ')
+      // Google, Apple and passkey sign-in on LinkedIn's page outside desktop
+      // and Android browsers (LinkedIn authorization code flow, step 2).
+    )}&enable_extended_login=true`;
     return {
       url,
       codeVerifier,
