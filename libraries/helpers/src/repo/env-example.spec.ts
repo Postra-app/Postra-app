@@ -22,8 +22,6 @@ const internal = new Set([
   // pm2's number of a cluster worker (metrics.ts).
   'NODE_APP_INSTANCE',
 ]);
-// Read by tools rather than by the code in apps/ and libraries/.
-const tooling = new Set(['NX_ADD_PLUGINS']);
 
 const readByCode = (): Set<string> => {
   const files = execSync('git ls-files apps libraries', { cwd: root })
@@ -70,7 +68,7 @@ describe('.env.example', () => {
 
   it('lists nothing the code does not read', () => {
     expect(
-      [...example].filter((k) => !code.has(k) && !tooling.has(k)).sort()
+      [...example].filter((k) => !code.has(k)).sort()
     ).toEqual([]);
   });
 });

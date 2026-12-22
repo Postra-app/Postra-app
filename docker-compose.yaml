@@ -46,8 +46,6 @@ services:
       REDDIT_CLIENT_SECRET: ''
       GITHUB_CLIENT_ID: ''
       GITHUB_CLIENT_SECRET: ''
-      BEEHIIVE_API_KEY: ''
-      BEEHIIVE_PUBLICATION_ID: ''
       THREADS_APP_ID: ''
       THREADS_APP_SECRET: ''
       FACEBOOK_APP_ID: ''
@@ -98,9 +96,6 @@ services:
       STRIPE_SECRET_KEY: ''
       STRIPE_SIGNING_KEY: ''
       STRIPE_SIGNING_KEY_CONNECT: ''
-
-      # === Developer Settings
-      NX_ADD_PLUGINS: false
 
       # === Short Link Service Settings (Optional - leave blank if unused)
       # DUB_TOKEN: ""
