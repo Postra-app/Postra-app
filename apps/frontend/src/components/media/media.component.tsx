@@ -801,7 +801,7 @@ export const MediaBox: FC<{
                   {/* Filename as a clean caption under the tile (was white text
                       overlaid on the media — unreadable on light frames). */}
                   <div
-                    className="mt-[5px] px-[2px] text-[11px] leading-tight text-white/60 truncate phone:hidden"
+                    className="mt-[5px] px-[2px] text-[11px] leading-tight text-textColor/60 truncate phone:hidden"
                     title={media.originalName}
                   >
                     {media.originalName}

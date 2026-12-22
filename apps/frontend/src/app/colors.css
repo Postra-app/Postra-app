@@ -43,40 +43,46 @@
   --youtube-action-color: #272727;
   --youtube-svg-border: #A0A0A0;
 }
+/*
+ * The light theme is the navy theme by daylight: the same slate scale, turned
+ * over. Ink is the navy the dark theme uses for its page, a chosen item is a
+ * navy pill where the dark theme has a white one, and edges are dark enough
+ * to be seen on white.
+ */
 :root .light {
-  --new-back-drop: #2d1b57;
-  --new-settings: #eceef1;
-  --new-sep: #d5d9dd;
-  --new-border: #eaecee;
-  --new-bgColor: #f0f2f4;
+  --new-back-drop: rgba(15, 23, 42, 0.55);
+  --new-settings: #e8edf4;
+  --new-sep: #c5cedb;
+  --new-border: #d0d8e3;
+  --new-bgColor: #e8edf4;
   --new-bgColorInner: #ffffff;
-  --new-bgLineColor: #e7e9eb;
-  --new-textItemFocused: #3900b2;
-  --new-textItemBlur: #777b7f;
-  --new-boxFocused: #ebe8ff;
-  --new-textColor: 14 14 14;
-  --new-blockSeparator: #f2f2f4;
-  --new-btn-simple: #eceef1;
-  --new-btn-text: #0e0e0e;
+  --new-bgLineColor: #d9e0ea;
+  --new-textItemFocused: #ffffff;
+  --new-textItemBlur: #475569;
+  --new-boxFocused: #0f172a;
+  --new-textColor: 15 23 42;
+  --new-blockSeparator: #e2e8f0;
+  --new-btn-simple: #e2e8f0;
+  --new-btn-text: #0f172a;
   --new-btn-primary: #38bdf8;
   --new-btn-primary-rgb: 56 189 248;
   --new-ai-btn: #a78bfa;
-  --new-box-hover: #f4f6f8;
-  --new-table-border: #e7e9eb;
-  --new-table-header: #f5f7f9;
-  --new-table-text: #777b7f;
-  --new-table-text-focused: #a78bfa;
+  --new-box-hover: #eef2f7;
+  --new-table-border: #d0d8e3;
+  --new-table-header: #f1f5f9;
+  --new-table-text: #475569;
+  --new-table-text-focused: #0369a1;
   --new-small-strips: #191818;
   --new-big-strips: #f5f7f9;
-  --new-col-color: #eff1f3;
-  --new-menu-dots: #696868;
-  --new-menu-hover: #000;
+  --new-col-color: #e2e8f0;
+  --new-menu-dots: #475569;
+  --new-menu-hover: #0f172a;
   --menu-shadow: -22px 83px 24px 0 rgba(55, 52, 75, 0),
     -14px 53px 22px 0 rgba(55, 52, 75, 0.01),
     -8px 30px 19px 0 rgba(55, 52, 75, 0.05),
     -3px 13px 14px 0 rgba(55, 52, 75, 0.09),
     -1px 3px 8px 0 rgba(55, 52, 75, 0.1);
-  --popup-color: rgba(55, 37, 97, 0.2);
+  --popup-color: rgba(15, 23, 42, 0.25);
   --border-preview: #f1f0f3;
   --preview-box-shadow: 0 386px 108px 0 rgba(38, 32, 64, 0),
     0 247px 99px 0 rgba(38, 32, 64, 0.01),
@@ -167,18 +173,18 @@
   --color-modalCustom: rgba(2, 6, 23, 0.8);
 }
 :root .light {
-  --color-primary: #f0f2f4;
+  --color-primary: #e8edf4;
   --color-secondary: #fff;
-  --color-text: #000;
+  --color-text: #0f172a;
   --color-third: white;
   --color-forth: #38bdf8;
   --color-fifth: var(--new-bgLineColor);
   --color-sixth: var(--new-table-header);
   --color-seventh: #a78bfa;
-  --color-gray: #8c8c8c;
+  --color-gray: #64748b;
   --color-input: var(--new-table-header);
-  --color-input-text: #64748b;
-  --color-table-border: #efefef;
+  --color-input-text: #475569;
+  --color-table-border: #d0d8e3;
   --color-custom1: #324264;
   --color-custom2: #f8f8f8;
   --color-custom3: #fff;

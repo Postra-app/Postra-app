@@ -9,8 +9,8 @@ export default function NotFound() {
       <NotFoundReport />
       <div className="max-w-[440px] w-full rounded-[16px] border border-white/10 bg-[rgba(15,23,42,0.72)] backdrop-blur-xl p-[28px] text-center flex flex-col gap-[14px]">
         <div className="text-[40px]">🔍</div>
-        <div className="text-white text-[18px] font-semibold">Page not found</div>
-        <div className="text-white/60 text-[14px]">
+        <div className="text-textColor text-[18px] font-semibold">Page not found</div>
+        <div className="text-textColor/60 text-[14px]">
           The page you&apos;re looking for doesn&apos;t exist or may have moved.
         </div>
         <div className="flex justify-center mt-[6px]">

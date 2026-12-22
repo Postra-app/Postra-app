@@ -1,0 +1,184 @@
+/*
+ * The light theme's counterpart to what the components hard-code for the dark
+ * one.
+ *
+ * Most surfaces are drawn as white at a few per cent over navy, most quiet
+ * text as the text colour at about half strength, and accents in the pale
+ * tints that read on navy. On a light page those come out as white on white,
+ * grey at 3.5:1 and sky blue at 1.5:1: cards without edges, fields that
+ * cannot be found, labels that cannot be read.
+ *
+ * Each such class gets its light value here. The rules sit in the utilities
+ * layer at the specificity of the class itself, after Tailwind's own, so the
+ * plain class is replaced while a variant on the same element (hover:,
+ * focus:) still wins. A `.dark` island inside the page (the Studio) keeps the
+ * dark values.
+ *
+ * `e2e/stack/ui/light-theme.spec.ts` measures the result: every text on the
+ * main screens against what is painted behind it.
+ */
+@layer utilities {
+  /* Edges. */
+  :where(body.light)
+    :is(
+      .border-white\/4,
+      .border-white\/5,
+      .border-white\/6,
+      .border-white\/8,
+      .border-white\/10,
+      .border-white\/15,
+      .border-white\/20
+    ):not(:where(.dark, .dark *)) {
+    border-color: var(--new-border);
+  }
+
+  /* The edge of a field or a button is what shows where it is. */
+  :where(body.light)
+    :is(.border-white\/\[0\.12\], .border-white\/\[0\.15\]):not(
+      :where(.dark, .dark *)
+    ) {
+    border-color: var(--new-sep);
+  }
+
+  /* Faces: a card a shade lighter than navy is a white card on a light page. */
+  :where(body.light)
+    :is(.bg-white\/2, .bg-white\/3):not(:where(.dark, .dark *)) {
+    background-color: rgb(255 255 255 / 0.72);
+  }
+
+  /* Fields and quiet buttons. */
+  :where(body.light)
+    :is(.bg-white\/\[0\.04\], .bg-white\/\[0\.06\]):not(
+      :where(.dark, .dark *)
+    ) {
+    background-color: var(--new-bgColorInner);
+  }
+
+  /* A chip or a row picked out in a lighter shade is picked out in a darker one. */
+  :where(body.light)
+    :is(
+      .bg-white\/5,
+      .bg-white\/6,
+      .bg-white\/8,
+      .bg-white\/10,
+      .bg-white\/\[0\.08\]
+    ):not(:where(.dark, .dark *)) {
+    background-color: rgb(var(--new-textColor) / 0.07);
+  }
+
+  /* The filled part of a bar has to stand apart from its track. */
+  :where(body.light)
+    :is(.bg-white\/30, .bg-white\/40):not(:where(.dark, .dark *)) {
+    background-color: rgb(var(--new-textColor) / 0.4);
+  }
+
+  /* Panels painted navy by hand. */
+  :where(body.light)
+    :is(
+      .bg-\[rgba\(15\,23\,42\,0\.42\)\],
+      .bg-\[rgba\(15\,23\,42\,0\.72\)\],
+      .bg-\[rgba\(15\,23\,42\,0\.74\)\],
+      .bg-\[rgba\(15\,23\,42\,0\.78\)\],
+      .bg-\[rgba\(15\,23\,42\,0\.8\)\],
+      .bg-\[rgba\(15\,23\,42\,0\.82\)\],
+      .bg-\[rgba\(15\,23\,42\,0\.92\)\],
+      .bg-\[rgba\(15\,23\,42\,0\.96\)\],
+      .bg-\[rgba\(15\,23\,42\,0\.97\)\]
+    ):not(:where(.dark, .dark *)) {
+    background-color: var(--new-bgColorInner);
+  }
+
+  /* Quiet text: half-strength white on navy is 6:1, half-strength ink on
+     white is 3.5:1. */
+  :where(body.light)
+    :is(
+      .text-textColor\/40,
+      .text-textColor\/45,
+      .text-textColor\/50,
+      .text-newTextColor\/40,
+      .text-newTextColor\/50
+    ):not(:where(.dark, .dark *)) {
+    color: rgb(var(--new-textColor) / 0.66);
+  }
+  :where(body.light)
+    :is(
+      .text-textColor\/52,
+      .text-textColor\/55,
+      .text-textColor\/58,
+      .text-textColor\/60,
+      .text-textColor\/62,
+      .text-textColor\/65,
+      .text-newTextColor\/55,
+      .text-newTextColor\/60,
+      .text-newTextColor\/\[0\.6\],
+      .text-gray-300,
+      .text-gray-400,
+      .text-\[\#A3A3A3\],
+      .text-slate-300\/64,
+      .text-slate-300\/72,
+      .text-slate-300\/78,
+      .text-slate-400\/70
+    ):not(:where(.dark, .dark *)) {
+    color: rgb(var(--new-textColor) / 0.72);
+  }
+
+  /* Accents: the pale tints that read on navy, a few steps down the same
+     scale. */
+  :where(body.light)
+    :is(
+      .text-sky-300,
+      .text-blue-300,
+      .text-blue-400,
+      .text-\[\#38bdf8\],
+      .text-\[\#7dd3fc\],
+      .hover\:text-\[\#38bdf8\]:hover
+    ):not(:where(.dark, .dark *)) {
+    color: #0369a1;
+  }
+  :where(body.light)
+    :is(
+      .text-red-200,
+      .text-red-300,
+      .text-red-300\/70,
+      .text-red-400,
+      .text-rose-200,
+      .text-\[\#fca5a5\],
+      .text-\[\#f87171\],
+      .text-\[\#FF3F3F\],
+      .text-\[\#f97066\],
+      .text-\[\#F97066\],
+      .text-\[\#ef4444\]
+    ):not(:where(.dark, .dark *)) {
+    color: #b91c1c;
+  }
+  :where(body.light)
+    :is(
+      .text-amber-200,
+      .text-amber-300,
+      .text-amber-400,
+      .text-orange-300,
+      .text-yellow-200\/90,
+      .text-yellow-400\/90,
+      .text-\[\#fbbf24\],
+      .text-\[\#FFAC30\]
+    ):not(:where(.dark, .dark *)) {
+    color: #92400e;
+  }
+  :where(body.light)
+    :is(
+      .text-green-400,
+      .text-emerald-200,
+      .text-emerald-300,
+      .text-\[\#4ade80\],
+      .text-\[\#32d583\],
+      .text-\[\#32D583\]
+    ):not(:where(.dark, .dark *)) {
+    color: #047857;
+  }
+  :where(body.light)
+    :is(.text-purple-400, .text-\[\#a78bfa\], .text-\[\#B69DEC\]):not(
+      :where(.dark, .dark *)
+    ) {
+    color: #6d28d9;
+  }
+}
