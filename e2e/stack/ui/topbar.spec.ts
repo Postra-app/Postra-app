@@ -127,6 +127,38 @@ test('an announcement opens from the keyboard and fits a phone', async ({ page }
   expect((await box()).x + (await box()).width).toBeLessThanOrEqual(390);
 });
 
+// News stayed above every page until its end date: nothing closed it, and
+// having read it changed nothing.
+test('an announcement closes from the keyboard and stays closed after a reload', async ({ page }) => {
+  await page.route('**/api/announcements', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 'stack-announcement-close',
+          title: 'New: speak instead of typing',
+          description: 'Press the microphone and talk.',
+          color: 'INFO',
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    })
+  );
+  await page.goto('/launches');
+  const banner = page.getByRole('button', { name: 'New: speak instead of typing' });
+  await expect(banner).toBeVisible();
+  await page.getByTestId('announcement-close').focus();
+  await page.keyboard.press('Enter');
+  await expect(banner).toBeHidden();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // The server sends the same announcement again; this browser has read it.
+  const answered = page.waitForResponse('**/api/announcements');
+  await page.reload();
+  await answered;
+  await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
+  await expect(banner).toBeHidden();
+});
+
 // A click anywhere else
 // closes the list, as every popover in the app does.
 test('the notification list closes on a click outside it', async ({ page }) => {
