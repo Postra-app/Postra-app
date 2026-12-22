@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useCallback, useState } from 'react';
+import { FC, useCallback, useEffect, useState } from 'react';
 import useSWR from 'swr';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
@@ -10,8 +10,16 @@ import { Button } from '@gitroom/frontend/components/ui/button';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { getTimezone } from '@gitroom/frontend/components/layout/set.timezone';
-
-type AnnouncementColor = 'INFO' | 'WARNING' | 'ERROR';
+import {
+  AnnouncementColor,
+  afterReading,
+  browserStorage,
+  canClose,
+  readSeen,
+  seenKey,
+  stillShown,
+  writeSeen,
+} from '@gitroom/frontend/components/layout/announcement.seen';
 
 interface Announcement {
   id: string;
@@ -144,6 +152,24 @@ export const AnnouncementBanner: FC = () => {
   const { openModal } = useModals();
   const toaster = useToaster();
   const t = useT();
+  // Read once it has been opened or closed, and remembered in this browser, so
+  // the same news is not above the calendar on every visit until its end date.
+  const key = seenKey(user?.id);
+  const [seen, setSeen] = useState<string[]>(() =>
+    readSeen(key, browserStorage())
+  );
+  useEffect(() => {
+    setSeen(readSeen(key, browserStorage()));
+  }, [key]);
+
+  const markRead = useCallback(
+    (shown: Announcement[]) => {
+      const next = afterReading(shown, seen);
+      writeSeen(key, next, browserStorage());
+      setSeen(next);
+    },
+    [seen, key]
+  );
 
   const handleDelete = useCallback(
     async (id: string) => {
@@ -169,6 +195,7 @@ export const AnnouncementBanner: FC = () => {
 
   const handleClick = useCallback(
     (all: Announcement[]) => () => {
+      markRead(all);
       openModal({
         title: all[0].title,
         children: (close) => (
@@ -181,29 +208,61 @@ export const AnnouncementBanner: FC = () => {
         ),
       });
     },
-    [user?.isSuperAdmin, handleDelete]
+    [user?.isSuperAdmin, handleDelete, markRead]
   );
 
-  if (!announcements?.length) return null;
+  const shown = stillShown(announcements || [], seen);
+  if (!shown.length) return null;
 
-  const latest = announcements[0];
+  const latest = shown[0];
   const style = colorStyles[latest.color] || colorStyles.INFO;
+  // One cross puts the whole banner away, so it is offered only when
+  // everything behind the banner can be put away.
+  const closable = shown.every(canClose);
 
   return (
     // A button: the announcement opened on a mouse click only.
     <>
-      <button
-        type="button"
-        className={`${style.bg} ${style.hover} text-white px-[16px] py-[8px] text-center cursor-pointer rounded-[8px] text-[14px] font-medium transition-colors`}
-        onClick={handleClick(announcements)}
-      >
-        {latest.title}
-        {announcements.length > 1 && (
-          <span className="ml-[8px] opacity-70">
-            (+{announcements.length - 1} {t('more', 'more')})
-          </span>
+      <div className="relative flex">
+        <button
+          type="button"
+          className={`${style.bg} ${style.hover} ${
+            closable ? 'px-[44px]' : 'px-[16px]'
+          } flex-1 text-white py-[8px] text-center cursor-pointer rounded-[8px] text-[14px] font-medium transition-colors`}
+          onClick={handleClick(shown)}
+        >
+          {latest.title}
+          {shown.length > 1 && (
+            <span className="ml-[8px] opacity-70">
+              (+{shown.length - 1} {t('more', 'more')})
+            </span>
+          )}
+        </button>
+        {closable && (
+          <button
+            type="button"
+            aria-label={t('close', 'Close')}
+            data-testid="announcement-close"
+            className="absolute end-[6px] top-1/2 -translate-y-1/2 flex h-[28px] w-[28px] items-center justify-center rounded-[6px] text-white/80 hover:bg-white/15 hover:text-white cursor-pointer transition-colors"
+            onClick={() => markRead(shown)}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 14 14"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M1 1l12 12M13 1L1 13"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
         )}
-      </button>
+      </div>
       <style>{`#left-menu {padding-top: ${
         user?.isSuperAdmin ? '100px !important;' : '60px !important;'
       }`}</style>

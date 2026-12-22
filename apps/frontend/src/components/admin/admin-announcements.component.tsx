@@ -235,6 +235,12 @@ export const AdminAnnouncementsComponent = () => {
             </button>
           ))}
         </div>
+        <span className="text-[12px] text-newTextColor/60">
+          {t(
+            'admin_announcement_color_note',
+            'Info: each person can close it, and it stays closed for them once they have opened it. Warning and Error stay until they stop showing.'
+          )}
+        </span>
       </div>
 
       <label className="flex flex-col gap-[6px]">

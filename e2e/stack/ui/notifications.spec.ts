@@ -161,6 +161,12 @@ test.describe('on a phone', () => {
     await page.goto('/launches');
     const banner = page.getByRole('button', { name: /New: speak instead of typing/ });
     await expect(banner).toContainText('(+1 more)');
+    // The cross sits inside the banner, on the screen, clear of the title.
+    const bar = (await banner.boundingBox())!;
+    const cross = (await page.getByTestId('announcement-close').boundingBox())!;
+    expect(cross.x).toBeGreaterThanOrEqual(bar.x);
+    expect(cross.x + cross.width).toBeLessThanOrEqual(bar.x + bar.width);
+    expect(cross.x + cross.width).toBeLessThanOrEqual(390);
     await banner.click();
 
     const dialog = page.getByRole('dialog');
@@ -169,6 +175,8 @@ test.describe('on a phone', () => {
     await expect(dialog.getByRole('heading', { name: 'Post too long?' })).toBeVisible();
     await expect(dialog).toContainText('Postra now tells you which channel it is too long for.');
     await expect(dialog.getByTestId('announcement-detail')).toHaveCount(2);
+    // Opened is read: the banner is gone behind the window, both of them.
+    await expect(banner).toBeHidden();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(390);
