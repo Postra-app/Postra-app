@@ -1247,6 +1247,22 @@ body.light .agent-side-item {
   opacity: 0.75;
 }
 
+/* The same for a channel that is not the chosen one in a side list. */
+body.light .side-item-idle {
+  color: #334155;
+  opacity: 0.75;
+}
+
+body.light .side-item-idle:hover {
+  opacity: 1;
+}
+
+/* A platform's brand colour is chosen for the dark page: TikTok's is almost
+   white. Wins over the inline colour. */
+body.light .analytics-platform-label {
+  color: rgb(var(--new-textColor) / 0.72) !important;
+}
+
 body.light .agent-side-item:hover {
   background: rgba(255, 255, 255, 0.72) !important;
   border-color: rgba(148, 163, 184, 0.18) !important;

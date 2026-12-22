@@ -175,7 +175,7 @@ export const Plugs = () => {
               className={clsx(
                 'flex gap-[8px] items-center justify-center group/profile hover:bg-white/5 rounded-e-[8px]',
                 currentIntegration.id !== integration.id &&
-                  'opacity-20 hover:opacity-100 cursor-pointer'
+                  'side-item-idle opacity-20 hover:opacity-100 cursor-pointer'
               )}
             >
               <div
