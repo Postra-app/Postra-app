@@ -31,7 +31,8 @@ interface Announcement {
 
 const colorStyles: Record<AnnouncementColor, { bg: string; hover: string }> = {
   INFO: { bg: 'bg-blue-600', hover: 'hover:bg-blue-500' },
-  WARNING: { bg: 'bg-amber-600', hover: 'hover:bg-amber-500' },
+  // White text on amber-600 is 3.2:1.
+  WARNING: { bg: 'bg-amber-700', hover: 'hover:bg-amber-600' },
   ERROR: { bg: 'bg-red-600', hover: 'hover:bg-red-500' },
 };
 
@@ -233,7 +234,7 @@ export const AnnouncementBanner: FC = () => {
         >
           {latest.title}
           {shown.length > 1 && (
-            <span className="ml-[8px] opacity-70">
+            <span className="ml-[8px] font-normal">
               (+{shown.length - 1} {t('more', 'more')})
             </span>
           )}

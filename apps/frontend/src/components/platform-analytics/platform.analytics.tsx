@@ -284,7 +284,9 @@ export const PlatformAnalytics = () => {
                   {integration.name}
                 </div>
                 <div
-                  className="text-[12px] font-medium capitalize"
+                  // The brand colours are picked for the dark page; the light
+                  // theme prints the name in its own text colour (global.css).
+                  className="analytics-platform-label text-[12px] font-medium capitalize"
                   style={{ color: accent }}
                 >
                   {platformLabel[integration.identifier] ||
