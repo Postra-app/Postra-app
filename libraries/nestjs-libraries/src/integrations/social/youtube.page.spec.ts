@@ -74,3 +74,27 @@ describe('YouTube channels of a login', () => {
     await expect(new YoutubeProvider().pages('token')).rejects.toThrow('quotaExceeded');
   });
 });
+
+// Upstream fb70122ac: a Google account with no YouTube channel made Google
+// answer with an error, and the customer saw a general failure.
+describe('A Google account with no YouTube channel', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('is an empty list of channels, not an error', async () => {
+    const refused = Object.assign(new Error('Unauthorized'), {
+      response: { data: { error: { errors: [{ reason: 'youtubeSignupRequired' }] } } },
+    });
+    jest.spyOn(google, 'youtube').mockReturnValue({
+      channels: { list: jest.fn().mockRejectedValue(refused) },
+    } as any);
+    await expect(new YoutubeProvider().pages('token')).resolves.toEqual([]);
+  });
+
+  it("any other error from Google is still Google's error", async () => {
+    jest.spyOn(google, 'youtube').mockReturnValue({
+      channels: { list: jest.fn().mockRejectedValue(new Error('quotaExceeded')) },
+    } as any);
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    await expect(new YoutubeProvider().pages('token')).rejects.toThrow('quotaExceeded');
+  });
+});

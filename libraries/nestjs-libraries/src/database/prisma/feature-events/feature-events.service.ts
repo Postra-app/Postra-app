@@ -5,10 +5,18 @@ import {
   CONNECT_FUNNEL_FEATURES,
   summariseConnectFunnel,
 } from '@gitroom/nestjs-libraries/feature-events/connect.funnel';
+import {
+  buildAccountTimeline,
+  summariseSession,
+  TimelineEvent,
+} from '@gitroom/nestjs-libraries/feature-events/session.timeline';
 import { setFeatureEventSink } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
 
 /** How long a feature event is kept: the policy's "technical logs". */
 export const FEATURE_EVENT_RETENTION_DAYS = 90;
+
+/** Events read for one account's first visits: three visits are far fewer. */
+const FIRST_SESSION_EVENTS = 500;
 
 export interface FeatureHealthRow {
   feature: string;
@@ -46,6 +54,7 @@ export class FeatureEventsService {
           organizationId: event.organizationId ?? null,
           userId: event.userId ?? null,
           traceId: event.traceId ?? null,
+          ...(event.createdAt ? { createdAt: event.createdAt } : {}),
         },
       })
     );
@@ -186,6 +195,71 @@ export class FeatureEventsService {
         organizationName: names.get(a.organizationId) ?? null,
       })),
     };
+  }
+
+  /**
+   * The first visits of every account opened in the last `days`, screen by
+   * screen (session.timeline.ts): where a new account went and where it
+   * stopped. Newest account first; a few visits each, so the answer stays
+   * small.
+   */
+  async firstSessions(days: number, visitsPerAccount = 3) {
+    const since = new Date(Date.now() - days * 86_400_000);
+    const orgs = await this._prisma.organization.findMany({
+      where: { createdAt: { gte: since } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select: { id: true, name: true, createdAt: true },
+    });
+    if (!orgs.length) return [];
+    // The start of each account's life, read account by account: one limit
+    // for all of them would be used up by the busiest and leave the newest
+    // with no visits at all.
+    const byOrg = new Map<string, TimelineEvent[]>();
+    for (let i = 0; i < orgs.length; i += 10) {
+      await Promise.all(
+        orgs.slice(i, i + 10).map(async (org) => {
+          byOrg.set(
+            org.id,
+            await this._prisma.featureEvent.findMany({
+              where: { organizationId: org.id, createdAt: { gte: since } },
+              orderBy: { createdAt: 'asc' },
+              take: FIRST_SESSION_EVENTS,
+              select: {
+                createdAt: true,
+                feature: true,
+                outcome: true,
+                code: true,
+                durationMs: true,
+                client: true,
+                provider: true,
+                browser: true,
+                userId: true,
+              },
+            })
+          );
+        })
+      );
+    }
+    return orgs.map((org) => {
+      const sessions = buildAccountTimeline(byOrg.get(org.id) ?? []);
+      return {
+        organizationId: org.id,
+        organizationName: org.name,
+        createdAt: org.createdAt,
+        visits: sessions.length,
+        sessions: sessions.slice(0, visitsPerAccount).map((session) => ({
+          startedAt: session.startedAt,
+          endedAt: session.endedAt,
+          client: session.client,
+          browser: session.browser,
+          lastScreen: session.lastScreen,
+          left: session.left,
+          line: summariseSession(session),
+          steps: session.steps,
+        })),
+      };
+    });
   }
 
   /** Housekeeping: rows past the retention period go. */

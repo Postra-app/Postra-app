@@ -1,4 +1,5 @@
 import {
+  AI_ALLOWANCE_RULE,
   brandedDraftRule,
   confirmationCardRule,
   schedulingRule,
@@ -245,5 +246,14 @@ describe('what the assistant says about Postra when it is not sure', () => {
 
   it('is part of the instructions the assistant runs with', () => {
     expect(read('load.tools.service.ts')).toContain('${postraQuestionsRule(process.env.FRONTEND_URL)}');
+  });
+});
+
+describe('what is left of the AI in the plan', () => {
+  it('is answered from the tool, not guessed and not sent to the settings', () => {
+    expect(AI_ALLOWANCE_RULE).toContain('aiAllowanceTool');
+    expect(AI_ALLOWANCE_RULE).toContain('Never guess');
+    expect(AI_ALLOWANCE_RULE).toContain('never send the user to the settings');
+    expect(AI_ALLOWANCE_RULE).toContain('Do not suggest another plan');
   });
 });

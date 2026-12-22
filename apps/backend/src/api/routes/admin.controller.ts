@@ -29,6 +29,7 @@ import { AuditService } from '@gitroom/nestjs-libraries/database/prisma/audit/au
 import { FeatureEventsService } from '@gitroom/nestjs-libraries/database/prisma/feature-events/feature-events.service';
 import {
   parseFeatureHours,
+  parseSessionDays,
   traceUrl,
   withRecordMode,
 } from '@gitroom/backend/api/routes/admin.features';
@@ -1288,6 +1289,23 @@ export class AdminController {
     this.assertSuperAdmin(user);
     const span = parseFeatureHours(hours);
     return { hours: span, ...(await this._featureEvents!.connectFunnel(span)) };
+  }
+
+  /**
+   * What each new account did on its first visits, screen by screen: where
+   * it went after signing up and which screen it left from.
+   */
+  @Get('/first-sessions')
+  async firstSessions(
+    @GetUserFromRequest() user: User,
+    @Query('days') days?: string
+  ) {
+    this.assertSuperAdmin(user);
+    const span = parseSessionDays(days);
+    return {
+      days: span,
+      accounts: await this._featureEvents!.firstSessions(span),
+    };
   }
 
   /** The actions actually present, for the filter. */

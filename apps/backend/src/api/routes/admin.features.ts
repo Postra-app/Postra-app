@@ -36,3 +36,18 @@ export const traceUrl = (traceId?: string | null) => {
   if (!traceId || !template || !/^[0-9a-f]{32}$/.test(traceId)) return null;
   return template.split('{traceId}').join(traceId);
 };
+
+/** How far back "new accounts" reaches in the first-sessions view. */
+export const SESSION_DAYS = [1, 3, 7, 14] as const;
+
+export const parseSessionDays = (value?: string): number => {
+  if (!value) return 3;
+  const days = Number(value);
+  if (!(SESSION_DAYS as readonly number[]).includes(days)) {
+    throw new HttpException(
+      `Invalid days: "${value}" (one of ${SESSION_DAYS.join(', ')})`,
+      400
+    );
+  }
+  return days;
+};

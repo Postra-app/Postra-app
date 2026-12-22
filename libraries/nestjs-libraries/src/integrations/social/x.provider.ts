@@ -35,6 +35,30 @@ import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorato
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { markPublishing } from '@gitroom/nestjs-libraries/temporal/temporal.heartbeat';
 
+// A media upload that X answered with "too many requests" or a passing
+// server error is tried again, up to three more times, waiting a little
+// longer each time (upstream d67137b64). twitter-api-v2 puts the HTTP status
+// in `code` and sets `rateLimitError` on a 429.
+const TRANSIENT_UPLOAD_CODES = [429, 500, 502, 503, 504];
+export const uploadWithRetry = async <T>(
+  upload: () => Promise<T>,
+  wait: (ms: number) => Promise<unknown> = timer,
+  attempt = 0
+): Promise<T> => {
+  try {
+    return await upload();
+  } catch (err: any) {
+    if (
+      attempt <= 2 &&
+      (err?.rateLimitError || TRANSIENT_UPLOAD_CODES.includes(err?.code))
+    ) {
+      await wait(5000 * (attempt + 1));
+      return uploadWithRetry(upload, wait, attempt + 1);
+    }
+    throw err;
+  }
+};
+
 // One APPEND per megabyte, as client.v2.uploadMedia does.
 const X_PART = 1024 * 1024;
 // X's own STATUS hints for a long video add up to a few minutes; past this
@@ -612,23 +636,25 @@ export class XProvider extends SocialAbstract implements SocialProvider {
           p?.media?.flatMap(async (m) => {
             return {
               id: await this.runInConcurrent(
-                async () =>
-                  hasExtension(m.path, 'mp4')
-                    ? this.uploadVideoInParts(client, m.path)
-                    : client.v2.uploadMedia(
-                        await sharp(await readOrFetch(m.path), {
-                          animated: lookup(m.path) === 'image/gif',
-                          limitInputPixels: 100_000_000,
-                        })
-                          .resize({
-                            width: 1000,
+                () =>
+                  uploadWithRetry(async () =>
+                    hasExtension(m.path, 'mp4')
+                      ? this.uploadVideoInParts(client, m.path)
+                      : client.v2.uploadMedia(
+                          await sharp(await readOrFetch(m.path), {
+                            animated: lookup(m.path) === 'image/gif',
+                            limitInputPixels: 100_000_000,
                           })
-                          .gif()
-                          .toBuffer(),
-                        {
-                          media_type: (lookup(m.path) || '') as any,
-                        }
-                      ),
+                            .resize({
+                              width: 1000,
+                            })
+                            .gif()
+                            .toBuffer(),
+                          {
+                            media_type: (lookup(m.path) || '') as any,
+                          }
+                        )
+                  ),
                 true
               ),
               postId: p.id,

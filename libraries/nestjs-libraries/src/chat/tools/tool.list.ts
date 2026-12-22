@@ -14,6 +14,7 @@ import { DeletePostTool } from '@gitroom/nestjs-libraries/chat/tools/delete.post
 import { GetAnalyticsTool } from '@gitroom/nestjs-libraries/chat/tools/get.analytics.tool';
 import { CreateBrandedDraftTool } from '@gitroom/nestjs-libraries/chat/tools/create.branded.draft.tool';
 import { AssembleVideoTool } from '@gitroom/nestjs-libraries/chat/tools/assemble.video.tool';
+import { AiAllowanceTool } from '@gitroom/nestjs-libraries/chat/tools/ai.allowance.tool';
 
 export const toolList = [
   IntegrationListTool,
@@ -32,4 +33,5 @@ export const toolList = [
   ReschedulePostTool,
   DeletePostTool,
   GetAnalyticsTool,
+  AiAllowanceTool,
 ];

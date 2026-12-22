@@ -460,6 +460,14 @@ export const BROWSER_FEATURES = [
   // person took the offer to move to the phone's own browser; the code says
   // how (`open_chrome`, `copy_link`).
   'channels.add.browser',
+  // Which screens somebody looked at, in order: the timeline of a session.
+  // `page.view` when a screen comes up (also when the tab is looked at
+  // again), `page.left` when the tab is hidden or closed, with how long the
+  // last screen was up. The code is the screen's address with ids replaced
+  // (`_launches`, `_p_:x`): never a query, a title or anything on the screen.
+  // Nothing of the screen itself is recorded: no clicks, no text, no video.
+  'page.view',
+  'page.left',
 ] as const;
 
 /**

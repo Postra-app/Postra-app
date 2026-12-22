@@ -13,17 +13,27 @@ export interface BrowserFeatureEvent {
   outcome: 'ok' | 'rejected' | 'failed';
   code?: string;
   durationMs?: number;
+  // How long before it was sent the event happened, when it had to wait.
+  agoMs?: number;
 }
 
 type Sender = (events: BrowserFeatureEvent[]) => Promise<unknown>;
 
 const BATCH = 20;
 const DELAY_MS = 2000;
+// An event that is not worth a request of its own (a screen coming up) goes
+// with the next one that is, or after this long. One request per screen ran
+// into the API's limit for a busy tab.
+const QUIET_DELAY_MS = 30_000;
+// Sent this soon after it happened, an event needs no "how long ago".
+const FRESH_MS = 3000;
 const MAX_QUEUE = 200;
 
 let sender: Sender | undefined;
-const queue: BrowserFeatureEvent[] = [];
+const queue: (BrowserFeatureEvent & { at: number })[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
+// Whether the running timer is the long one of a quiet event.
+let timerIsQuiet = false;
 
 export const flushFeatureEvents = () => {
   if (timer) {
@@ -31,8 +41,14 @@ export const flushFeatureEvents = () => {
     timer = undefined;
   }
   if (!sender) return;
+  const now = Date.now();
   while (queue.length) {
-    const batch = queue.splice(0, BATCH);
+    const batch = queue.splice(0, BATCH).map(({ at, ...event }) => ({
+      ...event,
+      ...(now - at > FRESH_MS
+        ? { agoMs: Math.min(3_600_000, Math.round(now - at)) }
+        : {}),
+    }));
     try {
       sender(batch).catch((): undefined => undefined);
     } catch {
@@ -60,11 +76,12 @@ export const codeOfError = (error: unknown) => {
 export const reportFeature = (
   feature: BrowserFeature,
   outcome: BrowserFeatureEvent['outcome'],
-  extra: { code?: string; startedAt?: number } = {}
+  extra: { code?: string; startedAt?: number; quiet?: boolean } = {}
 ) => {
   try {
     if (queue.length >= MAX_QUEUE) queue.shift();
     queue.push({
+      at: Date.now(),
       feature,
       outcome,
       ...(extra.code
@@ -81,8 +98,15 @@ export const reportFeature = (
     });
     if (queue.length >= BATCH) {
       flushFeatureEvents();
-    } else if (!timer) {
+    } else if (extra.quiet) {
+      if (!timer) {
+        timer = setTimeout(flushFeatureEvents, QUIET_DELAY_MS);
+        timerIsQuiet = true;
+      }
+    } else if (!timer || timerIsQuiet) {
+      if (timer) clearTimeout(timer);
       timer = setTimeout(flushFeatureEvents, DELAY_MS);
+      timerIsQuiet = false;
     }
   } catch {
     /* never in the way */
@@ -215,3 +239,36 @@ export const reportErrorShown = (pathname: string, reason?: string) =>
 /** The app rendered "Page not found" for this address. */
 export const reportPageNotFound = (pathname: string) =>
   reportFeature('page.not_found', 'rejected', { code: pageOf(pathname) });
+
+// Pages somebody sees without being signed in (sign-in and sign-up, a post
+// shared for preview or review): there is no account to put a timeline on,
+// and the API would refuse the report.
+const SIGNED_OUT_PAGES = /^\/(auth|p|review|activate)(\/|$)/;
+export const isSignedOutPage = (pathname: string) =>
+  SIGNED_OUT_PAGES.test(pathname);
+
+// The screen that is up now and since when, for the session's timeline.
+let shown: { page: string; since: number } | undefined;
+
+/**
+ * A screen of the app came up (a route change, or the tab looked at again).
+ * The same screen twice in a row is one visit.
+ */
+export const reportPageShown = (pathname: string, now = Date.now()) => {
+  const page = pageOf(pathname);
+  if (shown?.page === page) return;
+  shown = { page, since: now };
+  // Not a request of its own: it goes with the next event or with the leave.
+  reportFeature('page.view', 'ok', { code: page, quiet: true });
+};
+
+/**
+ * The tab was hidden or closed: says which screen was up last and for how
+ * long, and sends at once, because nothing may run after this.
+ */
+export const reportPageHidden = () => {
+  if (!shown) return;
+  reportFeature('page.left', 'ok', { code: shown.page, startedAt: shown.since });
+  shown = undefined;
+  flushFeatureEvents();
+};

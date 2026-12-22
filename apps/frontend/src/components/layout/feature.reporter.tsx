@@ -3,8 +3,12 @@
 import { useEffect } from 'react';
 import { customFetch } from '@gitroom/helpers/utils/custom.fetch.func';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
+import { usePathname } from 'next/navigation';
 import {
   flushFeatureEvents,
+  isSignedOutPage,
+  reportPageHidden,
+  reportPageShown,
   setFeatureReporter,
   setPageLeaving,
 } from '@gitroom/react/helpers/report.feature';
@@ -24,7 +28,39 @@ const STAYED_AFTER_MS = 5000;
 export const FeatureReporter = (): null => {
   const { backendUrl, isSecured } = useVariables();
   useFeatureReporter(backendUrl, isSecured);
+  usePageViews();
   return null;
+};
+
+/**
+ * The session's timeline: which screen came up and when the tab was left.
+ * `visibilitychange` is the event phones send when somebody switches to
+ * another app or closes the tab; `pagehide` covers a full navigation away.
+ */
+const usePageViews = () => {
+  const pathname = usePathname();
+  useEffect(() => {
+    if (
+      pathname &&
+      !isSignedOutPage(pathname) &&
+      document.visibilityState !== 'hidden'
+    ) {
+      reportPageShown(pathname);
+    }
+  }, [pathname]);
+  useEffect(() => {
+    const visibility = () =>
+      document.visibilityState === 'hidden'
+        ? reportPageHidden()
+        : !isSignedOutPage(window.location.pathname) &&
+          reportPageShown(window.location.pathname);
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pagehide', reportPageHidden);
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', reportPageHidden);
+    };
+  }, []);
 };
 
 /**

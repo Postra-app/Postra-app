@@ -477,6 +477,17 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
         subscriberCount: channel.statistics?.subscriberCount || '0',
       }));
     } catch (error) {
+      // Google answers "youtubeSignupRequired" for a Google account that has
+      // no YouTube channel (upstream fb70122ac): that is the empty list, so
+      // the customer is told there is no channel on this account instead of
+      // a general failure.
+      if (
+        `${(error as Error)?.message} ${JSON.stringify(
+          (error as any)?.response?.data ?? (error as any)?.errors ?? {}
+        )}`.includes('youtubeSignupRequired')
+      ) {
+        return [];
+      }
       console.error('Failed to fetch YouTube channels:', (error as Error)?.message);
       throw error;
     }

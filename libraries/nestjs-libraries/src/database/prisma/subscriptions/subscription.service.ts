@@ -29,6 +29,7 @@ import {
   aiCooldownMessage,
   aiHourApplies,
 } from '@gitroom/nestjs-libraries/services/ai.cooldown';
+import { describeAiAllowance } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/ai.allowance';
 import { normalizeEmail } from '@gitroom/helpers/utils/email.normalize';
 
 // The start of the current monthly period, counted from the subscription's
@@ -728,6 +729,30 @@ export class SubscriptionService {
       // (a trial's is smaller than the plan's).
       limit: allowance,
     };
+  }
+
+  // What is left of the AI the plan includes, for the assistant to answer
+  // with: the same numbers as Billing and the limits themselves.
+  async aiAllowance(organization: Organization) {
+    // @ts-ignore the organisation is loaded with its subscription
+    const subscription = organization?.subscription;
+    const tier = subscription?.subscriptionTier || 'FREE';
+    if (tier === 'FREE') {
+      return describeAiAllowance({ tier });
+    }
+    const [images, videos, questions] = await Promise.all([
+      this.checkCredits(organization, 'ai_images'),
+      this.checkCredits(organization, 'ai_videos'),
+      this.checkCredits(organization, 'ai_agent'),
+    ]);
+    return describeAiAllowance({
+      tier,
+      trial: organization.isTrailing,
+      images,
+      videos,
+      questions,
+      nextPeriodStart: currentPeriodStart(subscription).add(1, 'month').toDate(),
+    });
   }
 
   /**

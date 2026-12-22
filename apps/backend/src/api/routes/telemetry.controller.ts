@@ -8,6 +8,13 @@ import { FeatureEventsDto } from '@gitroom/nestjs-libraries/dtos/telemetry/featu
 import { browserKind } from '@gitroom/nestjs-libraries/feature-events/browser.kind';
 import { recordFeatureEvent } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
 
+// Requests per organisation in five minutes. A tab sends one when it is left
+// and one now and then while it is used, so a team is far below this. The
+// test stack runs a thousand browser sessions on three accounts in that
+// time and sets its own number (e2e/stack/stack.env).
+export const TELEMETRY_EVENTS_LIMIT =
+  Number(process.env.TELEMETRY_EVENTS_LIMIT) || 120;
+
 /**
  * Steps that end in the browser (a Studio export, a file going straight to
  * storage, a screen that fell over) or in the phone app (a purchase in the
@@ -20,7 +27,7 @@ import { recordFeatureEvent } from '@gitroom/nestjs-libraries/feature-events/fea
 export class TelemetryController {
   @Post('/events')
   @HttpCode(204)
-  @Throttle({ default: { ttl: 300_000, limit: 120 } })
+  @Throttle({ default: { ttl: 300_000, limit: TELEMETRY_EVENTS_LIMIT } })
   record(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
@@ -41,6 +48,7 @@ export class TelemetryController {
         browser,
         organizationId: org?.id,
         userId: user?.id,
+        ...(event.agoMs ? { createdAt: new Date(Date.now() - event.agoMs) } : {}),
       });
     }
   }

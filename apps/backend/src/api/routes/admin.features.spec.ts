@@ -1,4 +1,9 @@
-import { parseFeatureHours, traceUrl, withRecordMode } from './admin.features';
+import {
+  parseFeatureHours,
+  parseSessionDays,
+  traceUrl,
+  withRecordMode,
+} from './admin.features';
 import { failuresOnlyFeatures } from '@gitroom/nestjs-libraries/feature-events/feature.catalog';
 
 describe('admin feature health parameters', () => {
@@ -7,6 +12,13 @@ describe('admin feature health parameters', () => {
     expect(parseFeatureHours('720')).toBe(720);
     expect(() => parseFeatureHours('100000')).toThrow('Invalid hours');
     expect(() => parseFeatureHours('abc')).toThrow('Invalid hours');
+  });
+
+  it('offers four spans of new accounts and refuses anything else', () => {
+    expect(parseSessionDays()).toBe(3);
+    expect(parseSessionDays('14')).toBe(14);
+    expect(() => parseSessionDays('365')).toThrow('Invalid days');
+    expect(() => parseSessionDays('abc')).toThrow('Invalid days');
   });
 
   it('links a trace only when the address is configured', () => {

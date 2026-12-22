@@ -32,6 +32,14 @@ export class BrowserFeatureEventDto {
   @Min(0)
   @Max(3_600_000)
   durationMs?: number;
+
+  // How long before this request the event happened: events that are not
+  // worth a request of their own (a screen coming up) wait for the next one.
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(3_600_000)
+  agoMs?: number;
 }
 
 export class FeatureEventsDto {
