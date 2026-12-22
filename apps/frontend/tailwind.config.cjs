@@ -249,15 +249,16 @@ module.exports = {
         },
         newMessages: {
           '0%': {
-            backgroundColor: 'var(--color-seventh)',
+            backgroundColor:
+              'color-mix(in oklab, var(--color-forth) 15%, transparent)',
             fontWeight: 'bold',
           },
           '99%': {
-            backgroundColor: 'var(--color-third)',
+            backgroundColor: 'transparent',
             fontWeight: 'bold',
           },
           '100%': {
-            backgroundColor: 'var(--color-third)',
+            backgroundColor: 'transparent',
             fontWeight: 'normal',
           },
         },

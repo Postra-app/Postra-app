@@ -31,7 +31,10 @@ export const ShowNotification: FC<{
     <div
       className={clsx(
         `text-textColor px-[16px] py-[10px] border-b border-tableBorder last:border-b-0 transition-colors`,
-        newNotification && 'font-bold bg-seventh animate-newMessages'
+        // Unread: bold on a tint of the accent colour, which fades once the
+        // list has been open a few seconds. A solid block of another colour
+        // read as a different app's popup flashing by.
+        newNotification && 'font-bold bg-forth/15 animate-newMessages'
       )}
     >
       {/* Plain text: content can quote user text (post titles), so it is

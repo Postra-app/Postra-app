@@ -56,6 +56,14 @@ test.describe('a fresh organisation', () => {
       await expect(
         popup.getByText('Your post to Mastodon failed: rate limited.')
       ).toBeVisible();
+      // Unread rows sit on a see-through tint of the accent colour. They used
+      // to be a solid block of another colour for the first few seconds.
+      const unreadRow = popup
+        .getByText('Your post to Bluesky was published.')
+        .locator('..');
+      expect(
+        await unreadRow.evaluate((el) => getComputedStyle(el).backgroundColor)
+      ).toMatch(/[/,]\s*0?\.\d+\)$/);
 
       await page.reload();
       await expect(
