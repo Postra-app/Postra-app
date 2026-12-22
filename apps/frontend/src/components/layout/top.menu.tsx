@@ -6,6 +6,7 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { MenuItem } from '@gitroom/frontend/components/new-layout/menu-item';
 import { canSeeMenuEntry } from '@gitroom/frontend/components/layout/menu.visibility';
+import { THIRD_PARTY_PAGE_ENABLED } from '@gitroom/frontend/components/third-parties/third-party.page';
 
 interface MenuItemInterface {
   name: ReactNode;
@@ -212,10 +213,8 @@ export const useMenuItem = () => {
         </svg>
       ),
       path: '/third-party',
-      // Only HeyGen + Reel.Farm register here — upstream UGC-video integrations
-      // Postra doesn't offer. Hide the tab (and its "Add" cards for services we
-      // don't provide) until we actually ship a third-party integration.
-      hide: true,
+      // The page itself follows the same switch (third-party/page.tsx).
+      hide: !THIRD_PARTY_PAGE_ENABLED,
     },
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
