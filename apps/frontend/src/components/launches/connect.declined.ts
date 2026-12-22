@@ -20,3 +20,22 @@ export const declinedAtPlatform = (params: {
   error?: string;
   denied?: string;
 }): boolean => DECLINE_CODES.includes(params?.error || '') || !!params?.denied;
+
+/**
+ * A visit to the return address that brings nothing back from a platform:
+ * no code, no state, no error. It happens when a browser opens the address
+ * again on its own (a tab restored from the background or from history after
+ * the answer was already used). There is nothing to finish, and posting the
+ * empty answer showed the customer our validator's words ("state should not
+ * be null or undefinedstate must be a string...").
+ *
+ * `onboarding` and `refresh` are ours: they say where the flow started, not
+ * what the platform answered.
+ */
+const OUR_OWN_PARAMS = ['onboarding', 'refresh'];
+
+export const returnedWithNothing = (
+  params: Record<string, unknown> | undefined | null
+): boolean =>
+  Object.keys(params || {}).filter((key) => !OUR_OWN_PARAMS.includes(key))
+    .length === 0;

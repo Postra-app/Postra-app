@@ -1,4 +1,5 @@
 import { ContinueIntegration } from '@gitroom/frontend/components/launches/continue.integration';
+import { returnedWithNothing } from '@gitroom/frontend/components/launches/connect.declined';
 import { TiktokCommentsReturn } from '@gitroom/frontend/components/launches/tiktok.comments.return';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -19,6 +20,13 @@ export default async function Page(
   const {
     provider
   } = params;
+
+  // Nothing came back from a platform (a tab the browser reopened on its
+  // own): there is no connection to finish, so back to the calendar, which
+  // sends a signed-out visitor to sign in.
+  if (returnedWithNothing(searchParams)) {
+    redirect('/launches');
+  }
 
   // Connecting Google to a signed-in account from Settings → Sign-in
   // methods: its state starts with `auth-link-` (and so with `auth-` too),

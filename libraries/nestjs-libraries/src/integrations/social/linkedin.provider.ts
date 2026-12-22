@@ -190,7 +190,11 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
       process.env.LINKEDIN_CLIENT_ID
     }&redirect_uri=${encodeURIComponent(
       `${process.env.FRONTEND_URL}/integrations/social/linkedin`
-    )}&state=${state}&scope=${encodeURIComponent(this.scopes.join(' '))}`;
+    )}&state=${state}&scope=${encodeURIComponent(
+      this.scopes.join(' ')
+      // Google, Apple and passkey sign-in on LinkedIn's page outside desktop
+      // and Android browsers (LinkedIn authorization code flow, step 2).
+    )}&enable_extended_login=true`;
     return {
       url,
       codeVerifier,

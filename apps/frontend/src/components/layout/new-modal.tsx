@@ -1,3 +1,4 @@
+import { modalPanelBackground } from '@gitroom/frontend/components/layout/modal.panel';
 import { create } from 'zustand';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { useShallow } from 'zustand/react/shallow';
@@ -99,6 +100,9 @@ export const useModals = () => {
     },
   } satisfies ModalManagerInterface;
 };
+
+// Windows stack upwards from here, one step per open window.
+const FIRST_MODAL_Z_INDEX = 200;
 
 export const Component: FC<{
   closeModal: (id: string) => void;
@@ -281,7 +285,8 @@ export const Component: FC<{
                 : { 'aria-label': 'Dialog' })}
               className={clsx(
                 !modal.removeLayout && 'gap-[40px] p-[32px]',
-                'bg-[rgba(15,23,42,0.92)] backdrop-blur-xl border border-white/10 mx-auto flex flex-col w-fit rounded-[24px] relative animate-modalIn phone:min-w-0! phone:w-full! phone:max-w-full!',
+                modalPanelBackground(zIndex > FIRST_MODAL_Z_INDEX),
+                'border border-white/10 mx-auto flex flex-col w-fit rounded-[24px] relative animate-modalIn phone:min-w-0! phone:w-full! phone:max-w-full!',
                 // The plain windows (language, sign out, confirmations,
                 // "Payment required") take the light theme's panel; windows
                 // that style their own panel keep it.
@@ -382,7 +387,7 @@ export const ModalManagerInner: FC = () => {
           isLast={modalManager.length - 1 === index}
           key={modal.id}
           modal={modal}
-          zIndex={200 + index}
+          zIndex={FIRST_MODAL_Z_INDEX + index}
           closeModal={closeModal}
         />
       ))}
