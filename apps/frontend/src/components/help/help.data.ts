@@ -870,6 +870,11 @@ const FAQ_SOURCE: FaqItem[] = [
     answer:
       "When you add a channel, the platform (Facebook, Instagram, TikTok, LinkedIn and the others) shows its own sign-in page; Postra never sees your password. If you are already signed in to that platform in the same browser, it only asks you to confirm. On a phone, three things help. Use the phone's own browser (Safari on iPhone, Chrome on Android), not a browser that opened inside another app: Add Channel shows a note when it sees one. If you forgot the password, reset it in that platform's app first, then come back and connect. On Android, with the Facebook app on the phone, the Postra app connects Facebook and Instagram without a password.",
   },
+  {
+    question: 'How many AI images and videos do I have left?',
+    answer:
+      'Ask the AI agent, for example "How many AI images and videos do I have left this month?". It answers with what your plan includes, what you have used, what is left and the day the numbers start again. Writing with AI is not limited. During the free trial the agent gives the numbers of the trial.',
+  },
 ];
 
 // Help in every loaded language. The English
