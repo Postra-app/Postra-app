@@ -110,42 +110,73 @@ test('a post the composer refuses is reported with the reason, not the text', as
 });
 
 // The timeline of a session: every screen that comes up is reported, and so
-// is the tab being left, with the screen that was up and for how long.
-test('each screen is reported as it comes up, and the tab being left', async ({ page }) => {
-  const sent: { feature: string; outcome: string; code?: string; durationMs?: number }[] = [];
+// is the tab being left, with the screen that was up and for how long. A
+// screen is not a request of its own (one per screen ran into the API's
+// limit): it goes with the leave, or with the next event.
+test('each screen is reported with the tab being left, not in a request of its own', async ({ page }) => {
+  const sent: { feature: string; outcome: string; code?: string; durationMs?: number; agoMs?: number }[] = [];
+  let requests = 0;
   page.on('request', (req) => {
     if (req.url().endsWith('/telemetry/events') && req.method() === 'POST') {
+      requests += 1;
       sent.push(...eventsIn(req.postData()));
     }
   });
-  const views = () => sent.filter((e) => e.feature === 'page.view').map((e) => e.code);
+  const hide = (state: 'hidden' | 'visible') =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'visibilityState', { value, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
 
-  await page.goto('/launches');
-  await expect.poll(views, { timeout: 15_000 }).toEqual(['_launches']);
-
-  // A move inside the app, with no reload.
   await page.goto('/settings');
-  await expect.poll(views, { timeout: 15_000 }).toContain('_settings');
+  await expect(page.getByRole('button', { name: /^Notifications/ })).toBeVisible({ timeout: 30_000 });
+  // Looking at a screen sends nothing by itself.
+  await page.waitForTimeout(4000);
+  expect(sent.filter((e) => e.feature.startsWith('page.'))).toEqual([]);
 
   // Somebody switches to another app: the browser hides the tab.
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
+  await hide('hidden');
   await expect
     .poll(() => sent.find((e) => e.feature === 'page.left'), { timeout: 15_000 })
     .toMatchObject({ outcome: 'ok', code: '_settings', durationMs: expect.any(Number) });
+  // The screen went in the same request, with how long ago it came up.
+  const view = sent.find((e) => e.feature === 'page.view')!;
+  expect(view).toMatchObject({ outcome: 'ok', code: '_settings' });
+  expect(view.agoMs).toBeGreaterThanOrEqual(3000);
+  const before = requests;
 
-  // And comes back: the screen is up again.
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
+  // And comes back, then leaves again: the screen is up a second time.
+  await hide('visible');
+  await hide('hidden');
   await expect
-    .poll(() => views().filter((code) => code === '_settings').length, { timeout: 15_000 })
+    .poll(() => sent.filter((e) => e.feature === 'page.view').length, { timeout: 15_000 })
     .toBe(2);
+  expect(requests).toBe(before + 1);
   // Nothing but screen names: no query, no title.
   for (const event of sent.filter((e) => e.feature.startsWith('page.'))) {
     expect(event.code).toMatch(/^[a-z_:-]+$/);
+  }
+});
+
+// A post shared for preview is seen without an account: no timeline, and no
+// request the API would refuse.
+test('a page seen without signing in reports no screen', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  const telemetry: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().endsWith('/telemetry/events')) telemetry.push(req.postData() ?? '');
+  });
+  try {
+    await page.goto('/auth/login');
+    await expect(page.locator('input[type="password"]').first()).toBeVisible({ timeout: 30_000 });
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(1500);
+    expect(telemetry.filter((body) => body.includes('page.'))).toEqual([]);
+  } finally {
+    await context.close();
   }
 });

@@ -44,6 +44,23 @@ test('a new account is told screen by screen, up to the screen it left from', as
       )
       .toBe(3);
 
+    // A screen that waited to be sent says how long ago it came up, and is
+    // recorded at that time, not at the time of the request.
+    await send([{ feature: 'page.view', outcome: 'ok', code: '_plugs', agoMs: 600_000 }]);
+    await expect
+      .poll(async () => {
+        const waited = await prisma.featureEvent.findFirst({
+          where: { organizationId: org.orgId, feature: 'page.view', code: '_plugs' },
+        });
+        return waited ? Math.round((Date.now() - waited.createdAt.getTime()) / 60_000) : null;
+      })
+      .toBe(10);
+    await prisma.featureEvent.deleteMany({ where: { organizationId: org.orgId, code: '_plugs' } });
+    const tooOld = await org.api.post('/telemetry/events', {
+      data: { events: [{ feature: 'page.view', outcome: 'ok', code: '_plugs', agoMs: 4_000_000 }] },
+    });
+    expect(tooOld.status()).toBe(400);
+
     // A name the browser made up is refused, and so is anything but a code.
     const invented = await org.api.post('/telemetry/events', {
       data: { events: [{ feature: 'page.click', outcome: 'ok' }] },

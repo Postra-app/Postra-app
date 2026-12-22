@@ -50,6 +50,7 @@ export class FeatureEventsService {
           organizationId: event.organizationId ?? null,
           userId: event.userId ?? null,
           traceId: event.traceId ?? null,
+          ...(event.createdAt ? { createdAt: event.createdAt } : {}),
         },
       })
     );

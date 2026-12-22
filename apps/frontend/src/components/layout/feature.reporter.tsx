@@ -6,6 +6,7 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { usePathname } from 'next/navigation';
 import {
   flushFeatureEvents,
+  isSignedOutPage,
   reportPageHidden,
   reportPageShown,
   setFeatureReporter,
@@ -39,7 +40,11 @@ export const FeatureReporter = (): null => {
 const usePageViews = () => {
   const pathname = usePathname();
   useEffect(() => {
-    if (pathname && document.visibilityState !== 'hidden') {
+    if (
+      pathname &&
+      !isSignedOutPage(pathname) &&
+      document.visibilityState !== 'hidden'
+    ) {
       reportPageShown(pathname);
     }
   }, [pathname]);
@@ -47,7 +52,8 @@ const usePageViews = () => {
     const visibility = () =>
       document.visibilityState === 'hidden'
         ? reportPageHidden()
-        : reportPageShown(window.location.pathname);
+        : !isSignedOutPage(window.location.pathname) &&
+          reportPageShown(window.location.pathname);
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('pagehide', reportPageHidden);
     return () => {

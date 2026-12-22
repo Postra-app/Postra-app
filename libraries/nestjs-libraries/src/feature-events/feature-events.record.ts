@@ -36,6 +36,8 @@ export interface FeatureEvent {
   organizationId?: string | null;
   userId?: string | null;
   traceId?: string | null;
+  // When it happened, if not now (a browser event that waited to be sent).
+  createdAt?: Date;
 }
 
 type Sink = (event: Required<Pick<FeatureEvent, 'source'>> & FeatureEvent) =>

@@ -3,6 +3,7 @@ import {
   flushFeatureEvents,
   reportErrorShown,
   reportFeature,
+  isSignedOutPage,
   reportPageHidden,
   reportPageNotFound,
   reportPageShown,
@@ -169,14 +170,39 @@ describe('what only the browser can report', () => {
       setFeatureReporter(undefined);
     });
 
-    it('reports each screen as it comes up, without ids', () => {
+    // One request per screen ran into the API's limit: a screen waits for
+    // the next event worth sending, and says how long ago it came up.
+    it('does not send a request for a screen alone', () => {
       const events = sentBy();
       reportPageShown('/launches');
-      reportPageShown('/p/cmh2x9k1z0001abcd?token=secret');
+      jest.advanceTimersByTime(2000);
+      expect(events()).toEqual([]);
+    });
+
+    it('sends the screens with the next event, each with how long ago it came up, without ids', () => {
+      const events = sentBy();
+      const start = Date.now();
+      reportPageShown('/launches', start);
+      jest.setSystemTime(start + 20_000);
+      reportPageShown('/settings/cmh2x9k1z0001abcd?token=secret');
+      jest.setSystemTime(start + 25_000);
+      reportErrorShown('/settings');
       jest.advanceTimersByTime(2000);
       expect(events()).toEqual([
-        { feature: 'page.view', outcome: 'ok', code: '_launches' },
-        { feature: 'page.view', outcome: 'ok', code: '_p_:x' },
+        { feature: 'page.view', outcome: 'ok', code: '_launches', agoMs: 27_000 },
+        { feature: 'page.view', outcome: 'ok', code: '_settings_:x', agoMs: 7000 },
+        { feature: 'ui.error.shown', outcome: 'rejected', code: '_settings' },
+      ]);
+    });
+
+    it('sends them on their own after half a minute of nothing else', () => {
+      const events = sentBy();
+      reportPageShown('/launches');
+      jest.advanceTimersByTime(29_000);
+      expect(events()).toEqual([]);
+      jest.advanceTimersByTime(1000);
+      expect(events()).toEqual([
+        { feature: 'page.view', outcome: 'ok', code: '_launches', agoMs: 30_000 },
       ]);
     });
 
@@ -184,7 +210,7 @@ describe('what only the browser can report', () => {
       const events = sentBy();
       reportPageShown('/settings');
       reportPageShown('/settings');
-      jest.advanceTimersByTime(2000);
+      jest.advanceTimersByTime(30_000);
       expect(events()).toHaveLength(1);
     });
 
@@ -196,7 +222,7 @@ describe('what only the browser can report', () => {
       reportPageHidden();
       // No timer: nothing runs after a tab is closed.
       expect(events()).toEqual([
-        { feature: 'page.view', outcome: 'ok', code: '_billing' },
+        { feature: 'page.view', outcome: 'ok', code: '_billing', agoMs: 40_000 },
         { feature: 'page.left', outcome: 'ok', code: '_billing', durationMs: 40_000 },
       ]);
     });
@@ -206,12 +232,21 @@ describe('what only the browser can report', () => {
       reportPageShown('/launches');
       reportPageHidden();
       reportPageShown('/launches');
-      jest.advanceTimersByTime(2000);
+      jest.advanceTimersByTime(30_000);
       expect(events().map((event) => event.feature)).toEqual([
         'page.view',
         'page.left',
         'page.view',
       ]);
+    });
+
+    it('knows the pages seen without signing in, which have no timeline', () => {
+      for (const path of ['/auth', '/auth/login', '/p/abc', '/review/abc', '/activate/x']) {
+        expect(isSignedOutPage(path)).toBe(true);
+      }
+      for (const path of ['/launches', '/settings', '/plugs', '/analytics', '/']) {
+        expect(isSignedOutPage(path)).toBe(false);
+      }
     });
 
     it('says nothing when a hidden tab is hidden again', () => {
