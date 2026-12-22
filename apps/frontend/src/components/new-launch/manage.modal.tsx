@@ -1365,7 +1365,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                       : schedule('schedule')
                   }
                   className={clsx(
-                    'text-white relative btnSub data-[no-channel=true]:opacity-80 disabled:cursor-not-allowed disabled:opacity-80 outline-hidden gap-[8px] flex justify-center items-center h-[44px] bg-[#38bdf8] ps-[20px]',
+                    // Dark text, as on every other sky button: white on it is 2:1.
+                    'text-[#06222e] relative btnSub data-[no-channel=true]:opacity-80 disabled:cursor-not-allowed disabled:opacity-80 outline-hidden gap-[8px] flex justify-center items-center h-[44px] bg-[#38bdf8] ps-[20px]',
                     // The arrow beside it hides while it is disabled
                     // (global.css `.btnSub:disabled + button`), and without a
                     // channel.
@@ -1379,7 +1380,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                 >
                   {loading && (
                     <div className="absolute left-[50%] top-[50%] translate-y-[-50%] translate-x-[-50%]">
-                      <div className="animate-spin h-[20px] w-[20px] border-4 border-white border-t-transparent rounded-full" />
+                      <div className="animate-spin h-[20px] w-[20px] border-4 border-[#06222e] border-t-transparent rounded-full" />
                     </div>
                   )}
                   <div
@@ -1414,7 +1415,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   >
                     <DropdownArrowSmallIcon
                       className={clsx(
-                        'text-white',
+                        'text-[#06222e]',
                         !assistantOpen && 'group-hover:rotate-180',
                         postNowOpen && 'rotate-180'
                       )}
