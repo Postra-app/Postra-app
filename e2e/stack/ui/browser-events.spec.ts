@@ -108,3 +108,44 @@ test('a post the composer refuses is reported with the reason, not the text', as
   });
   expect(body).not.toContain('refused');
 });
+
+// The timeline of a session: every screen that comes up is reported, and so
+// is the tab being left, with the screen that was up and for how long.
+test('each screen is reported as it comes up, and the tab being left', async ({ page }) => {
+  const sent: { feature: string; outcome: string; code?: string; durationMs?: number }[] = [];
+  page.on('request', (req) => {
+    if (req.url().endsWith('/telemetry/events') && req.method() === 'POST') {
+      sent.push(...eventsIn(req.postData()));
+    }
+  });
+  const views = () => sent.filter((e) => e.feature === 'page.view').map((e) => e.code);
+
+  await page.goto('/launches');
+  await expect.poll(views, { timeout: 15_000 }).toEqual(['_launches']);
+
+  // A move inside the app, with no reload.
+  await page.goto('/settings');
+  await expect.poll(views, { timeout: 15_000 }).toContain('_settings');
+
+  // Somebody switches to another app: the browser hides the tab.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect
+    .poll(() => sent.find((e) => e.feature === 'page.left'), { timeout: 15_000 })
+    .toMatchObject({ outcome: 'ok', code: '_settings', durationMs: expect.any(Number) });
+
+  // And comes back: the screen is up again.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect
+    .poll(() => views().filter((code) => code === '_settings').length, { timeout: 15_000 })
+    .toBe(2);
+  // Nothing but screen names: no query, no title.
+  for (const event of sent.filter((e) => e.feature.startsWith('page.'))) {
+    expect(event.code).toMatch(/^[a-z_:-]+$/);
+  }
+});

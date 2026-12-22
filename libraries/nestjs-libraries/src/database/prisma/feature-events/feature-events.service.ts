@@ -5,6 +5,10 @@ import {
   CONNECT_FUNNEL_FEATURES,
   summariseConnectFunnel,
 } from '@gitroom/nestjs-libraries/feature-events/connect.funnel';
+import {
+  buildSessionTimeline,
+  summariseSession,
+} from '@gitroom/nestjs-libraries/feature-events/session.timeline';
 import { setFeatureEventSink } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
 
 /** How long a feature event is kept: the policy's "technical logs". */
@@ -186,6 +190,68 @@ export class FeatureEventsService {
         organizationName: names.get(a.organizationId) ?? null,
       })),
     };
+  }
+
+  /**
+   * The first visits of every account opened in the last `days`, screen by
+   * screen (session.timeline.ts): where a new account went and where it
+   * stopped. Newest account first; a few visits each, so the answer stays
+   * small.
+   */
+  async firstSessions(days: number, visitsPerAccount = 3) {
+    const since = new Date(Date.now() - days * 86_400_000);
+    const orgs = await this._prisma.organization.findMany({
+      where: { createdAt: { gte: since } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select: { id: true, name: true, createdAt: true },
+    });
+    if (!orgs.length) return [];
+    const rows = await this._prisma.featureEvent.findMany({
+      where: {
+        organizationId: { in: orgs.map((o) => o.id) },
+        createdAt: { gte: since },
+      },
+      orderBy: { createdAt: 'asc' },
+      // A bound, not a page: a hundred accounts at the start of their life.
+      take: 20_000,
+      select: {
+        createdAt: true,
+        feature: true,
+        outcome: true,
+        code: true,
+        durationMs: true,
+        client: true,
+        provider: true,
+        browser: true,
+        organizationId: true,
+      },
+    });
+    const byOrg = new Map<string, typeof rows>();
+    for (const row of rows) {
+      const list = byOrg.get(row.organizationId!) ?? [];
+      list.push(row);
+      byOrg.set(row.organizationId!, list);
+    }
+    return orgs.map((org) => {
+      const sessions = buildSessionTimeline(byOrg.get(org.id) ?? []);
+      return {
+        organizationId: org.id,
+        organizationName: org.name,
+        createdAt: org.createdAt,
+        visits: sessions.length,
+        sessions: sessions.slice(0, visitsPerAccount).map((session) => ({
+          startedAt: session.startedAt,
+          endedAt: session.endedAt,
+          client: session.client,
+          browser: session.browser,
+          lastScreen: session.lastScreen,
+          left: session.left,
+          line: summariseSession(session),
+          steps: session.steps,
+        })),
+      };
+    });
   }
 
   /** Housekeeping: rows past the retention period go. */

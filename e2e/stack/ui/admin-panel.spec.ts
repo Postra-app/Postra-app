@@ -305,6 +305,53 @@ test('Features shows where each attempt to connect a channel stopped', async ({ 
   }
 });
 
+// "Will we see what somebody did after signing up?": each new account's
+// first visits, screen by screen, with the screen it left from.
+test('Features shows the first visit of a new account, screen by screen', async ({ page }) => {
+  test.setTimeout(180_000);
+  const prisma = database();
+  const staff = await signInAsAdmin(page, prisma);
+  const ago = (seconds: number) => new Date(Date.now() - seconds * 1000);
+  const step = { outcome: 'ok', client: 'web', source: 'browser', browser: 'ios:safari', organizationId: staff.orgId };
+  try {
+    // Opened a few minutes ago.
+    await prisma.organization.update({ where: { id: staff.orgId }, data: { createdAt: ago(600) } });
+    await prisma.featureEvent.deleteMany({ where: { organizationId: staff.orgId } });
+    await prisma.featureEvent.createMany({
+      data: [
+        { ...step, feature: 'page.view', code: '_billing', createdAt: ago(500) },
+        { ...step, feature: 'page.view', code: '_launches', createdAt: ago(470) },
+        { ...step, feature: 'channels.add.open', createdAt: ago(440) },
+        { ...step, feature: 'page.left', code: '_launches', durationMs: 40_000, createdAt: ago(430) },
+      ],
+    });
+    await page.goto('/admin/features');
+    const section = page.getByTestId('admin-first-sessions');
+    await expect(
+      section.getByRole('heading', { name: 'New accounts, screen by screen', level: 2 })
+    ).toBeVisible({ timeout: 30_000 });
+
+    const { name } = await prisma.organization.findUniqueOrThrow({ where: { id: staff.orgId } });
+    // One block per account: its name, then a line per visit.
+    const account = section.locator('div.border-b').filter({ hasText: name });
+    await expect(account).toContainText('/billing 30 s → /launches 40 s → channels.add.open → left');
+    await expect(account).toContainText('last screen: /launches');
+    await expect(account).toContainText('ios:safari');
+
+    // An account opened before the period is not listed.
+    await prisma.organization.update({
+      where: { id: staff.orgId },
+      data: { createdAt: ago(2 * 86_400) },
+    });
+    await section.getByLabel('New accounts period').selectOption('1');
+    await expect(section.getByText(name)).toHaveCount(0);
+  } finally {
+    await prisma.featureEvent.deleteMany({ where: { organizationId: staff.orgId } });
+    await staff.remove();
+    await prisma.$disconnect();
+  }
+});
+
 // A feature recorded on every use that never worked shows 0%, not "-" like
 // a read recorded only on failure; and more failures than one page are
 // reachable page by page.

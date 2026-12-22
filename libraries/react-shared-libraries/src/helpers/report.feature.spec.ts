@@ -3,7 +3,9 @@ import {
   flushFeatureEvents,
   reportErrorShown,
   reportFeature,
+  reportPageHidden,
   reportPageNotFound,
+  reportPageShown,
   reportUnansweredRequest,
   setFeatureReporter,
   setPageLeaving,
@@ -156,5 +158,68 @@ describe('what only the browser can report', () => {
       'network:GET:_api_integrations_invite_:x',
       'network:GET:_user_:x_:x',
     ]);
+  });
+
+  // Somebody registered, looked around and left: the timeline says where.
+  describe('the timeline of a session', () => {
+    beforeEach(() => {
+      // Start with no screen up and nothing queued from the test before.
+      setFeatureReporter(jest.fn().mockResolvedValue(undefined));
+      reportPageHidden();
+      setFeatureReporter(undefined);
+    });
+
+    it('reports each screen as it comes up, without ids', () => {
+      const events = sentBy();
+      reportPageShown('/launches');
+      reportPageShown('/p/cmh2x9k1z0001abcd?token=secret');
+      jest.advanceTimersByTime(2000);
+      expect(events()).toEqual([
+        { feature: 'page.view', outcome: 'ok', code: '_launches' },
+        { feature: 'page.view', outcome: 'ok', code: '_p_:x' },
+      ]);
+    });
+
+    it('counts the same screen twice in a row as one visit', () => {
+      const events = sentBy();
+      reportPageShown('/settings');
+      reportPageShown('/settings');
+      jest.advanceTimersByTime(2000);
+      expect(events()).toHaveLength(1);
+    });
+
+    it('says at once which screen was up when the tab was left, and for how long', () => {
+      const events = sentBy();
+      const start = Date.now();
+      reportPageShown('/billing', start);
+      jest.setSystemTime(start + 40_000);
+      reportPageHidden();
+      // No timer: nothing runs after a tab is closed.
+      expect(events()).toEqual([
+        { feature: 'page.view', outcome: 'ok', code: '_billing' },
+        { feature: 'page.left', outcome: 'ok', code: '_billing', durationMs: 40_000 },
+      ]);
+    });
+
+    it('reports the screen again when the tab is looked at again', () => {
+      const events = sentBy();
+      reportPageShown('/launches');
+      reportPageHidden();
+      reportPageShown('/launches');
+      jest.advanceTimersByTime(2000);
+      expect(events().map((event) => event.feature)).toEqual([
+        'page.view',
+        'page.left',
+        'page.view',
+      ]);
+    });
+
+    it('says nothing when a hidden tab is hidden again', () => {
+      const events = sentBy();
+      reportPageHidden();
+      reportPageHidden();
+      jest.advanceTimersByTime(2000);
+      expect(events()).toEqual([]);
+    });
   });
 });

@@ -215,3 +215,28 @@ export const reportErrorShown = (pathname: string, reason?: string) =>
 /** The app rendered "Page not found" for this address. */
 export const reportPageNotFound = (pathname: string) =>
   reportFeature('page.not_found', 'rejected', { code: pageOf(pathname) });
+
+// The screen that is up now and since when, for the session's timeline.
+let shown: { page: string; since: number } | undefined;
+
+/**
+ * A screen of the app came up (a route change, or the tab looked at again).
+ * The same screen twice in a row is one visit.
+ */
+export const reportPageShown = (pathname: string, now = Date.now()) => {
+  const page = pageOf(pathname);
+  if (shown?.page === page) return;
+  shown = { page, since: now };
+  reportFeature('page.view', 'ok', { code: page });
+};
+
+/**
+ * The tab was hidden or closed: says which screen was up last and for how
+ * long, and sends at once, because nothing may run after this.
+ */
+export const reportPageHidden = () => {
+  if (!shown) return;
+  reportFeature('page.left', 'ok', { code: shown.page, startedAt: shown.since });
+  shown = undefined;
+  flushFeatureEvents();
+};
