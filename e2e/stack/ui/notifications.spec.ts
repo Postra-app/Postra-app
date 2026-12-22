@@ -134,4 +134,43 @@ test.describe('on a phone', () => {
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(390);
   });
+
+  // The banner says "(+1 more)": the window it opens shows that one too
+  // (it used to show only the newest, and the older could not be read).
+  test('two announcements: the banner opens both', async ({ page }) => {
+    await page.route('**/api/announcements', (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: 'stack-announcement-new',
+            title: 'New: speak instead of typing',
+            description: 'Press the microphone and talk.',
+            color: 'INFO',
+            createdAt: new Date().toISOString(),
+          },
+          {
+            id: 'stack-announcement-old',
+            title: 'Post too long?',
+            description: 'Postra now tells you which channel it is too long for.',
+            color: 'INFO',
+            createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+          },
+        ],
+      })
+    );
+    await page.goto('/launches');
+    const banner = page.getByRole('button', { name: /New: speak instead of typing/ });
+    await expect(banner).toContainText('(+1 more)');
+    await banner.click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('New: speak instead of typing');
+    await expect(dialog).toContainText('Press the microphone and talk.');
+    await expect(dialog.getByRole('heading', { name: 'Post too long?' })).toBeVisible();
+    await expect(dialog).toContainText('Postra now tells you which channel it is too long for.');
+    await expect(dialog.getByTestId('announcement-detail')).toHaveCount(2);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(390);
+  });
 });

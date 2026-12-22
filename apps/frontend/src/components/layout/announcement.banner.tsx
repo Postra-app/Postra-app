@@ -42,12 +42,14 @@ const useAnnouncements = () => {
   );
 };
 
-const AnnouncementDetailModal: FC<{
+const AnnouncementDetail: FC<{
   announcement: Announcement;
+  // The first one's title is the window's title already.
+  withTitle: boolean;
   close: () => void;
   isAdmin: boolean;
   onDelete: (id: string) => Promise<void>;
-}> = ({ announcement, close, isAdmin, onDelete }) => {
+}> = ({ announcement, withTitle, close, isAdmin, onDelete }) => {
   const t = useT();
   const [deleting, setDeleting] = useState(false);
 
@@ -75,7 +77,15 @@ const AnnouncementDetailModal: FC<{
   }, [announcement.id, onDelete]);
 
   return (
-    <div className="flex flex-col gap-[16px] min-w-[500px] phone:min-w-0">
+    <div
+      className="flex flex-col gap-[16px]"
+      data-testid="announcement-detail"
+    >
+      {withTitle && (
+        <h3 className="text-[18px] font-semibold text-newTextColor">
+          {announcement.title}
+        </h3>
+      )}
       <div className="text-newTextColor/60 text-[13px]">
         {new Date(announcement.createdAt).toLocaleDateString(undefined, {
           timeZone: getTimezone(),
@@ -98,6 +108,34 @@ const AnnouncementDetailModal: FC<{
     </div>
   );
 };
+
+// Every announcement that is on, newest first: the banner says "(+1 more)",
+// so the window it opens has to show that one too.
+const AnnouncementDetailModal: FC<{
+  announcements: Announcement[];
+  close: () => void;
+  isAdmin: boolean;
+  onDelete: (id: string) => Promise<void>;
+}> = ({ announcements, close, isAdmin, onDelete }) => (
+  <div className="flex flex-col gap-[24px] min-w-[500px] phone:min-w-0">
+    {announcements.map((announcement, index) => (
+      <div
+        key={announcement.id}
+        className={
+          index ? 'border-t border-white/10 pt-[24px]' : undefined
+        }
+      >
+        <AnnouncementDetail
+          announcement={announcement}
+          withTitle={index > 0}
+          close={close}
+          isAdmin={isAdmin}
+          onDelete={onDelete}
+        />
+      </div>
+    ))}
+  </div>
+);
 
 export const AnnouncementBanner: FC = () => {
   const { data: announcements, mutate } = useAnnouncements();
@@ -130,12 +168,12 @@ export const AnnouncementBanner: FC = () => {
   );
 
   const handleClick = useCallback(
-    (announcement: Announcement) => () => {
+    (all: Announcement[]) => () => {
       openModal({
-        title: announcement.title,
+        title: all[0].title,
         children: (close) => (
           <AnnouncementDetailModal
-            announcement={announcement}
+            announcements={all}
             close={close}
             isAdmin={!!user?.isSuperAdmin}
             onDelete={handleDelete}
@@ -157,7 +195,7 @@ export const AnnouncementBanner: FC = () => {
       <button
         type="button"
         className={`${style.bg} ${style.hover} text-white px-[16px] py-[8px] text-center cursor-pointer rounded-[8px] text-[14px] font-medium transition-colors`}
-        onClick={handleClick(latest)}
+        onClick={handleClick(announcements)}
       >
         {latest.title}
         {announcements.length > 1 && (

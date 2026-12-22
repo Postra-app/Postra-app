@@ -89,6 +89,12 @@ export const editorResultRule = (ui: boolean): string =>
 export const videoEditorAddress = (frontendUrl?: string): string =>
   `${(frontendUrl || '').replace(/\/+$/, '')}/studio?mode=video`;
 
+// "How many AI images can I still make?": answered from the tool, in the
+// plan's own numbers, without sending the user to the settings and without
+// selling another plan.
+export const AI_ALLOWANCE_RULE =
+  '- When the user asks how many AI images, AI video clips or questions to you they have left, or what their plan includes of them, call aiAllowanceTool and answer with its numbers: what the plan includes, what is left and the day it starts again. Never guess these numbers and never send the user to the settings to find them. Writing with AI is not limited, so say that plainly. Do not suggest another plan unless the user asks for more.';
+
 export const videoEditorRule = (frontendUrl?: string): string =>
   [
     '- You can put a video together from clips in the Media library with assembleVideoTool: the clips play in the order given, each can be cut to a part of itself (start and end in seconds), each can carry one line of text, and the video can end with a card showing the Brand Kit logo and a line of text. Shortening one clip is the same tool with one clip. Find the clips with mediaListTool first and use the ids it returns. The tool only starts the work: tell the user the video is being put together and will be in their Media library, with a notification, in a minute or two; do not wait for it or call the tool again for the same video. Once it is there you can attach it to a post.',
