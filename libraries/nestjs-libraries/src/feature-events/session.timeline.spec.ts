@@ -1,4 +1,5 @@
 import {
+  buildAccountTimeline,
   buildSessionTimeline,
   screenOf,
   summariseSession,
@@ -93,5 +94,35 @@ describe('the timeline of an account', () => {
     const line = summariseSession(buildSessionTimeline(long)[0], 6);
     expect(line).toContain('… 34 more …');
     expect(line.split(' → ').length).toBe(8);
+  });
+
+  // Two people of one team at the same time used to come out as one visit
+  // with their screens shuffled together and the wrong times.
+  it('keeps two people of one account apart', () => {
+    const sessions = buildAccountTimeline([
+      event(0, 'page.view', { code: '_launches', userId: 'ann' }),
+      event(5, 'page.view', { code: '_billing', userId: 'bob' }),
+      event(20, 'page.view', { code: '_media', userId: 'ann' }),
+      event(30, 'posts.publish'),
+      event(60, 'page.left', { code: '_billing', userId: 'bob', durationMs: 55_000 }),
+      event(90, 'page.left', { code: '_media', userId: 'ann', durationMs: 70_000 }),
+    ]);
+    expect(sessions.map((s) => summariseSession(s))).toEqual([
+      '/launches 20 s → /media 70 s → left',
+      '/billing 55 s → left',
+    ]);
+  });
+
+  it('keeps the phone app and the browser of one person apart, and what nobody signed in did with the one person there is', () => {
+    const sessions = buildAccountTimeline([
+      event(0, 'page.view', { code: '_launches', userId: 'ann' }),
+      event(10, 'page.view', { code: '_calendar', userId: 'ann', client: 'mobile' }),
+      event(15, 'posts.publish'),
+      event(40, 'page.left', { code: '_launches', userId: 'ann', durationMs: 40_000 }),
+    ]);
+    expect(sessions.map((s) => [s.client, summariseSession(s)])).toEqual([
+      ['web', '/launches 40 s → posts.publish → left'],
+      ['mobile', '/calendar → (no word that the tab was left)'],
+    ]);
   });
 });

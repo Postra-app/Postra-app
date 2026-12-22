@@ -16,6 +16,8 @@ export interface TimelineEvent {
   client: string;
   provider?: string | null;
   browser?: string | null;
+  // Who did it, when the request had somebody signed in.
+  userId?: string | null;
 }
 
 export interface TimelineStep {
@@ -134,6 +136,33 @@ export const buildSessionTimeline = (
     }
   }
   return sessions;
+};
+
+/**
+ * The visits of a whole account. Two people of one team at the same time
+ * are two visits, not one with their screens shuffled together: each person
+ * and each client (browser, phone app) gets a timeline of its own, and the
+ * visits come back in the order they started. What nobody signed in did
+ * (the worker publishing a post) belongs to the one person there is, and is
+ * left out when there are several, because it was on nobody's screen.
+ */
+export const buildAccountTimeline = (
+  events: TimelineEvent[]
+): TimelineSession[] => {
+  const people = new Set(
+    events.map((event) => event.userId).filter((id): id is string => !!id)
+  );
+  const streams = new Map<string, TimelineEvent[]>();
+  for (const event of events) {
+    if (people.size > 1 && !event.userId) continue;
+    const key = `${people.size > 1 ? event.userId : ''}|${event.client}`;
+    const list = streams.get(key) ?? [];
+    list.push(event);
+    streams.set(key, list);
+  }
+  return [...streams.values()]
+    .flatMap(buildSessionTimeline)
+    .sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
 };
 
 const label = (step: TimelineStep) => {

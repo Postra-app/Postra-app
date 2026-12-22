@@ -6,13 +6,17 @@ import {
   summariseConnectFunnel,
 } from '@gitroom/nestjs-libraries/feature-events/connect.funnel';
 import {
-  buildSessionTimeline,
+  buildAccountTimeline,
   summariseSession,
+  TimelineEvent,
 } from '@gitroom/nestjs-libraries/feature-events/session.timeline';
 import { setFeatureEventSink } from '@gitroom/nestjs-libraries/feature-events/feature-events.record';
 
 /** How long a feature event is kept: the policy's "technical logs". */
 export const FEATURE_EVENT_RETENTION_DAYS = 90;
+
+/** Events read for one account's first visits: three visits are far fewer. */
+const FIRST_SESSION_EVENTS = 500;
 
 export interface FeatureHealthRow {
   feature: string;
@@ -208,34 +212,37 @@ export class FeatureEventsService {
       select: { id: true, name: true, createdAt: true },
     });
     if (!orgs.length) return [];
-    const rows = await this._prisma.featureEvent.findMany({
-      where: {
-        organizationId: { in: orgs.map((o) => o.id) },
-        createdAt: { gte: since },
-      },
-      orderBy: { createdAt: 'asc' },
-      // A bound, not a page: a hundred accounts at the start of their life.
-      take: 20_000,
-      select: {
-        createdAt: true,
-        feature: true,
-        outcome: true,
-        code: true,
-        durationMs: true,
-        client: true,
-        provider: true,
-        browser: true,
-        organizationId: true,
-      },
-    });
-    const byOrg = new Map<string, typeof rows>();
-    for (const row of rows) {
-      const list = byOrg.get(row.organizationId!) ?? [];
-      list.push(row);
-      byOrg.set(row.organizationId!, list);
+    // The start of each account's life, read account by account: one limit
+    // for all of them would be used up by the busiest and leave the newest
+    // with no visits at all.
+    const byOrg = new Map<string, TimelineEvent[]>();
+    for (let i = 0; i < orgs.length; i += 10) {
+      await Promise.all(
+        orgs.slice(i, i + 10).map(async (org) => {
+          byOrg.set(
+            org.id,
+            await this._prisma.featureEvent.findMany({
+              where: { organizationId: org.id, createdAt: { gte: since } },
+              orderBy: { createdAt: 'asc' },
+              take: FIRST_SESSION_EVENTS,
+              select: {
+                createdAt: true,
+                feature: true,
+                outcome: true,
+                code: true,
+                durationMs: true,
+                client: true,
+                provider: true,
+                browser: true,
+                userId: true,
+              },
+            })
+          );
+        })
+      );
     }
     return orgs.map((org) => {
-      const sessions = buildSessionTimeline(byOrg.get(org.id) ?? []);
+      const sessions = buildAccountTimeline(byOrg.get(org.id) ?? []);
       return {
         organizationId: org.id,
         organizationName: org.name,
