@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 import { signedIn } from '../helpers';
 import { USERS } from '../seed';
 
@@ -8,39 +8,71 @@ import { USERS } from '../seed';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
+// The invite link to its end, as the client's browser sees it. The channel is
+// removed even when the screen is wrong: one left behind makes four in an
+// organisation other tests count three in.
+const connectFromInvite = async (
+  page: Page,
+  code: string,
+  beforeContinue: () => Promise<void> = async () => undefined
+) => {
+  const a = await signedIn('a');
+  const invited = async () =>
+    (
+      (await (await a.get('/integrations/list')).json()).integrations as {
+        id: string;
+        name: string;
+      }[]
+    ).find((c) => c.name === `Invited ${code}`);
+  try {
+    const { url } = await (await a.get('/integrations/social/mastodon?invite=true')).json();
+    const invitePath = new URL(url).pathname;
+
+    await page.goto(invitePath);
+    await expect(
+      page.getByRole('heading', { name: `${USERS.a.org} invited you to connect Mastodon` })
+    ).toBeVisible();
+    await beforeContinue();
+    // Through our backend (which marks this browser) on to the platform's
+    // consent screen — the end of our part. Take the state it was given and
+    // come back the way the platform would.
+    await page.getByRole('link', { name: 'Continue to Mastodon' }).click();
+    await page.waitForURL(/localhost:58080\/oauth\/authorize/);
+    const state = new URL(page.url()).searchParams.get('state');
+    expect(state).toBeTruthy();
+
+    await page.goto(`/integrations/social/mastodon?code=${code}&state=${state}`);
+    await expect(page.getByText('Channel Connected!')).toBeVisible();
+    // The heading once, then a sentence — not "Channel connected" a second time.
+    await expect(page.getByText('channel has been successfully connected')).toBeVisible();
+    await expect(page.getByText('Channel connected', { exact: true })).toHaveCount(0);
+    expect(await invited(), 'the channel is in the inviting organisation').toBeTruthy();
+  } finally {
+    const added = await invited();
+    if (added) {
+      await a.delete('/integrations', { data: { id: added.id } });
+    }
+    await a.dispose();
+  }
+};
+
 test('a client without an account connects a channel from an invite link', async ({
   page,
 }) => {
-  const a = await signedIn('a');
-  const { url } = await (await a.get('/integrations/social/mastodon?invite=true')).json();
-  const invitePath = new URL(url).pathname;
+  await connectFromInvite(page, 'uiinvitee');
+});
 
-  await page.goto(invitePath);
-  await expect(
-    page.getByRole('heading', { name: `${USERS.a.org} invited you to connect Mastodon` })
-  ).toBeVisible();
-  // Through our backend (which marks this browser) on to the platform's
-  // consent screen — the end of our part. Take the state it was given and
-  // come back the way the platform would.
-  await page.getByRole('link', { name: 'Continue to Mastodon' }).click();
-  await page.waitForURL(/localhost:58080\/oauth\/authorize/);
-  const state = new URL(page.url()).searchParams.get('state');
-  expect(state).toBeTruthy();
-
-  await page.goto(`/integrations/social/mastodon?code=uiinvitee&state=${state}`);
-  await expect(page.getByText('Channel Connected!')).toBeVisible();
-  // The heading once, then a sentence — not "Channel connected" a second time.
-  await expect(page.getByText('channel has been successfully connected')).toBeVisible();
-  await expect(page.getByText('Channel connected', { exact: true })).toHaveCount(0);
-
-  const list = (await (await a.get('/integrations/list')).json()).integrations as {
-    id: string;
-    name: string;
-  }[];
-  const added = list.find((c) => c.name === 'Invited uiinvitee');
-  expect(added, 'the channel is in the inviting organisation').toBeTruthy();
-  await a.delete('/integrations', { data: { id: added!.id } });
-  await a.dispose();
+// A signed-out request is answered with "delete the auth cookie". A browser
+// that keeps the cookie with no value instead (WebKit on Linux does) was taken
+// for signed in by its name: the channel was connected and the client landed
+// on the sign-in page.
+test('an auth cookie with no value is not a session: the client still sees "Channel Connected!"', async ({
+  page,
+  context,
+}) => {
+  await connectFromInvite(page, 'uiemptyauth', () =>
+    context.addCookies([{ name: 'auth', value: '', url: 'http://localhost:54000' }])
+  );
 });
 
 // "Continue" was a button that navigated from a click handler: tapped after
