@@ -9,6 +9,7 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import Compressor from '@uppy/compressor';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useToaster } from '@gitroom/react/toaster/toaster';
+import { mp4HasMoov } from '@gitroom/helpers/utils/mp4.complete';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { uniqBy } from 'lodash';
 import { describeAllowed } from '@gitroom/frontend/components/media/describe-allowed';
@@ -294,6 +295,39 @@ export function useUppyUploader(props: {
         const left = fileIDs.filter((id) => uppy2.getFile(id)).length;
         return refused && !left ? reject(lastError) : resolve();
       });
+    });
+
+    // A film saved before its export finished has no index: nothing plays
+    // it and no platform takes it. Sixteen bytes a box are read here, so the
+    // customer hears it before the upload, not when the post fails. The
+    // server checks again (upstream PR #1860).
+    uppy2.addPreProcessor(async (fileIDs) => {
+      let lastRefusal: UploadRefused | undefined;
+      for (const id of fileIDs) {
+        const file = uppy2.getFile(id);
+        if (transloadit.length || !file || file.type !== 'video/mp4') {
+          continue;
+        }
+        const data = file.data as Blob;
+        const whole = await mp4HasMoov(
+          async (start, length) =>
+            new Uint8Array(await data.slice(start, start + length).arrayBuffer()),
+          data.size
+        ).catch(() => true);
+        if (whole || !uppy2.getFile(id)) continue;
+        lastRefusal = new UploadRefused(
+          'VIDEO_INCOMPLETE',
+          `Video file "${file.name}" has no moov box.`
+        );
+        refuse(
+          id,
+          lastRefusal,
+          `${file.name} is not a complete video, so it cannot be played or posted. Export or save it again, then upload the new file.`
+        );
+      }
+      if (lastRefusal && !fileIDs.some((id) => uppy2.getFile(id))) {
+        throw lastRefusal;
+      }
     });
 
     const { plugin, options } = getUppyUploadPlugin(

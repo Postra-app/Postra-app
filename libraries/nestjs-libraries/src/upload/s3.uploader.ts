@@ -14,6 +14,10 @@ import { Request, Response } from 'express';
 import path from 'path';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { fromBuffer } from '@gitroom/nestjs-libraries/upload/file.type';
+import {
+  INCOMPLETE_MP4,
+  mp4HasMoov,
+} from '@gitroom/helpers/utils/mp4.complete';
 
 // Mirror of r2.uploader.ts but pointed at AWS S3 (the media bucket via the
 // instance role) so the `s3` storage provider gets chunked, direct-to-bucket
@@ -184,6 +188,23 @@ export async function listParts(req: Request, res: Response) {
   }
 }
 
+// A few bytes of a stored object, for the checks made after assembly.
+async function readBytes(key: string, start: number, length: number) {
+  const part = await S3.send(
+    new GetObjectCommand({
+      Bucket: S3_BUCKET,
+      Key: key,
+      Range: `bytes=${start}-${start + length - 1}`,
+    })
+  );
+  const chunks: Buffer[] = [];
+  // @ts-ignore — Body is a Node stream on the server
+  for await (const chunk of part.Body as AsyncIterable<Buffer>) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
+}
+
 export async function completeMultipartUpload(req: Request, res: Response) {
   const { key, uploadId, parts } = req.body;
 
@@ -235,6 +256,16 @@ export async function completeMultipartUpload(req: Request, res: Response) {
           expectedMime
         )} bytes.`,
       });
+    }
+
+    // A film uploaded before its export finished: the first bytes are right
+    // and nothing can play it. Read as box headers, not as the whole file.
+    if (
+      expectedMime === 'video/mp4' &&
+      !(await mp4HasMoov((start, length) => readBytes(key, start, length), total))
+    ) {
+      await S3.send(new DeleteObjectCommand({ Bucket: S3_BUCKET, Key: key }));
+      return res.status(400).json({ message: INCOMPLETE_MP4 });
     }
 
     response.Location = `${CDN_URL}/${key}`;

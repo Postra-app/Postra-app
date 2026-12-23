@@ -9,6 +9,10 @@ import {
   UPLOAD_MIME_TYPES,
   toPostableImage,
 } from '@gitroom/nestjs-libraries/upload/postable.image';
+import {
+  INCOMPLETE_MP4,
+  isCompleteMp4,
+} from '@gitroom/helpers/utils/mp4.complete';
 
 // AVIF and TIFF are accepted and turned into JPEG or PNG (postable.image.ts).
 const ALLOWED_MIME_TYPES = UPLOAD_MIME_TYPES;
@@ -39,6 +43,12 @@ export class CustomFileValidationPipe implements PipeTransform {
       throw new BadRequestException(
         `File size exceeds the maximum allowed size of ${maxSize} bytes.`
       );
+    }
+
+    // A film taken before its export finished passes the check of its first
+    // bytes and fails only when it is published (upstream PR #1860).
+    if (detected.mime === 'video/mp4' && !(await isCompleteMp4(value.buffer))) {
+      throw new BadRequestException(INCOMPLETE_MP4);
     }
 
     const postable = await toPostableImage(
