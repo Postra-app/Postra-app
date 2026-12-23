@@ -101,6 +101,45 @@ const REGIONS: Record<string, readonly string[]> = {
   vi: ['VN'],
 };
 
+/** Regions only Google's service has, not Apple's. */
+const GOOGLE_REGIONS: Record<string, readonly string[]> = {
+  en: ['GH', 'HK', 'KE', 'NG', 'PK', 'TZ'],
+  es: [
+    'AR',
+    'BO',
+    'CR',
+    'DO',
+    'EC',
+    'GT',
+    'HN',
+    'NI',
+    'PA',
+    'PE',
+    'PR',
+    'PY',
+    'SV',
+    'UY',
+    'VE',
+  ],
+  ar: [
+    'AE',
+    'BH',
+    'DZ',
+    'EG',
+    'IL',
+    'IQ',
+    'JO',
+    'KW',
+    'LB',
+    'MA',
+    'OM',
+    'PS',
+    'QA',
+    'TN',
+    'YE',
+  ],
+};
+
 /** The tag to give the recogniser for a language the browser or Postra names. */
 const recogniserTag = (tag: string) => {
   const [language, ...rest] = tag.split('-');
@@ -108,7 +147,8 @@ const recogniserTag = (tag: string) => {
   const regions = REGIONS[key];
   if (!regions) return tag;
   const region = rest.find((part) => /^[a-z]{2}$/i.test(part))?.toUpperCase();
-  if (region && regions.includes(region)) return `${key}-${region}`;
+  if (region && [...regions, ...(GOOGLE_REGIONS[key] || [])].includes(region))
+    return `${key}-${region}`;
   // Traditional Chinese outside Hong Kong is Taiwan's.
   if (key === 'zh' && rest.some((part) => part.toLowerCase() === 'hant'))
     return 'zh-TW';

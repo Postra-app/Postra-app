@@ -82,6 +82,15 @@ describe('speaking instead of typing', () => {
     ]);
   });
 
+  it('keeps the regions only Google knows', () => {
+    expect(spokenLanguages('en', ['es-AR', 'ar-EG', 'en-NG'])).toEqual([
+      'en-NG',
+      'pl-PL',
+      'es-AR',
+      'ar-EG',
+    ]);
+  });
+
   it('finds the recogniser under either name, and none in Firefox', () => {
     class A {}
     expect(recogniserOf({ SpeechRecognition: A })).toBe(A);
