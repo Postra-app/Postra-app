@@ -56,7 +56,7 @@ export const readableTextOn = (background: string): string =>
 // The call to action's colours live with the server renderer's.
 export { ctaStyle } from '@gitroom/helpers/utils/cta.style';
 
-const saturationOf = (hex: string): number => {
+export const saturationOf = (hex: string): number => {
   const rgb = hexToRgb(hex);
   if (!rgb) return 0;
   const max = Math.max(rgb.r, rgb.g, rgb.b);
@@ -196,4 +196,49 @@ export const averageColor = (pixels: ArrayLike<number>): string => {
   }
   if (!n) return '#000000';
   return rgbToHex(r / n, g / n, b / n);
+};
+
+/** The colours a workspace starts with, before anyone has chosen any. */
+export const STARTING_BRAND_COLORS: BrandPalette = {
+  primaryColor: '#38bdf8',
+  secondaryColor: '#0a0e1a',
+  textColor: '#ffffff',
+};
+
+/** Whether a saved kit still carries the starting colours (or there is no
+ *  kit at all), so offering colours would not overwrite a choice. */
+export const hasStartingColors = (
+  kit: Partial<BrandPalette> | null | undefined
+): boolean =>
+  (Object.keys(STARTING_BRAND_COLORS) as Array<keyof BrandPalette>).every(
+    (key) =>
+      !kit?.[key] ||
+      kit[key]!.toLowerCase() === STARTING_BRAND_COLORS[key].toLowerCase()
+  );
+
+/**
+ * The palette of an image the browser can load (a logo, a profile picture).
+ * Null when the image has no opaque pixel. Throws when it will not load, or
+ * when it comes from a server that does not allow reading it (the canvas is
+ * tainted).
+ */
+export const readImageColors = async (
+  src: string
+): Promise<BrandPalette | null> => {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('image load failed'));
+    img.src = src;
+  });
+  // A small sample is enough for a palette and keeps this instant.
+  const size = 64;
+  const el = document.createElement('canvas');
+  el.width = size;
+  el.height = size;
+  const ctx = el.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('no 2d context');
+  ctx.drawImage(img, 0, 0, size, size);
+  return pickBrandColors(quantize(ctx.getImageData(0, 0, size, size).data));
 };

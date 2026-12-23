@@ -7,6 +7,7 @@ import { orderBy } from 'lodash';
 import SafeImage from '@gitroom/react/helpers/safe.image';
 import { AddProviderComponent } from '@gitroom/frontend/components/launches/add.provider.component';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { BrandColoursSuggestion } from '@gitroom/frontend/components/onboarding/brand.colours.suggestion';
 
 interface OnboardingModalProps {
   onClose: () => void;
@@ -139,6 +140,14 @@ const OnboardingStep1: FC<{ onNext: () => void; onSkip: () => void }> = ({
           </div>
         </div>
       )}
+
+      {/* Brand colours, read from the first channel's picture */}
+      {/* key: the offer belongs to one picture, so another first channel
+          starts over instead of keeping the colours of the previous one. */}
+      <BrandColoursSuggestion
+        key={sortedIntegrations[0]?.picture ?? 'none'}
+        picture={sortedIntegrations[0]?.picture}
+      />
 
       {/* Available platforms - using AddProviderComponent */}
       <div className="flex flex-col gap-[12px]">

@@ -541,7 +541,7 @@ const GRAPHICS_SOURCE: StudioToolGuide[] = [
   {
     name: 'Brand Kit',
     description:
-      'Your colours (primary, background, text), font, tone of voice and logo. It drives the whole Studio: AI Generate designs, template previews and video text styling all follow it - set it once and everything comes out in your brand.',
+      'Your colours (primary, background, text), font, tone of voice and logo. It drives the whole Studio: AI Generate designs, template previews and video text styling all follow it - set it once and everything comes out in your brand. When you connect your first channel, Postra offers the colours of its profile picture as your brand colours - one click and they are set.',
   },
   {
     name: 'Select',
