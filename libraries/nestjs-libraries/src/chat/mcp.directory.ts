@@ -15,7 +15,7 @@ export const DIRECTORY_TOOLS: Record<string, string> = {
   integrationSchema:
     'Returns the rules and settings of one platform: the maximum post length, the media it requires and the settings a post needs.',
   listScheduledPosts:
-    'Lists the posts of the workspace between two dates: drafts, scheduled, published and failed, each with its state, channel, first words, link and error.',
+    'Lists the posts of the workspace between two dates: drafts, scheduled, published and failed, each with its state, channel, first words, link and error, in publish order, 50 per page.',
   mediaListTool:
     'Lists the images and videos in the media library, newest first, 18 per page, optionally filtered by file name.',
   getAnalytics:

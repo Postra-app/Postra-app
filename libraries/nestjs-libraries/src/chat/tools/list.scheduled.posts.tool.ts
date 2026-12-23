@@ -6,6 +6,10 @@ import z from 'zod';
 import { checkAuth } from '@gitroom/nestjs-libraries/chat/auth.context';
 import dayjs from 'dayjs';
 
+// A busy workspace has hundreds of posts in a month; all of them in one
+// answer is more than a model reads well (upstream PR #2109).
+export const POSTS_PAGE_SIZE = 50;
+
 @Injectable()
 export class ListScheduledPostsTool implements AgentToolInterface {
   constructor(private _postsService: PostsService) {}
@@ -14,7 +18,7 @@ export class ListScheduledPostsTool implements AgentToolInterface {
   run() {
     return createTool({
       id: 'listScheduledPosts',
-      description: `List the user's existing posts (their content calendar) between two dates: scheduled, queued, drafts, published and errored. Use this to see what is already planned before scheduling something new, or to find a post the user wants to change - reschedule it with its "id", delete it with its "group". An errored post carries the reason in "error".`,
+      description: `List the user's existing posts (their content calendar) between two dates: scheduled, queued, drafts, published and errored. Use this to see what is already planned before scheduling something new, or to find a post the user wants to change - reschedule it with its "id", delete it with its "group". An errored post carries the reason in "error". Posts come in publish order, ${POSTS_PAGE_SIZE} per page: "total" is the number of posts in the range and "pages" the number of pages; pass the same dates with the next "page" to read on.`,
       inputSchema: z.object({
         startDate: z
           .string()
@@ -24,6 +28,13 @@ export class ListScheduledPostsTool implements AgentToolInterface {
           .string()
           .describe('ISO date-time in UTC - end of the range. Defaults to 30 days from now.')
           .nullable(),
+        page: z
+          .number()
+          .int()
+          .min(1)
+          .nullable()
+          .optional()
+          .describe('Page number, starting at 1. Defaults to 1.'),
       }),
       mcp: {
         annotations: {
@@ -35,6 +46,9 @@ export class ListScheduledPostsTool implements AgentToolInterface {
         },
       },
       outputSchema: z.object({
+        total: z.number().describe('Number of posts in the range'),
+        page: z.number(),
+        pages: z.number().describe('Number of pages in the range'),
         output: z.array(
           z.object({
             id: z.string(),
@@ -64,13 +78,29 @@ export class ListScheduledPostsTool implements AgentToolInterface {
           (inputData as any)?.endDate ||
           dayjs().add(30, 'day').toISOString();
 
-        const posts = await this._postsService.getPosts(organizationId, {
-          startDate,
-          endDate,
-        } as any);
+        const all = (
+          (await this._postsService.getPosts(organizationId, {
+            startDate,
+            endDate,
+          } as any)) || []
+        ).sort(
+          // The id settles posts of the same minute, so that a post is on
+          // one page only.
+          (a: any, b: any) =>
+            dayjs(a.publishDate).valueOf() - dayjs(b.publishDate).valueOf() ||
+            String(a.id).localeCompare(String(b.id))
+        );
+        const page = (inputData as any)?.page || 1;
+        const posts = all.slice(
+          (page - 1) * POSTS_PAGE_SIZE,
+          page * POSTS_PAGE_SIZE
+        );
 
         return {
-          output: (posts || []).map((p: any) => ({
+          total: all.length,
+          page,
+          pages: Math.max(1, Math.ceil(all.length / POSTS_PAGE_SIZE)),
+          output: posts.map((p: any) => ({
             id: p.id,
             group: p.group,
             date: dayjs(p.publishDate).toISOString(),
