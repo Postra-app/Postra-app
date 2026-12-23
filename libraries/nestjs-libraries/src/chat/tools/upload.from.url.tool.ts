@@ -1,4 +1,8 @@
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
+import {
+  INCOMPLETE_MP4,
+  isCompleteMp4,
+} from '@gitroom/helpers/utils/mp4.complete';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { Injectable } from '@nestjs/common';
@@ -98,6 +102,9 @@ so the attachment passes the upload-domain validation. Returns the hosted media 
         const found = await fromBuffer(buffer);
         if (!found || !ALLOWED_MIME.has(found.mime)) {
           return { errors: UNSUPPORTED_FILE_TYPE };
+        }
+        if (found.mime === 'video/mp4' && !(await isCompleteMp4(buffer))) {
+          return { errors: INCOMPLETE_MP4 };
         }
         let detected: { mime: string; ext: string };
         try {

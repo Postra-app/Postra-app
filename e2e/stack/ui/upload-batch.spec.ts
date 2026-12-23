@@ -394,3 +394,72 @@ test('a file the composer does not take leaves the rest of the batch', async ({ 
   await expect(page.getByText(`c-${stamp}.pdf can't be uploaded here`, { exact: false })).toBeVisible();
   await expect(attached(page)).toHaveCount(2, { timeout: 15_000 });
 });
+
+// A film saved before its export finished (upstream PR #1860): its first
+// bytes say MP4, it has no index (`moov`), and nothing plays it. It was
+// uploaded whole, stored, and failed only when the post went out.
+const mp4Box = (type: string, size: number) => {
+  const bytes = Buffer.alloc(size);
+  bytes.writeUInt32BE(size, 0);
+  bytes.write(type, 4, 'latin1');
+  return bytes;
+};
+const FTYP = Buffer.from(
+  '000000206674797069736f6d0000020069736f6d69736f32617663316d703431',
+  'hex'
+);
+const dropFilm = async (page: Page, name: string, bytes: Buffer) => {
+  const dataTransfer = await page.evaluateHandle(
+    ({ name, film }) => {
+      const dt = new DataTransfer();
+      dt.items.add(
+        new File([Uint8Array.from(atob(film), (c) => c.charCodeAt(0))], name, {
+          type: 'video/mp4',
+        })
+      );
+      return dt;
+    },
+    { name, film: bytes.toString('base64') }
+  );
+  const editor = page.locator('.ProseMirror').first();
+  await editor.dispatchEvent('dragenter', { dataTransfer });
+  await editor.dispatchEvent('drop', { dataTransfer });
+};
+
+test('a film without its index is refused before the upload, with the reason', async ({ page }) => {
+  test.setTimeout(60_000);
+  const problems = watchForErrors(page);
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/media/')) {
+      sent.push(request.url());
+    }
+  });
+
+  await openComposer(page, 'bluesky', `[stack ui] cut film ${Date.now()}`);
+  const name = `cut-${Date.now()}.mp4`;
+  await dropFilm(page, name, Buffer.concat([FTYP, mp4Box('mdat', 4000)]));
+
+  await expect(
+    page.getByText(`${name} is not a complete video`, { exact: false })
+  ).toBeVisible();
+  expect(sent).toEqual([]);
+  await expect(page.locator('.sortable-container video, .sortable-container img')).toHaveCount(0);
+  // The uploader's own log of the refusal is the only noise.
+  expect(problems.filter((p) => !p.includes('has no moov box'))).toEqual([]);
+});
+
+test('a whole film still goes to the server', async ({ page }) => {
+  test.setTimeout(60_000);
+  await openComposer(page, 'bluesky', `[stack ui] whole film ${Date.now()}`);
+  const upload = page.waitForRequest(
+    (request) => request.method() === 'POST' && request.url().includes('/media/upload-server')
+  );
+  await dropFilm(
+    page,
+    `whole-${Date.now()}.mp4`,
+    Buffer.concat([FTYP, mp4Box('mdat', 4000), mp4Box('moov', 120)])
+  );
+  await upload;
+  await expect(page.getByText('is not a complete video', { exact: false })).toHaveCount(0);
+});

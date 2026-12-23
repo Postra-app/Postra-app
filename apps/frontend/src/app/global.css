@@ -229,6 +229,50 @@ body.light .launches-main-panel {
   box-shadow: 0 10px 30px rgba(51, 65, 85, 0.08) !important;
 }
 
+/* The menu's rail is a white panel with an edge like the others, and what is
+   not chosen on it is dark enough to be read as a menu: slate at 10 px read
+   as a caption, and nothing showed under the pointer. */
+body.light .app-shell-rail {
+  background: #ffffff !important;
+  border-color: #cfd7e2 !important;
+  box-shadow: 0 10px 30px rgba(51, 65, 85, 0.08) !important;
+}
+
+body.light .app-menu-item {
+  color: #1e293b;
+}
+
+body.light .app-menu-item:hover {
+  color: #0f172a;
+  background: #e8edf4;
+  border-color: #c5cedb;
+}
+
+/* "Add Channel" and the invite link: flat grey beside the coloured "Create
+   Post" looked switched off. White with an edge is a button. */
+body.light .launches-quiet-button {
+  background: #ffffff;
+  border: 1px solid #b6c2d2;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+body.light .launches-quiet-button:hover {
+  background: #f1f5f9;
+  border-color: #64748b;
+}
+
+/* A channel is a row that can be seen: white on white had no edge and no
+   answer to the pointer. */
+body.light .launches-channel-row {
+  background: #f8fafc;
+  border-color: #dbe2ec;
+}
+
+body.light .launches-channel-row:hover {
+  background: #eef2f7;
+  border-color: #94a3b8;
+}
+
 body.light .launches-filters {
   background: #ffffff !important;
   border-color: #d0d8e3 !important;

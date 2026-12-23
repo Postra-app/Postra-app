@@ -142,7 +142,7 @@ export const AgentList: FC<{ onChange: (arr: any[]) => void }> = ({
                 'flex gap-[12px] items-center group/profile justify-center rounded-[12px] px-[10px] py-[8px] cursor-pointer transition-all duration-200',
                 selected.some((p) => p.id === integration.id)
                   ? 'agent-side-item-selected bg-white/5 border border-white/10 shadow-[0_8px_30px_rgba(2,6,23,0.25)]'
-                  : 'agent-side-item opacity-35 border border-transparent hover:opacity-100 hover:bg-white/[0.04] hover:border-white/8'
+                  : 'agent-side-item opacity-55 border border-transparent hover:opacity-100 hover:bg-white/[0.04] hover:border-white/8'
               )}
             >
               <div

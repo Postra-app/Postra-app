@@ -305,7 +305,7 @@ export const RenderAnalytics: FC<{
       {isEmpty && (
         <button
           onClick={refreshChannel(integration as any)}
-          className="col-span-full text-[13px] text-newTableText/60 hover:text-[#38bdf8] transition-colors py-[8px]"
+          className="col-span-full text-[13px] text-textColor/60 hover:text-[#38bdf8] transition-colors py-[8px]"
         >
           {t(
             'analytics_no_data_refresh',

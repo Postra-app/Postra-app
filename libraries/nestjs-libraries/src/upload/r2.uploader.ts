@@ -16,6 +16,10 @@ import crypto from 'crypto';
 import path from 'path';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { fromBuffer } from '@gitroom/nestjs-libraries/upload/file.type';
+import {
+  INCOMPLETE_MP4,
+  mp4HasMoov,
+} from '@gitroom/helpers/utils/mp4.complete';
 
 const logger = new Logger('R2Uploader');
 
@@ -186,6 +190,23 @@ export async function listParts(req: Request, res: Response) {
   }
 }
 
+// A few bytes of a stored object, for the checks made after assembly.
+async function readBytes(key: string, start: number, length: number) {
+  const part = await R2.send(
+    new GetObjectCommand({
+      Bucket: CLOUDFLARE_BUCKETNAME,
+      Key: key,
+      Range: `bytes=${start}-${start + length - 1}`,
+    })
+  );
+  const chunks: Buffer[] = [];
+  // @ts-ignore
+  for await (const chunk of part.Body as AsyncIterable<Buffer>) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
+}
+
 export async function completeMultipartUpload(req: Request, res: Response) {
   const { key, uploadId, parts } = req.body;
 
@@ -231,14 +252,27 @@ export async function completeMultipartUpload(req: Request, res: Response) {
         .json({ message: 'File contents do not match declared type.' });
     }
 
-    response.Location =
-      process.env.CLOUDFLARE_BUCKET_URL +
-      '/' +
-      response?.Location?.split('/').at(-1);
     // "bytes 0-4100/<total>" on the ranged read: the assembled size, for the
     // media storage count (media.controller), as on S3.
     const total =
       Number(head.ContentRange?.split('/')[1]) || Number(head.ContentLength) || 0;
+
+    // A film uploaded before its export finished, as on S3.
+    if (
+      expectedMime === 'video/mp4' &&
+      total &&
+      !(await mp4HasMoov((start, length) => readBytes(key, start, length), total))
+    ) {
+      await R2.send(
+        new DeleteObjectCommand({ Bucket: CLOUDFLARE_BUCKETNAME, Key: key })
+      );
+      return res.status(400).json({ message: INCOMPLETE_MP4 });
+    }
+
+    response.Location =
+      process.env.CLOUDFLARE_BUCKET_URL +
+      '/' +
+      response?.Location?.split('/').at(-1);
     return Object.assign(response, { size: total });
   } catch (err) {
     logger.error(`completeMultipartUpload failed: ${(err as Error)?.message ?? err}`);

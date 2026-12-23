@@ -1,5 +1,9 @@
 import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 import {
+  INCOMPLETE_MP4,
+  isCompleteMp4,
+} from '@gitroom/helpers/utils/mp4.complete';
+import {
   Body,
   Controller,
   Delete,
@@ -151,6 +155,9 @@ export class PublicIntegrationsController {
     const detected = await fromBuffer(buffer);
     if (!detected || !PUBLIC_API_ALLOWED_MIME.has(detected.mime)) {
       throw new HttpException({ msg: UNSUPPORTED_FILE_TYPE }, 400);
+    }
+    if (detected.mime === 'video/mp4' && !(await isCompleteMp4(buffer))) {
+      throw new HttpException({ msg: INCOMPLETE_MP4 }, 400);
     }
     let postable: Awaited<ReturnType<typeof toPostableImage>>;
     try {

@@ -284,10 +284,12 @@ export const PlatformAnalytics = () => {
                   {integration.name}
                 </div>
                 <div
-                  // The brand colours are picked for the dark page; the light
-                  // theme prints the name in its own text colour (global.css).
+                  // The brand colour, lightened: LinkedIn's blue and
+                  // Pinterest's red are about 3:1 on the dark page as they
+                  // are. The light theme prints the name in its own text
+                  // colour (global.css).
                   className="analytics-platform-label text-[12px] font-medium capitalize"
-                  style={{ color: accent }}
+                  style={{ color: `color-mix(in srgb, ${accent} 55%, white)` }}
                 >
                   {platformLabel[integration.identifier] ||
                     integration.identifier}
