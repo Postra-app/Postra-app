@@ -130,7 +130,7 @@ export const AddProviderButton: FC<{
   return (
     <div className="flex group-[.sidebar]:block gap-[8px]">
       <button
-        className="flex-1 group-[.sidebar]:w-full group-[.sidebar]:flex-none text-btnText bg-btnSimple h-[44px] pt-[12px] pb-[14px] ps-[16px] pe-[20px] justify-center items-center flex rounded-[8px] gap-[8px]"
+        className="launches-quiet-button flex-1 group-[.sidebar]:w-full group-[.sidebar]:flex-none text-btnText bg-btnSimple h-[44px] pt-[12px] pb-[14px] ps-[16px] pe-[20px] justify-center items-center flex rounded-[8px] gap-[8px]"
         onClick={add}
         aria-label={t('add_channel', 'Add Channel')}
       >
@@ -167,7 +167,7 @@ export const AddProviderButton: FC<{
           'invite_link',
           'Send your client an invite link to add a channel'
         )}
-        className="group-[.sidebar]:hidden min-h-[44px] min-w-[44px] bg-btnSimple justify-center items-center flex rounded-[8px] cursor-pointer"
+        className="launches-quiet-button group-[.sidebar]:hidden min-h-[44px] min-w-[44px] bg-btnSimple justify-center items-center flex rounded-[8px] cursor-pointer"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -973,7 +973,7 @@ export const AddProviderComponent: FC<{
                     !isEnabled
                       ? 'border-white/4 bg-[linear-gradient(180deg,rgba(30,41,59,0.2),rgba(15,23,42,0.35))] text-textColor/30 cursor-default'
                       : lockedByTier
-                      ? 'border-white/8 bg-[linear-gradient(180deg,rgba(30,41,59,0.28),rgba(15,23,42,0.5))] text-textColor/45 cursor-pointer hover:border-[#a78bfa]/30'
+                      ? 'border-white/8 bg-[linear-gradient(180deg,rgba(30,41,59,0.28),rgba(15,23,42,0.5))] text-textColor/60 cursor-pointer hover:border-[#a78bfa]/30'
                       : 'border-white/8 bg-[linear-gradient(180deg,rgba(30,41,59,0.46),rgba(15,23,42,0.7))] text-textColor cursor-pointer hover:border-sky-300/20 hover:bg-[linear-gradient(180deg,rgba(30,41,59,0.62),rgba(15,23,42,0.82))]'
                   )}
                 >

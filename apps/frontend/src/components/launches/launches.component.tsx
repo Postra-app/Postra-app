@@ -269,7 +269,7 @@ export const MenuComponent: FC<
           }
         : {})}
       className={clsx(
-        'flex gap-[12px] items-center border border-transparent bg-white/3 hover:bg-white/5 hover:border-sky-300/15 group/profile transition-all rounded-[14px] px-[10px] py-[8px]',
+        'launches-channel-row flex gap-[12px] items-center border border-transparent bg-white/3 hover:bg-white/5 hover:border-sky-300/15 group/profile transition-all rounded-[14px] px-[10px] py-[8px]',
         integration.refreshNeeded && 'cursor-pointer'
       )}
     >

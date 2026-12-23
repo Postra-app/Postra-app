@@ -181,7 +181,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                 <TrialBar />
                 <div className="flex-1 flex gap-[8px]">
                   <Support />
-                  <div className="hidden md:flex flex-col w-[84px] rounded-[18px] border border-white/10 bg-white/3 shadow-[0_24px_80px_rgba(2,6,23,0.45)] backdrop-blur-xl">
+                  <div className="app-shell-rail hidden md:flex flex-col w-[84px] rounded-[18px] border border-white/10 bg-white/3 shadow-[0_24px_80px_rgba(2,6,23,0.45)] backdrop-blur-xl">
                     <div
                       id="left-menu"
                       className={clsx(
