@@ -43,8 +43,43 @@ describe('speaking instead of typing', () => {
   // An English Postra in a browser without Polish: there was no way to say
   // "I speak Polish", and Polish came out as English words.
   it('offers English and Polish whatever the browser is set to', () => {
-    expect(spokenLanguages('en', ['en-GB', 'pt'])).toEqual(['en-GB', 'pl-PL', 'pt']);
+    expect(spokenLanguages('en', ['en-GB', 'pt'])).toEqual([
+      'en-GB',
+      'pl-PL',
+      'pt-PT',
+    ]);
     expect(spokenLanguages('pl', [])).toEqual(['pl-PL', 'en-GB']);
+  });
+
+  // Some browsers name a language with the region of the device, so Polish in
+  // the UK is "pl-GB". No recogniser knows it, and Polish never listened.
+  it('gives the recogniser a region it knows', () => {
+    expect(spokenLanguages('en', ['en-GB', 'pl-GB'])).toEqual([
+      'en-GB',
+      'pl-PL',
+    ]);
+    expect(spokenLanguages('pl', ['pl-PL', 'en-PL'])).toEqual([
+      'pl-PL',
+      'en-GB',
+    ]);
+    expect(spokenLanguages('en', ['uk-GB', 'pt-GB'])).toEqual([
+      'en-GB',
+      'pl-PL',
+      'uk-UA',
+      'pt-PT',
+    ]);
+    expect(spokenLanguages('en', ['en-IE', 'fr-CA', 'pt-BR'])).toEqual([
+      'en-IE',
+      'pl-PL',
+      'fr-CA',
+      'pt-BR',
+    ]);
+    expect(spokenLanguages('en', ['zh-Hant-GB', 'cy-GB'])).toEqual([
+      'en-GB',
+      'pl-PL',
+      'zh-TW',
+      'cy-GB',
+    ]);
   });
 
   it('finds the recogniser under either name, and none in Firefox', () => {
