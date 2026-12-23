@@ -40,9 +40,9 @@ export interface FeatureEvent {
   createdAt?: Date;
 }
 
-type Sink = (event: Required<Pick<FeatureEvent, 'source'>> & FeatureEvent) =>
-  | Promise<unknown>
-  | void;
+type Sink = (
+  event: Required<Pick<FeatureEvent, 'source'>> & FeatureEvent
+) => Promise<unknown> | void;
 
 let sink: Sink | undefined;
 
@@ -74,6 +74,19 @@ export const featureEventsCounter =
   });
 
 /**
+ * Organisations whose events are kept but not counted: test accounts, such as
+ * the one an app store signs in with. A store runs every new build on its own
+ * phones, often behind a network that refuses requests, and the alert "a
+ * feature customers use is failing" is about customers.
+ * FEATURE_EVENTS_TEST_ORGS: organisation ids, separated by commas.
+ */
+const isTestOrganization = (organizationId?: string | null) =>
+  !!organizationId &&
+  (process.env.FEATURE_EVENTS_TEST_ORGS || '')
+    .split(',')
+    .some((id) => id.trim() === organizationId);
+
+/**
  * A label for one attempt to connect a channel, the same on every step of
  * it: a hash of the flow's state. The state itself is a one-time secret of
  * the flow and is never kept.
@@ -103,11 +116,15 @@ export const recordFeatureEvent = (event: FeatureEvent) => {
         : Math.max(0, Math.round(event.durationMs));
     const traceId = event.traceId ?? currentTraceId();
 
-    featureEventsCounter.inc({ feature, outcome: event.outcome, source });
+    if (!isTestOrganization(event.organizationId)) {
+      featureEventsCounter.inc({ feature, outcome: event.outcome, source });
+    }
 
     if (event.outcome === 'failed') {
       Logger.warn(
-        `[feature] ${feature} failed ${code ?? '-'} ${durationMs ?? '-'}ms client=${event.client}${
+        `[feature] ${feature} failed ${code ?? '-'} ${
+          durationMs ?? '-'
+        }ms client=${event.client}${
           event.provider ? ` provider=${event.provider}` : ''
         } trace=${traceId ?? '-'}`,
         'FeatureEvents'
