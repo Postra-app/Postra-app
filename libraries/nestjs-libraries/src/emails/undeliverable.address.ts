@@ -17,7 +17,8 @@ import { Logger } from '@nestjs/common';
  * no copy of addresses kept here.
  *
  * Only for SES: the region comes from its SMTP host
- * (email-smtp.<region>.amazonaws.com). Any other mail server answers false.
+ * (email-smtp.<region>.amazonaws.com), or from EMAIL_SES_REGION when mail
+ * goes through the SES API. Any other mail server answers false.
  * A lookup that fails (no permission, SES slow) answers false too: the mail
  * is tried as before rather than refused on a guess.
  */
@@ -28,6 +29,12 @@ const SES_SMTP_HOST =
 /** The SES region behind an SMTP host, or null when it is not SES. */
 export const sesRegionOf = (host?: string | null): string | null =>
   SES_SMTP_HOST.exec((host || '').trim())?.[1]?.toLowerCase() ?? null;
+
+/** The region of the SES API, when that is how mail is sent. */
+const sesApiRegion = (): string | null =>
+  process.env.EMAIL_PROVIDER === 'ses'
+    ? (process.env.EMAIL_SES_REGION || '').trim().toLowerCase() || null
+    : null;
 
 type Lookup = Pick<SESv2Client, 'send'>;
 
@@ -45,9 +52,10 @@ export async function isUndeliverable(
   email: string,
   options: { host?: string | null; client?: Lookup } = {}
 ): Promise<boolean> {
-  const region = sesRegionOf(
-    options.host === undefined ? process.env.EMAIL_HOST : options.host
-  );
+  const region =
+    options.host === undefined
+      ? sesRegionOf(process.env.EMAIL_HOST) ?? sesApiRegion()
+      : sesRegionOf(options.host);
   const address = (email || '').trim().toLowerCase();
   if (!region || !address) {
     return false;
