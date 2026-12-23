@@ -80,6 +80,10 @@ export default async function Page(
     );
   }
 
+  // Signed in means the cookie has a value. A browser can hold `auth` with
+  // none (one that keeps a cookie it was told to delete), and the name alone
+  // sent a client without an account from "Channel Connected!" to the
+  // calendar, which sent them to sign in.
   const get = (await cookies()).get('auth');
-  return <ContinueIntegration searchParams={searchParams} provider={provider} logged={!!get?.name} />;
+  return <ContinueIntegration searchParams={searchParams} provider={provider} logged={!!get?.value} />;
 }
