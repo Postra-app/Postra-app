@@ -17,6 +17,13 @@ const connectFromInvite = async (
   beforeContinue: () => Promise<void> = async () => undefined
 ) => {
   const a = await signedIn('a');
+  const invited = async () =>
+    (
+      (await (await a.get('/integrations/list')).json()).integrations as {
+        id: string;
+        name: string;
+      }[]
+    ).find((c) => c.name === `Invited ${code}`);
   try {
     const { url } = await (await a.get('/integrations/social/mastodon?invite=true')).json();
     const invitePath = new URL(url).pathname;
@@ -39,12 +46,9 @@ const connectFromInvite = async (
     // The heading once, then a sentence — not "Channel connected" a second time.
     await expect(page.getByText('channel has been successfully connected')).toBeVisible();
     await expect(page.getByText('Channel connected', { exact: true })).toHaveCount(0);
+    expect(await invited(), 'the channel is in the inviting organisation').toBeTruthy();
   } finally {
-    const list = (await (await a.get('/integrations/list')).json()).integrations as {
-      id: string;
-      name: string;
-    }[];
-    const added = list.find((c) => c.name === `Invited ${code}`);
+    const added = await invited();
     if (added) {
       await a.delete('/integrations', { data: { id: added.id } });
     }
