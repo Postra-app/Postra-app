@@ -138,6 +138,26 @@ describe('brand colours in the welcome window', () => {
     expect(readImageColors).not.toHaveBeenCalled();
   });
 
+  // Another channel can take the first place while the window is open
+  // (Telegram and Bluesky connect without leaving the page).
+  it('drops the offer when the picture changes to one with no colour', async () => {
+    let view: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<OnboardingModal onClose={jest.fn()} />);
+    });
+    await screen.findByRole('button', { name: 'Use these colours' });
+
+    palette = { primaryColor: '#8a8a8a', secondaryColor: '#111111', textColor: '#ffffff' };
+    channels = [{ ...channel, id: 'c0', picture: 'https://cdn.example.com/grey.png' }];
+    await act(async () => {
+      view!.rerender(<OnboardingModal onClose={jest.fn()} />);
+    });
+    await waitFor(() =>
+      expect(readImageColors).toHaveBeenCalledWith('https://cdn.example.com/grey.png')
+    );
+    expect(screen.queryByRole('button', { name: 'Use these colours' })).toBeNull();
+  });
+
   it('keeps the offer and says so when saving fails', async () => {
     await open();
     const button = await screen.findByRole('button', { name: 'Use these colours' });

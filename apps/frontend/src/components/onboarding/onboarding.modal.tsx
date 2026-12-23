@@ -142,7 +142,12 @@ const OnboardingStep1: FC<{ onNext: () => void; onSkip: () => void }> = ({
       )}
 
       {/* Brand colours, read from the first channel's picture */}
-      <BrandColoursSuggestion picture={sortedIntegrations[0]?.picture} />
+      {/* key: the offer belongs to one picture, so another first channel
+          starts over instead of keeping the colours of the previous one. */}
+      <BrandColoursSuggestion
+        key={sortedIntegrations[0]?.picture ?? 'none'}
+        picture={sortedIntegrations[0]?.picture}
+      />
 
       {/* Available platforms - using AddProviderComponent */}
       <div className="flex flex-col gap-[12px]">
