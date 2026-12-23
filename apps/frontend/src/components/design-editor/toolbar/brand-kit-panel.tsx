@@ -7,7 +7,7 @@ import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { Button } from '@gitroom/frontend/components/ui/button';
 import { STUDIO_FONTS } from '../fonts';
-import { quantize, pickBrandColors } from '../utils/brand-colors';
+import { readImageColors } from '../utils/brand-colors';
 
 interface BrandKit {
   logoPath: string | null;
@@ -150,22 +150,7 @@ export const BrandKitPanel: FC = () => {
     if (!kit.logoPath) return;
     setPickingColors(true);
     try {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error('logo load failed'));
-        img.src = kit.logoPath as string;
-      });
-      // A small sample is enough for a palette and keeps this instant.
-      const size = 64;
-      const el = document.createElement('canvas');
-      el.width = size;
-      el.height = size;
-      const ctx = el.getContext('2d', { willReadFrequently: true });
-      if (!ctx) throw new Error('no 2d context');
-      ctx.drawImage(img, 0, 0, size, size);
-      const palette = pickBrandColors(quantize(ctx.getImageData(0, 0, size, size).data));
+      const palette = await readImageColors(kit.logoPath);
       if (!palette) {
         toaster.show(
           t('brand_colors_none', 'That logo has no colour to read - pick the colours by hand.'),
