@@ -36,6 +36,14 @@ const sesApiRegion = (): string | null =>
     ? (process.env.EMAIL_SES_REGION || '').trim().toLowerCase() || null
     : null;
 
+/** The SES region this installation sends from, or null when it is not SES. */
+// The provider decides: an installation that moved from SES SMTP to the API
+// may still carry the old EMAIL_HOST, of another region.
+export const mailRegion = (): string | null =>
+  process.env.EMAIL_PROVIDER === 'ses'
+    ? sesApiRegion()
+    : sesRegionOf(process.env.EMAIL_HOST);
+
 type Lookup = Pick<SESv2Client, 'send'>;
 
 let cached: { region: string; client: Lookup } | undefined;
@@ -53,9 +61,7 @@ export async function isUndeliverable(
   options: { host?: string | null; client?: Lookup } = {}
 ): Promise<boolean> {
   const region =
-    options.host === undefined
-      ? sesRegionOf(process.env.EMAIL_HOST) ?? sesApiRegion()
-      : sesRegionOf(options.host);
+    options.host === undefined ? mailRegion() : sesRegionOf(options.host);
   const address = (email || '').trim().toLowerCase();
   if (!region || !address) {
     return false;

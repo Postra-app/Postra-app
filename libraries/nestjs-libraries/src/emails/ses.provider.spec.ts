@@ -1,7 +1,7 @@
 import { SendEmailCommand } from '@aws-sdk/client-sesv2';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
 import { SesProvider } from './ses.provider';
-import { isUndeliverable } from './undeliverable.address';
+import { isUndeliverable, mailRegion } from './undeliverable.address';
 
 // Mail through the Amazon SES API, signed by the role of the machine the app
 // runs on: no user name and password of a mail server to store or rotate.
@@ -88,6 +88,21 @@ describe('the suppression list, when mail goes through the SES API', () => {
     const lookup = { send: jest.fn().mockResolvedValue({}) };
     expect(await isUndeliverable('typo@example.com', { client: lookup })).toBe(true);
     expect(lookup.send).toHaveBeenCalledTimes(1);
+  });
+
+  // An installation that moved from SES SMTP may still carry the old host.
+  it('is asked in EMAIL_SES_REGION even when an SMTP host of another region is left behind', async () => {
+    process.env.EMAIL_HOST = 'email-smtp.us-east-1.amazonaws.com';
+    process.env.EMAIL_PROVIDER = 'ses';
+    process.env.EMAIL_SES_REGION = 'eu-west-1';
+    expect(mailRegion()).toBe('eu-west-1');
+  });
+
+  it('is asked in the region of the SMTP host when mail goes over SMTP', async () => {
+    process.env.EMAIL_HOST = 'email-smtp.eu-west-2.amazonaws.com';
+    process.env.EMAIL_PROVIDER = 'nodemailer';
+    process.env.EMAIL_SES_REGION = 'eu-west-1';
+    expect(mailRegion()).toBe('eu-west-2');
   });
 
   it('is not asked when mail goes through another server', async () => {
