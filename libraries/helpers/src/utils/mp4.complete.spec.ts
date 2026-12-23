@@ -43,6 +43,22 @@ describe('is this MP4 a whole film', () => {
     expect(await isCompleteMp4(file(box('ftyp', 32), box('mdat', 500, 90_000)))).toBe(false);
   });
 
+  // A copy or a download that stopped half way: the index is there, written
+  // first, and the pictures end before the length written for them.
+  it('no: the index first and the pictures cut short', async () => {
+    expect(await isCompleteMp4(file(box('ftyp', 32), box('moov', 120), box('mdat', 500, 90_000)))).toBe(false);
+    expect(
+      await isCompleteMp4(file(box('ftyp', 32), box('moov', 120), box('free', 8), bigBox('mdat', 500, 90_000)))
+    ).toBe(false);
+  });
+
+  it('yes: a whole film with a few stray bytes after it', async () => {
+    const whole = file(box('ftyp', 32), box('moov', 120), box('mdat', 500));
+    expect(await isCompleteMp4(file(whole, Buffer.from([0, 0, 0])))).toBe(true);
+    expect(await isCompleteMp4(file(whole, Buffer.from([0, 0, 0, 3, 1, 2, 3, 4, 5, 6])))).toBe(true);
+    expect(await isCompleteMp4(file(whole, box('junk', 40, 9_000)))).toBe(true);
+  });
+
   it('no: an index cut short', async () => {
     expect(await isCompleteMp4(file(box('ftyp', 32), box('mdat', 500), box('moov', 60, 120)))).toBe(false);
   });
