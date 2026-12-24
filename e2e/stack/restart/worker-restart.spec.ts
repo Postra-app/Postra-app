@@ -37,6 +37,15 @@ const killOrchestrator = async () => {
   await expect.poll(orchestratorUp, { timeout: 15_000 }).toBe(false);
 };
 
+// What a release does to the worker of a server that leaves: SIGTERM, not
+// SIGKILL. Resolves when the process has gone, with how long that took.
+const stopOrchestrator = async () => {
+  const asked = Date.now();
+  execSync('lsof -ti tcp:9464 -sTCP:LISTEN | xargs kill -TERM || true');
+  await expect.poll(orchestratorUp, { timeout: 3 * 60_000, intervals: [1_000] }).toBe(false);
+  return (Date.now() - asked) / 1000;
+};
+
 const startOrchestrator = async () => {
   if (await orchestratorUp()) return;
   const log = openSync(`${__dirname}/../.logs/orchestrator.log`, 'a');
@@ -118,6 +127,30 @@ test('a slow platform answer: the activity heartbeats through it and publishes o
     .poll(async () => (await stored(post.id)).state, { timeout: 4 * 60_000, intervals: [5_000] })
     .toBe('PUBLISHED');
   expect(await received(content)).toBe(1);
+});
+
+test('worker told to stop while a post is going out: it finishes the post first', async () => {
+  await api.post(`${FAKE}/__hold`, { data: { ms: 60_000 } });
+  const content = `[stack] stopped mid-publish ${Date.now()}`;
+  const post = await publishNow(content);
+
+  await expect.poll(() => received(content), { timeout: 60_000 }).toBe(1);
+  await expect.poll(() => pendingHeartbeat(post.id), { timeout: 10_000 }).toBe('publish: mastodon');
+  const seconds = await stopOrchestrator();
+  test.info().annotations.push({ type: 'stop asked → worker gone', description: `${seconds.toFixed(0)} s` });
+  // The platform answers 60 s after it got the post. The worker stays for
+  // that answer and leaves soon after it, not at a fixed half minute.
+  expect(seconds).toBeGreaterThan(45);
+  expect(seconds).toBeLessThan(120);
+
+  // Another worker (here: the same one, started again) carries the workflow
+  // on from the finished publication.
+  await startOrchestrator();
+  await expect
+    .poll(async () => (await stored(post.id)).state, { timeout: 2 * 60_000, intervals: [2_000] })
+    .toBe('PUBLISHED');
+  expect((await stored(post.id)).error).toBeFalsy();
+  expect(await received(content), 'published once').toBe(1);
 });
 
 test('worker killed after the platform got the post: no second post, the user is told to check', async () => {

@@ -62,6 +62,13 @@ describe('pm2 ecosystem', () => {
     expect(WORKER_KILL_MS).toBeGreaterThan(WORKER_EXIT_MS);
   });
 
+  it('gives the container longer to stop than pm2 gives the orchestrator', () => {
+    const compose = readFileSync(join(root, 'docker-compose.yaml'), 'utf8');
+    const grace = compose.match(/container_name: postra\n(?:\s*#.*\n)*\s*stop_grace_period: (\d+)s/);
+    expect(grace).not.toBeNull();
+    expect(Number(grace![1]) * 1000).toBeGreaterThan(WORKER_KILL_MS);
+  });
+
   it('runs Node itself, without a pnpm or dotenv wrapper above each server', () => {
     for (const a of load().apps) {
       expect(a.script).toMatch(/\.js$|\/next$/);
