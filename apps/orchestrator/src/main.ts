@@ -26,6 +26,7 @@ dayjs.extend(utc);
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '@gitroom/orchestrator/app.module';
+import { WORKER_EXIT_MS } from '@gitroom/nestjs-libraries/temporal/worker.drain';
 bootStep('app module imported');
 import * as dns from 'node:dns';
 dns.setDefaultResultOrder('ipv4first');
@@ -54,9 +55,9 @@ async function bootstrap() {
   bootStep('nest create');
   const app = await NestFactory.create(AppModule);
   // Not enableShutdownHooks: it closes the Temporal connection before the
-  // workers have drained (shutdown.ts). 45 s sits past the workers' own
-  // shutdownForceTime (temporal.module.ts) and under pm2's kill_timeout
-  // (apps/orchestrator/package.json).
+  // workers have drained (shutdown.ts). The deadline sits past the workers'
+  // own shutdownForceTime (temporal.module.ts) and under pm2's kill_timeout
+  // (ecosystem.config.cjs); the numbers are in worker.drain.ts.
   const manager = app.get(TemporalWorkerManagerService);
   exitAfterDrain(
     () => app.close(),
@@ -64,7 +65,7 @@ async function bootstrap() {
       temporalWorkers('', [])
         .map((w) => manager.getWorker(w.taskQueue))
         .filter((w) => !!w),
-    45_000
+    WORKER_EXIT_MS
   );
   const port = process.env.ORCHESTRATOR_PORT || 3002;
   await app.listen(port);

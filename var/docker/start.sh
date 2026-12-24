@@ -4,9 +4,10 @@
 # SIGTERM ignores it, so `docker stop` (deploy, instance replaced) waited out
 # its grace and SIGKILLed everything, the Temporal worker mid-activity
 # included. This one traps the signal and has pm2 stop the apps: SIGINT to
-# each process tree, SIGKILL only after that app's --kill-timeout
-# (apps/*/package.json). The container's stop grace period on the host must
-# outlast the longest of them.
+# each process tree, SIGKILL only after that app's kill_timeout
+# (ecosystem.config.cjs). The orchestrator's is the longest: its workers
+# finish the posts they are publishing first. Whatever stops the container
+# on the host must wait longer than that.
 
 stop() {
   trap - TERM INT

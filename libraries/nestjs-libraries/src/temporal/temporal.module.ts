@@ -4,6 +4,10 @@ import {
   temporalClientTracing,
   temporalWorkerTracing,
 } from '@gitroom/nestjs-libraries/tracing/temporal.tracing';
+import {
+  WORKER_DRAIN_MS,
+  WORKER_FORCE_MS,
+} from '@gitroom/nestjs-libraries/temporal/worker.drain';
 
 // Sends the mails of every organisation's queue (send.email.workflow). Each
 // queue pauses between its own mails, but nothing paused between queues: this
@@ -43,12 +47,14 @@ export const temporalWorkers = (
         // enough for a dying worker to take it along.
         maxHeartbeatThrottleInterval: '1 second',
         // On SIGTERM (deploy, instance replaced) a worker stops polling and
-        // lets its activities finish; after 25 s they are asked to cancel,
-        // after 40 s the SDK gives up and the process exits (orchestrator
-        // shutdown.ts). Activities cut off here are retried by the new
-        // instance; markPublishing guards a post against going out twice.
-        shutdownGraceTime: '25 seconds',
-        shutdownForceTime: '40 seconds',
+        // lets its activities finish, a post being published included
+        // (worker.drain.ts). Only what still runs after that is asked to
+        // cancel, and then the SDK gives up and the process exits
+        // (orchestrator shutdown.ts). Activities cut off there are retried
+        // by another instance; markPublishing guards a post against going
+        // out twice.
+        shutdownGraceTime: WORKER_DRAIN_MS,
+        shutdownForceTime: WORKER_FORCE_MS,
         ...(integration.identifier === EMAIL_TASK_QUEUE
           ? { maxTaskQueueActivitiesPerSecond: EMAILS_PER_SECOND }
           : {}),
