@@ -21,6 +21,11 @@ trap 'stop SIGTERM' TERM
 trap 'stop SIGINT' INT
 
 nginx || exit 1
+# This build's scripts, styles and fonts, to the store every build shares
+# (static-store.cjs), before the apps: by the time this server answers its
+# first page, the other servers can find that page's files. Never stops the
+# start.
+pnpm run static-store
 pnpm run pm2-start || exit 1
 # The first render of the calendar, agents and Studio, before customers get
 # there (warm-pages.cjs). In the background: it waits for the frontend.
