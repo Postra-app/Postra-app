@@ -32,6 +32,8 @@ import { AutopostController } from '@gitroom/backend/api/routes/autopost.control
 import { SetsController } from '@gitroom/backend/api/routes/sets.controller';
 import { ThirdPartyController } from '@gitroom/backend/api/routes/third-party.controller';
 import { MonitorController } from '@gitroom/backend/api/routes/monitor.controller';
+import { StaticStoreController } from '@gitroom/backend/api/routes/static-store.controller';
+import { StaticStore } from '@gitroom/nestjs-libraries/static-store/static.store';
 import { NoAuthIntegrationsController } from '@gitroom/backend/api/routes/no.auth.integrations.controller';
 import { EnterpriseController } from '@gitroom/backend/api/routes/enterprise.controller';
 import { OAuthAppController } from '@gitroom/backend/api/routes/oauth-app.controller';
@@ -84,12 +86,14 @@ const authenticatedController = [
     AuthController,
     PublicController,
     MonitorController,
+    StaticStoreController,
     EnterpriseController,
     NoAuthIntegrationsController,
     OAuthController,
     ...authenticatedController,
   ],
   providers: [
+    { provide: StaticStore, useFactory: () => new StaticStore() },
     AiVideoJobsService,
     MobilePushReceiptsService,
     AuthService,

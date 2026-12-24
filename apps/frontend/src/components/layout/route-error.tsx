@@ -1,8 +1,15 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import * as Sentry from '@sentry/nextjs';
-import { codeOfError, reportFeature } from '@gitroom/react/helpers/report.feature';
+import {
+  codeOfError,
+  reportFeature,
+} from '@gitroom/react/helpers/report.feature';
+import {
+  claimStaleBuildReload,
+  reloadPage,
+} from '@gitroom/frontend/components/layout/stale-build';
 
 /**
  * Shared render-crash boundary UI for the route-group `error.tsx` files.
@@ -21,7 +28,23 @@ export function RouteError({
   reset: () => void;
   segment: string;
 }) {
+  // A tab left open across a release: load the page again, once, instead of
+  // showing the screen below (stale-build.ts).
+  const [reloading] = useState(() => claimStaleBuildReload(error));
+
   useEffect(() => {
+    // Which screen fell over, by its first path segment (no ids, no query).
+    const page =
+      typeof window !== 'undefined'
+        ? window.location.pathname.split('/').filter(Boolean)[0] || 'home'
+        : 'ssr';
+    if (reloading) {
+      // Not a failure the customer has to act on; the event leaves with the
+      // page (FeatureReporter flushes on pagehide).
+      reportFeature('page.crash', 'rejected', { code: `StaleBuild:${page}` });
+      reloadPage();
+      return;
+    }
     /* eslint-disable no-console */
     console.error(`[Postra:error-boundary] render crash (${segment}):`, {
       name: error?.name,
@@ -33,15 +56,12 @@ export function RouteError({
     console.error('[Postra:error-boundary] stack:', error?.stack || error);
     /* eslint-enable no-console */
     Sentry.captureException(error);
-    // Which screen fell over, by its first path segment (no ids, no query).
-    const page =
-      typeof window !== 'undefined'
-        ? window.location.pathname.split('/').filter(Boolean)[0] || 'home'
-        : 'ssr';
     reportFeature('page.crash', 'failed', {
       code: `${codeOfError(error)}:${page}`,
     });
-  }, [error, segment]);
+  }, [error, segment, reloading]);
+
+  if (reloading) return null;
 
   return (
     <div className="min-h-[60vh] w-full flex items-center justify-center p-[24px]">

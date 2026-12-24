@@ -419,6 +419,8 @@ export const NOT_A_FEATURE: Record<string, string> = {
   'POST /telemetry/events':
     'carries the browser features below; each is recorded by its own name',
   '/monitor': 'health checks of the load balancer and the status page',
+  '/static-store':
+    'a script or style of another build, asked for by nginx for an open tab',
   'POST /public/csp-report': 'a browser report about our own page policy',
 };
 
