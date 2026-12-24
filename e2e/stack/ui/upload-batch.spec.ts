@@ -445,8 +445,12 @@ test('a film without its index is refused before the upload, with the reason', a
   ).toBeVisible();
   expect(sent).toEqual([]);
   await expect(page.locator('.sortable-container video, .sortable-container img')).toHaveCount(0);
-  // The uploader's own log of the refusal is the only noise.
-  expect(problems.filter((p) => !p.includes('has no moov box'))).toEqual([]);
+  // The uploader's own log of the refusal is the only noise. Firefox prints
+  // an Error given to console.error as the word "Error", without its message.
+  const uploaderLog = (p: string) =>
+    p.includes('has no moov box') ||
+    /^console: \[(Postra:upload\] upload failed|Uppy\] \[[\d:]+\]) Error$/.test(p);
+  expect(problems.filter((p) => !uploaderLog(p))).toEqual([]);
 });
 
 test('a whole film still goes to the server', async ({ page }) => {
