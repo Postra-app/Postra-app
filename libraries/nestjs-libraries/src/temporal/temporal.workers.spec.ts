@@ -5,6 +5,12 @@ jest.mock('nostr-tools', () => ({ getPublicKey: jest.fn(), Relay: class {}, fina
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import { temporalWorkers } from '@gitroom/nestjs-libraries/temporal/temporal.module';
+import {
+  WORKER_DRAIN_MS,
+  WORKER_EXIT_MS,
+  WORKER_FORCE_MS,
+  WORKER_KILL_MS,
+} from '@gitroom/nestjs-libraries/temporal/worker.drain';
 
 // The orchestrator runs one Temporal worker per task queue. Only 'main' runs
 // workflows; a provider worker given the workflows bundled them again and kept
@@ -43,6 +49,42 @@ describe('temporal workers', () => {
       'utf8'
     );
     expect(workflow).toContain("taskQueue: 'email'");
+  });
+});
+
+// A release replaces every server. The worker on a server that leaves stops
+// taking tasks and finishes the ones it holds; a post that takes a minute or
+// more to publish (a video) must be among them, not cut off and picked up
+// again minutes later.
+describe('a worker that is told to stop', () => {
+  const workers = temporalWorkers('/workflows', []);
+  const ms = (value: unknown) => {
+    expect(typeof value).toBe('number');
+    return value as number;
+  };
+
+  it('gives every queue ten minutes to finish what it holds', () => {
+    for (const worker of workers) {
+      expect(ms(worker.workerOptions?.shutdownGraceTime)).toBe(WORKER_DRAIN_MS);
+    }
+    expect(WORKER_DRAIN_MS).toBeGreaterThanOrEqual(600_000);
+  });
+
+  it('gives up, closes and is killed in that order, each after the one before', () => {
+    for (const worker of workers) {
+      expect(ms(worker.workerOptions?.shutdownForceTime)).toBe(WORKER_FORCE_MS);
+    }
+    expect(WORKER_FORCE_MS).toBeGreaterThan(WORKER_DRAIN_MS);
+    expect(WORKER_EXIT_MS).toBeGreaterThan(WORKER_FORCE_MS);
+    expect(WORKER_KILL_MS).toBeGreaterThan(WORKER_EXIT_MS);
+  });
+
+  it('closes the orchestrator at that deadline, not at a number of its own', () => {
+    const main = readFileSync(
+      join(__dirname, '../../../../apps/orchestrator/src/main.ts'),
+      'utf8'
+    );
+    expect(main).toMatch(/exitAfterDrain\([\s\S]*?WORKER_EXIT_MS\s*\)/);
   });
 });
 

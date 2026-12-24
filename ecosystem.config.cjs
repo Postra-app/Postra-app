@@ -46,8 +46,10 @@ module.exports = {
       cwd: app('orchestrator'),
       script: path.join(app('orchestrator'), 'dist/apps/orchestrator/src/main.js'),
       node_args: '--experimental-require-module',
-      // The Temporal worker drains for up to 45 s (temporal.module.ts).
-      kill_timeout: 50000,
+      // The Temporal workers finish what they hold, a post being published
+      // included, for up to ten minutes; pm2 waits a little longer
+      // (WORKER_KILL_MS in libraries/nestjs-libraries/src/temporal/worker.drain.ts).
+      kill_timeout: 625000,
     },
     {
       name: 'frontend',

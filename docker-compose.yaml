@@ -6,6 +6,10 @@ services:
       dockerfile: Dockerfile.dev
     image: postra-app:local
     container_name: postra
+    # Stopping the container lets the workers finish the posts they are
+    # publishing, for up to ten minutes; Docker's default of 10 s would kill
+    # them first (libraries/nestjs-libraries/src/temporal/worker.drain.ts).
+    stop_grace_period: 660s
     restart: always
     environment:
       # === Required Settings

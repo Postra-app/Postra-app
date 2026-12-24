@@ -1,5 +1,9 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import {
+  WORKER_EXIT_MS,
+  WORKER_KILL_MS,
+} from '../../../nestjs-libraries/src/temporal/worker.drain';
 
 // pm2's process file (ecosystem.config.cjs) decides what runs in the app
 // container. With one backend process, every restart of it was a stretch of
@@ -52,7 +56,17 @@ describe('pm2 ecosystem', () => {
 
   it('keeps the stop timeouts the container stop grace is sized for', () => {
     expect(app('backend').kill_timeout).toBe(15000);
-    expect(app('orchestrator').kill_timeout).toBe(50000);
+    // The orchestrator's workers finish the posts they are publishing
+    // before they stop; pm2 must not kill it earlier.
+    expect(app('orchestrator').kill_timeout).toBe(WORKER_KILL_MS);
+    expect(WORKER_KILL_MS).toBeGreaterThan(WORKER_EXIT_MS);
+  });
+
+  it('gives the container longer to stop than pm2 gives the orchestrator', () => {
+    const compose = readFileSync(join(root, 'docker-compose.yaml'), 'utf8');
+    const grace = compose.match(/container_name: postra\n(?:\s*#.*\n)*\s*stop_grace_period: (\d+)s/);
+    expect(grace).not.toBeNull();
+    expect(Number(grace![1]) * 1000).toBeGreaterThan(WORKER_KILL_MS);
   });
 
   it('runs Node itself, without a pnpm or dotenv wrapper above each server', () => {
