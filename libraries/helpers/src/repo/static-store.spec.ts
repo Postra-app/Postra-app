@@ -4,7 +4,7 @@ import { join } from 'path';
 
 // A release replaces the servers while people have the app open. A tab
 // loaded from the earlier build asked the new server for that build's
-// scripts and got 404 (a paying customer saw the error screen, 2026-12-23).
+// scripts, got 404 and showed the error screen.
 // Every build now writes its static files to one bucket at start, and nginx
 // asks the backend for a file Next.js does not have.
 

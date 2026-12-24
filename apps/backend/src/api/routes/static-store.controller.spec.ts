@@ -4,9 +4,8 @@ import { Readable } from 'stream';
 import { StaticStore } from '@gitroom/nestjs-libraries/static-store/static.store';
 import { StaticStoreController } from './static-store.controller';
 
-// On 2026-12-23 a paying customer saw the error screen during a release: the
-// tab was loaded from the earlier build and the new server had none of that
-// build's scripts. nginx now asks this route when Next.js answers 404 for a
+// During a release a tab loaded from the earlier build asked the new server
+// for that build's scripts, got 404 and showed the error screen. nginx now asks this route when Next.js answers 404 for a
 // static file. A real HTTP server here, because the route takes the whole
 // rest of the path.
 
@@ -70,6 +69,16 @@ describe('GET /static-store/_next/static/*', () => {
     );
     expect(res.status).toBe(404);
     expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('limits how often one address may ask, since nobody signs in here', () => {
+    const limit = (name: string) =>
+      Reflect.getMetadata(
+        `THROTTLER:${name}default`,
+        StaticStoreController.prototype.file
+      );
+    expect(limit('LIMIT')).toBe(600);
+    expect(limit('TTL')).toBe(60_000);
   });
 
   it.each([

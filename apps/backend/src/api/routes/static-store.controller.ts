@@ -1,5 +1,6 @@
 import { Controller, Get, Req, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import {
   staticContentType,
@@ -21,6 +22,10 @@ const ROUTE = '/static-store/';
 export class StaticStoreController {
   constructor(private _store: StaticStore) {}
 
+  // Anyone can ask, and a name the bucket has never seen costs a read of
+  // it. A tab that outlived a release asks for a few dozen files once; this
+  // is far above that and counts per address (throttler.provider.ts).
+  @Throttle({ default: { ttl: 60_000, limit: 600 } })
   @Get('/*path')
   async file(@Req() req: Request, @Res() res: Response) {
     const path = req.path.slice(req.path.indexOf(ROUTE) + ROUTE.length);
