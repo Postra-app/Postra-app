@@ -51,9 +51,8 @@ describe('isCopilotMetadataQuery', () => {
   });
 });
 
-// Redis was stopped on staging (drill 2026-12-25): the database was fine, and
-// a signed-in customer's "Save" was still answered 500, because the request
-// could not be counted.
+// With Redis away and the database fine, a signed-in customer's "Save" was
+// still answered 500, because the request could not be counted.
 describe('a route whose requests cannot be counted', () => {
   class Routes {
     @Throttle({ default: { ttl: 300_000, limit: 120 } })

@@ -1,9 +1,9 @@
 // The channel list could not be loaded and nothing from an earlier load is
 // on screen. The list hook falls back to an empty list, so without this the
-// calendar told a customer "No channels yet" while their channels were fine:
-// seen for 15 s while the database switched to its standby. Until an answer
-// comes the calendar stays on its loading screen (the toast already says the
-// server is unavailable) and asks again.
+// calendar told a customer "No channels yet" while their channels were fine,
+// for as long as the server could not answer. Until an answer comes the
+// calendar stays on its loading screen (the toast already says the server is
+// unavailable) and asks again.
 export const channelListNotLoaded = (
   error: unknown,
   integrations: unknown

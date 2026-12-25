@@ -147,9 +147,9 @@ const INFRA_CODES = new Set([
 // database whose host does not answer at all (the instance stopped or lost,
 // its zone gone) arrives as node-postgres's own plain Error, with no code and
 // no Prisma name. Only a refused connection gets a Prisma code (P1001).
-// These went unrecognised: with the staging database stopped, every signed-in
-// customer was answered 401 and signed out (drill 2026-12-25). The messages
-// are checked against the installed driver in auth.middleware.outage.spec.ts.
+// These went unrecognised: with the database stopped, every signed-in
+// customer was answered 401 and signed out. The messages are checked against
+// the installed driver in auth.middleware.outage.spec.ts.
 const INFRA_PG_MESSAGES = [
   'Connection terminated due to connection timeout', // the host did not answer
   'Connection terminated unexpectedly', // the connection was cut

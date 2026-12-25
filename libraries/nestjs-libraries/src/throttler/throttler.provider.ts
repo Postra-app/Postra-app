@@ -48,7 +48,7 @@ const WORKS_WITHOUT_COUNTER = 'throttle:works-without-counter';
  * when the store that counts requests (Redis) does not answer, the request
  * is let through uncounted. Without this, saving a post answered 500 for as
  * long as Redis was away although the database, where the post goes, was
- * fine (drill 2026-12-25). Not for sign-in, AI or media routes: there the
+ * fine. Not for sign-in, AI or media routes: there the
  * limit is the protection, and they stay refused.
  */
 export const WorksWithoutRequestCounter = () =>

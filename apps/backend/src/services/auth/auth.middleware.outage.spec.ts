@@ -114,9 +114,9 @@ describe('session check when the database fails', () => {
 
 // The database host that does not answer at all: a stopped or lost instance,
 // a zone that is gone. Prisma 7 reaches Postgres through node-postgres, which
-// reports this as a plain Error without a code. It was not recognised, and
-// with the staging database stopped every signed-in customer was answered 401
-// and sent to the sign-in page (drill 2026-12-25).
+// reports this as a plain Error without a code. It was not recognised, so a
+// stopped database answered every signed-in customer 401 and sent them to
+// the sign-in page.
 describe('session check when the database host does not answer', () => {
   // Its own user id: the tests above leave user-1 in the session cache, and a
   // cached user never reaches the database.

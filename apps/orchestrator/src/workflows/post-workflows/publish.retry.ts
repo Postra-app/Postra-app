@@ -34,7 +34,7 @@ export const publishRetry = (err: unknown): 'now' | 'later' | 'no' => {
 // What a failed publish tells the customer after "We couldn't confirm your
 // post on <platform>". The platform's own words help ("Invalid media").
 // Temporal's do not: a worker that died while publishing left "activity
-// Heartbeat timeout" in the customer's notification (2026-12-25). A timeout
+// Heartbeat timeout" in the customer's notification. A timeout
 // gives no reason; the notification still says to check the channel.
 export const publishFailureReason = (err: unknown): string => {
   if (err instanceof ActivityFailure) {
