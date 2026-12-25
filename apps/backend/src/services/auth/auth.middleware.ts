@@ -143,11 +143,57 @@ const INFRA_CODES = new Set([
   'ETIMEDOUT',
   'EPIPE',
 ]);
+// Since Prisma 7 the client talks to Postgres through node-postgres, and a
+// database whose host does not answer at all (the instance stopped or lost,
+// its zone gone) arrives as node-postgres's own plain Error, with no code and
+// no Prisma name. Only a refused connection gets a Prisma code (P1001).
+// These went unrecognised: with the staging database stopped, every signed-in
+// customer was answered 401 and signed out (drill 2026-12-25). The messages
+// are checked against the installed driver in auth.middleware.outage.spec.ts.
+const INFRA_PG_MESSAGES = [
+  'Connection terminated due to connection timeout', // the host did not answer
+  'Connection terminated unexpectedly', // the connection was cut
+  'timeout exceeded when trying to connect', // the pool waited for a connection
+  'Client has encountered a connection error and is not queryable',
+];
+// What Postgres says while it shuts down or starts, and when it is full.
+const INFRA_PG_STATES = new Set([
+  '57P01', // admin_shutdown
+  '57P02', // crash_shutdown
+  '57P03', // cannot_connect_now: starting up or shutting down
+  '53300', // too_many_connections
+]);
+// The driver adapter's own names for a database it could not talk to.
+const INFRA_ADAPTER_KINDS = new Set([
+  'DatabaseNotReachable',
+  'ConnectionClosed',
+  'SocketTimeout',
+  'TooManyConnections',
+]);
 export const isInfrastructureFailure = (err: unknown): boolean => {
-  const e = err as { name?: string; code?: string; errorCode?: string; cause?: unknown };
+  const e = err as {
+    name?: string;
+    code?: string;
+    errorCode?: string;
+    message?: unknown;
+    meta?: { driverAdapterError?: { cause?: { kind?: string; code?: string } } };
+    cause?: unknown;
+  };
   if (!e || typeof e !== 'object') return false;
   if (INFRA_PRISMA.has(e.name || '')) return true;
   if (INFRA_CODES.has(e.code || '') || INFRA_CODES.has(e.errorCode || '')) return true;
+  if (INFRA_PG_STATES.has(e.code || '')) return true;
+  const adapter = e.meta?.driverAdapterError?.cause;
+  if (adapter) {
+    if (INFRA_ADAPTER_KINDS.has(adapter.kind || '')) return true;
+    if (adapter.kind === 'postgres' && INFRA_PG_STATES.has(adapter.code || '')) return true;
+  }
+  if (
+    typeof e.message === 'string' &&
+    INFRA_PG_MESSAGES.some((m) => (e.message as string).startsWith(m))
+  ) {
+    return true;
+  }
   return !!e.cause && e.cause !== err && isInfrastructureFailure(e.cause);
 };
 
