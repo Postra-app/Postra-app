@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 
 // The agent budget is read before a run and spent as it goes, so every run
@@ -6,9 +7,19 @@ import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 // runs in flight per organisation bounds that overshoot; the in-run check
 // every few steps stops each of them.
 export const AGENT_RUNS_PER_ORG = 2;
-// A crashed process never releases its slot; the key expires instead. Longer
-// than any run (25 steps, 120 s: agent-budget.ts).
-const SLOT_TTL_SECONDS = 600;
+// A run holds its slot as a lease that it renews while it is answering. A
+// process that dies (a server lost, an out-of-memory kill) stops renewing,
+// and its slot is free again when the lease runs out. The slots used to be
+// one counter with one expiry for the organisation, pushed out by every new
+// run: a slot left by a dead process stayed taken for as long as the customer
+// kept using the assistant, and after two of them every message was refused
+// as "already answering in another chat" (drill 2026-12-25).
+export const AGENT_RUN_LEASE_MS = 90_000;
+const RENEW_MS = 30_000;
+// Longer than any run (25 steps, 120 s: agent-budget.ts): a run that hangs in
+// a living process stops renewing after this and gives its slot back too.
+export const AGENT_RUN_MAX_HOLD_MS = 600_000;
+const FAR = Number.MAX_SAFE_INTEGER;
 
 // CopilotKit's single-route envelope ({ method, params, body }): agent/run is
 // a reply and agent/suggest asks the model for suggestions; info and
@@ -50,19 +61,35 @@ export const agentRouteRequest = (
 export const takeAgentRunSlot = async (
   orgId: string
 ): Promise<(() => Promise<void>) | null> => {
-  const key = `agent-runs:${orgId}`;
-  const running = await ioRedis.incr(key);
-  if (running > AGENT_RUNS_PER_ORG) {
-    await ioRedis.decr(key);
-    // No TTL refresh here: refused attempts kept extending a counter left
-    // behind by a crashed process, so it never expired.
+  // Members are runs, scores the time each lease ends.
+  const key = `agent-run-leases:${orgId}`;
+  const run = randomUUID();
+  const started = Date.now();
+  await ioRedis.zremrangebyscore(key, 0, started);
+  await ioRedis.zadd(key, started + AGENT_RUN_LEASE_MS, run);
+  const running = await ioRedis.zrangebyscore(key, started, FAR);
+  if (running.length > AGENT_RUNS_PER_ORG) {
+    await ioRedis.zrem(key, run);
     return null;
   }
-  await ioRedis.expire(key, SLOT_TTL_SECONDS);
+  // Housekeeping only: an organisation that stops using the assistant leaves
+  // no key behind.
+  await ioRedis.expire(key, AGENT_RUN_MAX_HOLD_MS / 1000);
   let released = false;
+  const renew = setInterval(() => {
+    if (released || Date.now() - started >= AGENT_RUN_MAX_HOLD_MS) {
+      clearInterval(renew);
+      return;
+    }
+    ioRedis
+      .zadd(key, Date.now() + AGENT_RUN_LEASE_MS, run)
+      .catch((): undefined => undefined);
+  }, RENEW_MS);
+  renew.unref?.();
   return async () => {
     if (released) return;
     released = true;
-    await ioRedis.decr(key);
+    clearInterval(renew);
+    await ioRedis.zrem(key, run);
   };
 };
