@@ -96,6 +96,10 @@ describe('postWorkflowV110 — worker restarts mid-publish', () => {
     expect(activities.changeState).toHaveBeenCalledWith('p1', 'ERROR', expect.anything(), [post]);
     const body = activities.inAppNotification.mock.calls.at(-1)![2];
     expect(body).toContain('Check the channel before trying again');
+    // Temporal's words for a worker that died are not for the customer.
+    expect(body).toBe(
+      "We couldn't confirm your post on Telegram. Check the channel before trying again, it may have gone out."
+    );
   });
 
   it('activity hung for the whole startToClose budget: not retried', async () => {
@@ -105,6 +109,7 @@ describe('postWorkflowV110 — worker restarts mid-publish', () => {
 
     expect(activities.postSocialById).toHaveBeenCalledTimes(1);
     expect(notifications()).toContain('fail');
+    expect(activities.inAppNotification.mock.calls.at(-1)![2]).not.toMatch(/timeout/i);
   });
 
   it('keeps v1.0.8 retries for ordinary errors: 3 attempts, 2 minutes apart', async () => {

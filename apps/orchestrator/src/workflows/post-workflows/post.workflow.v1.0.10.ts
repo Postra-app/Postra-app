@@ -14,7 +14,11 @@ import { platformName } from '@gitroom/helpers/utils/platform.name';
 import { PostResponse } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { TypedSearchAttributes } from '@temporalio/common';
-import { MAX_PUBLISH_RETRIES, publishRetry } from './publish.retry';
+import {
+  MAX_PUBLISH_RETRIES,
+  publishFailureReason,
+  publishRetry,
+} from './publish.retry';
 import { postId as postIdSearchParam } from '@gitroom/nestjs-libraries/temporal/temporal.search.attribute';
 
 const proxyTaskQueue = (taskQueue: string) => {
@@ -395,10 +399,7 @@ export async function postWorkflowV110({
         // failure turned the post red in silence — no bell, no email
         // (a Telegram failure on production). Say so, and say to
         // check the channel before retrying, for the reason above.
-        const reason =
-          (err instanceof ActivityFailure && err.cause?.message) ||
-          (err as any)?.message ||
-          '';
+        const reason = publishFailureReason(err);
         await inAppNotification(
           post.organizationId,
           `Error posting on ${platform} for ${channelName(post)}`,
