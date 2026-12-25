@@ -15,6 +15,11 @@ export interface OfferRow {
 export const offerLink = (frontEndUrl: string, code: string) =>
   `${frontEndUrl}/auth/register?region=uk&offer=${code}`;
 
+// The link's last day as the server counts it (UTC), in the admin's date
+// format: in a time zone east of UTC the local date is already the day after.
+export const offerLastDay = (expiresAt: string, locale?: string) =>
+  new Date(expiresAt).toLocaleDateString(locale, { timeZone: 'UTC' });
+
 export const offerState = (
   row: Pick<OfferRow, 'consumedAt' | 'expiresAt'>,
   now = Date.now()

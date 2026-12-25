@@ -16,6 +16,7 @@ jest.mock('@gitroom/nestjs-libraries/redis/auth-context.cache', () => ({
   bustAuthContextCacheForUsers: jest.fn().mockResolvedValue(undefined),
 }));
 
+import { Logger } from '@nestjs/common';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 
 // An offer link is sent to one company: whoever signs up through it before
@@ -48,8 +49,6 @@ const build = (over: Record<string, any> = {}) => {
       .mockImplementation(async (code: string, at: Date) =>
         code === OFFER.code && OFFER.expiresAt > at ? OFFER : null
       ),
-    consumeSignupOffer: jest.fn().mockResolvedValue(true),
-    releaseSignupOffer: jest.fn().mockResolvedValue(undefined),
     ...over,
   };
   const integrationService = {
@@ -157,14 +156,24 @@ describe('what the sign-up page is told about a link', () => {
   });
 });
 
+// The link is claimed by the same write as the plan (the repository puts both
+// in one transaction, proved on a real database by the stack test), so a
+// link is never used up without its plan and never gives two.
+const claimOf = (repository: any) =>
+  repository.createOrUpdateSubscription.mock.calls[0][12];
+const refusal = (code: string) => Object.assign(new Error(code), { code });
+
 describe('the plan of an offer link', () => {
+  const ON_TIME = new Date('2027-01-06T09:00:00Z');
+
   it('goes on the organisation made through the link, for the months of the offer, without a card', async () => {
     const { service, repository, auditService, notificationService } = build();
     const before = Date.now();
-    await expect(service.applySignupOffer('org-1')).resolves.toBe(true);
-    expect(repository.consumeSignupOffer).toHaveBeenCalledWith('offer-1', 'org-1', SIGNED_UP);
-    const call = repository.createOrUpdateSubscription.mock.calls[0];
-    expect(JSON.stringify(call)).toContain('ULTIMATE');
+    await expect(service.applySignupOffer('org-1', ON_TIME)).resolves.toBe(true);
+    expect(repository.createOrUpdateSubscription).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(repository.createOrUpdateSubscription.mock.calls[0])).toContain('ULTIMATE');
+    // The claim rides with the plan: one transaction in the repository.
+    expect(claimOf(repository)).toEqual({ offerId: 'offer-1', signedUpAt: SIGNED_UP });
     const comp = compOf(repository);
     expect(comp.reason).toBe('offer');
     const days = (comp.endsAt.getTime() - before) / 86_400_000;
@@ -179,18 +188,26 @@ describe('the plan of an offer link', () => {
 
   it('an organisation that did not come through a link gets nothing', async () => {
     const { service, repository } = build({ signupOfferOf: jest.fn().mockResolvedValue(null) });
-    await expect(service.applySignupOffer('org-1')).resolves.toBe(false);
+    await expect(service.applySignupOffer('org-1', ON_TIME)).resolves.toBe(false);
     expect(repository.findOpenSignupOffer).not.toHaveBeenCalled();
     expect(repository.createOrUpdateSubscription).not.toHaveBeenCalled();
   });
 
   it('counts the day of the sign-up, not of the activation', async () => {
-    // Signed up on the last day; the activation link is opened days later.
+    // Signed up on the last day; the activation link is opened two days later.
     const lastDay = new Date('2027-01-08T22:00:00Z');
     const { service } = build({
       signupOfferOf: jest.fn().mockResolvedValue({ code: OFFER.code, signedUpAt: lastDay }),
     });
-    await expect(service.applySignupOffer('org-1')).resolves.toBe(true);
+    await expect(service.applySignupOffer('org-1', new Date('2027-01-10T08:00:00Z'))).resolves.toBe(true);
+  });
+
+  it('an account that becomes active more than a week after the last day gets the usual account', async () => {
+    const { service, repository } = build();
+    await expect(service.applySignupOffer('org-1', new Date('2027-01-16T00:00:00Z'))).resolves.toBe(false);
+    expect(repository.createOrUpdateSubscription).not.toHaveBeenCalled();
+    // The last moment of the grace still counts.
+    await expect(service.applySignupOffer('org-1', new Date('2027-01-15T23:59:59Z'))).resolves.toBe(true);
   });
 
   it('a sign-up after the last day gets the usual account, not the plan', async () => {
@@ -198,30 +215,49 @@ describe('the plan of an offer link', () => {
     const { service, repository } = build({
       signupOfferOf: jest.fn().mockResolvedValue({ code: OFFER.code, signedUpAt: late }),
     });
-    await expect(service.applySignupOffer('org-1')).resolves.toBe(false);
-    expect(repository.consumeSignupOffer).not.toHaveBeenCalled();
+    await expect(service.applySignupOffer('org-1', late)).resolves.toBe(false);
     expect(repository.createOrUpdateSubscription).not.toHaveBeenCalled();
   });
 
-  it('a second organisation through the same link gets nothing', async () => {
-    const { service, repository } = build({ consumeSignupOffer: jest.fn().mockResolvedValue(false) });
-    await expect(service.applySignupOffer('org-2')).resolves.toBe(false);
-    expect(repository.createOrUpdateSubscription).not.toHaveBeenCalled();
+  it.each([
+    ['another organisation claimed the link first', 'P2025'],
+    ['the organisation already has, or had, a plan', 'P2002'],
+  ])('when the write refuses because %s, nothing is given and nothing is logged as a fault', async (_name, code) => {
+    const { service, auditService, notificationService } = build({
+      createOrUpdateSubscription: jest.fn().mockRejectedValue(refusal(code)),
+    });
+    const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    try {
+      await expect(service.applySignupOffer('org-2', ON_TIME)).resolves.toBe(false);
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+    expect(auditService.record).not.toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'subscription.offer.applied' })
+    );
+    expect(notificationService.welcome).not.toHaveBeenCalled();
   });
 
-  it('a plan already in force stays and the link is not used up', async () => {
+  it('a plan already in force stays and the link is not touched', async () => {
     const { service, repository } = build({
       getSubscriptionByOrgId: jest.fn().mockResolvedValue({ subscriptionTier: 'PRO' }),
     });
-    await expect(service.applySignupOffer('org-1')).resolves.toBe(false);
-    expect(repository.consumeSignupOffer).not.toHaveBeenCalled();
+    await expect(service.applySignupOffer('org-1', ON_TIME)).resolves.toBe(false);
+    expect(repository.createOrUpdateSubscription).not.toHaveBeenCalled();
   });
 
-  it('a failed write frees the link for another try and never fails the sign-up', async () => {
-    const { service, repository } = build({
-      createOrUpdateSubscription: jest.fn().mockRejectedValue(new Error('database away')),
-    });
-    await expect(service.applySignupOffer('org-1')).resolves.toBe(false);
-    expect(repository.releaseSignupOffer).toHaveBeenCalledWith('offer-1', 'org-1');
+  it('a failed write never fails the sign-up, is logged, and the next try gives the plan', async () => {
+    const write = jest.fn().mockRejectedValueOnce(new Error('database away')).mockResolvedValue({});
+    const { service } = build({ createOrUpdateSubscription: write });
+    const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    try {
+      await expect(service.applySignupOffer('org-1', ON_TIME)).resolves.toBe(false);
+      expect(logged).toHaveBeenCalledWith(expect.stringContaining('[offer] not applied to org-1'));
+    } finally {
+      logged.mockRestore();
+    }
+    // The activation link opened again, or a password reset, asks once more.
+    await expect(service.applySignupOffer('org-1', ON_TIME)).resolves.toBe(true);
   });
 });

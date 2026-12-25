@@ -149,6 +149,41 @@ test('a sign-up through an offer link gets the plan for its months, and the link
   }
 });
 
+// The link is claimed in the same transaction as the plan is written: two
+// sign-ups arriving together cannot both get it, and the one that does not
+// is an ordinary account.
+test('two sign-ups through one link at the same moment: one plan, one ordinary account', async () => {
+  test.setTimeout(180_000);
+  const staff = await administrator();
+  const stamp = `${process.pid}-${Date.now()}`;
+  const emails = [0, 1, 2, 3].map((n) => `race-${n}-${stamp}@example.com`);
+  let offerId = '';
+  try {
+    const made = await staff.api.post('/admin/signup-offers', {
+      data: { subscription: 'PRO', months: 1, days: 7 },
+    });
+    expect(made.status(), await made.text()).toBe(201);
+    const offer = await made.json();
+    offerId = offer.id;
+
+    const results = await Promise.all(emails.map((email) => signUp(email, offer.code)));
+    for (const result of results) expect(result.status, result.text).toBeLessThan(300);
+
+    const orgs = await Promise.all(emails.map((email) => orgOf(email)));
+    const withPlan = orgs.filter((org) => org.subscription);
+    expect(withPlan).toHaveLength(1);
+    expect(withPlan[0].subscription).toMatchObject({ subscriptionTier: 'PRO', compReason: 'offer' });
+    const used = await prisma.signupOffer.findUniqueOrThrow({ where: { id: offer.id } });
+    expect(used.organizationId).toBe(withPlan[0].id);
+    // The others keep the trial offer of any new account.
+    for (const org of orgs.filter((o) => !o.subscription)) expect(org.allowTrial).toBe(true);
+  } finally {
+    for (const email of emails) await removeUser(email);
+    if (offerId) await prisma.signupOffer.deleteMany({ where: { id: offerId } });
+    await staff.remove();
+  }
+});
+
 test('a link past its last day, a deleted link and an unknown code give an ordinary account', async () => {
   test.setTimeout(180_000);
   const staff = await administrator();

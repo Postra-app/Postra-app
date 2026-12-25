@@ -405,6 +405,10 @@ export type CompReason = (typeof COMP_REASONS)[number];
 
 // How many days an offer link can be used for after it is made.
 export const OFFER_VALID_DAYS = [2, 7, 14, 30] as const;
+// A sign-up through an offer link counts when it is made by the link's last
+// day; the account may become active (the activation mail) this many days
+// after that day and still get the plan.
+export const OFFER_ACTIVATION_GRACE_DAYS = 7;
 export const isOfferValidDays = (value: unknown): value is number =>
   (OFFER_VALID_DAYS as readonly unknown[]).includes(value);
 

@@ -316,23 +316,6 @@ export class SubscriptionRepository {
     return org?.signupOffer ? { code: org.signupOffer, signedUpAt: org.createdAt } : null;
   }
 
-  // One link, one organisation: of two accounts made through the same link,
-  // only the first to become active gets the plan.
-  async consumeSignupOffer(id: string, organizationId: string, signedUpAt: Date) {
-    const { count } = await this._signupOffer.model.signupOffer.updateMany({
-      where: { id, consumedAt: null, expiresAt: { gt: signedUpAt } },
-      data: { consumedAt: new Date(), organizationId },
-    });
-    return count === 1;
-  }
-
-  async releaseSignupOffer(id: string, organizationId: string) {
-    await this._signupOffer.model.signupOffer.updateMany({
-      where: { id, organizationId },
-      data: { consumedAt: null, organizationId: null },
-    });
-  }
-
   // Only while it is still an ended comp: a write in between (an extension,
   // a Stripe plan, a lifetime grant) moves or clears compEndsAt.
   async softDeleteExpiredComp(orgId: string, now: Date) {
@@ -475,7 +458,11 @@ export class SubscriptionRepository {
       originalTransactionId: string;
       signedAt: Date;
       expiresAt: Date | null;
-    }
+    },
+    // Set only when the plan comes from an offer link: the link is claimed
+    // in the same transaction as the plan is written, so one link gives one
+    // plan and a claimed link always has its plan.
+    claim?: { offerId: string; signedUpAt: Date }
   ) {
     const findOrg =
       org || (await this.getOrganizationByCustomerId(customerId))!;
@@ -485,6 +472,42 @@ export class SubscriptionRepository {
     }
 
     const writes: any[] = [];
+    if (claim) {
+      // Both writes refuse rather than return a count, and a refusal rolls
+      // the whole transaction back. The first fails (P2025) when the link is
+      // used or was past its last day at sign-up. The second fails (P2002)
+      // when the organisation has, or ever had, a plan: an offer is for a
+      // new account and never replaces what is there.
+      writes.push(
+        this._signupOffer.model.signupOffer.update({
+          where: {
+            id: claim.offerId,
+            consumedAt: null,
+            expiresAt: { gt: claim.signedUpAt },
+          },
+          data: { consumedAt: new Date(), organizationId: findOrg.id },
+        }),
+        this._subscription.model.subscription.create({
+          data: {
+            organizationId: findOrg.id,
+            subscriptionTier: billing,
+            isLifetime: false,
+            totalChannels,
+            period,
+            cancelAt: null,
+            identifier,
+            compReason: comp?.reason ?? null,
+            compEndsAt: comp?.endsAt ?? null,
+          },
+        }),
+        this._organization.model.organization.update({
+          where: { id: findOrg.id },
+          data: { isTrailing, allowTrial: false },
+        })
+      );
+      await this._prismaTransaction.model.$transaction(writes);
+      return;
+    }
     writes.push(
       this._subscription.model.subscription.upsert({
       where: {

@@ -122,6 +122,14 @@ describe('a sign-up through an offer link', () => {
     expect(offered).toEqual(['org-of-u1']);
   });
 
+  it('the activation link opened again on an active account asks again for a plan that did not arrive', async () => {
+    const users = { [EMAIL]: { id: 'u5', email: EMAIL, activated: true } };
+    const { s, offered } = service(users);
+    const code = AuthChecker.signJWT({ id: 'u5', email: EMAIL, activated: false, purpose: 'activate' });
+    await s.activate(code, '');
+    expect(offered).toEqual(['org-of-u5']);
+  });
+
   it('accounts active from the start (no email provider) get the plan at sign-up', async () => {
     const { s, offered } = service({}, true);
     await s.routeAuth('LOCAL', form({ signupOffer: CODE }), '1.2.3.4', 'ua');

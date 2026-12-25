@@ -3,6 +3,7 @@ import {
   COMPABLE_TIERS,
   COMP_MONTHS,
   COMP_REASONS,
+  OFFER_ACTIVATION_GRACE_DAYS,
   OFFER_VALID_DAYS,
   isCompMonths,
   isCompReason,
@@ -425,7 +426,9 @@ export class SubscriptionService {
       originalTransactionId: string;
       signedAt: Date;
       expiresAt: Date | null;
-    }
+    },
+    // The offer link this plan comes from; claimed with the write.
+    claim?: { offerId: string; signedUpAt: Date }
   ) {
     if (!code) {
       // Addressed by org (an admin comp) rather than by Stripe customer:
@@ -495,7 +498,8 @@ export class SubscriptionService {
         org ? { id: org } : undefined,
         periodAnchor,
         comp,
-        apple
+        apple,
+        claim
       );
     await this.bustMembersAuthCache(org, customerId);
     return result;
@@ -885,7 +889,10 @@ export class SubscriptionService {
     stripeSubscriptionOpen?: (customerId: string) => Promise<boolean>,
     // How long and why. No months = until revoked; no reason = 'compensation'
     // (what every comp was before reasons were kept).
-    terms: { months?: number | null; reason?: string | null } = {}
+    terms: { months?: number | null; reason?: string | null } = {},
+    // An offer link to claim in the same transaction as the plan
+    // (applySignupOffer).
+    claim?: { offerId: string; signedUpAt: Date }
   ): Promise<any> {
     // Validate before the first write. The tier used to be an unvalidated
     // string indexed straight into `pricing`: an unknown key threw a 500 and
@@ -957,7 +964,9 @@ export class SubscriptionService {
       undefined,
       orgId,
       undefined,
-      { reason, endsAt }
+      { reason, endsAt },
+      undefined,
+      claim
     );
   }
 
@@ -1207,10 +1216,12 @@ export class SubscriptionService {
    * through an offer link, the plan goes on now. What counts is the day of
    * the sign-up, not of the activation: someone who signed up on the link's
    * last day and found the activation mail the next morning still gets the
-   * plan. Never throws: a failed offer must not fail the sign-up, and the
-   * link stays good for another try.
+   * plan, up to OFFER_ACTIVATION_GRACE_DAYS after that day. The link is
+   * claimed in the same transaction as the plan is written. Never throws: a
+   * failed offer must not fail the sign-up, and the link stays good for
+   * another try (the activation link opened again, a password reset).
    */
-  async applySignupOffer(organizationId: string) {
+  async applySignupOffer(organizationId: string, now = new Date()) {
     try {
       const signup = await this._subscriptionRepository.signupOfferOf(organizationId);
       if (!signup) return false;
@@ -1219,29 +1230,22 @@ export class SubscriptionService {
         signup.signedUpAt
       );
       if (!offer) return false;
-      // A plan already in force (promised to the address, or bought) stays:
-      // the link is not used up for nothing.
+      const lastActivation =
+        offer.expiresAt.getTime() + OFFER_ACTIVATION_GRACE_DAYS * 86_400_000;
+      if (now.getTime() > lastActivation) return false;
+      // A quick answer for the usual case; the write refuses as well
+      // (createOrUpdateSubscription with a claim), so nothing slips between.
       if (await this._subscriptionRepository.getSubscriptionByOrgId(organizationId)) {
         return false;
       }
-      if (
-        !(await this._subscriptionRepository.consumeSignupOffer(
-          offer.id,
-          organizationId,
-          signup.signedUpAt
-        ))
-      ) {
-        return false;
-      }
-      try {
-        await this.addSubscription(organizationId, offer.createdById, offer.tier, undefined, {
-          months: offer.months,
-          reason: 'offer',
-        });
-      } catch (err) {
-        await this._subscriptionRepository.releaseSignupOffer(offer.id, organizationId);
-        throw err;
-      }
+      await this.addSubscription(
+        organizationId,
+        offer.createdById,
+        offer.tier,
+        undefined,
+        { months: offer.months, reason: 'offer' },
+        { offerId: offer.id, signedUpAt: signup.signedUpAt }
+      );
       this._auditService.record({
         action: 'subscription.offer.applied',
         organizationId,
@@ -1251,9 +1255,14 @@ export class SubscriptionService {
       await this.welcomeInvited(organizationId);
       return true;
     } catch (err) {
-      new Logger(SubscriptionService.name).error(
-        `[offer] not applied to ${organizationId}: ${(err as Error)?.message}`
-      );
+      // P2025: another organisation claimed the link first. P2002: this one
+      // already has, or had, a plan. Both are answers, not faults.
+      const refused = ['P2025', 'P2002'].includes((err as { code?: string })?.code ?? '');
+      if (!refused) {
+        new Logger(SubscriptionService.name).error(
+          `[offer] not applied to ${organizationId}: ${(err as Error)?.message}`
+        );
+      }
       return false;
     }
   }

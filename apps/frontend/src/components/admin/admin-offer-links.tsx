@@ -20,7 +20,7 @@ import {
   withReason,
 } from './admin-ui';
 
-import { OfferRow, offerLink, offerState } from './offer-links';
+import { OfferRow, offerLastDay, offerLink, offerState } from './offer-links';
 
 export type { OfferRow };
 
@@ -211,7 +211,7 @@ export const AdminOffers: FC<{ offers: OfferRow[]; onChange: () => void }> = ({
                   <td className="p-[12px]">{o.note ?? '—'}</td>
                   <td className="p-[12px]">{tierName(o.tier)}</td>
                   <td className="p-[12px]">{o.months} mo</td>
-                  <td className="p-[12px]">{day(o.expiresAt)}</td>
+                  <td className="p-[12px]">{offerLastDay(o.expiresAt)}</td>
                   <td className="p-[12px]">
                     {state === 'used'
                       ? `${t('admin_offer_used', 'Used')} ${day(o.consumedAt!)}${
