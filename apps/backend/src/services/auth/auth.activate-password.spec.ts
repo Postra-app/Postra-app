@@ -69,6 +69,7 @@ const world = () => {
     },
     _subscriptionService: {
       hasPendingGrant: async () => false,
+      applySignupOffer: async () => false,
       applyPendingGrant: async () => true,
     },
     _userService: {

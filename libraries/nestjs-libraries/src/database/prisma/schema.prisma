@@ -30,6 +30,9 @@ model Organization {
   signupSource        String?
   signupMedium        String?
   signupCampaign      String?
+  // The code of the offer link the sign-up came through (SignupOffer.code);
+  // the plan is put on once the account is active.
+  signupOffer         String?
   // When the welcome mail went out; it is sent once per organisation.
   welcomeMailAt       DateTime?
   autoPost            AutoPost[]
@@ -56,6 +59,7 @@ model Organization {
   oauthApp            OAuthApp[]
   oauthAuthorizations OAuthAuthorization[]
   postReviews         PostReview[]
+  signupOffers        SignupOffer[]
   brandKit            BrandKit?
   mobilePushTokens    MobilePushToken[]
   pendingGrants       PendingGrant[]
@@ -468,6 +472,27 @@ model PendingGrant {
   organization   Organization?    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([email])
+  @@index([organizationId])
+}
+
+// A link we send to one company: whoever signs up through it before it
+// expires gets a plan free for some months, without a card. One link, one
+// organisation.
+model SignupOffer {
+  id             String           @id @default(cuid())
+  code           String           @unique
+  tier           SubscriptionTier
+  months         Int
+  // Who the link was sent to, for the admin list: a company name, never a
+  // person.
+  note           String?
+  createdById    String
+  createdAt      DateTime         @default(now())
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  organizationId String?
+  organization   Organization?    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([organizationId])
 }
 

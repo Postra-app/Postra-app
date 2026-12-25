@@ -3,10 +3,13 @@ import {
   COMPABLE_TIERS,
   COMP_MONTHS,
   COMP_REASONS,
+  OFFER_VALID_DAYS,
   isCompMonths,
   isCompReason,
+  isOfferValidDays,
   channelLimitFor,
   isCompableTier,
+  planLabel,
   postAllowance,
   pricing,
   trialAiAllowance,
@@ -17,6 +20,7 @@ import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/o
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { Organization } from '@prisma/client';
 import { PostCap } from '@gitroom/nestjs-libraries/database/prisma/posts/post.cap';
+import { randomBytes } from 'crypto';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 
@@ -31,6 +35,7 @@ import {
 } from '@gitroom/nestjs-libraries/services/ai.cooldown';
 import { describeAiAllowance } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/ai.allowance';
 import { normalizeEmail } from '@gitroom/helpers/utils/email.normalize';
+import { cleanSignupValue } from '@gitroom/helpers/utils/signup.source';
 
 // The start of the current monthly period, counted from the subscription's
 // day of the month — the window AI credits are counted in.
@@ -1114,6 +1119,140 @@ export class SubscriptionService {
     } catch (err) {
       new Logger(SubscriptionService.name).error(
         `[pending-grant] not applied to ${organizationId}: ${(err as Error)?.message}`
+      );
+      return false;
+    }
+  }
+
+  listSignupOffers() {
+    return this._subscriptionRepository.listSignupOffers();
+  }
+
+  /**
+   * Make an offer link for one company: whoever signs up through it within
+   * `days` gets `tier` free for `months`, without a card. The link is used
+   * once. `note` says who it was sent to (a company name) for the admin list.
+   */
+  async createSignupOffer(
+    tier: string,
+    terms: { months?: number | null; days?: number | null; note?: string | null },
+    actorUserId: string
+  ) {
+    if (!isCompableTier(tier)) {
+      throw new HttpException(
+        `Unknown subscription tier "${tier}". Expected one of ${COMPABLE_TIERS.join(', ')}.`,
+        400
+      );
+    }
+    // An offer always ends: "until revoked" is for comps given by hand.
+    if (!isCompMonths(terms.months)) {
+      throw new HttpException(
+        `An offer lasts ${COMP_MONTHS.join(', ')} months.`,
+        400
+      );
+    }
+    if (!isOfferValidDays(terms.days)) {
+      throw new HttpException(
+        `An offer link works for ${OFFER_VALID_DAYS.join(', ')} days.`,
+        400
+      );
+    }
+    // Raw request body: anything but a short text is dropped, not a 500.
+    const note =
+      typeof terms.note === 'string' && terms.note.trim()
+        ? terms.note.trim().slice(0, 120)
+        : null;
+    const offer = await this._subscriptionRepository.createSignupOffer({
+      // Lower-case letters and digits: the code travels through sign-up with
+      // the campaign labels, which keep nothing else (signup.source.ts).
+      code: randomBytes(12).toString('hex'),
+      tier,
+      months: terms.months,
+      note,
+      createdById: actorUserId,
+      // The whole last day counts (UTC): the page says "ends on 1 January".
+      expiresAt: dayjs.utc().add(terms.days, 'day').endOf('day').toDate(),
+    });
+    this._auditService.record({
+      action: 'subscription.offer',
+      userId: actorUserId,
+      metadata: { offerId: offer.id, tier, months: offer.months, days: terms.days },
+    });
+    return offer;
+  }
+
+  async deleteSignupOffer(id: string) {
+    const { count } = await this._subscriptionRepository.deleteOpenSignupOffer(id);
+    return { deleted: count > 0 };
+  }
+
+  /**
+   * What the sign-up page says about an offer link. An unknown, used and
+   * expired code all read the same: null.
+   */
+  async describeSignupOffer(code: unknown, now = new Date()) {
+    const clean = cleanSignupValue(code);
+    if (!clean) return null;
+    const offer = await this._subscriptionRepository.findOpenSignupOffer(clean, now);
+    if (!offer) return null;
+    return {
+      plan: planLabel(offer.tier),
+      months: offer.months,
+      expiresAt: offer.expiresAt,
+    };
+  }
+
+  /**
+   * Called when an account becomes active: if its organisation was made
+   * through an offer link, the plan goes on now. What counts is the day of
+   * the sign-up, not of the activation: someone who signed up on the link's
+   * last day and found the activation mail the next morning still gets the
+   * plan. Never throws: a failed offer must not fail the sign-up, and the
+   * link stays good for another try.
+   */
+  async applySignupOffer(organizationId: string) {
+    try {
+      const signup = await this._subscriptionRepository.signupOfferOf(organizationId);
+      if (!signup) return false;
+      const offer = await this._subscriptionRepository.findOpenSignupOffer(
+        signup.code,
+        signup.signedUpAt
+      );
+      if (!offer) return false;
+      // A plan already in force (promised to the address, or bought) stays:
+      // the link is not used up for nothing.
+      if (await this._subscriptionRepository.getSubscriptionByOrgId(organizationId)) {
+        return false;
+      }
+      if (
+        !(await this._subscriptionRepository.consumeSignupOffer(
+          offer.id,
+          organizationId,
+          signup.signedUpAt
+        ))
+      ) {
+        return false;
+      }
+      try {
+        await this.addSubscription(organizationId, offer.createdById, offer.tier, undefined, {
+          months: offer.months,
+          reason: 'offer',
+        });
+      } catch (err) {
+        await this._subscriptionRepository.releaseSignupOffer(offer.id, organizationId);
+        throw err;
+      }
+      this._auditService.record({
+        action: 'subscription.offer.applied',
+        organizationId,
+        userId: offer.createdById,
+        metadata: { offerId: offer.id, tier: offer.tier, months: offer.months },
+      });
+      await this.welcomeInvited(organizationId);
+      return true;
+    } catch (err) {
+      new Logger(SubscriptionService.name).error(
+        `[offer] not applied to ${organizationId}: ${(err as Error)?.message}`
       );
       return false;
     }

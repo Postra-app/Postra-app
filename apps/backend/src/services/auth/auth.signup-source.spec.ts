@@ -22,6 +22,7 @@ const service = (overrides: Record<string, unknown> = {}) => {
     },
     _subscriptionService: {
       hasPendingGrant: async () => false,
+      applySignupOffer: async () => false,
       applyPendingGrant: async () => false,
     },
     _userService: {

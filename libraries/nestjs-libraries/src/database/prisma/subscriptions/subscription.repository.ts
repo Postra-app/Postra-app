@@ -16,7 +16,8 @@ export class SubscriptionRepository {
     private readonly _credits: PrismaRepository<'credits'>,
     private _usedCodes: PrismaRepository<'usedCodes'>,
     private readonly _prismaTransaction: PrismaTransaction,
-    private readonly _pendingGrant: PrismaRepository<'pendingGrant'>
+    private readonly _pendingGrant: PrismaRepository<'pendingGrant'>,
+    private readonly _signupOffer: PrismaRepository<'signupOffer'>
   ) {}
 
   getUserAccount(userId: string) {
@@ -271,6 +272,65 @@ export class SubscriptionRepository {
       data: { consumedAt: new Date(), organizationId },
     });
     return count === 1;
+  }
+
+  createSignupOffer(data: {
+    code: string;
+    tier: 'STANDARD' | 'TEAM' | 'PRO' | 'ULTIMATE';
+    months: number;
+    note: string | null;
+    createdById: string;
+    expiresAt: Date;
+  }) {
+    return this._signupOffer.model.signupOffer.create({ data });
+  }
+
+  listSignupOffers() {
+    return this._signupOffer.model.signupOffer.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      include: { organization: { select: { name: true } } },
+    });
+  }
+
+  // A link nobody has used yet can be taken back; a used one is history.
+  deleteOpenSignupOffer(id: string) {
+    return this._signupOffer.model.signupOffer.deleteMany({
+      where: { id, consumedAt: null },
+    });
+  }
+
+  // Still good at `now`: not used and not past its last day.
+  findOpenSignupOffer(code: string, now: Date) {
+    return this._signupOffer.model.signupOffer.findFirst({
+      where: { code, consumedAt: null, expiresAt: { gt: now } },
+    });
+  }
+
+  // The code an organisation signed up with, and when it did.
+  async signupOfferOf(organizationId: string) {
+    const org = await this._organization.model.organization.findUnique({
+      where: { id: organizationId },
+      select: { signupOffer: true, createdAt: true },
+    });
+    return org?.signupOffer ? { code: org.signupOffer, signedUpAt: org.createdAt } : null;
+  }
+
+  // One link, one organisation: of two accounts made through the same link,
+  // only the first to become active gets the plan.
+  async consumeSignupOffer(id: string, organizationId: string, signedUpAt: Date) {
+    const { count } = await this._signupOffer.model.signupOffer.updateMany({
+      where: { id, consumedAt: null, expiresAt: { gt: signedUpAt } },
+      data: { consumedAt: new Date(), organizationId },
+    });
+    return count === 1;
+  }
+
+  async releaseSignupOffer(id: string, organizationId: string) {
+    await this._signupOffer.model.signupOffer.updateMany({
+      where: { id, organizationId },
+      data: { consumedAt: null, organizationId: null },
+    });
   }
 
   // Only while it is still an ended comp: a write in between (an extension,
