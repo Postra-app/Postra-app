@@ -7,14 +7,14 @@ import { PostsService, START_RETRY_WAITS_MS } from './posts.service';
 // moment) is saved and shown as scheduled, and goes out only when the hourly
 // sweep for missed posts finds it after its time. The failure itself was
 // swallowed without a word, so nothing told an operator why a post was late.
-const build = (start: jest.Mock, repository: object = {}) => {
+const build = (start: jest.Mock, repository: object = {}, getWorkflowHandle: jest.Mock = jest.fn()) => {
   const raw = {
     workflow: {
       list: () => (async function* () {})(),
       start,
     },
   };
-  const temporal = { client: { getRawClient: () => raw, getWorkflowHandle: jest.fn() } };
+  const temporal = { client: { getRawClient: () => raw, getWorkflowHandle } };
   const deps: any[] = [repository, {}, {}, {}, {}, {}, temporal, {}];
   return new PostsService(...(deps as [any, any, any, any, any, any, any, any]));
 };
@@ -66,9 +66,9 @@ describe('starting the publish workflow', () => {
   });
 });
 
-// Temporal was stopped for five minutes on staging (drill 2026-12-25). A post
-// saved in that time was answered 201 and then waited for the hourly sweep:
-// nothing tried to start it again when Temporal came back a minute later.
+// With Temporal unreachable for five minutes, a post saved in that time was
+// answered 201 and then waited for the hourly sweep: nothing tried to start
+// it again when Temporal came back a minute later.
 describe('a publish workflow that could not be started', () => {
   const down = new Error('14 UNAVAILABLE: connection refused');
   const queued = () => jest.fn().mockResolvedValue({ state: 'QUEUE' });
@@ -126,6 +126,42 @@ describe('a publish workflow that could not be started', () => {
     await service.startWorkflow('mastodon', 'p1', 'o1', 'DRAFT');
     await jest.advanceTimersByTimeAsync(START_RETRY_WAITS_MS.reduce((a, b) => a + b, 0));
     expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  // The start reported a failure, but Temporal had taken it (the answer was
+  // lost), or a later save on another server started the post. Starting again
+  // replaces that run, which may be publishing at that moment.
+  it('leaves alone a run that began after the failed start was sent', async () => {
+    jest.setSystemTime(new Date('2026-12-25T12:00:00Z'));
+    const start = jest.fn().mockRejectedValueOnce(down).mockResolvedValue(undefined);
+    const describe = jest.fn().mockResolvedValue({ status: { name: 'RUNNING' }, startTime: new Date('2026-12-25T12:00:01Z') });
+    const handle = jest.fn().mockResolvedValue({ describe });
+    await build(start, { getCurrentState: queued() }, handle).startWorkflow('mastodon', 'p1', 'o1', 'QUEUE');
+    await jest.advanceTimersByTimeAsync(START_RETRY_WAITS_MS.reduce((a, b) => a + b, 0));
+    expect(handle).toHaveBeenCalledWith('post_p1');
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('replaces a run left from before the failed start, and starts one that ended', async () => {
+    for (const found of [
+      { status: { name: 'RUNNING' }, startTime: new Date('2026-12-25T11:00:00Z') },
+      { status: { name: 'COMPLETED' }, startTime: new Date('2026-12-25T12:00:01Z') },
+    ]) {
+      jest.setSystemTime(new Date('2026-12-25T12:00:00Z'));
+      const start = jest.fn().mockRejectedValueOnce(down).mockResolvedValue(undefined);
+      const handle = jest.fn().mockResolvedValue({ describe: jest.fn().mockResolvedValue(found) });
+      await build(start, { getCurrentState: queued() }, handle).startWorkflow('mastodon', 'p1', 'o1', 'QUEUE');
+      await jest.advanceTimersByTimeAsync(START_RETRY_WAITS_MS[0]);
+      expect(start).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it('starts the post when Temporal knows no run of it', async () => {
+    const start = jest.fn().mockRejectedValueOnce(down).mockResolvedValue(undefined);
+    const handle = jest.fn().mockResolvedValue({ describe: jest.fn().mockRejectedValue(new Error('workflow not found')) });
+    await build(start, { getCurrentState: queued() }, handle).startWorkflow('mastodon', 'p1', 'o1', 'QUEUE');
+    await jest.advanceTimersByTimeAsync(START_RETRY_WAITS_MS[0]);
+    expect(start).toHaveBeenCalledTimes(2);
   });
 
   it('keeps trying when the database does not answer the check either', async () => {

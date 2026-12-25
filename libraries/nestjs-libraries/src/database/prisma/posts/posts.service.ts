@@ -111,7 +111,7 @@ const postCapException = () =>
 // As in CreatePostDto (ArrayMaxSize).
 // A publish run that could not be started (Temporal restarting, a network
 // blip) is tried again after these waits: soon, then every 30 s, for about
-// ten minutes in all. Until 2026-12-25 only the hourly sweep for missed posts
+// ten minutes in all. Without it only the hourly sweep for missed posts
 // picked such a post up, so a post saved during a five-minute outage went out
 // 30 minutes late. Even steps, not growing ones: with 5, 15, 30, 60, 120 and
 // 240 s the same post waited four minutes after Temporal was back.
@@ -1206,6 +1206,7 @@ export class PostsService {
       queue = fromChannel;
     }
 
+    const asked = Date.now();
     try {
       await this.startPublishRun(queue, postId, orgId);
     } catch (err: any) {
@@ -1217,7 +1218,7 @@ export class PostsService {
           err?.message || err
         }`
       );
-      this.retryStart(queue, postId, orgId, 0);
+      this.retryStart(queue, postId, orgId, 0, asked);
     }
   }
 
@@ -1256,13 +1257,36 @@ export class PostsService {
     }
   }
 
+  // Whether a publish run of this post that began at or after `since` is
+  // running. A start that reported a failure may still have reached Temporal
+  // (the answer was lost), and a later save, in this process or another, may
+  // have started the post since. Either way a retry has nothing to do, and
+  // starting again would end a run that may be publishing at this moment.
+  private async runningSince(postId: string, since: number) {
+    try {
+      const run = await this._temporalService.client.getWorkflowHandle(
+        `post_${postId}`
+      );
+      const described = await run.describe();
+      return (
+        described.status.name === 'RUNNING' &&
+        new Date(described.startTime).getTime() >= since
+      );
+    } catch (err) {
+      // No run by that name, or Temporal did not answer: the start below
+      // creates it, or fails and is tried again.
+      return false;
+    }
+  }
+
   // Lives in this process only: should it end first, the hourly sweep starts
-  // the post.
+  // the post. `asked` is when the start that failed was sent.
   private retryStart(
     queue: string,
     postId: string,
     orgId: string,
-    attempt: number
+    attempt: number,
+    asked: number
   ) {
     if (attempt >= START_RETRY_WAITS_MS.length) {
       console.error(
@@ -1278,12 +1302,15 @@ export class PostsService {
         if (current?.state !== 'QUEUE') {
           return;
         }
+        if (await this.runningSince(postId, asked)) {
+          return;
+        }
         await this.startPublishRun(queue, postId, orgId);
         console.error(
           `[posts] the publish workflow for ${postId} started on try ${attempt + 2}`
         );
       } catch (err) {
-        this.retryStart(queue, postId, orgId, attempt + 1);
+        this.retryStart(queue, postId, orgId, attempt + 1, asked);
       }
     }, START_RETRY_WAITS_MS[attempt]);
     timer.unref?.();
