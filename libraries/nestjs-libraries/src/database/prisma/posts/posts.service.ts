@@ -110,10 +110,16 @@ const postCapException = () =>
 
 // As in CreatePostDto (ArrayMaxSize).
 // A publish run that could not be started (Temporal restarting, a network
-// blip) is tried again after these waits, about eight minutes in all. Until
-// 2026-12-25 only the hourly sweep for missed posts picked such a post up, so
-// a post saved during a five-minute outage could go out an hour late.
-export const START_RETRY_WAITS_MS = [5_000, 15_000, 30_000, 60_000, 120_000, 240_000];
+// blip) is tried again after these waits: soon, then every 30 s, for about
+// ten minutes in all. Until 2026-12-25 only the hourly sweep for missed posts
+// picked such a post up, so a post saved during a five-minute outage went out
+// 30 minutes late. Even steps, not growing ones: with 5, 15, 30, 60, 120 and
+// 240 s the same post waited four minutes after Temporal was back.
+export const START_RETRY_WAITS_MS = [
+  5_000,
+  15_000,
+  ...Array.from({ length: 19 }, () => 30_000),
+];
 export const MAX_POSTS_PER_REQUEST = 50;
 export const MAX_ITEMS_PER_POST = 100;
 export const MAX_MEDIA_PER_ITEM = 20;
