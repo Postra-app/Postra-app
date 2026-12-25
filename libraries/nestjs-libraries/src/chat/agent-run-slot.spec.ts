@@ -16,6 +16,13 @@ jest.mock('@gitroom/nestjs-libraries/redis/redis.service', () => ({
       [...set(k)].filter(([, score]) => score >= min && score <= max).map(([m]) => m)
     ),
     expire: jest.fn(async () => 1),
+    // TAKE_AGENT_RUN as Redis runs it: in one step.
+    eval: jest.fn(async (_script: string, _keys: number, k: string, now: string, ends: string, allowed: string, member: string) => {
+      for (const [m, score] of set(k)) if (score <= Number(now)) set(k).delete(m);
+      if (set(k).size >= Number(allowed)) return 0;
+      set(k).set(member, Number(ends));
+      return 1;
+    }),
   },
 }));
 
@@ -92,6 +99,28 @@ describe('agent runs in flight per organisation', () => {
     await jest.advanceTimersByTimeAsync(AGENT_RUN_MAX_HOLD_MS + AGENT_RUN_LEASE_MS + 1);
     expect(live()).toBe(0);
     expect(await takeAgentRunSlot('org-1')).not.toBeNull();
+  });
+
+  // Each added itself, then counted: three arriving together all counted
+  // three and all were refused, with two slots free.
+  it('three that arrive together take the two free slots, not none', async () => {
+    const slots = await Promise.all([1, 2, 3].map(() => takeAgentRunSlot('org-1')));
+    expect(slots.filter(Boolean)).toHaveLength(AGENT_RUNS_PER_ORG);
+    expect(live()).toBe(AGENT_RUNS_PER_ORG);
+  });
+
+  it('works on the in-memory stand-in, which runs no scripts', async () => {
+    const { ioRedis } = jest.requireMock('@gitroom/nestjs-libraries/redis/redis.service');
+    const script = ioRedis.eval;
+    delete ioRedis.eval;
+    try {
+      const slots = [];
+      for (let i = 0; i <= AGENT_RUNS_PER_ORG; i++) slots.push(await takeAgentRunSlot('org-1'));
+      expect(slots.filter(Boolean)).toHaveLength(AGENT_RUNS_PER_ORG);
+      expect(set(KEY).size).toBe(AGENT_RUNS_PER_ORG);
+    } finally {
+      ioRedis.eval = script;
+    }
   });
 
   it('a refused attempt leaves nothing behind', async () => {
