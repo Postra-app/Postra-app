@@ -26,6 +26,10 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { NewPost } from '@gitroom/frontend/components/launches/new.post';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
+import {
+  CHANNEL_LIST_RETRY_MS,
+  channelListNotLoaded,
+} from '@gitroom/frontend/components/launches/helpers/channel.list.state';
 import useCookie from 'react-use-cookie';
 import { useIsMobile } from '@gitroom/frontend/components/ui/use.is.mobile';
 import { Onboarding } from '@gitroom/frontend/components/onboarding/onboarding';
@@ -382,7 +386,13 @@ export const LaunchesComponent = () => {
   const narrowScreen = useIsMobile(1099);
   const channelsCollapsed = collapseMenu === '1' || narrowScreen;
   const [mode] = useCookie('mode', 'dark');
-  const { isLoading, data: integrations, mutate } = useIntegrationList();
+  const {
+    isLoading,
+    data: integrations,
+    mutate,
+    error: listError,
+  } = useIntegrationList();
+  const listNotLoaded = channelListNotLoaded(listError, integrations);
 
   const totalNonDisabledChannels = useMemo(() => {
     return (
@@ -506,7 +516,7 @@ export const LaunchesComponent = () => {
   const newPostMedia = search.get('newPostMedia');
   const [designWaiting, setDesignWaiting] = useState(false);
   useEffect(() => {
-    if (isLoading) {
+    if (isLoading || listNotLoaded) {
       return;
     }
     if (sortedIntegrations.length > 0) {
@@ -517,7 +527,13 @@ export const LaunchesComponent = () => {
       stashPendingPostMedia(user?.orgId, newPostMedia);
     }
     setDesignWaiting(!!(newPostMedia || pendingPostMedia(user?.orgId)));
-  }, [isLoading, sortedIntegrations.length, newPostMedia, user?.orgId]);
+  }, [
+    isLoading,
+    listNotLoaded,
+    sortedIntegrations.length,
+    newPostMedia,
+    user?.orgId,
+  ]);
   const forgetDesign = useCallback(() => {
     clearPendingPostMedia();
     setDesignWaiting(false);
@@ -525,7 +541,20 @@ export const LaunchesComponent = () => {
       router.replace('/launches');
     }
   }, [newPostMedia]);
-  if (isLoading || reload) {
+  // The list request failed and SWR has stopped trying: ask again while the
+  // calendar is the page on screen.
+  useEffect(() => {
+    if (!listNotLoaded) {
+      return;
+    }
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        mutate();
+      }
+    }, CHANNEL_LIST_RETRY_MS);
+    return () => clearInterval(timer);
+  }, [listNotLoaded, mutate]);
+  if (isLoading || reload || listNotLoaded) {
     return <CalendarSkeleton />;
   }
 
