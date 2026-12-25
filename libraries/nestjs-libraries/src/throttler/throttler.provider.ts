@@ -1,5 +1,10 @@
 import { ThrottlerGuard } from '@nestjs/throttler';
-import { ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  ExecutionContext,
+  HttpException,
+  Injectable,
+  SetMetadata,
+} from '@nestjs/common';
 import { Request, Response } from 'express';
 import {
   countsOnlyFailures,
@@ -36,8 +41,23 @@ export const clientIpFromForwardedFor = (header?: string): string => {
 export const isCopilotMetadataQuery = (body: unknown): boolean =>
   (body as { method?: unknown } | null | undefined)?.method === 'info';
 
+const WORKS_WITHOUT_COUNTER = 'throttle:works-without-counter';
+
+/**
+ * For a route that only writes the customer's own posts and costs nothing:
+ * when the store that counts requests (Redis) does not answer, the request
+ * is let through uncounted. Without this, saving a post answered 500 for as
+ * long as Redis was away although the database, where the post goes, was
+ * fine. Not for sign-in, AI or media routes: there the
+ * limit is the protection, and they stay refused.
+ */
+export const WorksWithoutRequestCounter = () =>
+  SetMetadata(WORKS_WITHOUT_COUNTER, true);
+
 @Injectable()
 export class ThrottlerBehindProxyGuard extends ThrottlerGuard {
+  private _saidCounterAway = 0;
+
   public override async canActivate(
     context: ExecutionContext
   ): Promise<boolean> {
@@ -88,7 +108,30 @@ export class ThrottlerBehindProxyGuard extends ThrottlerGuard {
         [context.getHandler(), context.getClass()]
       ) !== undefined;
     if (hasExplicitThrottle) {
-      return super.canActivate(context);
+      try {
+        return await super.canActivate(context);
+      } catch (err) {
+        // Over the limit, or any other answer the guard chose to give.
+        if (err instanceof HttpException) {
+          throw err;
+        }
+        const open = this.reflector.getAllAndOverride<boolean | undefined>(
+          WORKS_WITHOUT_COUNTER,
+          [context.getHandler(), context.getClass()]
+        );
+        if (!open) {
+          throw err;
+        }
+        if (Date.now() - this._saidCounterAway > 60_000) {
+          this._saidCounterAway = Date.now();
+          console.error(
+            `[throttle] the request counter did not answer (${
+              (err as Error)?.message || err
+            }); ${method} ${url.split('?')[0]} is let through uncounted`
+          );
+        }
+        return true;
+      }
     }
 
     // Everything else is intentionally not throttled.

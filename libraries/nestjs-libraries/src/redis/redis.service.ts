@@ -181,7 +181,9 @@ export const REDIS_SOCKET_TIMEOUT_MS = 5000;
  * liveness check stayed green. Now a command without a connection rejects
  * at once, one on a connection that stopped answering after
  * REDIS_COMMAND_TIMEOUT_MS, and each caller's own handling decides: caches
- * fall back to the database, locks and rate limits refuse.
+ * fall back to the database, locks and rate limits refuse. The one exception
+ * among the limits: saving, moving and deleting a post go through uncounted
+ * (WorksWithoutRequestCounter in throttler.provider.ts).
  */
 export const redisOptions = {
   maxRetriesPerRequest: null as null,

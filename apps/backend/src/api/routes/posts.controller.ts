@@ -4,6 +4,7 @@ import {
   UpdatePostReviewDto,
 } from '@gitroom/nestjs-libraries/dtos/posts/post-review.dto';
 import { Throttle } from '@nestjs/throttler';
+import { WorksWithoutRequestCounter } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { withIdempotencyKey } from '@gitroom/backend/services/posts/idempotency';
 import { AccountAgeGuard } from '@gitroom/backend/services/auth/account-age.guard';
 import { TrialAiDailyGuard } from '@gitroom/backend/services/auth/trial-ai-daily.guard';
@@ -265,6 +266,7 @@ export class PostsController {
   }
 
   @Post('/valid')
+  @WorksWithoutRequestCounter()
   @Throttle({ default: { ttl: 300_000, limit: 120 } })
   async validatePosts(
     @GetOrgFromRequest() org: Organization,
@@ -274,6 +276,7 @@ export class PostsController {
   }
 
   @Post('/')
+  @WorksWithoutRequestCounter()
   @CheckPolicies([AuthorizationActions.Create, Sections.POSTS_PER_MONTH])
   @Throttle({ default: { ttl: 300_000, limit: 120 } })
   async createPost(
@@ -398,6 +401,7 @@ export class PostsController {
   }
 
   @Delete('/:group')
+  @WorksWithoutRequestCounter()
   @Throttle({ default: { ttl: 300_000, limit: 120 } })
   deletePost(
     @GetOrgFromRequest() org: Organization,
@@ -407,6 +411,7 @@ export class PostsController {
   }
 
   @Put('/:id/date')
+  @WorksWithoutRequestCounter()
   @Throttle({ default: { ttl: 300_000, limit: 120 } })
   async changeDate(
     @GetOrgFromRequest() org: Organization,
