@@ -100,37 +100,37 @@ test.describe('Auto Post feeds', () => {
       })),
     });
 
-  test('Starter holds 2 feeds and refuses a 3rd, naming what each plan holds', async () => {
+  test('Starter holds 5 feeds and refuses a 6th, naming what each plan holds', async () => {
     const { api, orgId } = await org({ tier: 'STANDARD', totalChannels: 3, channels: 0 });
-    await seedFeeds(orgId, 2);
-    const res = await api.post('/autopost', { data: feed(3) });
+    await seedFeeds(orgId, 5);
+    const res = await api.post('/autopost', { data: feed(6) });
     expect(res.status()).toBe(402);
-    expect((await res.json()).message).toContain('Starter (2 RSS feeds), Pro (3) and Business (10)');
+    expect((await res.json()).message).toContain('Starter (5 RSS feeds), Pro (10) and Business (25)');
   });
 
-  test('Pro with 3 feeds refuses a 4th; Business with 3 does not', async () => {
+  test('Pro with 10 feeds refuses an 11th; Business with 10 does not', async () => {
     const pro = await org({ tier: 'PRO', totalChannels: 6, channels: 0 });
-    await seedFeeds(pro.orgId, 3);
-    expect((await pro.api.post('/autopost', { data: feed(4) })).status()).toBe(402);
+    await seedFeeds(pro.orgId, 10);
+    expect((await pro.api.post('/autopost', { data: feed(11) })).status()).toBe(402);
 
     // feed() sends no lastUrl, like a plain API client; `not 402` let a 500 through.
     const business = await org({ tier: 'ULTIMATE', totalChannels: 12, channels: 0 });
-    await seedFeeds(business.orgId, 3);
-    expect((await business.api.post('/autopost', { data: feed(4) })).status()).toBe(201);
+    await seedFeeds(business.orgId, 10);
+    expect((await business.api.post('/autopost', { data: feed(11) })).status()).toBe(201);
   });
 
   // A feed could be switched back on past the plan's feeds (made on Pro, then
   // moved to Starter). Switching off stays possible.
   test('a plan cannot switch on more feeds than it holds, only off', async () => {
     const starter = await org({ tier: 'STANDARD', totalChannels: 3, channels: 0 });
-    await seedFeeds(starter.orgId, 3);
+    await seedFeeds(starter.orgId, 6);
     const seeded = await prisma.autoPost.findMany({ where: { organizationId: starter.orgId }, orderBy: { title: 'asc' } });
-    for (const f of seeded.slice(0, 2)) {
+    for (const f of seeded.slice(0, 5)) {
       expect((await starter.api.post(`/autopost/${f.id}/active`, { data: { active: true } })).status()).toBe(201);
     }
-    const third = await starter.api.post(`/autopost/${seeded[2].id}/active`, { data: { active: true } });
-    expect(third.status()).toBe(402);
-    expect((await prisma.autoPost.findUniqueOrThrow({ where: { id: seeded[2].id } })).active).toBe(false);
+    const sixth = await starter.api.post(`/autopost/${seeded[5].id}/active`, { data: { active: true } });
+    expect(sixth.status()).toBe(402);
+    expect((await prisma.autoPost.findUniqueOrThrow({ where: { id: seeded[5].id } })).active).toBe(false);
     expect((await starter.api.post(`/autopost/${seeded[0].id}/active`, { data: { active: false } })).status()).toBe(201);
   });
 

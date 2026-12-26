@@ -232,9 +232,9 @@ describe('tier change by org applies the same limits as the webhook path', () =>
   });
 
   // Only FREE used to stop Auto Post. A plan with fewer feeds now keeps
-  // only its number running (Starter 2).
+  // only its number running (Starter 5).
   it.each([
-    ['STANDARD', 2],
+    ['STANDARD', 5],
     ['TEAM', pricing.TEAM.autoPostLimit],
     ['FREE', 0],
     ['PRO', pricing.PRO.autoPostLimit],

@@ -39,15 +39,15 @@ test('without the header nothing changes: two requests, two posts', async () => 
   for (const p of posts) await api.delete(`/posts/${p.group}`);
 });
 
-// The last post of the month used up the allowance; its retry (the phone
+// The last post of the free trial (15) used up the allowance; its retry (the phone
 // never saw the answer) must get that answer back, not a 402.
 test('the retry of the post that used the last of the allowance gets its answer, not a 402', async () => {
   const prisma = database();
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1 });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, isTrailing: true });
   const [channel] = org.channelIds;
   try {
     await prisma.post.createMany({
-      data: Array.from({ length: 399 }, (_, i) => ({
+      data: Array.from({ length: 14 }, (_, i) => ({
         organizationId: org.orgId,
         integrationId: channel,
         content: `[stack] filler ${i}`,
@@ -61,7 +61,7 @@ test('the retry of the post that used the last of the allowance gets its answer,
       shortLink: false,
       date: new Date(Date.now() + 2 * 86_400_000).toISOString(),
       tags: [],
-      posts: [{ integration: { id: channel }, value: [{ content: '[stack] the 400th', image: [] }], settings: { __type: 'bluesky' } }],
+      posts: [{ integration: { id: channel }, value: [{ content: '[stack] the 15th', image: [] }], settings: { __type: 'bluesky' } }],
     };
     const key = `stack-${Date.now()}-last`;
     const first = await org.api.post('/posts', { data: body, headers: { 'Idempotency-Key': key } });
@@ -70,9 +70,9 @@ test('the retry of the post that used the last of the allowance gets its answer,
     expect(again.status(), await again.text()).toBe(201);
     expect(await again.json()).toEqual(await first.json());
     // A new post is still refused: the allowance is used up.
-    const another = await org.api.post('/posts', { data: { ...body, posts: [{ ...body.posts[0], value: [{ content: '[stack] 401st', image: [] }] }] } });
+    const another = await org.api.post('/posts', { data: { ...body, posts: [{ ...body.posts[0], value: [{ content: '[stack] 16th', image: [] }] }] } });
     expect(another.status()).toBe(402);
-    expect(await prisma.post.count({ where: { organizationId: org.orgId, deletedAt: null } })).toBe(400);
+    expect(await prisma.post.count({ where: { organizationId: org.orgId, deletedAt: null } })).toBe(15);
   } finally {
     await org.remove();
     await prisma.$disconnect();

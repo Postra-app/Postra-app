@@ -1,7 +1,8 @@
 import { expect, request, test } from '@playwright/test';
 import { BACKEND_URL, database, throwawayOrg } from '../helpers';
 
-// Starter allows 400 posts a month (pricing.ts posts_per_month). Counted:
+// The free trial allows 15 posts (pricing.ts TRIAL_LIMITS); every paid plan is
+// unlimited. Counted:
 // QUEUE and PUBLISHED posts dated from the start of the current cycle
 // (postsCycleStart, shared with the AI agent's scheduling tool since
 // e13984ed). Not counted: drafts, deleted posts, earlier cycles.
@@ -43,15 +44,15 @@ const fill = (
     })),
   });
 
-test('Starter with 400 queued and published posts this cycle cannot schedule another', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1 });
+test('a trial with 15 queued and published posts this cycle cannot schedule another', async () => {
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, isTrailing: true });
   const [channel] = org.channelIds;
-  await fill(org.orgId, channel, 300, { state: 'QUEUE', publishDate: inDays(1) });
-  await fill(org.orgId, channel, 100, { state: 'PUBLISHED', publishDate: new Date() });
+  await fill(org.orgId, channel, 10, { state: 'QUEUE', publishDate: inDays(1) });
+  await fill(org.orgId, channel, 5, { state: 'PUBLISHED', publishDate: new Date() });
 
-  const res = await org.api.post('/posts', { data: body(channel, 'schedule', '[stack] 401st') });
+  const res = await org.api.post('/posts', { data: body(channel, 'schedule', '[stack] 16th') });
   expect(res.status()).toBe(402);
-  expect((await res.json()).message).toContain('maximum number of posts');
+  expect((await res.json()).message).toContain('Your free trial includes 15 posts');
 
   // The public API asks the same question.
   const key = (await prisma.organization.findUniqueOrThrow({ where: { id: org.orgId } })).apiKey!;
@@ -60,18 +61,18 @@ test('Starter with 400 queued and published posts this cycle cannot schedule ano
     extraHTTPHeaders: { authorization: key },
   });
   expect(
-    (await publicApi.post('posts', { data: body(channel, 'schedule', '[stack] 401st') })).status()
+    (await publicApi.post('posts', { data: body(channel, 'schedule', '[stack] 16th') })).status()
   ).toBe(402);
   await publicApi.dispose();
 
-  expect(await prisma.post.count({ where: { organizationId: org.orgId } })).toBe(400);
+  expect(await prisma.post.count({ where: { organizationId: org.orgId } })).toBe(15);
   await org.remove();
 });
 
-test('Starter at 400 posts can still save a draft', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1 });
+test('a trial at 15 posts can still save a draft', async () => {
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, isTrailing: true });
   const [channel] = org.channelIds;
-  await fill(org.orgId, channel, 400, { state: 'QUEUE', publishDate: inDays(1) });
+  await fill(org.orgId, channel, 15, { state: 'QUEUE', publishDate: inDays(1) });
   try {
     const res = await org.api.post('/posts', { data: body(channel, 'draft', '[stack] draft at cap') });
     expect(res.status(), await res.text()).toBe(201);
@@ -80,13 +81,13 @@ test('Starter at 400 posts can still save a draft', async () => {
   }
 });
 
-test('drafts, deleted posts and earlier cycles do not count towards the 400', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1 });
+test('drafts, deleted posts and earlier cycles do not count towards the 15', async () => {
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, isTrailing: true });
   const [channel] = org.channelIds;
-  await fill(org.orgId, channel, 400, { state: 'DRAFT', publishDate: inDays(1) });
-  await fill(org.orgId, channel, 400, { state: 'QUEUE', publishDate: inDays(1), deletedAt: new Date() });
+  await fill(org.orgId, channel, 15, { state: 'DRAFT', publishDate: inDays(1) });
+  await fill(org.orgId, channel, 15, { state: 'QUEUE', publishDate: inDays(1), deletedAt: new Date() });
   // The subscription started now; these belong to the cycle before it.
-  await fill(org.orgId, channel, 400, { state: 'PUBLISHED', publishDate: inDays(-3) });
+  await fill(org.orgId, channel, 15, { state: 'PUBLISHED', publishDate: inDays(-3) });
 
   // Past the allowance check, stopped by validation: nothing is scheduled.
   const res = await org.api.post('/posts', { data: body(channel, 'schedule', '') });
@@ -97,10 +98,10 @@ test('drafts, deleted posts and earlier cycles do not count towards the 400', as
 test('at the cap, the public API cannot turn a draft into a scheduled post', async () => {
   // Drafts are free; flipping one to "schedule" through PUT /posts/:id/status
   // skipped the monthly allowance and queued it anyway.
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1 });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, isTrailing: true });
   const [channel] = org.channelIds;
   try {
-    await fill(org.orgId, channel, 400, { state: 'QUEUE', publishDate: inDays(1) });
+    await fill(org.orgId, channel, 15, { state: 'QUEUE', publishDate: inDays(1) });
     const draft = await prisma.post.create({
       data: { organizationId: org.orgId, integrationId: channel, content: '[stack] draft', group: `stack-draft-${org.orgId}`, state: 'DRAFT', publishDate: inDays(2) },
     });
@@ -118,9 +119,9 @@ test('at the cap, the public API cannot turn a draft into a scheduled post', asy
 // The check was `count < limit`, so with one post left a single save on several
 // channels (or a thread) went through in full.
 test('one post left: a save on two channels is refused, on one it goes through', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 2 });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 2, isTrailing: true });
   const [first, second] = org.channelIds;
-  await fill(org.orgId, first, 399, { state: 'QUEUE', publishDate: inDays(1) });
+  await fill(org.orgId, first, 14, { state: 'QUEUE', publishDate: inDays(1) });
 
   const twoChannels = body(first, 'schedule', '[stack] two channels');
   twoChannels.posts.push({ ...twoChannels.posts[0], integration: { id: second } });
@@ -130,6 +131,19 @@ test('one post left: a save on two channels is refused, on one it goes through',
   thread.posts[0].value.push({ content: '[stack] part two', image: [] });
   expect((await org.api.post('/posts', { data: thread })).status()).toBe(402);
 
-  expect((await org.api.post('/posts', { data: body(first, 'schedule', '[stack] the 400th') })).status()).toBe(201);
+  expect((await org.api.post('/posts', { data: body(first, 'schedule', '[stack] the 15th') })).status()).toBe(201);
   await org.remove();
+});
+
+// Starter stopped at 400 posts a month until December 2026.
+test('Starter with 400 posts this month schedules another', async () => {
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1 });
+  const [channel] = org.channelIds;
+  try {
+    await fill(org.orgId, channel, 400, { state: 'QUEUE', publishDate: inDays(1) });
+    const res = await org.api.post('/posts', { data: body(channel, 'schedule', '[stack] 401st') });
+    expect(res.status(), await res.text()).toBe(201);
+  } finally {
+    await org.remove();
+  }
 });

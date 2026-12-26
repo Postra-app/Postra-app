@@ -1,5 +1,5 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
-import { createDraft, signedIn } from '../helpers';
+import { createDraft, database, signedIn } from '../helpers';
 
 // Agencies give clients and staff plain member accounts (role USER). A member
 // works in the calendar like anyone else, but managing the team, billing,
@@ -78,17 +78,40 @@ test('the organisation list every browser loads carries no API key or Stripe id'
   }
 });
 
-test('a full Pro team: the owner still sees and manages it, but cannot invite', async () => {
-  // Pro = owner + 1 seat, and the member fills it. Only the invite needs a
-  // free seat; seeing the team and removing someone must keep working, or a
-  // full team could never make room.
-  const invite = await owner.post('/settings/team', {
+test('Pro has a third seat; once it is taken the owner still sees the team, but cannot invite', async () => {
+  // Pro = owner + 2 seats: the member has one, this person takes the other for
+  // the length of the test. Only the invite needs a free seat; seeing the team
+  // and removing someone must keep working, or a full team could never make
+  // room.
+  const free = await owner.post('/settings/team', {
     data: { email: 'third@example.com', role: 'USER', sendEmail: false },
   });
-  expect(invite.status()).toBe(402);
-  // About seats, not "not included in your plan".
-  expect((await invite.json()).message).toContain('seats');
-  expect((await owner.get('/settings/team')).status()).toBe(200);
+  expect(free.status(), await free.text()).toBe(201);
+
+  const prisma = database();
+  const orgId = (await (await owner.get('/user/self')).json()).orgId as string;
+  const third = await prisma.user.create({
+    data: {
+      email: `seat-${Date.now()}@example.com`,
+      providerName: 'LOCAL',
+      timezone: 0,
+      activated: true,
+      organizations: { create: { organizationId: orgId, role: 'USER' } },
+    },
+  });
+  try {
+    const invite = await owner.post('/settings/team', {
+      data: { email: 'fourth@example.com', role: 'USER', sendEmail: false },
+    });
+    expect(invite.status()).toBe(402);
+    // About seats, not "not included in your plan".
+    expect((await invite.json()).message).toContain('seats');
+    expect((await owner.get('/settings/team')).status()).toBe(200);
+  } finally {
+    await prisma.userOrganization.deleteMany({ where: { userId: third.id } });
+    await prisma.user.delete({ where: { id: third.id } });
+    await prisma.$disconnect();
+  }
 });
 
 test('the owner reads the team and sees the member in it', async () => {
