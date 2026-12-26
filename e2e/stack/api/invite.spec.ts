@@ -89,6 +89,33 @@ test('a client without an account connects through the invite, once', async () =
   await client.dispose();
 });
 
+// One connection at a time per organisation holds the plan's channel limit.
+// The second client used to be refused ("Another channel is being connected"),
+// with the platform's one-time code already spent; now it waits its turn.
+test('clients of one agency coming back at the same moment are all connected', async () => {
+  const a = await signedIn('a');
+  const codes = ['together1', 'together2', 'together3'];
+  const clients = await Promise.all(codes.map(() => anonymous()));
+  try {
+    const states: string[] = [];
+    for (const client of clients) {
+      states.push(await follow(client, await invite(a)));
+    }
+    const answers = await Promise.all(
+      clients.map((client, i) => complete(client, states[i], codes[i]))
+    );
+    expect(answers.map((res) => res.status())).toEqual([201, 201, 201]);
+    expect((await channelsOfA(a)).map((c) => c.name)).toEqual(
+      expect.arrayContaining(codes.map((code) => `Invited ${code}`))
+    );
+  } finally {
+    for (const code of codes) {
+      await removeFromA(a, `Invited ${code}`);
+    }
+    await Promise.all([a, ...clients].map((context) => context.dispose()));
+  }
+});
+
 test('a provider URL lifted from an invite and forwarded connects nothing', async () => {
   // The attack the guard exists for: whoever follows the invite gets the
   // provider URL, and sends it to someone else. That someone has no cookie.
