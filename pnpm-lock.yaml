@@ -164,7 +164,7 @@ importers:
         version: 0.0.33
       '@hookform/resolvers':
         specifier: 7.0.26
-        version: 7.0.26(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(class-transformer@0.5.1)(class-validator@0.15.1)(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1))(typanion@3.14.0)(valibot@1.4.2(@typescript/typescript6@6.0.2))(yup@1.7.1)(zod@4.6.7)
+        version: 7.0.26(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(class-transformer@0.5.1)(class-validator@0.15.1)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(typanion@3.14.0)(valibot@1.4.2(@typescript/typescript6@6.0.2))(yup@1.7.1)(zod@4.6.7)
       '@langchain/core':
         specifier: ^1.5.6
         version: 1.5.6(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-proto@0.303.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.10.0))(openai@7.77.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4)(undici@8.14.1)(ws@8.23.4(bufferutil@4.3.0)(utf-8-validate@5.0.10))(zod@4.6.7))(ws@8.23.4(bufferutil@4.3.0)(utf-8-validate@5.0.10))
@@ -592,14 +592,14 @@ importers:
         specifier: 20.2.3
         version: 20.2.3(@types/react@19.3.4)(react@19.3.1)
       react-hook-form:
-        specifier: ^7.93.0
-        version: 7.93.0(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^7.94.0
+        version: 7.94.0(@types/react@19.3.4)(react@19.3.1)
       react-hotkeys-hook:
         specifier: ^5.4.0
         version: 5.4.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-i18next:
-        specifier: 18.0.3
-        version: 18.0.3(@types/react@19.3.4)(@typescript/typescript6@6.0.2)(i18next@27.2.16(@typescript/typescript6@6.0.2))(react@19.3.1)
+        specifier: 18.0.4
+        version: 18.0.4(@types/react@19.3.4)(@typescript/typescript6@6.0.2)(i18next@27.2.16(@typescript/typescript6@6.0.2))(react@19.3.1)
       react-sortablejs:
         specifier: ^6.1.4
         version: 6.1.4(@types/sortablejs@1.15.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sortablejs@1.15.7)
@@ -607,8 +607,8 @@ importers:
         specifier: ^7.5.2
         version: 7.5.2(react@19.3.1)
       react-tooltip:
-        specifier: 6.0.14
-        version: 6.0.14(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 6.0.15
+        version: 6.0.15(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-use-cookie:
         specifier: ^1.6.1
         version: 1.6.1(react@19.3.1)
@@ -2047,9 +2047,6 @@ packages:
 
   '@floating-ui/core@1.8.1':
     resolution: {integrity: sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA==}
-
-  '@floating-ui/dom@1.8.0':
-    resolution: {integrity: sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg==}
 
   '@floating-ui/dom@1.8.1':
     resolution: {integrity: sha512-KNnegGZCJPfvsRRI8EdkX2iV2VLeUgpRg2H7kN4a7YlYLHP1bT3KtN9PDMVdHRbKVSNiZTtyo+fLuVWFJ+RvxQ==}
@@ -11858,8 +11855,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-hook-form@7.93.0:
-    resolution: {integrity: sha512-2SOCGeOwo6l9e9ztFj43WaqfxHYmum0hPtESqbfLxMJVdcDtHk6SU0Jp5ErBDNYilCO6hRJeMu79cqZuMQAhsA==}
+  react-hook-form@7.94.0:
+    resolution: {integrity: sha512-ebG11u+E3Lu652Gvm5aoX6UjUnbXttjXfdUWMPYnrw8qzEnYHvicgruSyX0ITOxhKABm6Mzaswbe568ZUzDvEA==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       '@types/react': 19.3.4
@@ -11874,8 +11871,8 @@ packages:
       react: 19.3.1
       react-dom: 19.3.1
 
-  react-i18next@18.0.3:
-    resolution: {integrity: sha512-S84rtVuaKuiRtoCOspbGEaDlFjka+KvK/A5YCOr4LQ41XF3iJOrJ5rqQTD/jJHFVUf6X1i4ZMN5PGGgpz8NN6g==}
+  react-i18next@18.0.4:
+    resolution: {integrity: sha512-RxdUjIJJXFtPy1V431Nq3C8kyZ00X19QUDMrKio8BvsvzNS+D6AyIe2RdY3QVABf9r56yacqz5rTZq9uxW+dXw==}
     engines: {node: '>=22'}
     peerDependencies:
       '@types/react': 19.3.4
@@ -11990,8 +11987,8 @@ packages:
     peerDependencies:
       react: 19.3.1
 
-  react-tooltip@6.0.14:
-    resolution: {integrity: sha512-8R8f7pIxNZuN2spKtV2AyaKawl0FCYkJJdlNzrxuOpFnaXbAhOktqBre+VwoDnkGomzzWRhAQy5ndLREfpNxbg==}
+  react-tooltip@6.0.15:
+    resolution: {integrity: sha512-euaQC74FwPapCs/ybYxEjxujw5o1ULDMeHJAyVvVJvmu3U2pYKzZ19NXdH1zUoE3huCBsFFstN5tsRUNMmEVlQ==}
     peerDependencies:
       react: 19.3.1
       react-dom: 19.3.1
@@ -15594,11 +15591,6 @@ snapshots:
     dependencies:
       '@floating-ui/utils': 0.2.13
 
-  '@floating-ui/dom@1.8.0':
-    dependencies:
-      '@floating-ui/core': 1.8.1
-      '@floating-ui/utils': 0.2.13
-
   '@floating-ui/dom@1.8.1':
     dependencies:
       '@floating-ui/core': 1.8.1
@@ -15741,10 +15733,10 @@ snapshots:
     dependencies:
       hono: 4.13.27
 
-  '@hookform/resolvers@7.0.26(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(class-transformer@0.5.1)(class-validator@0.15.1)(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1))(typanion@3.14.0)(valibot@1.4.2(@typescript/typescript6@6.0.2))(yup@1.7.1)(zod@4.6.7)':
+  '@hookform/resolvers@7.0.26(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(class-transformer@0.5.1)(class-validator@0.15.1)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(typanion@3.14.0)(valibot@1.4.2(@typescript/typescript6@6.0.2))(yup@1.7.1)(zod@4.6.7)':
     dependencies:
       '@standard-schema/utils': 0.3.0
-      react-hook-form: 7.93.0(@types/react@19.3.4)(react@19.3.1)
+      react-hook-form: 7.94.0(@types/react@19.3.4)(react@19.3.1)
     optionalDependencies:
       '@standard-schema/spec': 1.1.0
       ajv: 8.20.0
@@ -26519,7 +26511,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
 
-  react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1):
+  react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
@@ -26530,7 +26522,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  react-i18next@18.0.3(@types/react@19.3.4)(@typescript/typescript6@6.0.2)(i18next@27.2.16(@typescript/typescript6@6.0.2))(react@19.3.1):
+  react-i18next@18.0.4(@types/react@19.3.4)(@typescript/typescript6@6.0.2)(i18next@27.2.16(@typescript/typescript6@6.0.2))(react@19.3.1):
     dependencies:
       html-parse-stringify: 4.0.1
       i18next: 27.2.16(@typescript/typescript6@6.0.2)
@@ -26662,9 +26654,9 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  react-tooltip@6.0.14(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  react-tooltip@6.0.15(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
