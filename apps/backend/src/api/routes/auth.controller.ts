@@ -92,6 +92,15 @@ export class AuthController {
     };
   }
 
+  // What the sign-up page shows for an offer link (`?offer=`): the plan, for
+  // how many months and until when. An unknown, used or expired code reads
+  // the same as no code.
+  @Get('/offer/:code')
+  @Throttle({ default: { ttl: 60000, limit: 30 } })
+  async offer(@Param('code') code: string) {
+    return { offer: await this._authService.describeOffer(code) };
+  }
+
   @Post('/register')
   // 4 sign-ups per IP per day: 3 cut off a household or office trying again
   // after a typo.

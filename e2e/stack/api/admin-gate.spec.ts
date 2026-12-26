@@ -59,6 +59,7 @@ const ADMIN_ROUTES: [string, string][] = [
   ['GET', '/admin/integrations/providers'],
   ['POST', '/admin/grant-lifetime'], ['POST', '/admin/comp-subscription'], ['POST', '/admin/reset-credits'],
   ['GET', '/admin/comps'], ['POST', '/admin/pending-grants'], ['DELETE', `/admin/pending-grants/${UNKNOWN}`],
+  ['POST', '/admin/signup-offers'], ['DELETE', `/admin/signup-offers/${UNKNOWN}`],
   ['POST', '/admin/revoke-subscription'], ['POST', '/admin/grant-admin'], ['POST', '/admin/refund-charges'],
   ['POST', '/admin/cancel-subscription'], ['POST', '/admin/delete-user'], ['POST', '/admin/delete-organization'],
 ];

@@ -5,13 +5,23 @@
  */
 const activities: Record<string, jest.Mock> = {};
 const sleeps: unknown[] = [];
+// The limits each activity was given, by its name.
+const mockLimits: Record<string, any> = {};
 jest.mock('@temporalio/workflow', () => {
   const common = jest.requireActual('@temporalio/common');
   return {
     ActivityFailure: common.ActivityFailure,
     ApplicationFailure: common.ApplicationFailure,
-    proxyActivities: () =>
-      new Proxy({}, { get: (_t, name: string) => (activities[name] ||= jest.fn()) }),
+    proxyActivities: (options: unknown) =>
+      new Proxy(
+        {},
+        {
+          get: (_t, name: string) => {
+            mockLimits[name] = options;
+            return (activities[name] ||= jest.fn());
+          },
+        }
+      ),
     defineSignal: () => 'poke',
     setHandler: (): undefined => undefined,
     sleep: (d: unknown) => {
@@ -28,6 +38,7 @@ import {
   TimeoutFailure,
   TimeoutType,
 } from '@temporalio/common';
+import { msToNumber } from '@temporalio/common/lib/time';
 import { postWorkflowV110 } from './post.workflow.v1.0.10';
 
 const integration = {
@@ -502,4 +513,45 @@ describe('postWorkflowV110 — a post due after the plan ended', () => {
 
     expect(activities.changeState).toHaveBeenCalledWith('p1', 'ERROR', 'No Post');
   });
+});
+
+// Temporal learns that a result was lost only when the startToCloseTimeout
+// runs out. The first read of the post had 10 minutes and 2 more until its
+// retry, so a post saved as Temporal stopped went out 9 minutes late.
+describe('postWorkflowV110 — an activity whose result was lost', () => {
+  const seconds = (d: string) => msToNumber(d as any) / 1000;
+
+  it.each([
+    'getPostToPublish',
+    'getPostsToPublish',
+    'changeState',
+    'updatePost',
+    'clearReleases',
+    'isCommentableById',
+    'commentSupportById',
+  ])('%s is tried again within a minute', (name) => {
+    const { startToCloseTimeout: limit, retry } = mockLimits[name];
+    expect(seconds(limit) + seconds(retry.initialInterval)).toBeLessThan(60);
+  });
+
+  it('a database down for five minutes is still waited for', () => {
+    const { retry } = mockLimits.getPostToPublish;
+    let wait = seconds(retry.initialInterval);
+    let covered = 0;
+    for (let i = 1; i < retry.maximumAttempts; i++) {
+      covered += wait;
+      wait = Math.min(
+        wait * retry.backoffCoefficient,
+        seconds(retry.maximumInterval ?? '100 days')
+      );
+    }
+    expect(covered).toBeGreaterThanOrEqual(300);
+  });
+
+  it.each(['sendWebhooks', 'inAppNotification', 'notSentWithoutPlan'])(
+    '%s sends something, so it is not hurried into a second run',
+    (name) => {
+      expect(seconds(mockLimits[name].startToCloseTimeout)).toBe(600);
+    }
+  );
 });

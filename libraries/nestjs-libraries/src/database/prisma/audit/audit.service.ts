@@ -34,6 +34,8 @@ export type AuditAction =
   | 'subscription.apple.overwritten'
   | 'subscription.pending-grant'
   | 'subscription.pending-grant.applied'
+  | 'subscription.offer'
+  | 'subscription.offer.applied'
   | 'subscription.change'
   | 'subscription.delete'
   | 'subscription.cancel'

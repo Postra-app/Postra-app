@@ -24,6 +24,7 @@ const service = (overrides: Record<string, unknown> = {}) => {
     _subscriptionService: {
       hasPendingGrant: async (email?: string | null) =>
         (email || '').toLowerCase() === PROMISED,
+      applySignupOffer: async () => false,
       applyPendingGrant: async (orgId: string, email?: string | null) => {
         applied.push([orgId, email]);
         return true;
@@ -138,6 +139,7 @@ describe('sign-ups closed: only an address with a promised plan gets in', () => 
       },
       _subscriptionService: {
         hasPendingGrant: async (email?: string | null) => waiting && (email || '').toLowerCase() === PROMISED,
+        applySignupOffer: async () => false,
         applyPendingGrant: async () => {
           const had = waiting;
           waiting = false;

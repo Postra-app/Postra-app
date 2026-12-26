@@ -45,6 +45,7 @@ const service = (users: Record<string, any> = {}) => {
     },
     _subscriptionService: {
       hasPendingGrant: async (email?: string | null) => (email || '').toLowerCase() === PROMISED,
+      applySignupOffer: async () => false,
       applyPendingGrant: async (orgId: string, email: string) => {
         applied.push([orgId, email]);
         return true;

@@ -56,6 +56,10 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   // ── Sign up, sign in, account ──────────────────────────────────────────
   'GET /auth/can-register': f('auth.register.check'),
   'POST /auth/register': f('auth.register'),
+  // Asked by the sign-up page when it is opened through an offer link: every
+  // one is kept, so the admin sees how many links were opened, not only how
+  // many ended in an account.
+  'GET /auth/offer/:code': all('auth.register.offer'),
   'POST /auth/login': f('auth.login'),
   'POST /auth/forgot': f('auth.password.forgot'),
   'POST /auth/forgot-return': f('auth.password.reset'),

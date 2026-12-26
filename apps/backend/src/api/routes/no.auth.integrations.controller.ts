@@ -671,23 +671,23 @@ export class NoAuthIntegrationsController {
           integration,
           String(id)
         );
-    const capLock =
-      process.env.STRIPE_PUBLISHABLE_KEY && !refresh
-        ? `channels-enable:${org.id}`
-        : null;
-    let capHeld = false;
+    let capLock: string | undefined;
     let createUpdate: Awaited<
       ReturnType<IntegrationService['createOrUpdateIntegration']>
     >;
     try {
-      if (capLock) {
-        if ((await ioRedis.set(capLock, '1', 'EX', 15, 'NX')) !== 'OK') {
+      if (process.env.STRIPE_PUBLISHABLE_KEY && !refresh) {
+        // Up to 8 s for the one before to finish: the platform's code is good
+        // once, so a refusal sent the person through the whole sign-in again.
+        // Two clients of one agency coming back from their invite links at
+        // the same moment met it.
+        capLock = await this._integrationService.takeChannelSlotLock(org.id, 40);
+        if (!capLock) {
           throw new HttpException(
             'Another channel is being connected. Please try again.',
             409
           );
         }
-        capHeld = true;
       }
       if (!refresh) {
         const other =
@@ -774,7 +774,7 @@ export class NoAuthIntegrationsController {
           reconnectedBy
         );
     } finally {
-      if (capLock && capHeld) {
+      if (capLock) {
         await ioRedis.del(capLock).catch((): undefined => undefined);
       }
       await this._integrationService.unlockSameAccount(accountLock);

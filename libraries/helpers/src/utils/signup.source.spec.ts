@@ -84,6 +84,18 @@ describe('signupSourceFromParams', () => {
     ).toEqual({ signupSource: 'google' });
   });
 
+  it('reads the code of an offer link beside the campaign', () => {
+    const params = new URLSearchParams(
+      'region=uk&offer=A1B2C3D4E5F6A1B2C3D4E5F6&utm_source=email'
+    );
+    expect(signupSourceFromParams(params)).toEqual({
+      signupSource: 'email',
+      signupOffer: 'a1b2c3d4e5f6a1b2c3d4e5f6',
+    });
+    expect(cleanSignupSource({ signupOffer: 'not a code' })).toEqual({});
+    expect(signupSourceQuery({ signupOffer: 'a1b2' })).toBe('?offer=a1b2');
+  });
+
   it('writes the same parameters back for a request', () => {
     expect(
       signupSourceQuery({ signupSource: 'facebook', signupCampaign: 'launch' })

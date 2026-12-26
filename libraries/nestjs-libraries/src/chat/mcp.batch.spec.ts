@@ -33,6 +33,22 @@ describe('a batch of MCP calls', () => {
     expect(mcpBatchRefusal(batch)).toMatch(/at most 2 files/);
   });
 
+  it('a request sent beside a refused call is answered too, a notification is not', () => {
+    const answer = mcpBatchRefusalAnswer(
+      [
+        { jsonrpc: '2.0', id: 'list', method: 'tools/list' },
+        { jsonrpc: '2.0', method: 'notifications/initialized' },
+        call('integrationList', 0),
+        { jsonrpc: '2.0', id: 9, result: {} },
+      ],
+      'no'
+    ) as any[];
+    expect(answer).toEqual([
+      { jsonrpc: '2.0', id: 'list', error: { code: -32600, message: 'no' } },
+      { jsonrpc: '2.0', id: 0, result: { content: [{ type: 'text', text: 'no' }], isError: true } },
+    ]);
+  });
+
   it('every call in the batch gets the answer, by its id', () => {
     const batch = Array.from({ length: MAX_TOOL_CALLS_PER_REQUEST + 1 }, (_, i) => call('integrationList', i));
     const answer = mcpBatchRefusalAnswer(batch, 'no') as any[];

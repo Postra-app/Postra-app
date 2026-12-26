@@ -1,4 +1,5 @@
 import {
+  MAX_TOOL_CALLS_PER_REQUEST,
   mcpBatchRefusal,
   mcpBatchRefusalAnswer,
   toolCallsIn,
@@ -18,7 +19,10 @@ import { createOAuthMiddleware } from './oauth-middleware';
 import { askAgentTool } from './ask.agent.tool';
 import { getAuth } from './async.storage';
 import { BrandKitService } from '@gitroom/nestjs-libraries/database/prisma/brand-kit/brand-kit.service';
-import { recordToolUses } from '@gitroom/nestjs-libraries/feature-events/tool.events';
+import {
+  recordRefusedToolCall,
+  recordToolUses,
+} from '@gitroom/nestjs-libraries/feature-events/tool.events';
 import {
   directoryInstructions,
   directoryTools,
@@ -181,6 +185,27 @@ export const startMcp = async (app: INestApplication) => {
     return false;
   };
 
+  // A plan can end while an assistant stays connected. The key is still good,
+  // so this is not a 401: that tells an OAuth client its token is dead, and it
+  // sends the person to sign in again instead of saying why nothing works.
+  // The connection stays, no tool runs, and each call is answered with the
+  // reason as a tool error, which the assistant can read. Only the calls:
+  // the handshake and the list of tools hold nothing of the workspace.
+  // True when the request was answered here.
+  const refusedWithoutPlan = (org: any, req: Request, res: Response) => {
+    const calls = lacksSubscription(org) ? toolCallsIn(req.body) : [];
+    if (!calls.length) {
+      return false;
+    }
+    // At most as many as a request may carry, however long the batch is.
+    for (const call of calls.slice(0, MAX_TOOL_CALLS_PER_REQUEST)) {
+      const name = call.params?.name;
+      recordRefusedToolCall(org.id, toolNames.has(name) ? name : 'unknown', 'NO_PLAN');
+    }
+    res.status(200).json(mcpBatchRefusalAnswer(req.body, NO_PLAN));
+    return true;
+  };
+
   const resolveAuth = async (token: string) => {
     if (token.startsWith('pos_')) {
       const authorization = await oauthService.getOrgByOAuthToken(token);
@@ -230,26 +255,33 @@ export const startMcp = async (app: INestApplication) => {
     return actions;
   };
 
+  const directoryToolSet = directoryTools(
+    tools,
+    recordDirectoryToolUses(directoryActionTools({
+      postFacts: app.get(PostFactsReader, { strict: false }),
+      posts: app.get(PostsService, { strict: false }),
+      postCap: (organizationId, createdAt) =>
+        app
+          .get(SubscriptionService, { strict: false })
+          .postCap(organizationId, createdAt),
+      integrations: app.get(IntegrationService, { strict: false }),
+      runLookup: (input, context) =>
+        (tools.triggerTool as any).execute(input, context),
+    })) as unknown as typeof tools
+  );
   // The connector as directories of MCP connectors list it (mcp.directory.ts).
   const directoryServer = new MCPServer({
     name: 'Postra',
     version: '1.0.0',
-    tools: directoryTools(
-      tools,
-      recordDirectoryToolUses(directoryActionTools({
-        postFacts: app.get(PostFactsReader, { strict: false }),
-        posts: app.get(PostsService, { strict: false }),
-        postCap: (organizationId, createdAt) =>
-          app
-            .get(SubscriptionService, { strict: false })
-            .postCap(organizationId, createdAt),
-        integrations: app.get(IntegrationService, { strict: false }),
-        runLookup: (input, context) =>
-          (tools.triggerTool as any).execute(input, context),
-      })) as unknown as typeof tools
-    ),
+    tools: directoryToolSet,
     instructions: directoryInstructions(),
   });
+  // The name of a refused call comes from the client and labels a metric, so
+  // only the names we have are taken as they are.
+  const toolNames = new Set([
+    ...Object.keys(serverConfig.tools),
+    ...Object.keys(directoryToolSet),
+  ]);
 
   const oauthMiddleware = createOAuthMiddleware({
     oauth: {
@@ -262,9 +294,6 @@ export const startMcp = async (app: INestApplication) => {
         const org = await resolveAuth(token);
         if (!org) {
           return { valid: false, error: 'invalid_token', errorDescription: 'Invalid API Key or OAuth token' };
-        }
-        if (lacksSubscription(org)) {
-          return { valid: false, error: 'invalid_token', errorDescription: NO_PLAN };
         }
         return { valid: true, subject: token };
       },
@@ -357,10 +386,6 @@ export const startMcp = async (app: INestApplication) => {
       res.status(401).json({ error: 'invalid_token', error_description: 'Could not resolve organization' });
       return;
     }
-    if (lacksSubscription(auth)) {
-      res.status(401).json({ error: 'invalid_token', error_description: NO_PLAN });
-      return;
-    }
 
     if (await mcpRateLimited(auth.id)) {
       res.status(429).send('Too many requests');
@@ -372,6 +397,9 @@ export const startMcp = async (app: INestApplication) => {
     }
 
     if (!(await readBody(req, res))) {
+      return;
+    }
+    if (refusedWithoutPlan(auth, req, res)) {
       return;
     }
     if (await refusedBatch(auth.id, req, res)) {
@@ -443,11 +471,6 @@ export const startMcp = async (app: INestApplication) => {
       res.status(401).send('Invalid API Key or OAuth token');
       return;
     }
-    // @ts-ignore
-    if (lacksSubscription(req.auth)) {
-      res.status(401).send(NO_PLAN);
-      return;
-    }
 
     // @ts-ignore
     if (await mcpRateLimited(req.auth.id)) {
@@ -460,6 +483,10 @@ export const startMcp = async (app: INestApplication) => {
     }
 
     if (!(await readBody(req, res))) {
+      return;
+    }
+    // @ts-ignore
+    if (refusedWithoutPlan(req.auth, req, res)) {
       return;
     }
     // @ts-ignore

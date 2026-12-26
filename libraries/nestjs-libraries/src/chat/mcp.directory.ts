@@ -143,8 +143,8 @@ export const directoryTools = <T extends object>(
   ...own,
 });
 
-// What an assistant shows the person when their workspace has no plan, on
-// either connector. It says why there is no answer and nothing about buying
+// The answer to every tool call when the workspace has no plan, on either
+// connector. It says why there is no answer and nothing about buying
 // a plan.
 export const NO_PLAN =
   'This Postra workspace has no active plan. The connector works for a workspace with an active plan.';
