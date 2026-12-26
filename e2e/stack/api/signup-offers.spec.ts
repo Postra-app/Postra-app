@@ -63,7 +63,7 @@ const administrator = async () => {
   const staffUser = await prisma.userOrganization.findFirstOrThrow({ where: { organizationId: staff.orgId } });
   await makeAdministrator(prisma, { api: staff.api, userId: staffUser.userId });
   await expect.poll(async () => (await staff.api.get('/admin/stats')).status(), { timeout: 60_000 }).toBe(200);
-  return staff;
+  return { ...staff, userId: staffUser.userId };
 };
 
 const describe = async (code: string) => {
@@ -241,7 +241,6 @@ test('bad offers are refused with 400 and nothing is stored', async () => {
   test.setTimeout(120_000);
   const staff = await administrator();
   try {
-    const count = await prisma.signupOffer.count();
     for (const data of [
       { subscription: 'FREE', months: 3, days: 7 },
       { subscription: 'PRO', months: null, days: 7 },
@@ -253,7 +252,8 @@ test('bad offers are refused with 400 and nothing is stored', async () => {
       const res = await staff.api.post('/admin/signup-offers', { data });
       expect(res.status(), JSON.stringify(data)).toBe(400);
     }
-    expect(await prisma.signupOffer.count()).toBe(count);
+    // Only this administrator's: the tests beside this one make offers of their own.
+    expect(await prisma.signupOffer.count({ where: { createdById: staff.userId } })).toBe(0);
   } finally {
     await staff.remove();
   }
