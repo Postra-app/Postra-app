@@ -754,3 +754,26 @@ test('Select: a paste straight after the copy pastes what was just copied', { ta
   await expect.poll(() => s.layers()).toBe(4);
   await s.clean();
 });
+
+test('AI Generate: Upcoming occasions has the whole UK year, two on one day included', async ({ page }) => {
+  // The page's clock only: the day before Halloween 2027.
+  await page.clock.setFixedTime(new Date('2027-10-30T12:00:00Z'));
+  await page.route('https://date.nager.at/**', (route) => route.fulfill({ json: [] }));
+  await page.goto('/studio');
+  await expect(page.locator('canvas').first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: /Blank canvas/ }).click();
+  const tool = page.getByRole('button', { name: 'AI Generate', exact: true }).first();
+  if ((await tool.getAttribute('aria-pressed')) !== 'true') await tool.click();
+
+  const chips = page.getByRole('button', { name: /^In \d+ days?:/ });
+  await expect(chips).toHaveText([
+    'In 1 day: Halloween',
+    'In 1 day: Clocks go back',
+    'In 6 days: Bonfire Night',
+    'In 12 days: Armistice Day',
+  ]);
+  await page.getByRole('button', { name: '+ Show more' }).click();
+  await expect(chips).toHaveCount(12);
+  await expect(chips.filter({ hasText: 'Black Friday' })).toHaveCount(1);
+  await expect(chips.filter({ hasText: 'Hanukkah' })).toHaveCount(1);
+});
