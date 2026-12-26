@@ -56,6 +56,7 @@ for (const path of ['/mcp', '/mcp-oauth', '/mcp-directory']) {
       const batch = await send([init, call('tools/call', 5, { name: 'mediaListTool', arguments: {} })]);
       expect(batch.text).toMatch(/no active plan/);
       expect(batch.text).not.toContain('serverInfo');
+      expect(JSON.parse(batch.text).map((m: { id: number }) => m.id), 'both requests are answered').toEqual([1, 5]);
 
       // The refusal is seen in the daily check, under the tool that was asked for.
       await expect
