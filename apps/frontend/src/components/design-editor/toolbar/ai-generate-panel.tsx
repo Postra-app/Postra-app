@@ -46,9 +46,19 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
   const user = useUser();
   const allowed = !!user?.tier?.image_generator;
   const holidays = useHolidays();
-  // Nearest 4 with no day cap — the UK calendar has a July→October desert
-  // where a 90-day window left one lonely chip that never seemed to change.
-  const upcoming = getUpcomingHolidays(holidays, 4, 365);
+  // Nearest 4 with no day cap; the button under them opens the rest of the
+  // coming year, eight at a time.
+  const [shown, setShown] = useState(4);
+  const allUpcoming = getUpcomingHolidays(holidays, 200, 365);
+  const upcoming = allUpcoming.slice(0, shown);
+  const moreOccasions = allUpcoming.length > shown && (
+    <button
+      onClick={() => setShown(shown + 8)}
+      className="self-start text-[11px] px-2 py-1 text-textColor/65 hover:text-textColor transition-colors"
+    >
+      {t('show_more', '+ Show more')}
+    </button>
+  );
   const brandKit = useBrandKit();
   const [slidesCount, setSlidesCount] = useState(1);
   // An article to build the design from; the prompt then becomes a note.
@@ -254,7 +264,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
             </span>
             {upcoming.map((entry) => (
               <button
-                key={entry.holiday.date}
+                key={`${entry.holiday.date} ${entry.holiday.name}`}
                 onClick={() => {
                   setPendingTemplateQuery(entry.holiday.localName);
                   setTool('templates');
@@ -272,6 +282,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
                 : <strong>{entry.holiday.localName}</strong>
               </button>
             ))}
+            {moreOccasions}
             <p className="text-[11px] text-textColor/65 leading-snug">
               {t(
                 'holiday_templates_hint',
@@ -312,7 +323,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
             {upcoming.map((entry) => {
               const occasionPrompt = `${t('holiday_post_prefix', 'Post for')} ${entry.holiday.localName}`;
               return (
-                <div key={entry.holiday.date} className="flex gap-1">
+                <div key={`${entry.holiday.date} ${entry.holiday.name}`} className="flex gap-1">
                   <button
                     onClick={() => {
                       setAiPrompt(occasionPrompt);
@@ -339,6 +350,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
                 </div>
               );
             })}
+            {moreOccasions}
           </div>
           <p className="text-[11px] text-textColor/65 leading-snug">
             {t(

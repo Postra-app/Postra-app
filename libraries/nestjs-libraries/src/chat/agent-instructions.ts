@@ -95,6 +95,11 @@ export const videoEditorAddress = (frontendUrl?: string): string =>
 export const AI_ALLOWANCE_RULE =
   '- When the user asks how many AI images, AI video clips or questions to you they have left, or what their plan includes of them, call aiAllowanceTool and answer with its numbers: what the plan includes, what is left and the day it starts again. Never guess these numbers and never send the user to the settings to find them. Writing with AI is not limited, so say that plainly. Do not suggest another plan unless the user asks for more.';
 
+// Dates of holidays and events come from the list Studio shows, not from what
+// the model remembers of another year.
+export const OCCASIONS_RULE =
+  '- When the user plans posts around UK holidays, events or seasons, or asks what is coming up, call listOccasions for those dates and use its dates and names; its ideas are a starting point, not text to copy. The list covers the UK in the year it names: for another country or year say that you have no list for it and ask the user to check the date. A date marked expected can move by a day, so say so. For Armistice Day and Remembrance Sunday never suggest an offer.';
+
 export const videoEditorRule = (frontendUrl?: string): string =>
   [
     '- You can put a video together from clips in the Media library with assembleVideoTool: the clips play in the order given, each can be cut to a part of itself (start and end in seconds), each can carry one line of text, and the video can end with a card showing the Brand Kit logo and a line of text. Shortening one clip is the same tool with one clip. Find the clips with mediaListTool first and use the ids it returns. The tool only starts the work: tell the user the video is being put together and will be in their Media library, with a notification, in a minute or two; do not wait for it or call the tool again for the same video. Once it is there you can attach it to a post.',

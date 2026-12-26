@@ -1,5 +1,6 @@
 import {
   AI_ALLOWANCE_RULE,
+  OCCASIONS_RULE,
   brandedDraftRule,
   confirmationCardRule,
   schedulingRule,
@@ -210,7 +211,10 @@ describe('what the assistant knows about the video editor', () => {
   });
 
   it('is part of the instructions the assistant runs with, in the app and through MCP alike', () => {
-    const service = readFileSync(join(__dirname, 'load.tools.service.ts'), 'utf8');
+    const service = require('fs').readFileSync(
+      require('path').join(__dirname, 'load.tools.service.ts'),
+      'utf8'
+    );
     expect(service).toContain('${videoEditorRule(process.env.FRONTEND_URL)}');
   });
 });
@@ -255,5 +259,17 @@ describe('what is left of the AI in the plan', () => {
     expect(AI_ALLOWANCE_RULE).toContain('Never guess');
     expect(AI_ALLOWANCE_RULE).toContain('never send the user to the settings');
     expect(AI_ALLOWANCE_RULE).toContain('Do not suggest another plan');
+  });
+});
+
+describe('days worth a post', () => {
+  it('come from the list, and the assistant says when it has none', () => {
+    expect(OCCASIONS_RULE).toContain('listOccasions');
+    expect(OCCASIONS_RULE).toContain('for another country or year');
+    const service = require('fs').readFileSync(
+      require('path').join(__dirname, 'load.tools.service.ts'),
+      'utf8'
+    );
+    expect(service).toContain('${OCCASIONS_RULE}');
   });
 });

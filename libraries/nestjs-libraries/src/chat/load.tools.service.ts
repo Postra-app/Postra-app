@@ -33,6 +33,7 @@ import {
   runChannels,
   runChannelsRule,
   AI_ALLOWANCE_RULE,
+  OCCASIONS_RULE,
 } from '@gitroom/nestjs-libraries/chat/agent-instructions';
 import {
   describeAgentRun,
@@ -176,6 +177,7 @@ export class LoadToolsService {
       ${confirmationCardRule(!!ui)}
       - For any analytics question (followers, engagement, reach, growth), call getAnalytics with the channel id from integrationList - never invent or guess numbers.
       ${AI_ALLOWANCE_RULE}
+      ${OCCASIONS_RULE}
       - To reuse media that was already uploaded, use mediaListTool (search by filename) and pass the returned path as the attachment, instead of asking the user for a URL or uploading it again.
       - ${IMAGE_FORMATS_RULE}
       ${brandedDraftRule(!!ui)}
