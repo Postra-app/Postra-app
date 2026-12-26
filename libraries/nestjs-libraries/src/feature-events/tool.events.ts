@@ -14,6 +14,23 @@ const organizationOf = (context: any): string | undefined => {
   return typeof auth?.id === 'string' ? auth.id : undefined;
 };
 
+const featureOfTool = (name: string) =>
+  (ASSISTANT_TOOL_PREFIX + name.replace(/[^A-Za-z0-9_]/g, '_')).toLowerCase();
+
+/** A call an MCP client made that was answered without running the tool. */
+export const recordRefusedToolCall = (
+  organizationId: string,
+  name: string,
+  code: string
+) =>
+  recordFeatureEvent({
+    feature: featureOfTool(name),
+    client: 'mcp',
+    organizationId,
+    outcome: 'rejected',
+    code,
+  });
+
 /**
  * Records each call of an assistant tool: the in-app assistant and every MCP
  * client (ChatGPT, Claude, the directory server) reach scheduling, images,
@@ -27,14 +44,14 @@ export const recordToolUses = <T extends { execute?: unknown }>(
 ): T => {
   if (!tool || typeof tool.execute !== 'function') return tool;
   const execute = (tool.execute as (...args: unknown[]) => unknown).bind(tool);
-  const feature = ASSISTANT_TOOL_PREFIX + name.replace(/[^A-Za-z0-9_]/g, '_');
+  const feature = featureOfTool(name);
   (tool as { execute: unknown }).execute = async (
     input: unknown,
     context: unknown
   ) => {
     const started = performance.now();
     const base = {
-      feature: feature.toLowerCase(),
+      feature,
       client: getContext() ? ('mcp' as const) : ('web' as const),
       organizationId: organizationOf(context),
     };

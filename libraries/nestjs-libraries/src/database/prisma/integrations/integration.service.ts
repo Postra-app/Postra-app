@@ -1003,9 +1003,9 @@ export class IntegrationService {
   // `channels-enable:<org>` is the lock of the channel cap (the sign-in
   // callback and switching a channel on take it too). Waits a moment for
   // another save to finish; undefined when it does not.
-  private async takeChannelSlotLock(org: string) {
+  async takeChannelSlotLock(org: string, attempts = 5) {
     const key = `channels-enable:${org}`;
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < attempts; attempt++) {
       if ((await ioRedis.set(key, '1', 'EX', 15, 'NX')) === 'OK') {
         return key;
       }

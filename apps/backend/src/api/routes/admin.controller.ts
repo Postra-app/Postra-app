@@ -399,11 +399,50 @@ export class AdminController {
   @Get('/comps')
   async listComps(@GetUserFromRequest() user: User) {
     this.assertSuperAdmin(user);
-    const [comps, pending] = await Promise.all([
+    const [comps, pending, offers] = await Promise.all([
       this._subscriptionService.listComps(),
       this._subscriptionService.listPendingGrants(),
+      this._subscriptionService.listSignupOffers(),
     ]);
-    return { comps, pending };
+    return { comps, pending, offers };
+  }
+
+  /**
+   * Make an offer link to send to a company: whoever signs up through it
+   * while it works gets the plan free for the months given, without a card.
+   */
+  @Post('/signup-offers')
+  async createSignupOffer(
+    @GetUserFromRequest() user: User,
+    @Body('subscription') subscription: string,
+    @Body('months') months?: number | null,
+    @Body('days') days?: number | null,
+    @Body('note') note?: string | null
+  ) {
+    this.assertSuperAdmin(user);
+    return this._subscriptionService.createSignupOffer(
+      subscription,
+      { months, days, note },
+      user.id
+    );
+  }
+
+  @Delete('/signup-offers/:id')
+  async deleteSignupOffer(
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string
+  ) {
+    this.assertSuperAdmin(user);
+    const result = await this._subscriptionService.deleteSignupOffer(id);
+    if (!result.deleted) {
+      throw new HttpException('No unused offer link with this id', 404);
+    }
+    this._auditService.record({
+      action: 'subscription.offer',
+      userId: user.id,
+      metadata: { offerId: id, deleted: true },
+    });
+    return result;
   }
 
   /**

@@ -29,9 +29,10 @@ test('after a revoke the app, the public API and MCP see no plan', async () => {
     expect((await api.get('/public/v1/integrations', { headers: { authorization: apiKey! } })).status()).toBe(401);
     const mcp = await api.post('/mcp', {
       headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${apiKey}` },
-      data: { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'stack', version: '0' } } },
+      data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'integrationList', arguments: {} } },
     });
-    expect(mcp.status()).toBe(401);
+    // Connected, and refused with the reason (mcp-subscription.spec.ts).
+    expect(await mcp.text()).toMatch(/no active plan/);
   } finally {
     await api.dispose();
     await org.remove();

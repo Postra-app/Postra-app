@@ -201,6 +201,10 @@ export class AuthService {
     return 'closed';
   }
 
+  async describeOffer(code: string) {
+    return (await this._subscriptionService?.describeSignupOffer(code)) ?? null;
+  }
+
   async canRegister(
     provider: string,
     email?: string | null,
@@ -290,6 +294,7 @@ export class AuthService {
           // always did on such an instance.
           if (made.users[0].user.activated) {
             await this._subscriptionService?.applyPendingGrant(made.id, body.email);
+            await this._subscriptionService?.applySignupOffer(made.id);
           }
           return made;
         }, addToOrg);
@@ -582,11 +587,15 @@ export class AuthService {
           signupSource: body.signupSource,
           signupMedium: body.signupMedium,
           signupCampaign: body.signupCampaign,
+          signupOffer: body.signupOffer,
         },
         ip,
         userAgent
       );
       await this._subscriptionService?.applyPendingGrant(made.id, ownedEmail);
+      // The provider signed the person in, so the account is active now: an
+      // offer link needs no proof of the address, only an active account.
+      await this._subscriptionService?.applySignupOffer(made.id);
       return made;
     }, invite);
 
@@ -737,6 +746,9 @@ export class AuthService {
     );
     if (own) {
       await this._subscriptionService.applyPendingGrant(own.id, email);
+      // The organisation was made through an offer link: its plan waited for
+      // the account to become active, as a promised plan does.
+      await this._subscriptionService.applySignupOffer(own.id);
     }
   }
 

@@ -82,4 +82,11 @@ export class CreateOrgUserDto {
   @IsOptional()
   @IsString()
   signupCampaign?: string;
+
+  // The code of an offer link (`?offer=` on the sign-up page). An unknown,
+  // used or expired code changes nothing: the account is made as usual.
+  @Transform(({ value }) => cleanSignupValue(value))
+  @IsOptional()
+  @IsString()
+  signupOffer?: string;
 }

@@ -21,6 +21,7 @@ import {
   tierName,
   withReason,
 } from './admin-ui';
+import { AdminOffers, OfferRow } from './admin-offer-links';
 
 interface CompRow {
   organizationId: string;
@@ -45,6 +46,8 @@ interface PendingRow {
 interface CompsResponse {
   comps: CompRow[];
   pending: PendingRow[];
+  // Absent in the answer of a backend one release older (a rollback).
+  offers?: OfferRow[];
 }
 
 // Day only, in the admin's locale: an end date has no time that matters.
@@ -273,6 +276,8 @@ export const AdminCompsComponent = () => {
           </Button>
         </div>
       </form>
+
+      {!!data && <AdminOffers offers={data.offers ?? []} onChange={mutate} />}
 
       {error ? (
         <div className="text-red-400 text-[14px]">

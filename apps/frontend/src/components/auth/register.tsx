@@ -31,6 +31,12 @@ import {
   SignupSource,
   signupSourceFromParams,
 } from '@gitroom/helpers/utils/signup.source';
+import { useSignupOffer } from '@gitroom/frontend/components/auth/signup.offer';
+import {
+  offerEnded,
+  offerHeading,
+  offerNote,
+} from '@gitroom/frontend/components/auth/signup.offer.text';
 type Inputs = {
   email: string;
   password: string;
@@ -254,6 +260,13 @@ export function RegisterAfter({
   const isAfterProvider = useMemo(() => {
     return !!token && !!provider;
   }, [token, provider]);
+  // An offer link (?offer=, or the code the backend kept through a sign-in
+  // provider): the page says what it gives instead of promising the trial.
+  const offerCode =
+    signup?.signupOffer || signupSourceFromParams(searchParams).signupOffer;
+  const offer = useSignupOffer(offerCode);
+  const lang =
+    typeof document === 'undefined' ? undefined : document.documentElement.lang;
   const providerLabel =
     provider === 'GOOGLE' ? 'Google' : provider === 'GITHUB' ? 'GitHub' : 'your provider';
   const resolver = useMemo(() => {
@@ -354,6 +367,8 @@ export function RegisterAfter({
             <h1 className="cursor-pointer text-start text-[40px] font-bold tracking-[-0.04em] text-white">
               {isAfterProvider
                 ? t('sign_up_one_more_step', 'One more step')
+                : offer
+                ? offerHeading(t, offer)
                 : offersTrial
                   ? t('sign_up_start_trial', 'Start your {{days}}-day Postra trial', {
                       days: TRIAL_DAYS,
@@ -398,6 +413,14 @@ export function RegisterAfter({
                     {t('sign_in', 'Sign In')}
                   </Link>
                 </p>
+                {offer && (
+                  <p
+                    data-testid="register-offer-note"
+                    className="mb-[20px] text-[15px] font-semibold text-textColor"
+                  >
+                    {offerHeading(t, offer)}. {offerNote(t, offer, lang)}
+                  </p>
+                )}
               </>
             ) : (
               <>
@@ -407,12 +430,29 @@ export function RegisterAfter({
                     'Create your Postra workspace and plan content faster.'
                   )}
                 </p>
-                {offersTrial && (
+                {offer ? (
                   <p
-                    data-testid="register-trial-note"
+                    data-testid="register-offer-note"
                     className="mt-[6px] text-[15px] font-semibold text-textColor"
                   >
-                    {t('auth_register_trial_free', 'Free, no card needed.')}
+                    {offerNote(t, offer, lang)}
+                  </p>
+                ) : (
+                  offersTrial && (
+                    <p
+                      data-testid="register-trial-note"
+                      className="mt-[6px] text-[15px] font-semibold text-textColor"
+                    >
+                      {t('auth_register_trial_free', 'Free, no card needed.')}
+                    </p>
+                  )
+                )}
+                {!!offerCode && offer === null && (
+                  <p
+                    data-testid="register-offer-ended"
+                    className="mt-[6px] text-[14px] text-textColor/78"
+                  >
+                    {offerEnded(t, TRIAL_DAYS)}
                   </p>
                 )}
               </>

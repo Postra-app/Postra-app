@@ -16,7 +16,8 @@ export class SubscriptionRepository {
     private readonly _credits: PrismaRepository<'credits'>,
     private _usedCodes: PrismaRepository<'usedCodes'>,
     private readonly _prismaTransaction: PrismaTransaction,
-    private readonly _pendingGrant: PrismaRepository<'pendingGrant'>
+    private readonly _pendingGrant: PrismaRepository<'pendingGrant'>,
+    private readonly _signupOffer: PrismaRepository<'signupOffer'>
   ) {}
 
   getUserAccount(userId: string) {
@@ -273,6 +274,48 @@ export class SubscriptionRepository {
     return count === 1;
   }
 
+  createSignupOffer(data: {
+    code: string;
+    tier: 'STANDARD' | 'TEAM' | 'PRO' | 'ULTIMATE';
+    months: number;
+    note: string | null;
+    createdById: string;
+    expiresAt: Date;
+  }) {
+    return this._signupOffer.model.signupOffer.create({ data });
+  }
+
+  listSignupOffers() {
+    return this._signupOffer.model.signupOffer.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      include: { organization: { select: { name: true } } },
+    });
+  }
+
+  // A link nobody has used yet can be taken back; a used one is history.
+  deleteOpenSignupOffer(id: string) {
+    return this._signupOffer.model.signupOffer.deleteMany({
+      where: { id, consumedAt: null },
+    });
+  }
+
+  // Still good at `now`: not used and not past its last day.
+  findOpenSignupOffer(code: string, now: Date) {
+    return this._signupOffer.model.signupOffer.findFirst({
+      where: { code, consumedAt: null, expiresAt: { gt: now } },
+    });
+  }
+
+  // The code an organisation signed up with, and when it did.
+  async signupOfferOf(organizationId: string) {
+    const org = await this._organization.model.organization.findUnique({
+      where: { id: organizationId },
+      select: { signupOffer: true, createdAt: true },
+    });
+    return org?.signupOffer ? { code: org.signupOffer, signedUpAt: org.createdAt } : null;
+  }
+
   // Only while it is still an ended comp: a write in between (an extension,
   // a Stripe plan, a lifetime grant) moves or clears compEndsAt.
   async softDeleteExpiredComp(orgId: string, now: Date) {
@@ -415,7 +458,11 @@ export class SubscriptionRepository {
       originalTransactionId: string;
       signedAt: Date;
       expiresAt: Date | null;
-    }
+    },
+    // Set only when the plan comes from an offer link: the link is claimed
+    // in the same transaction as the plan is written, so one link gives one
+    // plan and a claimed link always has its plan.
+    claim?: { offerId: string; signedUpAt: Date }
   ) {
     const findOrg =
       org || (await this.getOrganizationByCustomerId(customerId))!;
@@ -425,6 +472,42 @@ export class SubscriptionRepository {
     }
 
     const writes: any[] = [];
+    if (claim) {
+      // Both writes refuse rather than return a count, and a refusal rolls
+      // the whole transaction back. The first fails (P2025) when the link is
+      // used or was past its last day at sign-up. The second fails (P2002)
+      // when the organisation has, or ever had, a plan: an offer is for a
+      // new account and never replaces what is there.
+      writes.push(
+        this._signupOffer.model.signupOffer.update({
+          where: {
+            id: claim.offerId,
+            consumedAt: null,
+            expiresAt: { gt: claim.signedUpAt },
+          },
+          data: { consumedAt: new Date(), organizationId: findOrg.id },
+        }),
+        this._subscription.model.subscription.create({
+          data: {
+            organizationId: findOrg.id,
+            subscriptionTier: billing,
+            isLifetime: false,
+            totalChannels,
+            period,
+            cancelAt: null,
+            identifier,
+            compReason: comp?.reason ?? null,
+            compEndsAt: comp?.endsAt ?? null,
+          },
+        }),
+        this._organization.model.organization.update({
+          where: { id: findOrg.id },
+          data: { isTrailing, allowTrial: false },
+        })
+      );
+      await this._prismaTransaction.model.$transaction(writes);
+      return;
+    }
     writes.push(
       this._subscription.model.subscription.upsert({
       where: {

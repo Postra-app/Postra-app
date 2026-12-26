@@ -2,11 +2,14 @@
 // utm_campaign of the link that led to the sign-up page. Kept only as short
 // labels such as "facebook" or "spring-sale". Anything else (a URL, a click
 // id, free text) is dropped, and a dropped value never stops a sign-up.
+// The code of an offer link (`offer`) travels the same way: it is a short
+// label too, and what it is worth is decided on the server.
 
 export type SignupSource = {
   signupSource?: string;
   signupMedium?: string;
   signupCampaign?: string;
+  signupOffer?: string;
 };
 
 export const SIGNUP_SOURCE_MAX = 64;
@@ -16,6 +19,7 @@ export const SIGNUP_SOURCE_PARAMS = {
   signupSource: 'utm_source',
   signupMedium: 'utm_medium',
   signupCampaign: 'utm_campaign',
+  signupOffer: 'offer',
 } as const;
 
 const SAFE = /^[a-z0-9._-]+$/;
@@ -32,7 +36,7 @@ export const cleanSignupValue = (value: unknown): string | undefined => {
     : undefined;
 };
 
-// The three values out of any object that may carry them, cleaned; a field
+// The values out of any object that may carry them, cleaned; a field
 // without a usable value is left out.
 export const cleanSignupSource = (from?: {
   [K in keyof SignupSource]?: unknown;
@@ -49,8 +53,8 @@ export const cleanSignupSource = (from?: {
   return out;
 };
 
-// Read from URL parameters (utm_source, utm_medium, utm_campaign). Click ids
-// and every other parameter are ignored.
+// Read from URL parameters (utm_source, utm_medium, utm_campaign, offer).
+// Click ids and every other parameter are ignored.
 export const signupSourceFromParams = (
   params?: { get(name: string): unknown } | Record<string, unknown> | null
 ): SignupSource => {
@@ -62,11 +66,11 @@ export const signupSourceFromParams = (
     signupSource: read(SIGNUP_SOURCE_PARAMS.signupSource),
     signupMedium: read(SIGNUP_SOURCE_PARAMS.signupMedium),
     signupCampaign: read(SIGNUP_SOURCE_PARAMS.signupCampaign),
+    signupOffer: read(SIGNUP_SOURCE_PARAMS.signupOffer),
   });
 };
 
-// The same three values as a query string for a request, '' when there are
-// none.
+// The same values as a query string for a request, '' when there are none.
 export const signupSourceQuery = (source: SignupSource): string => {
   const query = new URLSearchParams();
   for (const [key, param] of Object.entries(SIGNUP_SOURCE_PARAMS)) {
