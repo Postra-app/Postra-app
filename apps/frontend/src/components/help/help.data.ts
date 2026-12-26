@@ -494,15 +494,14 @@ const MOBILE_SOURCE = {
     'With Postra for iPhone and Android you can write, schedule and publish posts without a computer, in the same workspace as on the web. Sign in with your email and password or with Google. On iPhone you can also sign in with Apple, create a new account and choose a plan. On Android, create your account on the web first.',
   canDo: [
     'Calendar: your scheduled, draft and published posts. Tap a post to edit it, move it to another time, delete it, or try again when it failed to publish.',
-    'Agent: the same AI agent as on the web. It writes and schedules posts and makes images and videos. Before it moves or deletes a post, it asks you to approve.',
+    'Agent: the same AI agent as on the web. It writes and schedules posts and makes images and videos. Before it moves or deletes a post, it asks you to approve. You can speak your message instead of typing it.',
     'New post: write the text yourself or with AI Assistant, add a photo or video or make a picture with AI Image, and pick your channels. Then post now, schedule it or save a draft. You can add a first comment on the channels that support it.',
     'Media: your media library, the same one as on the web. Add photos and videos from your phone, or start a post from a file.',
-    'Channels (in Account): connect, reconnect and post to Facebook, Instagram, TikTok, LinkedIn, LinkedIn Page, Pinterest, YouTube, Threads, Google Business Profile, X, Bluesky, Mastodon, Discord and Slack. Telegram is connected on the web; after that you can post to it from the phone.',
-    'Account: your channels, language, subscription on iPhone, sign out and deleting your account.',
+    'Channels (in Account): connect, reconnect and post to Facebook, Instagram, TikTok, LinkedIn, LinkedIn Page, Pinterest, YouTube, Threads, Google Business Profile, X, Bluesky, Mastodon, Telegram, Discord and Slack.',
+    'Account: your channels, How you write, language, subscription on iPhone, sign out and deleting your account.',
   ],
   webOnly: [
     'Studio, Auto Post and Analytics.',
-    'Setting up "How you write". Once your style is saved, AI in the phone app follows it too.',
     'Team members, and plans paid by card.',
     'WordPress and Dev.to: connecting them and posting to them.',
     'Videos longer than 10 minutes or larger than 1 GB.',

@@ -245,6 +245,15 @@ describe('Help names only what the app has', () => {
     for (const name of ['Agent', 'YouTube', 'Pinterest', 'Discord', 'Slack']) {
       expect(webOnly).not.toContain(name);
     }
+    // Since app 1.2.0 these three work on the phone.
+    for (const words of [en, pl]) {
+      const phone = [0, 1, 2, 3, 4].map((i) => words[`help_mobile_web_${i}`] ?? '').join(' ');
+      expect(phone).not.toContain(words.how_you_write);
+      expect(words.help_mobile_can_4).toMatch(/Mastodon, Telegram, Discord (and|i) Slack\.$/);
+      expect(words.help_mobile_can_5).toContain(words.how_you_write);
+    }
+    expect(MOBILE_APP.canDo.find((l) => l.startsWith('Agent:'))).toContain('speak your message');
+    expect(webOnly).not.toContain('How you write');
     // The phone app's fifth tab is Account (strings.ts 'tabs.account').
     expect(MOBILE_APP.canDo.some((l) => l.startsWith('Account:'))).toBe(true);
   });
