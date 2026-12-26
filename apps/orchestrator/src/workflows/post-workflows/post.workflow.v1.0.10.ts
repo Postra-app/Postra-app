@@ -52,25 +52,42 @@ const proxyPublishQueue = (taskQueue: string) => {
   });
 };
 
+// Reads and state changes: one or two queries on our own database, done in
+// milliseconds and safe to run twice. When Temporal goes away while one of
+// them runs, its result is lost and the only thing that notices is the
+// startToCloseTimeout: at 10 minutes, plus 2 until the retry, a post saved in
+// that second went out 12 minutes late. With 30 seconds it is tried again
+// within a minute. The attempts are spread over 6 minutes, so a database
+// that is down for a few minutes is still waited for.
 const {
   getPostsToPublish,
   getPostToPublish,
-  notSentWithoutPlan,
-  inAppNotification,
   changeState,
   updatePost,
   clearReleases,
-  sendWebhooks,
   isCommentableById,
   commentSupportById,
 } = proxyActivities<PostActivity>({
-  startToCloseTimeout: '10 minute',
+  startToCloseTimeout: '30 seconds',
   retry: {
-    maximumAttempts: 3,
-    backoffCoefficient: 1,
-    initialInterval: '2 minutes',
+    maximumAttempts: 7,
+    initialInterval: '10 seconds',
+    backoffCoefficient: 2,
+    maximumInterval: '2 minutes',
   },
 });
+
+// These reach a person or a customer's server (mail, push, webhooks): a second
+// run sends again, so they keep the long limit.
+const { notSentWithoutPlan, inAppNotification, sendWebhooks } =
+  proxyActivities<PostActivity>({
+    startToCloseTimeout: '10 minute',
+    retry: {
+      maximumAttempts: 3,
+      backoffCoefficient: 1,
+      initialInterval: '2 minutes',
+    },
+  });
 
 // The name the customer gave the channel, as the calendar shows it.
 const channelName = (post: {
