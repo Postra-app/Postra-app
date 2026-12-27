@@ -649,7 +649,7 @@
   "billing_consent_required": "Potwierdź akceptację Regulaminu subskrypcji, aby kontynuować.",
   "billing_consent_agree": "Akceptuję",
   "billing_consent_terms_link": "Regulamin subskrypcji i zwrotów",
-  "billing_consent_ack": " i proszę o natychmiastowe rozpoczęcie subskrypcji. Rozumiem, że po rozpoczęciu usługi tracę 14-dniowe prawo do odstąpienia.",
+  "billing_consent_ack": ". Żądam rozpoczęcia usługi od razu, przed upływem 14 dni na odstąpienie od umowy. Wiem, że jeśli odstąpię w tym czasie, zapłacę za okres, w którym usługa działała, a prawo odstąpienia stracę po pełnym wykonaniu usługi.",
   "billing_per_month": "/ miesiąc",
   "billing_per_year": "/ rok",
   "billing_order_summary": "Podsumowanie zamówienia",
