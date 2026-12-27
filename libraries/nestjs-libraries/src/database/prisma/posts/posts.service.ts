@@ -68,9 +68,12 @@ import {
 import { fetchMediaBuffer } from '@gitroom/nestjs-libraries/media/fetch.media.buffer';
 import { readFile } from 'node:fs/promises';
 import {
+  isPostImage,
   needsConversion,
+  smallerSize,
   toAcceptedImage,
   type PostImageFormat,
+  type PostImageLimit,
 } from '@gitroom/nestjs-libraries/upload/postable.image';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { Readable } from 'stream';
@@ -562,7 +565,8 @@ export class PostsService {
     orgId: string,
     id: string,
     imagesList: any[],
-    acceptedImages?: PostImageFormat[]
+    acceptedImages?: PostImageFormat[],
+    maxImageSize?: PostImageLimit
   ) {
     try {
       let imageUpdateNeeded = false;
@@ -617,8 +621,11 @@ export class PostsService {
             };
           })
           .map(async (m) => {
-            if (acceptedImages && needsConversion(m.path, acceptedImages)) {
-              imageUpdateNeeded = true;
+            const wrongFormat = needsConversion(m.path, acceptedImages);
+            if (
+              acceptedImages &&
+              (wrongFormat || (maxImageSize && isPostImage(m.path)))
+            ) {
               // With local storage the file is on this disk, and its web address
               // may be one fetchMediaBuffer refuses (http, a private host).
               // isAllowedMediaPath kept the path inside UPLOAD_DIRECTORY.
@@ -626,9 +633,16 @@ export class PostsService {
                 ? await fetchMediaBuffer(m.url)
                 : await readFile(m.path);
 
+              const size = maxImageSize
+                ? await smallerSize(imageBuffer, maxImageSize)
+                : undefined;
+              if (!wrongFormat && !size) return m;
+              imageUpdateNeeded = true;
+
               const { buffer, mime } = await toAcceptedImage(
                 imageBuffer,
-                acceptedImages
+                acceptedImages,
+                size
               );
 
               const { path, originalname } = await this.storage.uploadFile({

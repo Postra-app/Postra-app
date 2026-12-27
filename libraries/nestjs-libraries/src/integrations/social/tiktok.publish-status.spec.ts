@@ -109,58 +109,18 @@ describe('TikTok publish status', () => {
   });
 });
 
-// TikTok fails a whole photo post when one image is over 1080 px on the
-// shorter side and never says which one (upstream 96e46cfe).
+// An oversized photo is made smaller when the post publishes
+// (accepted-images.spec.ts), so saving does not refuse it.
 describe('TikTok media size', () => {
-  const sized = (sizes: Array<[number, number]>) => {
+  it('takes a carousel with a photo over 1080 px without measuring it', async () => {
     const provider = new TiktokProvider();
-    const queue = [...sizes];
-    jest
-      .spyOn(provider as any, 'getImageDimensions')
-      .mockImplementation(async () => {
-        const [width, height] = queue.shift()!;
-        return { width, height };
-      });
-    return provider;
-  };
-
-  it('names the oversized image in a carousel before saving', async () => {
-    const provider = sized([
-      [941, 1672],
-      [1086, 1448],
-    ]);
-
-    await expect(
-      provider.checkValidity([
-        [
-          { path: 'https://cdn/a.jpg' },
-          { path: 'https://cdn/b.jpg' },
-        ] as any,
-      ])
-    ).resolves.toBe(
-      'Image 2 is 1086x1448, TikTok allows a maximum of 1080px on the shorter side'
-    );
-  });
-
-  it('accepts images up to 1080 px on the shorter side', async () => {
-    const provider = sized([
-      [1080, 1350],
-      [800, 1000],
-    ]);
-
+    const measure = jest.spyOn(provider as any, 'getImageDimensions');
     await expect(
       provider.checkValidity([
         [{ path: 'https://cdn/a.jpg' }, { path: 'https://cdn/b.jpg' }] as any,
       ])
     ).resolves.toBe(true);
-  });
-
-  it('does not measure a video', async () => {
-    const provider = sized([]);
-
-    await expect(
-      provider.checkValidity([[{ path: 'https://cdn/clip.mp4' }] as any])
-    ).resolves.toBe(true);
+    expect(measure).not.toHaveBeenCalled();
   });
 
   it('explains picture_size_check_failed with the limits TikTok enforces', () => {
@@ -169,7 +129,7 @@ describe('TikTok media size', () => {
         '{"data":{"status":"FAILED","fail_reason":"picture_size_check_failed"}}'
       )?.value
     ).toBe(
-      'Media size not supported by TikTok: images up to 1080px on the shorter side, videos at least 360px on both sides'
+      'Media size not supported by TikTok: images up to 1080x1920 pixels, videos at least 360px on both sides'
     );
   });
 });

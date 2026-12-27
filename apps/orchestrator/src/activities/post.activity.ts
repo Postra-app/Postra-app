@@ -653,7 +653,8 @@ export class PostActivity {
           integration.organizationId,
           p.id,
           JSON.parse(p.image || '[]'),
-          getIntegration?.acceptedImages
+          getIntegration?.acceptedImages,
+          getIntegration?.maxImageSize
         ),
       }))
     );
@@ -896,7 +897,8 @@ export class PostActivity {
             integration.organizationId,
             p.id,
             JSON.parse(p.image || '[]'),
-            getIntegration?.acceptedImages
+            getIntegration?.acceptedImages,
+            getIntegration?.maxImageSize
           ),
         }))
       );
