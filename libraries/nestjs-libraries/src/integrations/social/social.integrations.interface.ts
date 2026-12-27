@@ -1,4 +1,7 @@
-import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
+import type {
+  PostImageFormat,
+  PostImageLimit,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
 import { Integration } from '@prisma/client';
 
 export interface ClientInformation {
@@ -198,6 +201,9 @@ export interface SocialProvider
   // is converted when it publishes (toAcceptedImage); without this list every
   // image goes out as it was uploaded.
   acceptedImages?: PostImageFormat[];
+  // The largest image the platform takes. A larger one is made smaller when
+  // the post publishes; the file in the library stays as it was uploaded.
+  maxImageSize?: PostImageLimit;
   stripLinks?: () => boolean;
   refreshCron?: boolean;
   // The token cannot be refreshed and does not expire on its stored

@@ -1,4 +1,7 @@
-import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
+import type {
+  PostImageFormat,
+  PostImageLimit,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
 import { Logger } from '@nestjs/common';
 import {
   AnalyticsData,
@@ -70,6 +73,9 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   isBetweenSteps = false;
   // developers.tiktok.com, Media Transfer Guide, image restrictions.
   acceptedImages: PostImageFormat[] = ['jpeg', 'webp'];
+  // The docs say "<= 1080p" and give no pixels. Both sides count: TikTok
+  // refused a 943x2048 photo with picture_size_check_failed.
+  maxImageSize: PostImageLimit = { shorterSide: 1080, longerSide: 1920 };
   // user.info.stats and video.list read the channel's numbers for Analytics
   // and Post Statistics (video.list also covers video/query).
   scopes = [
@@ -113,22 +119,6 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       return 'You need one media';
     }
 
-    // TikTok fails the whole photo post when a single image is oversized, and
-    // the status only says `picture_size_check_failed` without naming it
-    // (upstream 96e46cfe).
-    if (firstItems?.every((p) => (p?.path?.indexOf?.('mp4') ?? -1) === -1)) {
-      const dimensions = await Promise.all(
-        firstItems?.map((p) => this.getImageDimensions(p?.path)) ?? []
-      );
-      const tooBig = dimensions.findIndex(
-        (p) => Math.min(p?.width ?? 0, p?.height ?? 0) > 1080
-      );
-      if (tooBig > -1) {
-        return `Image ${tooBig + 1} is ${dimensions[tooBig]?.width}x${
-          dimensions[tooBig]?.height
-        }, TikTok allows a maximum of 1080px on the shorter side`;
-      }
-    }
     return true;
   }
 
@@ -317,7 +307,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       return {
         type: 'bad-body' as const,
         value:
-          'Media size not supported by TikTok: images up to 1080px on the shorter side, videos at least 360px on both sides',
+          'Media size not supported by TikTok: images up to 1080x1920 pixels, videos at least 360px on both sides',
       };
     }
 

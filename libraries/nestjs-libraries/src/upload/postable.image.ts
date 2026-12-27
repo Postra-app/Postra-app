@@ -59,6 +59,14 @@ const FORMAT_OF_EXTENSION: Record<string, PostImageFormat> = {
   webp: 'webp',
 };
 
+const formatOf = (path: string): PostImageFormat | undefined =>
+  FORMAT_OF_EXTENSION[
+    path.split(/[?#]/)[0].split('.').pop()?.toLowerCase() || ''
+  ];
+
+/** Whether a stored file is a picture, by its ending. */
+export const isPostImage = (path: string): boolean => !!formatOf(path);
+
 /**
  * Whether a stored file has to be converted before a platform that takes only
  * `accepted` can publish it. Videos and unknown endings never do.
@@ -67,8 +75,7 @@ export const needsConversion = (
   path: string,
   accepted?: PostImageFormat[]
 ): boolean => {
-  const ext = path.split(/[?#]/)[0].split('.').pop()?.toLowerCase() || '';
-  const format = FORMAT_OF_EXTENSION[ext];
+  const format = formatOf(path);
   return !!accepted && !!format && !accepted.includes(format);
 };
 
@@ -80,9 +87,11 @@ export const needsConversion = (
  */
 export const toAcceptedImage = async (
   buffer: Buffer,
-  accepted: PostImageFormat[]
+  accepted: PostImageFormat[],
+  size?: { width: number; height: number }
 ): Promise<{ buffer: Buffer; mime: string }> => {
   const image = sharp(buffer, { limitInputPixels: 100_000_000 }).rotate();
+  if (size) image.resize({ ...size, fit: 'fill' });
   if (accepted.includes('png') && !(await image.stats()).isOpaque) {
     return { buffer: await image.png().toBuffer(), mime: 'image/png' };
   }
@@ -95,6 +104,35 @@ export const toAcceptedImage = async (
   };
 };
 
+/** The largest picture a platform takes, whichever way up it is. */
+export type PostImageLimit = { shorterSide: number; longerSide: number };
+
+/**
+ * The size, as it is seen (EXIF turn applied), that a picture has to be made
+ * smaller to. Undefined when it already fits.
+ */
+export const smallerSize = async (
+  buffer: Buffer,
+  limit: PostImageLimit
+): Promise<{ width: number; height: number } | undefined> => {
+  const {
+    width = 0,
+    height = 0,
+    orientation = 1,
+  } = await sharp(buffer, { limitInputPixels: 100_000_000 }).metadata();
+  const scale = Math.min(
+    limit.shorterSide / Math.min(width, height),
+    limit.longerSide / Math.max(width, height)
+  );
+  if (!(scale < 1)) return undefined;
+  const [seenWidth, seenHeight] =
+    orientation >= 5 ? [height, width] : [width, height];
+  return {
+    width: Math.max(1, Math.floor(seenWidth * scale)),
+    height: Math.max(1, Math.floor(seenHeight * scale)),
+  };
+};
+
 /** What an assistant is told about formats: the in-app agent and MCP clients. */
 export const IMAGE_FORMATS_RULE =
-  'JPEG, PNG, GIF and WebP images can be attached for every channel, so nobody has to convert a file first: when a platform does not take the format (Instagram takes only JPEG), Postra converts the image when it publishes. Transparency becomes white on Instagram, and a GIF becomes a still picture on Instagram, Threads, TikTok and Google Business Profile. The file in the media library stays as it was uploaded.';
+  'JPEG, PNG, GIF and WebP images can be attached for every channel, so nobody has to convert a file first: when a platform does not take the format (Instagram takes only JPEG), Postra converts the image when it publishes. Transparency becomes white on Instagram, and a GIF becomes a still picture on Instagram, Threads, TikTok and Google Business Profile. A picture too large for TikTok is made smaller. The file in the media library stays as it was uploaded.';
