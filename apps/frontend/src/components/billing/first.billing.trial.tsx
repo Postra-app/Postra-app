@@ -18,7 +18,8 @@ import {
 
 /** Under the plans: the trial is free and needs no card; the plan's price. */
 export const TrialPriceLine: FC<{
-  price: number;
+  // Written out with its currency.
+  price: string;
   period: 'MONTHLY' | 'YEARLY';
   plan: string;
 }> = ({ price, period, plan }) => {
@@ -31,12 +32,12 @@ export const TrialPriceLine: FC<{
       {period === 'MONTHLY'
         ? t(
             'billing_free_trial_price_month',
-            '{{days}} days free, no card needed. After the trial, {{plan}} is £{{price}} / month.',
+            '{{days}} days free, no card needed. After the trial, {{plan}} is {{price}} / month.',
             { price, plan, days: TRIAL_DAYS }
           )
         : t(
             'billing_free_trial_price_year',
-            '{{days}} days free, no card needed. After the trial, {{plan}} is £{{price}} / year.',
+            '{{days}} days free, no card needed. After the trial, {{plan}} is {{price}} / year.',
             { price, plan, days: TRIAL_DAYS }
           )}
     </div>

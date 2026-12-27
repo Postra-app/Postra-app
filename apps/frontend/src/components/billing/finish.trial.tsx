@@ -1,3 +1,4 @@
+import { formatWholeMoney } from '@gitroom/helpers/market/market';
 import React, { FC, useCallback, useEffect, useState } from 'react';
 import { TopTitle } from '@gitroom/frontend/components/launches/helpers/top.title.component';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
@@ -64,11 +65,7 @@ export const FinishTrial: FC<{ close: () => void }> = (props) => {
 
   const yearly = plan?.period === 'YEARLY';
   const amount = plan
-    ? `${plan.currency === 'gbp' ? '£' : `${plan.currency.toUpperCase()} `}${
-        plan.amount % 100 === 0
-          ? plan.amount / 100
-          : (plan.amount / 100).toFixed(2)
-      }`
+    ? formatWholeMoney(plan.amount, plan.currency)
     : '';
 
   const checkFinished = useCallback(async (attempt = 0) => {

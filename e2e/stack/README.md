@@ -73,5 +73,8 @@ Writing tests:
   With `STACK_UI=1` as well, `billing/embedded-checkout.spec.ts` pays for a
   Starter trial through the paywall in a browser, with the real Stripe.js and
   a test card: the one check that the checkout form opens and confirms on the
-  API version the SDK pins. `api/stripe-errors.spec.ts` needs the placeholder
+  API version the SDK pins. With `MARKET=pl` too, `billing/market-pl.spec.ts`
+  buys in zloty with VAT, as a consumer and as a business; the sandbox needs
+  Stripe Tax with a registration that covers Poland. Stripe answers for its
+  test VAT numbers after a minute or more. `api/stripe-errors.spec.ts` needs the placeholder
   key and skips itself when the sandbox key is set.

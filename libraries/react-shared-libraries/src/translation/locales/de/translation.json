@@ -1866,8 +1866,8 @@
   "plan_change_title": "Tarif ändern",
   "plan_change_upgrade": "Jetzt auf {{plan}} upgraden? Heute: {{amount}} für den Rest dieses Abrechnungsmonats (das Restguthaben von {{current}} wird abgezogen).",
   "plan_change_down": "Jetzt zu {{plan}} wechseln? Heute ist nichts zu zahlen.",
-  "plan_change_renewal_month": "Ab {{date}}: £{{price}} pro Monat.",
-  "plan_change_renewal_year": "Ab {{date}}: £{{price}} pro Jahr.",
+  "plan_change_renewal_month": "Ab {{date}}: {{price}} pro Monat.",
+  "plan_change_renewal_year": "Ab {{date}}: {{price}} pro Jahr.",
   "plan_change_pay": "Upgraden und {{amount}} zahlen",
   "plan_change_confirm": "Tarif ändern",
   "plan_change_scheduled": "Am {{date}} zu {{plan}} wechseln? Bis dahin behalten Sie {{current}}.",
@@ -2015,5 +2015,10 @@
   "assistant_input_label": "Nachricht an den Assistenten",
   "assistant_placeholder": "Schreibe einen Beitrag über…",
   "assistant_send": "Senden",
-  "composer_tab_all_channels": "Text für alle Kanäle"
+  "composer_tab_all_channels": "Text für alle Kanäle",
+  "billing_buyer_price_with_vat": "Preis mit MwSt.",
+  "billing_buyer_eu_vat": "Unternehmen mit USt-IdNr.",
+  "billing_buyer_eu_vat_note": "Sie zahlen den Nettopreis und führen die MwSt. selbst ab (Reverse Charge). Die Nummer muss im EU-Register VIES aktiv sein.",
+  "billing_vat_note": "Preise inklusive {{vat}} % MwSt. Nettopreis: {{net}}. Unternehmen mit USt-IdNr. zahlen den Nettopreis.",
+  "billing_order_vat": "MwSt."
 }

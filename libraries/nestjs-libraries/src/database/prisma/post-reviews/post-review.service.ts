@@ -1,3 +1,4 @@
+import { currentMarket } from '@gitroom/helpers/market/market';
 import {
   BadRequestException,
   ConflictException,
@@ -478,7 +479,7 @@ export class PostReviewService {
     const date = new Date(answer.publishDate).toLocaleDateString('en-GB', {
       day: 'numeric',
       month: 'long',
-      timeZone: 'Europe/London',
+      timeZone: currentMarket().timeZone,
     });
     await this._notificationService.sendEmail(
       author.user.email,

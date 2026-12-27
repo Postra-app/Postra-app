@@ -7,6 +7,7 @@ import { FC, useEffect, useState } from 'react';
 import {
   PaymentElement,
   BillingAddressElement,
+  TaxIdElement,
   CheckoutElementsProvider,
   useCheckoutElements,
 } from '@stripe/react-stripe-js/checkout';
@@ -14,6 +15,7 @@ import { modeEmitter } from '@gitroom/frontend/components/layout/mode.component'
 import useCookie from 'react-use-cookie';
 import { Button } from '@gitroom/frontend/components/ui/button';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
+import { usePlanPrice } from '@gitroom/frontend/components/billing/plan.price';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
@@ -22,7 +24,9 @@ export const EmbeddedBilling: FC<{
   secret: string;
   showCoupon?: boolean;
   autoApplyCoupon?: string;
-}> = ({ stripe, secret, showCoupon = false, autoApplyCoupon }) => {
+  // Buys with an EU VAT number: the form asks for it.
+  business?: boolean;
+}> = ({ stripe, secret, showCoupon = false, autoApplyCoupon, business }) => {
   const [saveSecret, setSaveSecret] = useState(secret);
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useCookie('mode', 'dark');
@@ -88,16 +92,18 @@ export const EmbeddedBilling: FC<{
         <FormWrapper
           showCoupon={showCoupon}
           autoApplyCoupon={autoApplyCoupon}
+          business={business}
         />
       </CheckoutElementsProvider>
     </div>
   );
 };
 
-const FormWrapper: FC<{ showCoupon?: boolean; autoApplyCoupon?: string }> = ({
-  showCoupon = false,
-  autoApplyCoupon,
-}) => {
+const FormWrapper: FC<{
+  showCoupon?: boolean;
+  autoApplyCoupon?: string;
+  business?: boolean;
+}> = ({ showCoupon = false, autoApplyCoupon, business }) => {
   const checkoutState = useCheckoutElements();
   const toaster = useToaster();
   const t = useT();
@@ -166,6 +172,7 @@ const FormWrapper: FC<{ showCoupon?: boolean; autoApplyCoupon?: string }> = ({
       <StripeInputs
         showCoupon={showCoupon}
         autoApplyCoupon={autoApplyCoupon}
+        business={business}
         loading={loading}
         consent={consent}
         setConsent={setConsent}
@@ -177,10 +184,18 @@ const FormWrapper: FC<{ showCoupon?: boolean; autoApplyCoupon?: string }> = ({
 const StripeInputs: FC<{
   showCoupon: boolean;
   autoApplyCoupon?: string;
+  business?: boolean;
   loading: boolean;
   consent: boolean;
   setConsent: (v: boolean) => void;
-}> = ({ showCoupon, autoApplyCoupon, loading, consent, setConsent }) => {
+}> = ({
+  showCoupon,
+  autoApplyCoupon,
+  business,
+  loading,
+  consent,
+  setConsent,
+}) => {
   const checkout = useCheckoutElements();
   const t = useT();
   const [ready, setReady] = useState(false);
@@ -206,6 +221,19 @@ const StripeInputs: FC<{
           }}
           onReady={() => setReady(true)}
         />
+        {ready && business && (
+          <div className="mt-[24px]">
+            <TaxIdElement
+              options={{
+                visibility: 'always',
+                validation: {
+                  businessName: { required: 'always' },
+                  taxId: { required: 'always' },
+                },
+              }}
+            />
+          </div>
+        )}
         {ready && <PriceBreakdown />}
         {showCoupon && ready && (
           <CouponInput autoApplyCoupon={autoApplyCoupon} />
@@ -244,12 +272,17 @@ const StripeInputs: FC<{
 const PriceBreakdown: FC = () => {
   const checkoutState = useCheckoutElements();
   const t = useT();
+  const { exact, net } = usePlanPrice();
 
   if (checkoutState.type !== 'success') {
     return null;
   }
 
   const { checkout } = checkoutState;
+  const vat =
+    checkout?.total?.taxInclusive?.minorUnitsAmount ||
+    checkout?.total?.taxExclusive?.minorUnitsAmount ||
+    0;
   const lineItem = checkout?.lineItems?.[0];
   const recurring = checkout?.recurring;
   const discountAmounts = checkout?.discountAmounts;
@@ -257,9 +290,9 @@ const PriceBreakdown: FC = () => {
 
   // Get values
   const planName = lineItem?.name || t('billing_subscription', 'Subscription');
-  const unitAmount = lineItem?.unitAmount?.amount || '£0.00';
+  const unitAmount = lineItem?.unitAmount?.amount || exact(0);
   const discountDisplay = hasDiscount ? discountAmounts[0] : null;
-  const dueToday = checkout?.total?.total?.amount || '£0.00';
+  const dueToday = checkout?.total?.total?.amount || exact(0);
   const nextBillingTotal = recurring?.dueNext?.total?.amount;
   const nextBillingDate = recurring?.trial?.trialEnd
     ? newDayjs(recurring.trial.trialEnd * 1000).format('D MMMM YYYY')
@@ -311,7 +344,7 @@ const PriceBreakdown: FC = () => {
               </span>
             </div>
             <span className="font-medium">
-              {discountDisplay.amount !== '£0.00'
+              {discountDisplay.minorUnitsAmount !== 0
                 ? `-${discountDisplay.amount}`
                 : t('billing_applied', 'Applied')}
             </span>
@@ -320,6 +353,16 @@ const PriceBreakdown: FC = () => {
 
         {/* Divider */}
         <div className="border-t border-newColColor my-[4px]" />
+
+        {net && (
+          <div
+            className="flex justify-between items-center text-[14px]"
+            data-testid="order-vat"
+          >
+            <span>{t('billing_order_vat', 'VAT')}</span>
+            <span>{exact(vat / 100)}</span>
+          </div>
+        )}
 
         {/* Due today */}
         <div className="flex justify-between items-center">
@@ -659,6 +702,7 @@ const ConsentCheckbox: FC<{
   setConsent: (v: boolean) => void;
 }> = ({ consent, setConsent }) => {
   const t = useT();
+  const { market } = usePlanPrice();
   return (
     // mb clears the fixed SubmitBar so the (legally required) consent stays visible
     <label className="mt-[40px] mb-[120px] flex gap-[12px] items-start cursor-pointer text-[14px] text-textColor/80 leading-normal">
@@ -671,7 +715,7 @@ const ConsentCheckbox: FC<{
       <span>
         {t('billing_consent_agree', 'I agree to the')}{' '}
         <a
-          href="https://postra.co.uk/subscription-terms"
+          href={`${market.site}/subscription-terms`}
           target="_blank"
           rel="noopener noreferrer"
           className="underline text-[#38bdf8] hover:opacity-80"

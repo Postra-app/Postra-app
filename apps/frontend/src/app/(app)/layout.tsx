@@ -1,3 +1,4 @@
+import { currentMarket } from '@gitroom/helpers/market/market';
 import { SentryComponent } from '@gitroom/frontend/components/layout/sentry.component';
 import type { Viewport } from 'next';
 
@@ -93,6 +94,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           environment={process.env.NODE_ENV!}
           backendUrl={process.env.NEXT_PUBLIC_BACKEND_URL!}
           stripeClient={process.env.STRIPE_PUBLISHABLE_KEY!}
+          market={currentMarket().code}
           billingEnabled={!!process.env.STRIPE_PUBLISHABLE_KEY}
           discordUrl={process.env.NEXT_PUBLIC_DISCORD_SUPPORT!}
           frontEndUrl={process.env.FRONTEND_URL!}
