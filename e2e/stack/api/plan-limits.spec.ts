@@ -8,7 +8,7 @@ const connect = (platform: string) => `/integrations/social/${platform}`;
 
 test('Starter cannot connect Pro or Business platforms', async () => {
   const starter = await signedIn('b');
-  for (const platform of ['youtube', 'threads', 'bluesky', 'mastodon', 'telegram', 'x', 'discord']) {
+  for (const platform of ['youtube', 'gmb', 'devto', 'x', 'discord']) {
     expect((await starter.get(connect(platform))).status(), platform).toBe(402);
   }
   // The message names the platform as the picker does, not by its identifier
@@ -20,7 +20,7 @@ test('Starter cannot connect Pro or Business platforms', async () => {
 
 test('Starter can start connecting its own platforms', async () => {
   const starter = await signedIn('b');
-  for (const platform of ['facebook', 'instagram', 'tiktok', 'linkedin', 'linkedin-page']) {
+  for (const platform of ['facebook', 'instagram', 'tiktok', 'linkedin', 'linkedin-page', 'threads', 'bluesky', 'mastodon', 'telegram']) {
     expect((await starter.get(connect(platform))).status(), platform).not.toBe(402);
   }
   await starter.dispose();
@@ -111,7 +111,7 @@ test.describe('channel count', () => {
     const refused = await trial.api.get(connect('mastodon'));
     expect(refused.status()).toBe(402);
     const body = await refused.json();
-    expect(body.message).toBe('Your free trial includes 2 channels. Your Pro plan includes 8 channels. End the trial to start your plan now.');
+    expect(body.message).toBe('Your free trial includes 2 channels. Your Pro plan includes 20 channels. End the trial to start your plan now.');
     expect(body.trial).toBe(true);
     expect((await trial.api.get(connect('youtube'))).status()).toBe(402);
 

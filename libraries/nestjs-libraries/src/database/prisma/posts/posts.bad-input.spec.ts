@@ -49,7 +49,7 @@ describe('PostsService.validatePosts - body shape', () => {
   it('refuses more channels or more items than a request can have', async () => {
     const { s } = service(null);
     const post = { integration: { id: 'i1' }, value: [{ content: 'x' }] };
-    await expect(s.validatePosts('org', Array(51).fill(post) as any)).rejects.toThrow('At most 50 channels');
+    await expect(s.validatePosts('org', Array(101).fill(post) as any)).rejects.toThrow('At most 100 channels');
     await expect(
       s.validatePosts('org', [{ integration: { id: 'i1' }, value: Array(101).fill({ content: 'x' }) }] as any)
     ).rejects.toThrow('At most 100 posts and comments');

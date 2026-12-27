@@ -798,6 +798,10 @@ export const AddProviderComponent: FC<{
         // following that link is not the one standing in front of this modal.
         if (!invite && hasMetaChecklist(identifier)) {
           const checklist = metaChecklists[identifier];
+          const otherInstagram =
+            identifier === 'instagram'
+              ? social.find((s) => s.identifier === 'instagram-standalone')
+              : undefined;
           const acknowledged = await new Promise<boolean>((resolve) => {
             modal.openModal({
               title: t(checklist.title.key, checklist.title.text),
@@ -823,6 +827,25 @@ export const AddProviderComponent: FC<{
                     close();
                     window.open(`/help#channel-${identifier}`, '_blank');
                   }}
+                  // The sentence above names the other tile: one tap takes
+                  // someone without a Page there instead of back to the list.
+                  switchTo={
+                    otherInstagram && {
+                      name: otherInstagram.name,
+                      onClick: () => {
+                        resolve(false);
+                        close();
+                        getSocialLink(
+                          false,
+                          otherInstagram.identifier,
+                          otherInstagram.isExternal,
+                          otherInstagram.isWeb3,
+                          otherInstagram.isChromeExtension,
+                          otherInstagram.customFields
+                        )();
+                      },
+                    }
+                  }
                 />
               ),
             });

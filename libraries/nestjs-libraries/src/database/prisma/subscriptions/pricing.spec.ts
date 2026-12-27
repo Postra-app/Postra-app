@@ -35,13 +35,13 @@ describe('pricing matrix', () => {
   });
 
   // Starter 4 (a small business wants Facebook, Instagram, TikTok and
-  // LinkedIn, 4 of its 5 platforms), Pro 8, Business 50 (an agency with 20
-  // clients needs 40 to 60).
-  it('keeps channel slots at FREE=3, Starter=4, Pro=8, Business=50', () => {
+  // LinkedIn), Pro 20 (three clients on six platforms), Business 100 (an agency
+  // with 20 clients needs 60 to 100).
+  it('keeps channel slots at FREE=3, Starter=4, Pro=20, Business=100', () => {
     expect(pricing.FREE.channel).toBe(3);
     expect(pricing.STANDARD.channel).toBe(4);
-    expect(pricing.PRO.channel).toBe(8);
-    expect(pricing.ULTIMATE.channel).toBe(50);
+    expect(pricing.PRO.channel).toBe(20);
+    expect(pricing.ULTIMATE.channel).toBe(100);
   });
 
   it('gives Business at least a slot for every platform a customer can connect today', () => {
@@ -60,6 +60,10 @@ describe('pricing matrix', () => {
       'linkedin',
       'linkedin-page',
       'pinterest',
+      'threads',
+      'bluesky',
+      'mastodon',
+      'telegram',
     ]);
     expect(pricing.PRO.allowedProviders).toEqual([
       'facebook',
@@ -69,11 +73,11 @@ describe('pricing matrix', () => {
       'linkedin',
       'linkedin-page',
       'pinterest',
-      'youtube',
       'threads',
       'bluesky',
       'mastodon',
       'telegram',
+      'youtube',
       'gmb',
       'devto',
     ]);
@@ -85,11 +89,11 @@ describe('pricing matrix', () => {
       'linkedin',
       'linkedin-page',
       'pinterest',
-      'youtube',
       'threads',
       'bluesky',
       'mastodon',
       'telegram',
+      'youtube',
       'gmb',
       'devto',
       'x',
@@ -119,11 +123,11 @@ describe('pricing matrix', () => {
     }
   });
 
-  it('gives each tier but Business at least as many platforms as channel slots', () => {
-    // Business is for agencies: several clients' accounts on one platform,
+  it('gives the plans for one business at least as many platforms as channel slots', () => {
+    // Pro and Business are for people with clients: several clients' accounts on one platform,
     // which a workspace can connect (a channel is unique per organisation,
-    // provider and account, schema.prisma), so its slots outnumber platforms.
-    for (const tier of Object.keys(pricing).filter((t) => t !== 'ULTIMATE')) {
+    // provider and account, schema.prisma), so their slots outnumber platforms.
+    for (const tier of Object.keys(pricing).filter((t) => !['PRO', 'ULTIMATE'].includes(t))) {
       // Every provider is its own picker tile and consumes its own slot —
       // including linkedin-page, which connects separately from linkedin.
       expect(pricing[tier].allowedProviders.length).toBeGreaterThanOrEqual(
@@ -153,9 +157,9 @@ describe('pricing matrix', () => {
     expect(pricing.FREE.ai).toBe(false);
   });
 
-  it('sets team seats (owner-inclusive) to Starter=1, Pro=2, Business=5', () => {
+  it('sets team seats (owner-inclusive) to Starter=1, Pro=3, Business=5', () => {
     expect(pricing.STANDARD.team_members).toBe(1);
-    expect(pricing.PRO.team_members).toBe(2);
+    expect(pricing.PRO.team_members).toBe(3);
     expect(pricing.ULTIMATE.team_members).toBe(5);
   });
 
@@ -179,8 +183,8 @@ describe('pricing matrix', () => {
 // The limits the landing and Help promise, pinned, so a change in
 // pricing.ts has to be a deliberate change here too (and of the landing).
 describe('pricing limits the landing promises', () => {
-  it('keeps posts a month: Starter 400, Pro and Business unlimited', () => {
-    expect(pricing.STANDARD.posts_per_month).toBe(400);
+  it('limits posts on no paid plan', () => {
+    expect(pricing.STANDARD.posts_per_month).toBe(1_000_000);
     expect(pricing.PRO.posts_per_month).toBe(1_000_000);
     expect(pricing.ULTIMATE.posts_per_month).toBe(1_000_000);
   });
@@ -192,11 +196,11 @@ describe('pricing limits the landing promises', () => {
     expect(pricing.ULTIMATE.webhooks).toBe(10_000);
   });
 
-  it('keeps Auto Post at Starter=2, Pro=3 and Business=10 feeds, none on FREE', () => {
+  it('keeps Auto Post at Starter=5, Pro=10 and Business=25 feeds, none on FREE', () => {
     expect([pricing.FREE.autoPost, pricing.FREE.autoPostLimit]).toEqual([false, 0]);
-    expect([pricing.STANDARD.autoPost, pricing.STANDARD.autoPostLimit]).toEqual([true, 2]);
-    expect([pricing.PRO.autoPost, pricing.PRO.autoPostLimit]).toEqual([true, 3]);
-    expect([pricing.ULTIMATE.autoPost, pricing.ULTIMATE.autoPostLimit]).toEqual([true, 10]);
+    expect([pricing.STANDARD.autoPost, pricing.STANDARD.autoPostLimit]).toEqual([true, 5]);
+    expect([pricing.PRO.autoPost, pricing.PRO.autoPostLimit]).toEqual([true, 10]);
+    expect([pricing.ULTIMATE.autoPost, pricing.ULTIMATE.autoPostLimit]).toEqual([true, 25]);
   });
 
   it('keeps AI images a month at FREE=0, Starter=75, Pro=200, Business=600', () => {

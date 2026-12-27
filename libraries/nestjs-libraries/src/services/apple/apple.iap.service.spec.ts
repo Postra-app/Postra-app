@@ -169,7 +169,7 @@ describe('AppleIapService', () => {
         isTrailing: false,
         identifier: ID,
         customerId: '',
-        channels: 8,
+        channels: 20,
         tier: 'PRO',
         period: 'MONTHLY',
         cancelAt: null,
@@ -456,7 +456,7 @@ describe('AppleIapService', () => {
           transaction: tx({ productId: 'uk.co.postra.app.business.monthly' }),
         })
       );
-      expect(written(subscriptions)).toMatchObject({ tier: 'ULTIMATE', channels: 50 });
+      expect(written(subscriptions)).toMatchObject({ tier: 'ULTIMATE', channels: 100 });
     });
 
     it('DID_CHANGE_RENEWAL_PREF:DOWNGRADE keeps the paid plan until the period ends', async () => {

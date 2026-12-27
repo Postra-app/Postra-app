@@ -9,6 +9,8 @@
 //                           Mastodon error. Keyed by text because specs run in
 //                           parallel: a bare "fail the next one" was taken by
 //                           whichever spec posted first.
+//   POST /__busy {"match": t, "times": n}  the next n attempts at a status
+//                           containing t answer 503: busy for a moment
 //   POST /__hold {"ms": n}  the next status is recorded at once but answered
 //                           n ms later — a platform that accepted the post
 //                           while the worker that sent it dies (restart/)
@@ -40,6 +42,7 @@ import { createServer } from 'node:http';
 const PORT = Number(process.env.FAKE_MASTODON_PORT || 58080);
 const received = [];
 const failMatching = new Set();
+const busyMatching = new Map();
 let holdNextMs = 0;
 
 const PNG_1x1 =
@@ -88,6 +91,12 @@ createServer(async (req, res) => {
     if (!match) return json(res, 400, { error: 'match is required' });
     failMatching.add(String(match));
     return json(res, 200, { failMatching: [...failMatching] });
+  }
+  if (req.method === 'POST' && req.url === '/__busy') {
+    const { match, times } = JSON.parse(body.toString() || '{}');
+    if (!match) return json(res, 400, { error: 'match is required' });
+    busyMatching.set(String(match), Number(times) || 1);
+    return json(res, 200, { ok: true });
   }
 
   if (req.method === 'POST' && req.url === '/__hold') {
@@ -207,6 +216,11 @@ createServer(async (req, res) => {
     if (failing) {
       failMatching.delete(failing);
       return json(res, 422, { error: 'Validation failed: Text character limit of 500 exceeded' });
+    }
+    const busy = [...busyMatching].find(([m, left]) => left > 0 && (fields.status ?? '').includes(m));
+    if (busy) {
+      busyMatching.set(busy[0], busy[1] - 1);
+      return json(res, 503, { error: 'Remote data could not be fetched' });
     }
     const id = String(100000 + received.length);
     received.push({

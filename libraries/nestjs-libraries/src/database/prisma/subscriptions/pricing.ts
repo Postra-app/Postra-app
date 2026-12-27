@@ -49,8 +49,9 @@ export interface PricingInterface {
 // there) and the company Page; its slots still cap usage. Instagram comes both ways, through
 // a Facebook Page and without one: one platform, two logins.
 // Pinterest is there too: visual small businesses live on it
-// and every rival offers it on its cheapest plan. Pro adds video and text-first
-// platforms, Google Business Profile and Dev.to (articles, for people who
+// and every rival offers it on its cheapest plan. So are Threads, Bluesky,
+// Mastodon and Telegram: their APIs cost nothing per post. Pro adds YouTube,
+// Google Business Profile and Dev.to (articles, for people who
 // write as well as post); X (our X API volume is capped), Discord, Slack
 // and WordPress stay Business-only, so Business is every platform.
 const STARTER_PROVIDERS = [
@@ -61,14 +62,14 @@ const STARTER_PROVIDERS = [
   'linkedin',
   'linkedin-page',
   'pinterest',
-];
-const PRO_PROVIDERS = [
-  ...STARTER_PROVIDERS,
-  'youtube',
   'threads',
   'bluesky',
   'mastodon',
   'telegram',
+];
+const PRO_PROVIDERS = [
+  ...STARTER_PROVIDERS,
+  'youtube',
   // Google Business Profile (posts on Google Search and Maps): from Pro, a
   // reason for a local business to step up from Starter.
   'gmb',
@@ -107,7 +108,7 @@ export const pricing: PricingInterface = {
     media_storage_gb: 2,
   },
   // £19 (was £12): with 75 AI images, 15 AI videos and
-  // 2 Auto Post feeds. Stripe prices are found or made by amount
+  // 5 Auto Post feeds. No paid plan limits posts (Starter had 400 a month). Stripe prices are found or made by amount
   // (stripe.service), so a running £12 subscription keeps its price.
   STANDARD: {
     current: 'STANDARD',
@@ -115,7 +116,7 @@ export const pricing: PricingInterface = {
     year_price: 190,
     channel: 4,
     allowedProviders: STARTER_PROVIDERS,
-    posts_per_month: 400,
+    posts_per_month: 1000000,
     image_generation_count: 75,
     team_members: 1,
     ai: true,
@@ -123,7 +124,7 @@ export const pricing: PricingInterface = {
     public_api: true,
     webhooks: 2,
     autoPost: true,
-    autoPostLimit: 2,
+    autoPostLimit: 5,
     generate_videos: 15,
     agent_messages: AGENT_FAIR_USE_MESSAGES,
     media_storage_gb: 20,
@@ -153,17 +154,19 @@ export const pricing: PricingInterface = {
     current: 'PRO',
     month_price: 29,
     year_price: 290,
-    channel: 8,
+    // For someone who runs several clients or places alone: three clients on
+    // six platforms fit (was 8).
+    channel: 20,
     allowedProviders: PRO_PROVIDERS,
     posts_per_month: 1000000,
     image_generation_count: 200,
-    team_members: 2,
+    team_members: 3,
     ai: true,
     image_generator: true,
     public_api: true,
     webhooks: 30,
     autoPost: true,
-    autoPostLimit: 3,
+    autoPostLimit: 10,
     generate_videos: 30,
     agent_messages: AGENT_FAIR_USE_MESSAGES,
     media_storage_gb: 50,
@@ -172,11 +175,10 @@ export const pricing: PricingInterface = {
     current: 'ULTIMATE',
     month_price: 79,
     year_price: 790,
-    // For agencies: one with 20 clients needs 40 to 60 channels (was 15, one
-    // per platform). The quota is the workspace's,
+    // For agencies: one with 20 clients needs 60 to 100 channels (was 50). The quota is the workspace's,
     // shared by its team_members. Existing non-lifetime subscriptions are
     // raised with the sync-channel-slots command; lifetime ones carry 100.
-    channel: 50,
+    channel: 100,
     allowedProviders: BUSINESS_PROVIDERS,
     posts_per_month: 1000000,
     image_generation_count: 600,
@@ -186,7 +188,7 @@ export const pricing: PricingInterface = {
     public_api: true,
     webhooks: 10000,
     autoPost: true,
-    autoPostLimit: 10,
+    autoPostLimit: 25,
     generate_videos: 60,
     agent_messages: AGENT_FAIR_USE_MESSAGES,
     media_storage_gb: 100,

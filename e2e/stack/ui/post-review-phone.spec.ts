@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { database, listPosts, signedIn } from '../helpers';
 import { USERS } from '../seed';
-import { quietSlot } from './ui-helpers';
+import { expandShowMore, quietSlot, weekOf } from './ui-helpers';
 
 // "Ask for approval" from both sides: the author makes the link on the shared
 // preview, the client opens it on a phone with no account and answers.
@@ -88,6 +88,18 @@ test('the author makes an approval link and the client approves on a 390 px phon
     const status = page.getByTestId('review-status');
     await expect(status.getByText('Changes asked by Sam')).toBeVisible();
     await expect(status.getByText('“Please use the other photo”')).toBeVisible();
+
+    // The same on the post in the calendar, and the notes in the editor.
+    await page.goto(weekOf(quietSlot(6)));
+    await expandShowMore(page);
+    const tile = page.getByRole('button', { name: /^Open post:/ }).filter({ hasText: content });
+    await expect(tile.getByTestId('review-sign')).toHaveText('Changes asked by Sam');
+    await tile.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('calendar-sign.png') });
+    await tile.click();
+    const editor = page.getByTestId('review-sign').filter({ hasText: '“Please use the other photo”' });
+    await expect(editor).toContainText('Changes asked by Sam');
+    await page.screenshot({ path: info.outputPath('editor-sign.png') });
   } finally {
     await client.close();
     await api.delete(`/posts/${(await listPosts(api)).find((p) => p.content.includes(content))?.group}`);

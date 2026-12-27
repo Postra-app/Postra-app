@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  UK_OCCASIONS,
+  UK_OCCASIONS_YEAR,
+} from '@gitroom/helpers/occasions/uk.occasions';
 import type { Holiday } from './holidays';
 import {
   addDays,
@@ -124,4 +128,33 @@ const OCCASIONS: OccasionDef[] = [
   },
 ];
 
-export const getUkOccasions = (): Holiday[] => buildOccasions(OCCASIONS);
+// In the year the dated list covers, only these still come from a rule: the
+// list does not have them.
+const ALSO_IN_LISTED_YEAR = [
+  'International Friendship Day',
+  'International Beer Day',
+  'International Dog Day',
+  'Back to School',
+];
+
+const inListedYear = (date: string) =>
+  date.startsWith(String(UK_OCCASIONS_YEAR));
+
+const listed = (): Holiday[] =>
+  UK_OCCASIONS.map((o) => {
+    // "Summer bank holiday" falls on two days: Scotland has its own.
+    const name =
+      o.bankHoliday && o.where ? `${o.name} (${o.where})` : o.name;
+    return { date: o.date, localName: name, name };
+  });
+
+export const getUkOccasions = (): Holiday[] => {
+  const byRule = buildOccasions(OCCASIONS);
+  if (!byRule.some((o) => inListedYear(o.date))) return byRule;
+  return [
+    ...byRule.filter(
+      (o) => !inListedYear(o.date) || ALSO_IN_LISTED_YEAR.includes(o.name)
+    ),
+    ...listed(),
+  ];
+};

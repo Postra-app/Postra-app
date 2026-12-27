@@ -14,6 +14,7 @@ import {
 import {
   CreatePostDto,
   saveTypeOfPost,
+  MAX_POSTS_PER_REQUEST,
 } from '@gitroom/nestjs-libraries/dtos/posts/create.post.dto';
 import dayjs from 'dayjs';
 import { registerPostsOverdueGauge } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.overdue.metric';
@@ -123,7 +124,6 @@ export const START_RETRY_WAITS_MS = [
   15_000,
   ...Array.from({ length: 19 }, () => 30_000),
 ];
-export const MAX_POSTS_PER_REQUEST = 50;
 export const MAX_ITEMS_PER_POST = 100;
 export const MAX_MEDIA_PER_ITEM = 20;
 // What a request may name at all. Between this and MAX_MEDIA_PER_ITEM a post

@@ -494,15 +494,14 @@ const MOBILE_SOURCE = {
     'With Postra for iPhone and Android you can write, schedule and publish posts without a computer, in the same workspace as on the web. Sign in with your email and password or with Google. On iPhone you can also sign in with Apple, create a new account and choose a plan. On Android, create your account on the web first.',
   canDo: [
     'Calendar: your scheduled, draft and published posts. Tap a post to edit it, move it to another time, delete it, or try again when it failed to publish.',
-    'Agent: the same AI agent as on the web. It writes and schedules posts and makes images and videos. Before it moves or deletes a post, it asks you to approve.',
+    'Agent: the same AI agent as on the web. It writes and schedules posts and makes images and videos. Before it moves or deletes a post, it asks you to approve. You can speak your message instead of typing it.',
     'New post: write the text yourself or with AI Assistant, add a photo or video or make a picture with AI Image, and pick your channels. Then post now, schedule it or save a draft. You can add a first comment on the channels that support it.',
     'Media: your media library, the same one as on the web. Add photos and videos from your phone, or start a post from a file.',
-    'Channels (in Account): connect, reconnect and post to Facebook, Instagram, TikTok, LinkedIn, LinkedIn Page, Pinterest, YouTube, Threads, Google Business Profile, X, Bluesky, Mastodon, Discord and Slack. Telegram is connected on the web; after that you can post to it from the phone.',
-    'Account: your channels, language, subscription on iPhone, sign out and deleting your account.',
+    'Channels (in Account): connect, reconnect and post to Facebook, Instagram, TikTok, LinkedIn, LinkedIn Page, Pinterest, YouTube, Threads, Google Business Profile, X, Bluesky, Mastodon, Telegram, Discord and Slack.',
+    'Account: your channels, How you write, language, subscription on iPhone, sign out and deleting your account.',
   ],
   webOnly: [
     'Studio, Auto Post and Analytics.',
-    'Setting up "How you write". Once your style is saved, AI in the phone app follows it too.',
     'Team members, and plans paid by card.',
     'WordPress and Dev.to: connecting them and posting to them.',
     'Videos longer than 10 minutes or larger than 1 GB.',
@@ -526,7 +525,7 @@ const GRAPHICS_SOURCE: StudioToolGuide[] = [
   {
     name: 'AI Generate',
     description:
-      'Describe your idea - or click an upcoming occasion chip (✎ copies it into the prompt for editing) - and AI builds the whole design in one step: a background image plus an editable headline, subtext and call-to-action in your Brand Kit colours. Takes about 30 seconds and uses one AI image credit per image (a carousel uses one per slide, up to 5; an identical prompt reuses its background for free). Set SLIDES to 2-5 to get a multi-slide carousel instead of a single graphic. To start from something already written, paste the address of a blog post or article into FROM A LINK: AI reads the page and builds the design from it, and the prompt becomes an optional note on what to focus on. The page has to open without signing in. Needs the Starter plan or above - on the free plan the upcoming-occasion list is still there, and the chips open matching templates instead.',
+      'Describe your idea - or click an upcoming occasion chip (✎ copies it into the prompt for editing, Show more opens the rest of the year) - and AI builds the whole design in one step: a background image plus an editable headline, subtext and call-to-action in your Brand Kit colours. Takes about 30 seconds and uses one AI image credit per image (a carousel uses one per slide, up to 5; an identical prompt reuses its background for free). Set SLIDES to 2-5 to get a multi-slide carousel instead of a single graphic. To start from something already written, paste the address of a blog post or article into FROM A LINK: AI reads the page and builds the design from it, and the prompt becomes an optional note on what to focus on. The page has to open without signing in. Needs the Starter plan or above - on the free plan the upcoming-occasion list is still there, and the chips open matching templates instead.',
   },
   {
     name: 'AI Refine',
@@ -874,6 +873,11 @@ const FAQ_SOURCE: FaqItem[] = [
     question: 'How many AI images and videos do I have left?',
     answer:
       'Ask the AI agent, for example "How many AI images and videos do I have left this month?". It answers with what your plan includes, what you have used, what is left and the day the numbers start again. Writing with AI is not limited. During the free trial the agent gives the numbers of the trial.',
+  },
+  {
+    question: 'How do I get a client to approve a post?',
+    answer:
+      'Save the post as a draft, open its preview from the Calendar (the eye icon) and click "Ask for approval". Send the link to your client: they read the post and click Approve or Ask for changes, without a Postra account. The answer shows on the post in the Calendar and in the editor, with your client\'s note, and you get a notification and an email. Turn on "Schedule it when approved" and the post goes out at its time as soon as your client says yes. In the phone app, tap the post and then "Ask for approval".',
   },
 ];
 

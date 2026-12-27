@@ -1,8 +1,10 @@
 import { APIRequestContext, expect, request as pwRequest, test } from '@playwright/test';
+import { TRIAL_LIMITS } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { BACKEND_URL, database, throwawayOrg } from '../helpers';
 
-// Two ways past Starter's 400 posts a month. Scheduling drafts that already
-// exist counted as an edit (adding = 0), so at 399 one request scheduled any
+// The posts of a month are limited in the free trial only (15); every paid plan
+// is unlimited, and the count is the same code. Two ways past the limit. Scheduling drafts that already
+// exist counted as an edit (adding = 0), so one post below the limit one request scheduled any
 // number of them; and the count had no end date, so posts scheduled for next
 // month ate this month's allowance.
 
@@ -11,7 +13,7 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-const LIMIT = 400;
+const LIMIT = TRIAL_LIMITS.posts_per_month;
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
 
 const fill = async (orgId: string, channel: string, n: number, at: Date, state: 'QUEUE' | 'DRAFT' | 'ERROR') => {
@@ -45,7 +47,7 @@ const schedule = (api: APIRequestContext, channel: string, date: Date, values: {
   });
 
 test('scheduling existing drafts counts against the month', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     await fill(org.orgId, channel, LIMIT - 1, inDays(1), 'QUEUE');
@@ -64,7 +66,7 @@ test('scheduling existing drafts counts against the month', async () => {
 });
 
 test("posts for next month count against next month, not this one", async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     // The subscription starts now, so +40 days is the next billing month.
@@ -83,7 +85,7 @@ test("posts for next month count against next month, not this one", async () => 
 // check has to count there too; and a draft scheduled through PUT
 // /posts/:id/status counts against its own month.
 test('the public API counts a post where it saves it', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   const { apiKey } = await prisma.organization.findUniqueOrThrow({ where: { id: org.orgId } });
   const api = await pwRequest.newContext({ baseURL: `${BACKEND_URL}/public/v1/`, extraHTTPHeaders: { authorization: apiKey! } });
@@ -108,7 +110,7 @@ test('the public API counts a post where it saves it', async () => {
 });
 
 test("scheduling a draft counts against the draft's month", async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   const { apiKey } = await prisma.organization.findUniqueOrThrow({ where: { id: org.orgId } });
   const api = await pwRequest.newContext({ baseURL: `${BACKEND_URL}/public/v1/`, extraHTTPHeaders: { authorization: apiKey! } });
@@ -130,7 +132,7 @@ test("scheduling a draft counts against the draft's month", async () => {
 });
 
 test('a scheduled post can still be edited when its month is full', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     const rows = await fill(org.orgId, channel, LIMIT, inDays(2), 'QUEUE');
@@ -143,7 +145,7 @@ test('a scheduled post can still be edited when its month is full', async () => 
 });
 
 test('"Post now" on a post scheduled for next month counts against this month', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     await fill(org.orgId, channel, LIMIT, inDays(1), 'QUEUE');
@@ -165,7 +167,7 @@ test('"Post now" on a post scheduled for next month counts against this month', 
 });
 
 test('moving a scheduled post into a full month is refused, within it is fine', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     const full = await fill(org.orgId, channel, LIMIT, inDays(1), 'QUEUE');
@@ -183,7 +185,7 @@ test('moving a scheduled post into a full month is refused, within it is fine', 
 });
 
 test('a bad date is a 400, a query cannot pass as the public API, a draft moves freely', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     const full = await fill(org.orgId, channel, LIMIT, inDays(1), 'QUEUE');
@@ -212,7 +214,7 @@ test('a bad date is a 400, a query cannot pass as the public API, a draft moves 
 });
 
 test('a failed post moves freely, and a far-out date answers', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     const full = await fill(org.orgId, channel, LIMIT, inDays(1), 'QUEUE');
@@ -231,7 +233,7 @@ test('a failed post moves freely, and a far-out date answers', async () => {
 // A save of type 'update' keeps each post's state, so editing drafts or failed
 // posts adds nothing to the month; it was refused at a full month.
 test('editing drafts and failed posts with "update" goes through at a full month', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     await fill(org.orgId, channel, LIMIT, inDays(1), 'QUEUE');
@@ -271,7 +273,7 @@ const countIn = (orgId: string, from: Date, to: Date) =>
   prisma.post.count({ where: { organizationId: orgId, deletedAt: null, state: 'QUEUE', publishDate: { gte: from, lt: to } } });
 
 test('saves sent at once with one post left: only one goes through', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     await fill(org.orgId, channel, LIMIT - 1, inDays(1), 'QUEUE');
@@ -287,7 +289,7 @@ test('saves sent at once with one post left: only one goes through', async () =>
 });
 
 test('posts moved at once into a month with one post left: only one moves', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     await fill(org.orgId, channel, LIMIT - 1, inDays(1), 'QUEUE');
@@ -327,7 +329,7 @@ const saveAs = (api: APIRequestContext, channel: string, posts: { id: string; gr
   });
 
 test('a save at a full month that swaps one post for another goes through', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     const queued = await fill(org.orgId, channel, LIMIT, inDays(1), 'QUEUE');
@@ -348,7 +350,7 @@ test('a save at a full month that swaps one post for another goes through', asyn
 });
 
 test('two full months can swap a post each in one save', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     const [a] = await fill(org.orgId, channel, LIMIT, inDays(1), 'QUEUE');
@@ -368,7 +370,7 @@ test('two full months can swap a post each in one save', async () => {
 // A date a hundred years out passed validation, counted as this month and was
 // saved on its own year, so posts never filled any month.
 test('a save on a date a hundred years out is a 400', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   const { apiKey } = await prisma.organization.findUniqueOrThrow({ where: { id: org.orgId } });
   const api = await pwRequest.newContext({ baseURL: `${BACKEND_URL}/public/v1/`, extraHTTPHeaders: { authorization: apiKey! } });
@@ -400,7 +402,7 @@ test('a save on a date a hundred years out is a 400', async () => {
 // moved into a full month uncounted. Here the scheduling holds the
 // organisation's lock (as a status change does) while the move is sent.
 test('a draft scheduled while it is moved into a full month does not take it past the cap', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     await fill(org.orgId, channel, LIMIT, inDays(1), 'QUEUE');
@@ -427,7 +429,7 @@ test('a draft scheduled while it is moved into a full month does not take it pas
 // sent just after a billing month began counted in the new month and was saved
 // in the full one before it.
 test('"Post now" just after a billing month begins counts where it is saved', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook' });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 1, provider: 'facebook', isTrailing: true });
   const channel = org.channelIds[0];
   try {
     // Seconds 2–45 of a minute, so the month begins inside this minute.

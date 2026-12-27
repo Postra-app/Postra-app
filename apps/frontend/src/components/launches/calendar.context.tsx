@@ -13,7 +13,8 @@ import {
   useState,
 } from 'react';
 import dayjs from 'dayjs';
-import useSWR from 'swr';
+import useSWR, { mutate } from 'swr';
+import { REVIEWS_KEY } from '@gitroom/frontend/components/launches/review.sign';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { Post, Integration, Tags } from '@prisma/client';
 import { useSearchParams } from 'next/navigation';
@@ -509,6 +510,8 @@ export const CalendarWeekProvider: FC<{
   const reloadCalendarView = useCallback(() => {
     mutateCalendar();
     mutateList();
+    // An edited post needs a new answer from the client.
+    mutate(REVIEWS_KEY);
   }, [mutateCalendar, mutateList]);
 
   // A move the server refused: the tile was moved on screen at once

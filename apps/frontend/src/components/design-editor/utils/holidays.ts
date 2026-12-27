@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { UK_OCCASIONS_YEAR } from '@gitroom/helpers/occasions/uk.occasions';
 import { getPolishOccasions } from './polish-occasions';
 import { getUkOccasions } from './uk-occasions';
 
@@ -86,16 +87,19 @@ export const daysUntil = (isoDate: string): number => {
   return Math.round((target.getTime() - today.getTime()) / 86400000);
 };
 
-// Dedupe by date — public holidays (Nager) win over occasions on a collision,
-// so the official name is kept if a marketing occasion lands on the same day.
-const mergeHolidays = (
+// Public holidays (Nager) win over occasions on the same date, so the official
+// name is kept. In a year our own list covers in full they are left out: the
+// list has them already. Two occasions on one day both stay.
+export const mergeHolidays = (
   occasions: Holiday[],
-  publicHolidays: Holiday[]
+  publicHolidays: Holiday[],
+  listedYear?: number
 ): Holiday[] => {
-  const byDate = new Map<string, Holiday>();
-  for (const o of occasions) byDate.set(o.date, o);
-  for (const h of publicHolidays) byDate.set(h.date, h);
-  return [...byDate.values()];
+  const extra = publicHolidays.filter(
+    (h) => !listedYear || !h.date.startsWith(String(listedYear))
+  );
+  const taken = new Set(extra.map((h) => h.date));
+  return [...occasions.filter((o) => !taken.has(o.date)), ...extra];
 };
 
 // Marketing occasions + public holidays for the user's UI language (PL → Polish
@@ -140,7 +144,12 @@ export const useHolidays = (): Holiday[] => {
   }, [country]);
 
   return useMemo(
-    () => mergeHolidays(occasionsForCountry(country), publicHolidays ?? []),
+    () =>
+      mergeHolidays(
+        occasionsForCountry(country),
+        publicHolidays ?? [],
+        country === 'GB' ? UK_OCCASIONS_YEAR : undefined
+      ),
     [country, publicHolidays]
   );
 };

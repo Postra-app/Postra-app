@@ -36,6 +36,7 @@ import {
 import { CustomerMonthService } from '@gitroom/nestjs-libraries/database/prisma/customer-months/customer-month.service';
 import { AiUsageService } from '@gitroom/nestjs-libraries/database/prisma/ai-usage/ai-usage.service';
 import dayjs from 'dayjs';
+import { monthIndex, monthStart } from '@gitroom/nestjs-libraries/ai-cost/customer-month';
 import { fetch } from 'undici';
 // Static import — a dynamic import('@gitroom/...') keeps the alias verbatim in
 // the compiled dist and crashes at runtime (Cannot find module).
@@ -223,10 +224,17 @@ export class AdminController {
       }),
       this._prisma.organization.count({ where }),
     ]);
+    const aiThisMonth = await this._aiUsageService.perOrganization(
+      items.map((org) => org.id),
+      monthStart(monthIndex(new Date()))
+    );
 
     // A revoked plan is a soft-deleted row (live.subscription.ts).
     return {
-      items: items.map(withLiveSubscription),
+      items: items.map((org) => ({
+        ...withLiveSubscription(org),
+        aiThisMonth: aiThisMonth.get(org.id),
+      })),
       total,
       page: page ? parseInt(page, 10) : 0,
       limit: take,

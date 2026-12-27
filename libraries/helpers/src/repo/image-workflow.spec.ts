@@ -75,13 +75,16 @@ describe('image workflow', () => {
     expect(image).toMatch(/^  prune:\n    needs: image\n    if: github\.ref == 'refs\/heads\/main'\n/m);
   });
 
-  it('asks only for what publishing needs', () => {
-    const permissions = image.match(/^permissions:\n((?: {2}.+\n)+)/m)?.[1].trim().split('\n').map((l) => l.trim());
-    expect(permissions).toEqual([
-      'contents: read',
-      'packages: write',
-      'id-token: write',
-      'attestations: write',
+  it('asks only for what each job needs, and nothing for the workflow itself', () => {
+    const asked = [...image.matchAll(/^( *)permissions:\n((?:\1 {2}\S.*\n)+)/gm)].map((m) =>
+      m[2].trim().split('\n').map((l) => l.trim())
+    );
+    expect(asked).toEqual([
+      ['contents: read'],
+      // image: publishes the picture of the app and signs where it came from
+      ['contents: read', 'packages: write', 'id-token: write', 'attestations: write'],
+      // prune: deletes old pictures
+      ['contents: read', 'packages: write'],
     ]);
   });
 });

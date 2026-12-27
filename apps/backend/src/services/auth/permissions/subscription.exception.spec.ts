@@ -37,7 +37,7 @@ describe('permission denials', () => {
       section: Sections.AUTOPOST,
       action: AuthorizationActions.Create,
     });
-    expect(message).toContain('Starter (2 RSS feeds), Pro (3) and Business (10)');
+    expect(message).toContain('Starter (5 RSS feeds), Pro (10) and Business (25)');
   });
 
   // Authority vs entitlement: money fixes one and not the other, so they must
@@ -104,11 +104,11 @@ describe('a limit reached during the free trial', () => {
 
   it.each([
     [Sections.CHANNEL, 'Your free trial includes 2 channels. Your Starter plan includes 4 channels. End the trial to start your plan now.'],
-    [Sections.POSTS_PER_MONTH, 'Your free trial includes 15 posts. Your Starter plan includes 400 posts a month. End the trial to start your plan now.'],
+    [Sections.POSTS_PER_MONTH, 'Your free trial includes 15 posts. Your Starter plan includes unlimited posts. End the trial to start your plan now.'],
     [Sections.WEBHOOKS, 'Your free trial includes 1 webhook. Your Starter plan includes 2 webhooks. End the trial to start your plan now.'],
-    [Sections.AUTOPOST, 'Your free trial includes 1 Auto Post feed. Your Starter plan includes 2 Auto Post feeds. End the trial to start your plan now.'],
+    [Sections.AUTOPOST, 'Your free trial includes 1 Auto Post feed. Your Starter plan includes 5 Auto Post feeds. End the trial to start your plan now.'],
     [Sections.VIDEOS_PER_MONTH, 'Your free trial includes 1 AI video. Your Starter plan includes 15 AI videos a month. End the trial to start your plan now.'],
-    [Sections.TEAM_MEMBERS, 'The free trial is for one person. Team invites open with a plan that has team seats: Pro has 2, Business has 5.'],
+    [Sections.TEAM_MEMBERS, 'The free trial is for one person. Team invites open with a plan that has team seats: Pro has 3, Business has 5.'],
   ])('%s', (section, message) => {
     const body = run(section);
     expect(body.message).toBe(message);

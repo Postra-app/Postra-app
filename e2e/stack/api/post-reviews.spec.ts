@@ -201,3 +201,35 @@ test('a published post can no longer be answered', async () => {
   expect(res.status()).toBe(409);
   expect((await res.json()).code).toBe('published');
 });
+
+test('the list for the calendar says who waits and what the client answered', async () => {
+  const signs = async (api: APIRequestContext) => {
+    const res = await api.get('/posts/reviews');
+    expect(res.status()).toBe(200);
+    return (await res.json()) as { postId: string; status: string; reviewerName: string | null; note: string | null }[];
+  };
+  const post = await createDraft(a, 'a', unique('signs'));
+  const of = async () => (await signs(a)).find((s) => s.postId === post.id);
+  expect(await of()).toBeUndefined();
+
+  const { token } = await askForApproval(post.id, false);
+  expect(await of()).toEqual({ postId: post.id, status: 'PENDING', reviewerName: null, note: null });
+
+  const view = await (await open(token)).json();
+  await answer(token, { version: view.version, decision: 'changes', name: 'Sam', note: 'Use the other photo' });
+  expect(await of()).toEqual({
+    postId: post.id,
+    status: 'CHANGES_REQUESTED',
+    reviewerName: 'Sam',
+    note: 'Use the other photo',
+  });
+  expect((await signs(b)).some((s) => s.postId === post.id)).toBe(false);
+
+  // The post is changed: the answer no longer stands for what it says.
+  await prisma.post.update({ where: { id: post.id }, data: { content: unique('signs, new text') } });
+  expect(await of()).toMatchObject({ status: 'PENDING', reviewerName: null, note: null });
+
+  // Out already: the calendar shows it as published, not as approved.
+  await prisma.post.update({ where: { id: post.id }, data: { state: 'PUBLISHED' } });
+  expect(await of()).toBeUndefined();
+});

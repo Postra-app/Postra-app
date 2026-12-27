@@ -86,8 +86,8 @@ test('the plans the app may sell are listed, signed in only', async () => {
     expect(listed.trial).toBe(true);
     expect(listed.plans).toEqual([
       { productId: 'uk.co.postra.app.starter.monthly', tier: 'STANDARD', channels: 4 },
-      { productId: 'uk.co.postra.app.pro.monthly', tier: 'PRO', channels: 8 },
-      { productId: 'uk.co.postra.app.business.monthly', tier: 'ULTIMATE', channels: 50 },
+      { productId: 'uk.co.postra.app.pro.monthly', tier: 'PRO', channels: 20 },
+      { productId: 'uk.co.postra.app.business.monthly', tier: 'ULTIMATE', channels: 100 },
     ]);
     expect((await anon.get('/billing/apple/plans')).status()).toBe(401);
   } finally {
@@ -117,7 +117,7 @@ test('a purchase from the app becomes the plan, a trial under the trial limits',
     expect(row).toMatchObject({
       subscriptionTier: 'PRO',
       period: 'MONTHLY',
-      totalChannels: 8,
+      totalChannels: 20,
       appleOriginalTransactionId: id,
       deletedAt: null,
       isLifetime: false,
@@ -203,7 +203,7 @@ test('Apple’s notifications keep the plan in step: paid, cancelled, upgraded, 
     // The free week ends and Apple charges: no longer a trial.
     const renewed = notification('DID_RENEW', id, { tx: { expiresDate: Date.now() + 30 * DAY } });
     expect(await notify(renewed)).toEqual({ status: 200, body: { ok: true } });
-    expect(await org.self()).toMatchObject({ tier: 'PRO', isTrailing: false, appleBilled: true, totalChannels: 8 });
+    expect(await org.self()).toMatchObject({ tier: 'PRO', isTrailing: false, appleBilled: true, totalChannels: 20 });
 
     // The same delivery again is not applied twice.
     expect(await notify(renewed)).toEqual({ status: 200, body: { ok: true, duplicate: true } });
@@ -228,7 +228,7 @@ test('Apple’s notifications keep the plan in step: paid, cancelled, upgraded, 
       })
     );
     row = await prisma.subscription.findUniqueOrThrow({ where: { organizationId: org.orgId } });
-    expect(row).toMatchObject({ subscriptionTier: 'ULTIMATE', totalChannels: 50, cancelAt: null });
+    expect(row).toMatchObject({ subscriptionTier: 'ULTIMATE', totalChannels: 100, cancelAt: null });
 
     // A delivery signed before all that arrives late: ignored.
     expect(

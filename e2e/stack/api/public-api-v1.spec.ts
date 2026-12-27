@@ -122,7 +122,7 @@ test('G7: social/:integration starts a connection and refuses unknown platforms'
 });
 
 test('G7: social/:integration keeps platforms outside the plan out, like the app does', async () => {
-  for (const platform of ['youtube', 'threads', 'x', 'discord']) {
+  for (const platform of ['youtube', 'gmb', 'x', 'discord']) {
     expect((await b.get(`social/${platform}`)).status(), platform).toBe(402);
   }
 });

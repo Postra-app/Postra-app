@@ -2,13 +2,13 @@ import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions
 import { autopostAccess } from '@gitroom/frontend/components/autopost/autopost.access';
 
 describe('autopostAccess', () => {
-  it('Starter allows two feeds, then is at its limit (since 2026-10-08)', () => {
-    expect(autopostAccess(pricing.STANDARD, 1)).toMatchObject({
+  it('Starter allows five feeds, then is at its limit', () => {
+    expect(autopostAccess(pricing.STANDARD, 4)).toMatchObject({
       included: true,
-      limit: 2,
+      limit: 5,
       atLimit: false,
     });
-    expect(autopostAccess(pricing.STANDARD, 2)).toMatchObject({ atLimit: true });
+    expect(autopostAccess(pricing.STANDARD, 5)).toMatchObject({ atLimit: true });
   });
 
   it('a plan without Auto Post does not include it', () => {
@@ -18,18 +18,18 @@ describe('autopostAccess', () => {
     });
   });
 
-  it('Pro allows three feeds, then is at its limit', () => {
-    expect(autopostAccess(pricing.PRO, 2)).toMatchObject({
+  it('Pro allows ten feeds, then is at its limit', () => {
+    expect(autopostAccess(pricing.PRO, 9)).toMatchObject({
       included: true,
-      limit: 3,
+      limit: 10,
       atLimit: false,
     });
-    expect(autopostAccess(pricing.PRO, 3).atLimit).toBe(true);
+    expect(autopostAccess(pricing.PRO, 10).atLimit).toBe(true);
   });
 
-  it('Business allows ten', () => {
-    expect(autopostAccess(pricing.ULTIMATE, 9).atLimit).toBe(false);
-    expect(autopostAccess(pricing.ULTIMATE, 10).atLimit).toBe(true);
+  it('Business allows twenty-five', () => {
+    expect(autopostAccess(pricing.ULTIMATE, 24).atLimit).toBe(false);
+    expect(autopostAccess(pricing.ULTIMATE, 25).atLimit).toBe(true);
   });
 
   it('a flag without a feed allowance is not access', () => {

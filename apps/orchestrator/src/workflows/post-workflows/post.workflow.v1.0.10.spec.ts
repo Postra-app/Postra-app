@@ -154,6 +154,29 @@ describe('postWorkflowV110 — worker restarts mid-publish', () => {
     expect(activities.postSocialById).toHaveBeenCalledTimes(1);
   });
 
+  const busy = () => failure(ApplicationFailure.create({ type: 'platform_busy', message: 'Service unavailable' }));
+
+  it('a platform that was busy for a moment: the post goes out 2 minutes later', async () => {
+    activities.postSocialById = jest.fn().mockRejectedValueOnce(busy()).mockResolvedValueOnce(published);
+
+    await run();
+
+    expect(activities.postSocialById).toHaveBeenCalledTimes(2);
+    expect(sleeps).toContain('2 minutes');
+    expect(notifications()).not.toContain('fail');
+  });
+
+  it('busy three times: failed, and not "it may have gone out"', async () => {
+    activities.postSocialById = jest.fn().mockRejectedValue(busy());
+
+    await run();
+
+    expect(activities.postSocialById).toHaveBeenCalledTimes(3);
+    const said = JSON.stringify(activities.inAppNotification.mock.calls);
+    expect(said).toContain('Service unavailable');
+    expect(said).not.toContain('may have gone out');
+  });
+
   it('comment whose worker died before sending: retried without waiting its delay again', async () => {
     activities.getPostsToPublish.mockResolvedValue([post, comment]);
     activities.isCommentableById.mockResolvedValue(true);

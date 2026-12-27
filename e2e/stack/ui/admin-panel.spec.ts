@@ -117,6 +117,11 @@ test('the panel names plans like the rest of Postra and shows the range it chart
     const row = page.getByRole('row').filter({ hasText: org.name });
     await expect(row).toContainText('Business');
     await expect(row).not.toContainText('ULTIMATE');
+    await expect(row).toContainText('0 calls · 0 credits · $0.00');
+    await prisma.credits.create({ data: { organizationId: business.orgId, credits: 3 } });
+    await page.reload();
+    await page.getByRole('textbox', { name: 'Search organizations' }).fill(org.name);
+    await expect(row).toContainText('0 calls · 3 credits · $0.00');
 
     const iso = (days: number) => {
       const d = new Date();

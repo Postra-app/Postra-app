@@ -32,6 +32,7 @@ interface OrgItem {
     Integration: number;
     post: number;
   };
+  aiThisMonth?: { calls: number; credits: number; usd: number };
 }
 
 interface OrgResponse {
@@ -188,6 +189,9 @@ export const AdminOrganizationsComponent = () => {
                 {t('admin_posts_all', 'Posts (all)')}
               </th>
               <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
+                {t('admin_ai_this_month', 'AI this month')}
+              </th>
+              <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                 {t('admin_created', 'Created')}
               </th>
               <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
@@ -200,7 +204,7 @@ export const AdminOrganizationsComponent = () => {
             {isLoading && !data && (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={10}
                   className="p-[20px] text-center text-[13px] text-newTextColor/70"
                 >
                   {t('admin_loading', 'Loading...')}
@@ -210,7 +214,7 @@ export const AdminOrganizationsComponent = () => {
             {error && (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={10}
                   className="p-[20px] text-center text-[13px] text-red-400"
                 >
                   {t(
@@ -223,7 +227,7 @@ export const AdminOrganizationsComponent = () => {
             {!error && data?.items.length === 0 && (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={10}
                   className="p-[20px] text-center text-[13px] text-newTextColor/70"
                 >
                   {t('admin_no_organizations_found', 'No organizations found')}
@@ -276,6 +280,19 @@ export const AdminOrganizationsComponent = () => {
                 </td>
                 <td className="p-[12px] text-[13px] text-newTextColor/60">
                   {org._count.post}
+                </td>
+                {/* Calls to a model, credits (images and videos) and what
+                    the month cost us so far. */}
+                <td className="p-[12px] text-[13px] text-newTextColor/60 whitespace-nowrap">
+                  {t(
+                    'admin_ai_this_month_value',
+                    '{{calls}} calls · {{credits}} credits · ${{usd}}',
+                    {
+                      calls: org.aiThisMonth?.calls ?? 0,
+                      credits: org.aiThisMonth?.credits ?? 0,
+                      usd: (org.aiThisMonth?.usd ?? 0).toFixed(2),
+                    }
+                  )}
                 </td>
                 <td className="p-[12px] text-[13px] text-newTextColor/60">
                   {new Date(org.createdAt).toLocaleDateString()}

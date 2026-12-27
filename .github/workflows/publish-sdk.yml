@@ -37,7 +37,9 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
-          cache: pnpm
+          # No cache: what is published is built only from the lockfile, never
+          # from files another workflow run left behind.
+          package-manager-cache: false
           # No registry-url: it writes an .npmrc whose _authToken is
           # ${NODE_AUTH_TOKEN}, and there is no token here, only OIDC.
 

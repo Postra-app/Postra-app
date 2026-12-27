@@ -54,6 +54,13 @@ updates:
       # Patches of 0.19 still come.
       - dependency-name: "@atproto/api"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # CopilotKit pins one exact version of these two, and the backend hands
+      # our agents to its runtime: a second copy does not type-check.
+      # They move with CopilotKit; dependabot.spec.ts fails until they do.
+      - dependency-name: "@ag-ui/client"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "@ag-ui/core"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
     groups:
       ai:
         applies-to: version-updates

@@ -202,11 +202,11 @@ const fillCap = (orgId: string, channel: string, n: number) =>
   });
 
 test('one save schedules one channel and keeps the other a draft, which the cap does not count', async () => {
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 2 });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 3, channels: 2, isTrailing: true });
   try {
     const [a, b] = org.channelIds;
-    // Starter allows 400 posts a month: room for one more.
-    await fillCap(org.orgId, a, 399);
+    // The free trial allows 15 posts: room for one more.
+    await fillCap(org.orgId, a, 14);
     const saved = await mixed(org.api, 'schedule', [
       channelPost(a, 'scheduled', { type: 'schedule' }),
       channelPost(b, 'kept as a draft', { type: 'draft' }),

@@ -1,15 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { database, throwawayOrg } from '../helpers';
 
-// Business is for agencies: 50 channels shared by the team (was 15, one per
-// platform). This is the busiest case the plan allows: one post to every
+// Business is for agencies: 100 channels shared by the team. This is the busiest case the plan allows: one post to every
 // channel at once, through Temporal and the real Mastodon provider to
 // e2e/stack/fake-mastodon.mjs. It shows the publishing queue takes the whole
 // quota in one go, and gives the time it needs.
 
 const FAKE = 'http://localhost:58080';
 // pricing.ts ULTIMATE.channel (unit test: pricing.spec.ts).
-const CHANNELS = 50;
+const CHANNELS = 100;
 
 test.describe.configure({ timeout: 240_000 });
 

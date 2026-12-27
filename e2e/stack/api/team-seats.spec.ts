@@ -3,7 +3,7 @@ import { channelOf, database, signedIn, throwawayOrg } from '../helpers';
 import { ORG_C } from '../seed';
 
 // Seats and roles in a team. team_members counts every seat including the
-// owner: Starter 1, Pro 2, Business 5. Organisation C is a Business agency with
+// owner: Starter 1, Pro 3, Business 5. Organisation C is a Business agency with
 // all five seats taken: owner, one ADMIN, three USERs. Serial: the last tests
 // free a seat, the first need the team full.
 test.describe.configure({ mode: 'serial' });
@@ -36,11 +36,8 @@ test('Starter cannot invite anyone: the owner is its only seat', async () => {
   await starter.dispose();
 });
 
-test('Pro with the owner and one member cannot invite a third', async () => {
-  const pro = await signedIn('a');
-  expect((await pro.post('/settings/team', invite())).status()).toBe(402);
-  await pro.dispose();
-});
+// Pro (3 seats) is in team-roles.spec.ts, which fills organisation A's last
+// seat for a moment: a second file asking about it would race with it.
 
 test('Business with five seats taken refuses the sixth, from the owner and an admin', async () => {
   expect((await owner.post('/settings/team', invite())).status()).toBe(402);
@@ -182,12 +179,16 @@ test('a used team invite cannot be used again, by anyone', async () => {
 });
 
 // Seats were checked when an invite was sent, and sending one reserves
-// nothing — a Pro owner could send several and all of them got in.
+// nothing: a Pro owner could send several and all of them got in. Pro has three
+// seats: the owner's, one taken here, one free.
 test('Pro: two invites sent with one seat free, only the first person gets in', async () => {
   const prisma = database();
   const pro = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 5, channels: 0 });
   const first = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 5, channels: 0 });
   const second = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 5, channels: 0 });
+  const seated = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 5, channels: 0 });
+  const { userId } = await prisma.userOrganization.findFirstOrThrow({ where: { organizationId: seated.orgId } });
+  await prisma.userOrganization.create({ data: { userId, organizationId: pro.orgId, role: 'USER' } });
   const tokenOf = async () => {
     const res = await pro.api.post('/settings/team', invite());
     expect(res.status(), await res.text()).toBe(201);
@@ -202,9 +203,9 @@ test('Pro: two invites sent with one seat free, only the first person gets in', 
     // read as "expired or already used".
     const refused = await second.api.post('/user/join-org', { data: { org: two } });
     expect(await refused.json()).toEqual({ id: null, reason: 'no_seats' });
-    expect(await prisma.userOrganization.count({ where: { organizationId: pro.orgId, disabled: false } })).toBe(2);
+    expect(await prisma.userOrganization.count({ where: { organizationId: pro.orgId, disabled: false } })).toBe(3);
   } finally {
-    for (const o of [pro, first, second]) await o.remove();
+    for (const o of [pro, first, second, seated]) await o.remove();
     await prisma.$disconnect();
   }
 });

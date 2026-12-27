@@ -1,5 +1,8 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import {
   AI_ALLOWANCE_RULE,
+  OCCASIONS_RULE,
   brandedDraftRule,
   confirmationCardRule,
   schedulingRule,
@@ -139,8 +142,7 @@ describe('the channels an app sends with a run', () => {
 });
 
 describe('the assistant is given both', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const read = (file: string) => require('fs').readFileSync(require('path').join(__dirname, file), 'utf8');
+  const read = (file: string) => readFileSync(join(__dirname, file), 'utf8');
 
   it('the instructions hold the editor rule and the channels of the run', () => {
     const src = read('load.tools.service.ts');
@@ -163,10 +165,6 @@ describe('the assistant is given both', () => {
 describe('what the assistant knows about the video editor', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { videoEditorRule, videoEditorAddress } = require('@gitroom/nestjs-libraries/chat/agent-instructions');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { readFileSync } = require('fs');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { join } = require('path');
 
   it('links to the editor on the address of this Postra', () => {
     expect(videoEditorAddress('https://app.postra.co.uk')).toBe('https://app.postra.co.uk/studio?mode=video');
@@ -210,7 +208,10 @@ describe('what the assistant knows about the video editor', () => {
   });
 
   it('is part of the instructions the assistant runs with, in the app and through MCP alike', () => {
-    const service = readFileSync(join(__dirname, 'load.tools.service.ts'), 'utf8');
+    const service = readFileSync(
+      join(__dirname, 'load.tools.service.ts'),
+      'utf8'
+    );
     expect(service).toContain('${videoEditorRule(process.env.FRONTEND_URL)}');
   });
 });
@@ -221,7 +222,7 @@ describe('what the assistant says about Postra when it is not sure', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { postraQuestionsRule, helpAddress } = require('@gitroom/nestjs-libraries/chat/agent-instructions');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const read = (file: string) => require('fs').readFileSync(require('path').join(__dirname, file), 'utf8');
+  const read = (file: string) => readFileSync(join(__dirname, file), 'utf8');
 
   it('answers only from what it was told, and says when it is not sure', () => {
     const rule = postraQuestionsRule('https://app.postra.co.uk');
@@ -255,5 +256,17 @@ describe('what is left of the AI in the plan', () => {
     expect(AI_ALLOWANCE_RULE).toContain('Never guess');
     expect(AI_ALLOWANCE_RULE).toContain('never send the user to the settings');
     expect(AI_ALLOWANCE_RULE).toContain('Do not suggest another plan');
+  });
+});
+
+describe('days worth a post', () => {
+  it('come from the list, and the assistant says when it has none', () => {
+    expect(OCCASIONS_RULE).toContain('listOccasions');
+    expect(OCCASIONS_RULE).toContain('for another country or year');
+    const service = readFileSync(
+      join(__dirname, 'load.tools.service.ts'),
+      'utf8'
+    );
+    expect(service).toContain('${OCCASIONS_RULE}');
   });
 });

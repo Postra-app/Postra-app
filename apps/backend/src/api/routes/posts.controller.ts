@@ -204,6 +204,13 @@ export class PostsController {
     return this._postsService.getPostsMinified(org.id, query);
   }
 
+  // Which posts wait for a client's answer and what the clients said, for the
+  // signs in the calendar, the editor and the phone app.
+  @Get('/reviews')
+  upcomingReviews(@GetOrgFromRequest() org: Organization) {
+    return this._postReviewService.upcoming(org.id);
+  }
+
   @Get('/find-slot')
   async findSlot(@GetOrgFromRequest() org: Organization) {
     return { date: await this._postsService.findFreeDateTime(org.id) };

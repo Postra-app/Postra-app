@@ -50,6 +50,7 @@ import { DummyCodeComponent } from '@gitroom/frontend/components/new-launch/dumm
 import { ComposerChat } from '@gitroom/frontend/components/new-launch/composer-chat';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creation.method.badge';
+import { ReviewSign } from '@gitroom/frontend/components/launches/review.sign';
 import {
   SettingsIcon,
   ChevronDownIcon,
@@ -1148,6 +1149,13 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   id="social-content"
                   className="gap-[32px] flex flex-col pe-[8px] pt-[20px] ps-[20px] absolute top-0 left-0 w-full h-full overflow-x-hidden overflow-y-scroll scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner"
                 >
+                  {!!existingData.integration && (
+                    <ReviewSign
+                      note
+                      postId={channel?.posts?.[0]?.id}
+                      className="text-[13px]"
+                    />
+                  )}
                   <div className="flex w-full">
                     <div
                       ref={channelsRef}

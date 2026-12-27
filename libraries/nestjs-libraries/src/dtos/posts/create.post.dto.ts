@@ -24,6 +24,13 @@ import {
 } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/all.providers.settings';
 import { ValidContent } from '@gitroom/helpers/utils/valid.images';
 import { sanitizePostContent } from '@gitroom/helpers/utils/sanitize.post.content';
+import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+
+// The channels of the largest plan. It was a number of its own (50), and a
+// plan with more channels could not have posted to all of them.
+export const MAX_POSTS_PER_REQUEST = Math.max(
+  ...Object.values(pricing).map((plan) => plan.channel || 0)
+);
 
 export class Integration {
   @IsDefined()
@@ -180,13 +187,13 @@ export class CreatePostDto {
   @ValidateNested({ each: true })
   tags: Tags[];
 
-  // One post per selected channel in the group; Business tops out at 10
-  // channels, so 50 is well clear of any real fan-out.
+  // One post per selected channel: a workspace can post to all of its channels
+  // at once.
   @IsDefined()
   @Type(() => Post)
   @IsArray()
   @ValidateNested({ each: true })
   @ArrayMinSize(1)
-  @ArrayMaxSize(50)
+  @ArrayMaxSize(MAX_POSTS_PER_REQUEST)
   posts: Post[];
 }

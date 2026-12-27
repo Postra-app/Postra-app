@@ -25,8 +25,8 @@ test('Add Channel says how many of the plan’s channels are used', async ({ pag
 test('Teams says how many seats are used', async ({ page }) => {
   await page.goto('/settings');
   await page.getByRole('tab', { name: 'Teams' }).click();
-  // Organisation A (Pro, 2 seats) has its owner and one member.
-  await expect(page.getByText('2 of 2 seats used')).toBeVisible();
+  // Organisation A (Pro, 3 seats) has its owner and one member.
+  await expect(page.getByText('2 of 3 seats used')).toBeVisible();
 });
 
 test.describe('Business', () => {
@@ -47,14 +47,14 @@ test.describe(() => {
   test.use({ storageState: { cookies: [], origins: [] } });
   test('a trial at its channel limit says so, and offers to end the trial', async ({ page, context }) => {
     const prisma = database();
-    const org = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 8, channels: 2, isTrailing: true });
+    const org = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 20, channels: 2, isTrailing: true });
     try {
       await context.addCookies((await org.api.storageState()).cookies);
       await page.goto('/launches');
       await page.getByRole('button', { name: 'Add Channel' }).first().click({ timeout: 20_000 });
       await expect(
         page.getByText(
-          '2 of 2 social accounts connected: the free trial includes 2. End the trial in Billing to connect up to 8 on Pro.',
+          '2 of 2 social accounts connected: the free trial includes 2. End the trial in Billing to connect up to 20 on Pro.',
           { exact: true }
         )
       ).toBeVisible();
@@ -62,7 +62,7 @@ test.describe(() => {
       await page.getByText('Mastodon', { exact: true }).first().click();
       const dialog = page.getByRole('dialog').filter({ hasText: 'Free trial limit' });
       await expect(
-        dialog.getByText('Your free trial includes 2 channels. Your Pro plan includes 8 channels. End the trial to start your plan now.')
+        dialog.getByText('Your free trial includes 2 channels. Your Pro plan includes 20 channels. End the trial to start your plan now.')
       ).toBeVisible({ timeout: 20_000 });
       await expect(dialog.getByRole('button', { name: 'End the trial now' })).toBeVisible();
       await expect(page.getByText('Go to billing')).toHaveCount(0);

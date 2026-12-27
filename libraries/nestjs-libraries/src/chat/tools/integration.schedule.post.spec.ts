@@ -58,10 +58,12 @@ describe('agent post cap', () => {
   beforeEach(() => (process.env.STRIPE_PUBLISHABLE_KEY = 'pk_test'));
   afterAll(() => (process.env.STRIPE_PUBLISHABLE_KEY = key));
 
-  it('stops a Starter org at 400 posts', async () => {
-    const { tool, postsService } = build('STANDARD', 400);
+  it('stops a Starter trial at 15 posts, and a paid Starter never', async () => {
+    const { tool, postsService } = build('STANDARD', 15, true);
     await expect(tool.postLimitReached('org-1', new Date().toISOString(), posts(1))).resolves.toBe(true);
-    expect(postsService.postCapReached.mock.calls[0][2]).toBe(400);
+    expect(postsService.postCapReached.mock.calls[0][2]).toBe(15);
+    const paid = build('STANDARD', 400);
+    await expect(paid.tool.postLimitReached('org-1', new Date().toISOString(), posts(1))).resolves.toBe(false);
   });
 
   // A trial posts at most 15, whatever the plan.
@@ -71,15 +73,15 @@ describe('agent post cap', () => {
     expect(postsService.postCapReached.mock.calls[0][2]).toBe(15);
   });
 
-  // One batch of ten at 399 of 400 went through in full.
+  // One batch of ten at 14 of 15 went through in full.
   it('counts the whole batch, not just whether one more fits', async () => {
-    const { tool } = build('STANDARD', 399);
+    const { tool } = build('STANDARD', 14, true);
     await expect(tool.postLimitReached('org-1', new Date().toISOString(), posts(10))).resolves.toBe(true);
     await expect(tool.postLimitReached('org-1', new Date().toISOString(), posts(1))).resolves.toBe(false);
   });
 
-  it('lets a Starter org below the cap through', async () => {
-    const { tool } = build('STANDARD', 399);
+  it('lets a trial below the cap through', async () => {
+    const { tool } = build('STANDARD', 14, true);
     await expect(tool.postLimitReached('org-1', new Date().toISOString(), posts(1))).resolves.toBe(false);
   });
 
@@ -106,7 +108,7 @@ describe('agent post cap passed to createPost', () => {
     process.env.STRIPE_PUBLISHABLE_KEY = 'pk_test';
     const { tool } = build('STANDARD', 0);
     const cap = await tool.postCap('org-1', new Date(0).toISOString());
-    expect(cap.limit).toBe(400);
+    expect(cap.limit).toBe(1_000_000);
     expect(cap.anchor).toBeInstanceOf(Date);
   });
 

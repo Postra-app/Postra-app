@@ -11,7 +11,10 @@ import { PrismaService } from '@gitroom/nestjs-libraries/database/prisma/prisma.
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { PostCap } from '@gitroom/nestjs-libraries/database/prisma/posts/post.cap';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
-import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
+import {
+  notificationMailHtml,
+  NotificationService,
+} from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import {
   REVIEW_NAME_MAX,
   REVIEW_NOTE_MAX,
@@ -75,6 +78,14 @@ export type PostReviewView = {
   // The post is not what the client last saw (or was sent).
   changed: boolean;
   version: string;
+};
+
+// The sign on a post in the calendar and the editor.
+export type PostReviewBadge = {
+  postId: string;
+  status: 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED';
+  reviewerName: string | null;
+  note: string | null;
 };
 
 @Injectable()
@@ -161,6 +172,78 @@ export class PostReviewService {
     return {
       review: { ...rest, changed: contentHash !== reviewContentHash(chain) },
     };
+  }
+
+  /**
+   * For the calendar: what the client said (or that one is still to answer)
+   * about every post that has not gone out. A post without a link, or with
+   * only dead links and no answer that still counts, is not on the list.
+   */
+  async upcoming(orgId: string): Promise<PostReviewBadge[]> {
+    const reviews = await this._prisma.postReview.findMany({
+      where: {
+        organizationId: orgId,
+        post: { deletedAt: null, state: { in: ['DRAFT', 'QUEUE'] } },
+      },
+      orderBy: [{ decidedAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
+      take: 1000,
+      select: {
+        postId: true,
+        status: true,
+        reviewerName: true,
+        note: true,
+        contentHash: true,
+        revokedAt: true,
+        expiresAt: true,
+        post: { select: { group: true } },
+      },
+    });
+    if (!reviews.length) {
+      return [];
+    }
+    const parts = await this._prisma.post.findMany({
+      where: {
+        organizationId: orgId,
+        deletedAt: null,
+        group: { in: [...new Set(reviews.map((r) => r.post.group))] },
+      },
+      select: {
+        id: true,
+        integrationId: true,
+        content: true,
+        image: true,
+        parentPostId: true,
+      },
+    });
+    const byId = new Map(parts.map((p) => [p.id, p] as const));
+    const byParent = new Map(parts.map((p) => [p.parentPostId, p] as const));
+    const seen = new Set<string>();
+    const badges: PostReviewBadge[] = [];
+    for (const review of reviews) {
+      const first = byId.get(review.postId);
+      if (!first || seen.has(review.postId)) {
+        continue;
+      }
+      const thread = [first];
+      for (let next = byParent.get(first.id); next; next = byParent.get(next.id)) {
+        thread.push(next);
+      }
+      const waiting =
+        review.status === 'PENDING' ||
+        review.contentHash !== reviewContentHash(thread);
+      if (waiting && (review.revokedAt || review.expiresAt.getTime() <= Date.now())) {
+        continue;
+      }
+      // Only now: a dead link must not hide a live one behind it.
+      seen.add(review.postId);
+      badges.push({
+        postId: review.postId,
+        status: waiting ? 'PENDING' : review.status,
+        reviewerName: waiting ? null : review.reviewerName,
+        note: waiting ? null : review.note,
+      });
+    }
+    return badges;
   }
 
   async setScheduleOnApproval(
@@ -320,6 +403,8 @@ export class PostReviewService {
       approve,
       name,
       note,
+      authorId: row.createdById,
+      publishDate: post.publishDate,
       timePassed:
         approve &&
         row.scheduleOnApproval &&
@@ -329,12 +414,20 @@ export class PostReviewService {
     return this.view(token);
   }
 
-  // In the app and on the phone; the mail comes with the next step.
+  // In the app and on the phone for the workspace, and one mail to whoever
+  // made the link: they are the one waiting for this answer.
   private async tellAuthor(
     orgId: string,
     postId: string,
     platform: string,
-    answer: { approve: boolean; name: string | null; note: string | null; timePassed: boolean }
+    answer: {
+      approve: boolean;
+      name: string | null;
+      note: string | null;
+      timePassed: boolean;
+      authorId: string;
+      publishDate: Date;
+    }
   ) {
     const who = answer.name || 'Your client';
     const message = answer.timePassed
@@ -356,6 +449,44 @@ export class PostReviewService {
     } catch (err) {
       this._log.log(`review answer for post ${postId} not notified: ${(err as Error).message}`);
     }
+    try {
+      await this.mailAuthor(orgId, platform, message, answer);
+    } catch (err) {
+      this._log.log(`review answer for post ${postId} not mailed: ${(err as Error).message}`);
+    }
+  }
+
+  // Someone who turned off the mails about posts that went well gets none for
+  // an approval; a request for changes needs them, so it always comes. A
+  // person no longer in the workspace gets nothing.
+  private async mailAuthor(
+    orgId: string,
+    platform: string,
+    message: string,
+    answer: { approve: boolean; timePassed: boolean; authorId: string; publishDate: Date }
+  ) {
+    const author = await this._prisma.userOrganization.findFirst({
+      where: { organizationId: orgId, userId: answer.authorId, disabled: false },
+      select: { user: { select: { email: true, sendSuccessEmails: true } } },
+    });
+    if (
+      !author ||
+      (answer.approve && !answer.timePassed && !author.user.sendSuccessEmails)
+    ) {
+      return;
+    }
+    const date = new Date(answer.publishDate).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'Europe/London',
+    });
+    await this._notificationService.sendEmail(
+      author.user.email,
+      `${answer.approve ? 'Post approved' : 'Changes asked'}: ${platform}, ${date}`,
+      notificationMailHtml(message),
+      undefined,
+      orgId
+    );
   }
 
   // An approval with "Schedule it when approved" puts the draft in the queue
