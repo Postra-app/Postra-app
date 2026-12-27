@@ -21,7 +21,7 @@ services:
       retries: 30
 
   redis:
-    image: redis:8.12.1-alpine
+    image: redis:8.12.2-alpine
     ports:
       - "127.0.0.1:56379:6379"
     healthcheck:
@@ -31,7 +31,7 @@ services:
       retries: 30
 
   temporal:
-    image: temporalio/temporal:1.10.2
+    image: temporalio/temporal:1.11.0
     command: ['server', 'start-dev', '--ip', '0.0.0.0', '--headless']
     ports:
       - "127.0.0.1:57233:7233"

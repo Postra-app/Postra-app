@@ -28,7 +28,7 @@ services:
       - postra-network
 
   postra-redis:
-    image: redis:8.12.1-alpine
+    image: redis:8.12.2-alpine
     container_name: postra-redis
     restart: unless-stopped
     ports:
@@ -43,7 +43,7 @@ services:
 
   # ── Tools (profile: tools) ────────────────────────────────────
   postra-pg-admin:
-    image: dpage/pgadmin4:9.19.0
+    image: dpage/pgadmin4:9.20.0
     container_name: postra-pg-admin
     restart: unless-stopped
     profiles: [tools]
@@ -56,7 +56,7 @@ services:
       - postra-network
 
   postra-redisinsight:
-    image: redis/redisinsight:3.10.2
+    image: redis/redisinsight:3.12.0
     container_name: postra-redisinsight
     restart: unless-stopped
     profiles: [tools]
@@ -93,7 +93,7 @@ services:
   # an up-to-date database alone. Visibility stays in SQL, like production.
   temporal-schema:
     container_name: temporal-schema
-    image: temporalio/admin-tools:1.32.2
+    image: temporalio/admin-tools:1.33.0
     profiles: [temporal]
     depends_on:
       temporal-postgresql:
@@ -117,7 +117,7 @@ services:
 
   temporal:
     container_name: temporal
-    image: temporalio/server:1.32.2
+    image: temporalio/server:1.33.0
     profiles: [temporal]
     ports:
       - "127.0.0.1:7233:7233"
@@ -146,7 +146,7 @@ services:
   # The Temporal CLI; it registers the default namespace on start.
   temporal-admin-tools:
     container_name: temporal-admin-tools
-    image: temporalio/admin-tools:1.32.2
+    image: temporalio/admin-tools:1.33.0
     profiles: [temporal]
     environment:
       - TEMPORAL_ADDRESS=temporal:7233
@@ -165,7 +165,7 @@ services:
 
   temporal-ui:
     container_name: temporal-ui
-    image: temporalio/ui:2.60.0
+    image: temporalio/ui:2.61.0
     profiles: [temporal]
     environment:
       - TEMPORAL_ADDRESS=temporal:7233
