@@ -1,4 +1,8 @@
 import {
+  PostImageFormat,
+  PostImageLimit,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
+import {
   AnalyticsData,
   AuthTokenDetails,
   PostDetails,
@@ -27,6 +31,13 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
   isBetweenSteps = false;
   scopes = ['write:statuses', 'profile', 'write:media'];
   editor = 'normal' as const;
+  acceptedImages: PostImageFormat[] = ['jpeg', 'png', 'gif', 'webp'];
+  // The defaults of a Mastodon server (GET /api/v2/instance,
+  // media_attachments: image_matrix_limit and image_size_limit).
+  maxImageSize: PostImageLimit = {
+    pixels: 33_177_600,
+    bytes: 16 * 1024 * 1024,
+  };
   // Read by GET /integration-settings and the MCP integrationSchema; without
   // it both said Mastodon has no settings (visibility has).
   dto = MastodonDto;

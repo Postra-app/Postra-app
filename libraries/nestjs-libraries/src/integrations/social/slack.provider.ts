@@ -1,3 +1,4 @@
+import { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
 import { isVideoMedia } from '@gitroom/helpers/utils/media.type';
 import {
   AuthTokenDetails,
@@ -22,6 +23,8 @@ export class SlackProvider extends SocialAbstract implements SocialProvider {
   name = 'Slack';
   isBetweenSteps = false;
   editor = 'normal' as const;
+  // Block Kit, image block: png, jpg, jpeg and gif.
+  acceptedImages: PostImageFormat[] = ['jpeg', 'png', 'gif'];
   // No groups:read: everyone in a Postra organisation sees the same channel
   // list, and Slack's privacy model forbids showing private channel names to
   // people who are not in them (Slack Marketplace refused upstream for it,

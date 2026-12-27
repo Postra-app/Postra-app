@@ -1,3 +1,7 @@
+import {
+  PostImageFormat,
+  PostImageLimit,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
 import { Logger } from '@nestjs/common';
 import { TweetV2, TwitterApi } from 'twitter-api-v2';
 import { createHmac, randomBytes } from 'crypto';
@@ -84,6 +88,12 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     'You will be logged in into your current account, if you would like a different account, change it first on X';
 
   editor = 'normal' as const;
+  acceptedImages: PostImageFormat[] = ['jpeg', 'png', 'gif', 'webp'];
+  // Media best practices: a photo up to 5 MB. 4096 is the largest X shows.
+  maxImageSize: PostImageLimit = {
+    longerSide: 4096,
+    bytes: 5 * 1024 * 1024,
+  };
   dto = XDto;
 
   // Neither X provider had a media check, so a post the platform refuses
@@ -626,6 +636,20 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     throw new ProcessingTimeout('x');
   }
 
+  /**
+   * A photo goes to X as it is stored: updateMedia has already made it fit. It
+   * used to be sent as a GIF, which keeps 256 colours of it. Only an animated
+   * GIF is made narrower, frame by frame.
+   */
+  private async imageForX(path: string): Promise<Buffer> {
+    const file = Buffer.from(await readOrFetch(path));
+    if (lookup(path) !== 'image/gif') return file;
+    return sharp(file, { animated: true, limitInputPixels: 100_000_000 })
+      .resize({ width: 1000, withoutEnlargement: true })
+      .gif()
+      .toBuffer();
+  }
+
   private async uploadMedia(
     client: TwitterApi,
     postDetails: PostDetails<any>[]
@@ -640,20 +664,9 @@ export class XProvider extends SocialAbstract implements SocialProvider {
                   uploadWithRetry(async () =>
                     hasExtension(m.path, 'mp4')
                       ? this.uploadVideoInParts(client, m.path)
-                      : client.v2.uploadMedia(
-                          await sharp(await readOrFetch(m.path), {
-                            animated: lookup(m.path) === 'image/gif',
-                            limitInputPixels: 100_000_000,
-                          })
-                            .resize({
-                              width: 1000,
-                            })
-                            .gif()
-                            .toBuffer(),
-                          {
-                            media_type: (lookup(m.path) || '') as any,
-                          }
-                        )
+                      : client.v2.uploadMedia(await this.imageForX(m.path), {
+                          media_type: (lookup(m.path) || '') as any,
+                        })
                   ),
                 true
               ),

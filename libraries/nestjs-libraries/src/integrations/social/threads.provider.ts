@@ -1,4 +1,7 @@
-import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
+import {
+  PostImageFormat,
+  PostImageLimit,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
 import { Logger } from '@nestjs/common';
 import {
   AnalyticsData,
@@ -30,6 +33,8 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
   isBetweenSteps = false;
   // Meta, Threads media specifications: JPEG and PNG.
   acceptedImages: PostImageFormat[] = ['jpeg', 'png'];
+  // Image specifications: 8 MB. The dimensions are scaled by Threads itself.
+  maxImageSize: PostImageLimit = { bytes: 8 * 1024 * 1024 };
   scopes = [
     'threads_basic',
     'threads_content_publish',

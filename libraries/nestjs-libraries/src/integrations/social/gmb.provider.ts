@@ -1,4 +1,7 @@
-import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
+import {
+  PostImageFormat,
+  PostImageLimit,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -47,6 +50,8 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
   isBetweenSteps = true;
   // Google Business Profile Help, photo guidelines: JPG or PNG.
   acceptedImages: PostImageFormat[] = ['jpeg', 'png'];
+  // The same guidelines: up to 5 MB.
+  maxImageSize: PostImageLimit = { bytes: 5 * 1024 * 1024 };
   multiAdd = true;
   pageRequiredToPost = true;
   scopes = [

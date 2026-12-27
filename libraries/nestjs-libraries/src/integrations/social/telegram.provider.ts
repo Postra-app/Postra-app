@@ -1,3 +1,7 @@
+import {
+  PostImageFormat,
+  PostImageLimit,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
 import { Logger } from '@nestjs/common';
 import {
   AuthTokenDetails,
@@ -81,6 +85,12 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
   isWeb3 = true;
   scopes = [] as string[];
   editor = 'html' as const;
+  acceptedImages: PostImageFormat[] = ['jpeg', 'png', 'gif', 'webp'];
+  // Bot API, sendPhoto: width and height at most 10000 in total, 10 MB.
+  maxImageSize: PostImageLimit = {
+    sidesTogether: 10000,
+    bytes: 10 * 1024 * 1024,
+  };
   maxLength() {
     return 4096;
   }

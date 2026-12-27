@@ -1,4 +1,7 @@
-import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
+import {
+  PostImageFormat,
+  PostImageLimit,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
 import { META_GRAPH_API_VERSION } from '@gitroom/nestjs-libraries/integrations/social/meta.graph.version';
 import {
   AuthTokenDetails,
@@ -36,6 +39,8 @@ export class InstagramStandaloneProvider
   name = 'Instagram\n(no Facebook Page)';
   isBetweenSteps = false;
   acceptedImages: PostImageFormat[] = ['jpeg']; // as instagram.provider.ts
+  // Image specifications: 8 MB. The width is scaled by Instagram itself.
+  maxImageSize: PostImageLimit = { bytes: 8 * 1024 * 1024 };
   refreshCron = true;
   scopes = [
     'instagram_business_basic',
