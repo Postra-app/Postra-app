@@ -1,4 +1,7 @@
-import type { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
+import {
+  PostImageFormat,
+  PostImageLimit,
+} from '@gitroom/nestjs-libraries/upload/postable.image';
 import { NO_PAGE_PERMISSION } from '@gitroom/nestjs-libraries/integrations/social/page.permission';
 import { exchangeMetaUserToken, verifyMetaSdkToken } from '@gitroom/nestjs-libraries/integrations/social/meta.sdk.token';
 import { META_GRAPH_API_VERSION } from '@gitroom/nestjs-libraries/integrations/social/meta.graph.version';
@@ -66,6 +69,8 @@ export class InstagramProvider
   // WebP is refused; PNG goes through today, but the documentation does not
   // promise it.
   acceptedImages: PostImageFormat[] = ['jpeg'];
+  // Image specifications: 8 MB. The width is scaled by Instagram itself.
+  maxImageSize: PostImageLimit = { bytes: 8 * 1024 * 1024 };
   pageRequiredToPost = true;
   toolTip = 'Instagram must be business and connected to a Facebook page';
   scopes = [

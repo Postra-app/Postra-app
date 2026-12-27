@@ -104,8 +104,18 @@ export const toAcceptedImage = async (
   };
 };
 
-/** The largest picture a platform takes, whichever way up it is. */
-export type PostImageLimit = { shorterSide: number; longerSide: number };
+/**
+ * The largest picture a platform takes, whichever way up it is. A platform
+ * names only the limits it has.
+ */
+export type PostImageLimit = {
+  shorterSide?: number;
+  longerSide?: number;
+  // Width and height added together (Telegram).
+  sidesTogether?: number;
+  pixels?: number;
+  bytes?: number;
+};
 
 /**
  * The size, as it is seen (EXIF turn applied), that a picture has to be made
@@ -120,9 +130,12 @@ export const smallerSize = async (
     height = 0,
     orientation = 1,
   } = await sharp(buffer, { limitInputPixels: 100_000_000 }).metadata();
+  const { shorterSide, longerSide, sidesTogether, pixels } = limit;
   const scale = Math.min(
-    limit.shorterSide / Math.min(width, height),
-    limit.longerSide / Math.max(width, height)
+    shorterSide ? shorterSide / Math.min(width, height) : 1,
+    longerSide ? longerSide / Math.max(width, height) : 1,
+    sidesTogether ? sidesTogether / (width + height) : 1,
+    pixels ? Math.sqrt(pixels / (width * height)) : 1
   );
   if (!(scale < 1)) return undefined;
   const [seenWidth, seenHeight] =
@@ -133,6 +146,36 @@ export const smallerSize = async (
   };
 };
 
+/**
+ * The picture in a format, size and weight the platform takes. Undefined when
+ * it goes out as it is. A GIF the platform takes is never touched: it would
+ * lose its animation.
+ */
+export const toFittingImage = async (
+  buffer: Buffer,
+  path: string,
+  accepted: PostImageFormat[],
+  limit?: PostImageLimit
+): Promise<{ buffer: Buffer; mime: string } | undefined> => {
+  const wrongFormat = needsConversion(path, accepted);
+  if (!wrongFormat && formatOf(path) === 'gif') return undefined;
+  const size = limit && (await smallerSize(buffer, limit));
+  const tooHeavy = (file: Buffer) =>
+    !!limit?.bytes && file.length > limit.bytes;
+  if (!wrongFormat && !size && !tooHeavy(buffer)) return undefined;
+
+  let made = await toAcceptedImage(buffer, accepted, size);
+  // Encoding alone is usually enough; what is still too heavy gets smaller.
+  for (let i = 0; tooHeavy(made.buffer) && i < 10; i++) {
+    const { width = 0, height = 0 } = await sharp(made.buffer).metadata();
+    made = await toAcceptedImage(made.buffer, accepted, {
+      width: Math.max(1, Math.floor(width * 0.8)),
+      height: Math.max(1, Math.floor(height * 0.8)),
+    });
+  }
+  return made;
+};
+
 /** What an assistant is told about formats: the in-app agent and MCP clients. */
 export const IMAGE_FORMATS_RULE =
-  'JPEG, PNG, GIF and WebP images can be attached for every channel, so nobody has to convert a file first: when a platform does not take the format (Instagram takes only JPEG), Postra converts the image when it publishes. Transparency becomes white on Instagram, and a GIF becomes a still picture on Instagram, Threads, TikTok and Google Business Profile. A picture too large for TikTok is made smaller. The file in the media library stays as it was uploaded.';
+  'JPEG, PNG, GIF and WebP images can be attached for every channel, so nobody has to convert a file first: when a platform does not take the format (Instagram takes only JPEG), Postra converts the image when it publishes. Transparency becomes white on Instagram, and a GIF becomes a still picture on Instagram, Threads, TikTok and Google Business Profile. A picture larger than a platform takes is made smaller. The file in the media library stays as it was uploaded.';

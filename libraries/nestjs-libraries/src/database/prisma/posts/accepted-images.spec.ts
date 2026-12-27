@@ -14,6 +14,7 @@ jest.mock('@gitroom/nestjs-libraries/media/fetch.media.buffer', () => ({
   fetchMediaBuffer: jest.fn(),
 }));
 
+import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -24,6 +25,9 @@ import { FacebookProvider } from '@gitroom/nestjs-libraries/integrations/social/
 import { GmbProvider } from '@gitroom/nestjs-libraries/integrations/social/gmb.provider';
 import { InstagramProvider } from '@gitroom/nestjs-libraries/integrations/social/instagram.provider';
 import { InstagramStandaloneProvider } from '@gitroom/nestjs-libraries/integrations/social/instagram.standalone.provider';
+import { MastodonProvider } from '@gitroom/nestjs-libraries/integrations/social/mastodon.provider';
+import { SlackProvider } from '@gitroom/nestjs-libraries/integrations/social/slack.provider';
+import { TelegramProvider } from '@gitroom/nestjs-libraries/integrations/social/telegram.provider';
 import { ThreadsProvider } from '@gitroom/nestjs-libraries/integrations/social/threads.provider';
 import { TiktokProvider } from '@gitroom/nestjs-libraries/integrations/social/tiktok.provider';
 import { XProvider } from '@gitroom/nestjs-libraries/integrations/social/x.provider';
@@ -212,6 +216,67 @@ describe('an image larger than the platform takes', () => {
   });
 });
 
+// Each platform names other limits: weight, pixels, or both sides together.
+describe('an image over a limit of its platform', () => {
+  const MB = 1024 * 1024;
+  let heavy: Buffer;
+  beforeAll(async () => {
+    const [width, height] = [2400, 1800];
+    heavy = await sharp(randomBytes(width * height * 3), { raw: { width, height, channels: 3 } })
+      .jpeg({ quality: 97, chromaSubsampling: '4:4:4' })
+      .toBuffer();
+  });
+
+  it.each([
+    [InstagramProvider, 8],
+    [InstagramStandaloneProvider, 8],
+    [ThreadsProvider, 8],
+    [GmbProvider, 5],
+    [XProvider, 5],
+  ])('%p gets a heavy photo under %p MB, in its own shape', async (Provider, limit) => {
+    expect(heavy.length).toBeGreaterThan(8 * MB);
+    const { media, sent } = await publish(of(Provider as any), 'a.jpg', heavy);
+    expect(media.path).toBe(`${CDN}converted.jpg`);
+    expect(sent!.buffer.length).toBeLessThanOrEqual(limit * MB);
+    const { width = 0, height = 0 } = await sharp(sent!.buffer).metadata();
+    expect(width / height).toBeCloseTo(4 / 3, 1);
+  });
+
+  const flat = (width: number, height: number) =>
+    sharp({ create: { width, height, channels: 3, background: '#336699' } }).jpeg().toBuffer();
+
+  it('a panorama goes to Telegram with its sides at 10000 together', async () => {
+    const { sent } = await publish(of(TelegramProvider), 'a.jpg', await flat(9000, 3000));
+    expect(await sharp(sent!.buffer).metadata()).toMatchObject({ width: 7500, height: 2500 });
+  });
+
+  it('a 48-megapixel photo goes to Mastodon within its pixel limit', async () => {
+    const { sent } = await publish(of(MastodonProvider), 'a.jpg', await flat(8064, 6048));
+    const { width = 0, height = 0 } = await sharp(sent!.buffer).metadata();
+    expect(width * height).toBeLessThanOrEqual(33_177_600);
+    expect(width).toBeGreaterThan(6600);
+  });
+
+  it('Slack gets a WebP as JPEG', async () => {
+    const { media } = await publish(of(SlackProvider as any), 'a.webp', await picture(false).webp().toBuffer());
+    expect(media.path).toBe(`${CDN}converted.jpg`);
+  });
+
+  it.each([InstagramProvider, ThreadsProvider, GmbProvider, TelegramProvider, MastodonProvider, XProvider])(
+    '%p gets a phone screen as it was uploaded',
+    async (Provider) => {
+      const { media, sent } = await publish(of(Provider as any), 'a.jpg', await flat(943, 2048));
+      expect(media.path).toBe(`${CDN}a.jpg`);
+      expect(sent).toBeUndefined();
+    }
+  );
+
+  it('a GIF keeps its animation where the platform takes GIF', async () => {
+    const { sent } = await publish(of(TelegramProvider), 'a.gif', await sharp(await flat(9000, 3000)).gif().toBuffer());
+    expect(sent).toBeUndefined();
+  });
+});
+
 describe('with local storage', () => {
   const env = { ...process.env };
   let dir: string;
@@ -261,7 +326,10 @@ describe('an image the platform takes goes out as it was uploaded', () => {
     [FacebookProvider, 'a.gif'],
     [XProvider, 'a.webp'],
   ])('%p %s', async (Provider, name) => {
-    const { media, sent, repository } = await publish(of(Provider as any), name, Buffer.alloc(0));
+    const file = name.endsWith('.mp4')
+      ? Buffer.alloc(0)
+      : await picture(false).toFormat(name.split('.').pop() as any).toBuffer();
+    const { media, sent, repository } = await publish(of(Provider as any), name, file);
     expect(media.path).toBe(CDN + name);
     expect(sent).toBeUndefined();
     expect(repository.updateImages).not.toHaveBeenCalled();

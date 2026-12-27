@@ -71,8 +71,7 @@ import { readFile } from 'node:fs/promises';
 import {
   isPostImage,
   needsConversion,
-  smallerSize,
-  toAcceptedImage,
+  toFittingImage,
   type PostImageFormat,
   type PostImageLimit,
 } from '@gitroom/nestjs-libraries/upload/postable.image';
@@ -670,8 +669,10 @@ export class PostsService {
     acceptedImages: PostImageFormat[],
     maxImageSize?: PostImageLimit
   ): Promise<T | undefined> {
-    const wrongFormat = needsConversion(m.path, acceptedImages);
-    if (!wrongFormat && !(maxImageSize && isPostImage(m.path))) {
+    if (
+      !needsConversion(m.path, acceptedImages) &&
+      !(maxImageSize && isPostImage(m.path))
+    ) {
       return undefined;
     }
 
@@ -684,16 +685,14 @@ export class PostsService {
           ? await fetchMediaBuffer(m.url)
           : await readFile(m.path);
 
-        const size = maxImageSize
-          ? await smallerSize(imageBuffer, maxImageSize)
-          : undefined;
-        if (!wrongFormat && !size) return undefined;
-
-        const { buffer, mime } = await toAcceptedImage(
+        const fitting = await toFittingImage(
           imageBuffer,
+          m.path,
           acceptedImages,
-          size
+          maxImageSize
         );
+        if (!fitting) return undefined;
+        const { buffer, mime } = fitting;
 
         const { path, originalname } = await this.storage.uploadFile({
           buffer,
