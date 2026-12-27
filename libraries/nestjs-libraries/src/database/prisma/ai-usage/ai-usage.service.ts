@@ -5,6 +5,7 @@ import {
   setAiUsageSink,
 } from '@gitroom/nestjs-libraries/services/ai-usage.record';
 
+import { costOfUsage, UsageRow } from '@gitroom/nestjs-libraries/ai-cost/ai-cost';
 import { registerAiCostGauge } from '@gitroom/nestjs-libraries/ai-cost/ai-cost.metric';
 
 @Injectable()
@@ -60,6 +61,67 @@ export class AiUsageService {
       _sum: { inputAmount: true },
     });
     return sum._sum.inputAmount ?? 0;
+  }
+
+  // What each of these organisations used since `from`: calls to a model, what
+  // they cost us and the credits (AI images and videos) they took. An
+  // organisation without any is there with zeros.
+  async perOrganization(organizationIds: string[], from: Date) {
+    const used = new Map(
+      organizationIds.map((id) => [id, { calls: 0, credits: 0, usd: 0 }])
+    );
+    if (!organizationIds.length) {
+      return used;
+    }
+    const where = {
+      organizationId: { in: organizationIds },
+      createdAt: { gte: from },
+    };
+    const [usage, credits] = await Promise.all([
+      this._prisma.aiUsage.groupBy({
+        by: ['organizationId', 'model', 'unit'],
+        where,
+        _sum: { inputAmount: true, cachedAmount: true, outputAmount: true },
+        _count: { _all: true },
+      }),
+      this._prisma.credits.groupBy({
+        by: ['organizationId'],
+        where,
+        _sum: { credits: true },
+      }),
+    ]);
+    const rows = new Map<string, UsageRow[]>();
+    for (const r of usage) {
+      const own = used.get(r.organizationId || '');
+      if (!own) {
+        continue;
+      }
+      // A 'messages' row counts a question to the assistant; the call it led
+      // to has a row of its own.
+      if (r.unit !== 'messages') {
+        own.calls += r._count._all;
+      }
+      rows.set(r.organizationId!, [
+        ...(rows.get(r.organizationId!) || []),
+        {
+          model: r.model,
+          unit: r.unit,
+          inputAmount: r._sum.inputAmount,
+          cachedAmount: r._sum.cachedAmount,
+          outputAmount: r._sum.outputAmount,
+        },
+      ]);
+    }
+    for (const [id, own] of rows) {
+      used.get(id)!.usd = Math.round(costOfUsage(own).usd * 100) / 100;
+    }
+    for (const c of credits) {
+      const own = used.get(c.organizationId);
+      if (own) {
+        own.credits = c._sum.credits || 0;
+      }
+    }
+    return used;
   }
 
   summary(from: Date, to: Date) {
