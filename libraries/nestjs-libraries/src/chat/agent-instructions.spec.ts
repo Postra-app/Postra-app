@@ -211,8 +211,8 @@ describe('what the assistant knows about the video editor', () => {
   });
 
   it('is part of the instructions the assistant runs with, in the app and through MCP alike', () => {
-    const service = require('fs').readFileSync(
-      require('path').join(__dirname, 'load.tools.service.ts'),
+    const service = readFileSync(
+      join(__dirname, 'load.tools.service.ts'),
       'utf8'
     );
     expect(service).toContain('${videoEditorRule(process.env.FRONTEND_URL)}');
@@ -266,8 +266,8 @@ describe('days worth a post', () => {
   it('come from the list, and the assistant says when it has none', () => {
     expect(OCCASIONS_RULE).toContain('listOccasions');
     expect(OCCASIONS_RULE).toContain('for another country or year');
-    const service = require('fs').readFileSync(
-      require('path').join(__dirname, 'load.tools.service.ts'),
+    const service = readFileSync(
+      join(__dirname, 'load.tools.service.ts'),
       'utf8'
     );
     expect(service).toContain('${OCCASIONS_RULE}');
