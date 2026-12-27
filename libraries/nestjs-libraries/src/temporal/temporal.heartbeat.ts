@@ -62,7 +62,7 @@ export const markPublishing = (what: string) => {
 // Whether the platform has taken anything from this attempt yet. Only while it
 // has not is it safe to run the whole publish again. Outside an activity the
 // answer is "yes": nothing there runs a publish a second time.
-const ACCEPTED = Symbol.for('postra.platformAccepted');
+const ACCEPTED = Symbol.for('postra.acceptedByPlatform');
 
 export const noteAccepted = () => {
   const ctx = current();

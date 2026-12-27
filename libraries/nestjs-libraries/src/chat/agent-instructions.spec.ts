@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import {
   AI_ALLOWANCE_RULE,
   OCCASIONS_RULE,
@@ -140,8 +142,7 @@ describe('the channels an app sends with a run', () => {
 });
 
 describe('the assistant is given both', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const read = (file: string) => require('fs').readFileSync(require('path').join(__dirname, file), 'utf8');
+  const read = (file: string) => readFileSync(join(__dirname, file), 'utf8');
 
   it('the instructions hold the editor rule and the channels of the run', () => {
     const src = read('load.tools.service.ts');
@@ -164,10 +165,6 @@ describe('the assistant is given both', () => {
 describe('what the assistant knows about the video editor', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { videoEditorRule, videoEditorAddress } = require('@gitroom/nestjs-libraries/chat/agent-instructions');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { readFileSync } = require('fs');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { join } = require('path');
 
   it('links to the editor on the address of this Postra', () => {
     expect(videoEditorAddress('https://app.postra.co.uk')).toBe('https://app.postra.co.uk/studio?mode=video');
@@ -225,7 +222,7 @@ describe('what the assistant says about Postra when it is not sure', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { postraQuestionsRule, helpAddress } = require('@gitroom/nestjs-libraries/chat/agent-instructions');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const read = (file: string) => require('fs').readFileSync(require('path').join(__dirname, file), 'utf8');
+  const read = (file: string) => readFileSync(join(__dirname, file), 'utf8');
 
   it('answers only from what it was told, and says when it is not sure', () => {
     const rule = postraQuestionsRule('https://app.postra.co.uk');
