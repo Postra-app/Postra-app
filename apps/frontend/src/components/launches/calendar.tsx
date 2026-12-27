@@ -56,6 +56,7 @@ const AddEditModal = dynamic(
   { ssr: false }
 );
 import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creation.method.badge';
+import { ReviewSign } from '@gitroom/frontend/components/launches/review.sign';
 import {
   PostTileAction,
   PostTileMenu,
@@ -1594,6 +1595,12 @@ export const CalendarItem: FC<{
                 t('no_content', 'no content')}
             </div>
           </div>
+          {(state === 'DRAFT' || state === 'QUEUE') && (
+            <ReviewSign
+              postId={post.id}
+              className="mt-[20px] text-[11px] text-textColor/80"
+            />
+          )}
         </div>
         {showTime && (
           <div className="text-textColor/50 text-[12px] @max-[90px]:text-[11px] whitespace-nowrap flex items-center">

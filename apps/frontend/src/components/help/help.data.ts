@@ -874,6 +874,11 @@ const FAQ_SOURCE: FaqItem[] = [
     answer:
       'Ask the AI agent, for example "How many AI images and videos do I have left this month?". It answers with what your plan includes, what you have used, what is left and the day the numbers start again. Writing with AI is not limited. During the free trial the agent gives the numbers of the trial.',
   },
+  {
+    question: 'How do I get a client to approve a post?',
+    answer:
+      'Save the post as a draft, open its preview from the Calendar (the eye icon) and click "Ask for approval". Send the link to your client: they read the post and click Approve or Ask for changes, without a Postra account. The answer shows on the post in the Calendar and in the editor, with your client\'s note, and you get a notification and an email. Turn on "Schedule it when approved" and the post goes out at its time as soon as your client says yes. In the phone app, tap the post and then "Ask for approval".',
+  },
 ];
 
 // Help in every loaded language. The English
