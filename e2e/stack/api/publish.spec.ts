@@ -122,6 +122,21 @@ test('a scheduled post waits for its time, then publishes', async () => {
   expect((await received()).some((r) => r.status === content)).toBe(true);
 });
 
+test('a platform that is busy for a moment gets the post again, once it can take it', async () => {
+  // Two 503 answers are retried within the same attempt, seconds apart. Five
+  // (STACK_BUSY_TIMES=5) outlast it, and the post goes out 2 minutes later.
+  const times = Number(process.env.STACK_BUSY_TIMES || 2);
+  test.setTimeout(times > 3 ? 300_000 : 120_000);
+  const content = `[stack] busy platform ${Date.now()}`;
+  expect((await api.post(`${FAKE}/__busy`, { data: { match: content, times } })).ok()).toBe(true);
+  const post = await publish(content, 'now', new Date());
+
+  await expect
+    .poll(async () => (await stored(post.id)).state, { timeout: times > 3 ? 240_000 : 90_000, intervals: [1_000] })
+    .toBe('PUBLISHED');
+  expect((await received()).filter((r) => r.status === content), 'sent once').toHaveLength(1);
+});
+
 test('a platform refusal marks the post failed, with the reason', async () => {
   const content = `[stack] refused ${Date.now()}`;
   expect((await api.post(`${FAKE}/__fail`, { data: { match: content } })).ok()).toBe(true);
