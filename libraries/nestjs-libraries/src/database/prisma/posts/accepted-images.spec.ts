@@ -26,6 +26,7 @@ import { GmbProvider } from '@gitroom/nestjs-libraries/integrations/social/gmb.p
 import { InstagramProvider } from '@gitroom/nestjs-libraries/integrations/social/instagram.provider';
 import { InstagramStandaloneProvider } from '@gitroom/nestjs-libraries/integrations/social/instagram.standalone.provider';
 import { MastodonProvider } from '@gitroom/nestjs-libraries/integrations/social/mastodon.provider';
+import { PinterestProvider } from '@gitroom/nestjs-libraries/integrations/social/pinterest.provider';
 import { SlackProvider } from '@gitroom/nestjs-libraries/integrations/social/slack.provider';
 import { TelegramProvider } from '@gitroom/nestjs-libraries/integrations/social/telegram.provider';
 import { ThreadsProvider } from '@gitroom/nestjs-libraries/integrations/social/threads.provider';
@@ -257,8 +258,8 @@ describe('an image over a limit of its platform', () => {
     expect(width).toBeGreaterThan(6600);
   });
 
-  it('Slack gets a WebP as JPEG', async () => {
-    const { media } = await publish(of(SlackProvider as any), 'a.webp', await picture(false).webp().toBuffer());
+  it.each([SlackProvider, PinterestProvider])('%p gets a WebP as JPEG', async (Provider) => {
+    const { media } = await publish(of(Provider as any), 'a.webp', await picture(false).webp().toBuffer());
     expect(media.path).toBe(`${CDN}converted.jpg`);
   });
 

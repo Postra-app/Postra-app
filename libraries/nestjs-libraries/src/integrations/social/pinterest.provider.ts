@@ -1,3 +1,4 @@
+import { PostImageFormat } from '@gitroom/nestjs-libraries/upload/postable.image';
 import { fetchMediaStreamWithLength } from '@gitroom/nestjs-libraries/media/fetch.media.buffer';
 import {
   AnalyticsData,
@@ -104,6 +105,9 @@ export class PinterestProvider
   }
 
   editor = 'normal' as const;
+  // The API description names JPEG and PNG for a pin's image. A GIF is left
+  // alone, converting it would take its animation.
+  acceptedImages: PostImageFormat[] = ['jpeg', 'png', 'gif'];
 
   public override handleErrors(body: string):
     | {
