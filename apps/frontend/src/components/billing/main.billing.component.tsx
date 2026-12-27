@@ -124,7 +124,7 @@ export const Features: FC<{
     [pack, t]
   );
   return (
-    <div className="flex flex-col gap-[10px] justify-center text-[16px] text-newTextColor/55">
+    <div className="flex flex-col gap-[10px] justify-center text-start text-[16px] text-newTextColor/55">
       {features.map((feature) => (
         <div key={feature} className="flex gap-[20px]">
           <div>
