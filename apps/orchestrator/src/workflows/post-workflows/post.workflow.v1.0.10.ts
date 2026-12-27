@@ -393,7 +393,8 @@ export async function postWorkflowV110({
         if (
           err instanceof ActivityFailure &&
           err.cause instanceof ApplicationFailure &&
-          err.cause.type === 'bad_body'
+          // platform_busy: refused every time, so nothing can have gone out
+          (err.cause.type === 'bad_body' || err.cause.type === 'platform_busy')
         ) {
           await inAppNotification(
             post.organizationId,

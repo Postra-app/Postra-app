@@ -59,6 +59,21 @@ export const markPublishing = (what: string) => {
   }
 };
 
+// Whether the platform has taken anything from this attempt yet. Only while it
+// has not is it safe to run the whole publish again. Outside an activity the
+// answer is "yes": nothing there runs a publish a second time.
+const ACCEPTED = Symbol.for('postra.platformAccepted');
+
+export const noteAccepted = () => {
+  const ctx = current();
+  if (ctx) ctx[ACCEPTED] = true;
+};
+
+export const mayRunAgain = (): boolean => {
+  const ctx = current();
+  return !!ctx && !ctx[ACCEPTED];
+};
+
 // For errors thrown by the platform call. An untyped error after
 // markPublishing (a request timeout, a dropped connection) leaves the outcome
 // unknown: the platform may have accepted the post before the answer got lost,

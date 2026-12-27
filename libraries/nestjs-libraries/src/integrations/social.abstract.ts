@@ -3,6 +3,10 @@ import { Integration } from '@prisma/client';
 import { ApplicationFailure } from '@temporalio/activity';
 import { readOrFetch } from '@gitroom/helpers/utils/read.or.fetch';
 import sharp from 'sharp';
+import {
+  mayRunAgain,
+  noteAccepted,
+} from '@gitroom/nestjs-libraries/temporal/temporal.heartbeat';
 
 export type ValidityMedia = {
   path: string;
@@ -60,6 +64,17 @@ export class BadBody extends ApplicationFailure {
         json: failureField(json),
         body: failureField(body),
       },
+    ]);
+  }
+}
+
+// The platform said it cannot take anything right now (429, 503) and has taken
+// nothing from this attempt. Retryable: the post workflow runs the publish
+// again in 2 minutes, twice, before the post is marked as failed.
+export class PlatformBusy extends ApplicationFailure {
+  constructor(identifier: string, json: string, message = '') {
+    super(failureMessage(message), 'platform_busy', false, [
+      { identifier, json: failureField(json) },
     ]);
   }
 }
@@ -244,6 +259,7 @@ export abstract class SocialAbstract {
       if (
         err instanceof BadBody ||
         err instanceof RefreshToken ||
+        err instanceof PlatformBusy ||
         err instanceof ProcessingTimeout
       ) {
         throw err;
@@ -294,7 +310,9 @@ export abstract class SocialAbstract {
       signal: options.signal ?? AbortSignal.timeout(120_000),
     });
 
+    const reads = /^(GET|HEAD)$/i.test(options.method || 'GET');
     if (request.status === 200 || request.status === 201) {
+      if (!reads) noteAccepted();
       return request;
     }
 
@@ -329,14 +347,24 @@ export abstract class SocialAbstract {
     const withStatus = <T extends object>(err: T) =>
       Object.assign(err, { status: request.status });
 
+    // 503 is the server saying it did not take the request. After a 502 or a
+    // 504 it may have, so only a read is sent again.
+    const busy =
+      request.status === 429 ||
+      (request.status === 503 && handleError?.type !== 'bad-body') ||
+      (reads && (request.status === 502 || request.status === 504));
+
     if (totalRetries > 2) {
+      if (busy && handleError?.type !== 'bad-body' && mayRunAgain()) {
+        throw withStatus(new PlatformBusy(identifier, json, reason));
+      }
       throw withStatus(
         new BadBody(identifier, json, options.body || '{}', reason)
       );
     }
 
     if (
-      request.status === 429 ||
+      busy ||
       (request.status === 500 && !handleError) ||
       json.includes('rate_limit_exceeded') ||
       json.includes('Rate limit')
