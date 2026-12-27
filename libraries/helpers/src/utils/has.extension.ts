@@ -1,3 +1,4 @@
+/** Whether the file at this path or URL has the extension; a query string or a fragment does not count. */
 export const hasExtension = (
   path: string | undefined | null,
   extension: string
@@ -6,5 +7,5 @@ export const hasExtension = (
     return false;
   }
   const ext = extension.startsWith('.') ? extension : `.${extension}`;
-  return path.toLowerCase().indexOf(ext.toLowerCase()) > -1;
+  return path.split(/[?#]/)[0].toLowerCase().endsWith(ext.toLowerCase());
 };

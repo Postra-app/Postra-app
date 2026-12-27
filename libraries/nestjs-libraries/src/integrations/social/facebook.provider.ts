@@ -13,6 +13,7 @@ import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id'
 import { Logger } from '@nestjs/common';
 import dayjs from 'dayjs';
 import {
+  BadBody,
   NotEnoughScopes,
   ProcessingTimeout,
   SocialAbstract,
@@ -140,7 +141,8 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     if (body.indexOf('1366046') > -1) {
       return {
         type: 'bad-body' as const,
-        value: 'Photos should be smaller than 4 MB and saved as JPG, PNG',
+        value:
+          'Facebook could not read the photo. Photos should be smaller than 10 MB and saved as JPG, PNG or GIF',
       };
     }
 
@@ -897,6 +899,21 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     const [commentPost] = postDetails;
     const replyToId = lastCommentId || postId;
 
+    // The Graph API takes a photo in a comment and nothing for a video, and it
+    // refuses the whole comment when it gets one as a photo. The text still
+    // goes out, as on Instagram, where comments carry no media at all.
+    const photo = commentPost.media?.find(
+      (media) => !hasExtension(media.path, 'mp4')
+    );
+    if (!photo && commentPost.media?.length && !commentPost.message?.trim()) {
+      throw new BadBody(
+        this.identifier,
+        '{}',
+        '{}',
+        'Facebook comments can have a photo, but not a video'
+      );
+    }
+
     const data = await (
       await this.fetch(
         `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${replyToId}/comments?access_token=${accessToken}&fields=id,permalink_url`,
@@ -906,9 +923,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            ...(commentPost.media?.length
-              ? { attachment_url: commentPost.media[0].path }
-              : {}),
+            ...(photo ? { attachment_url: photo.path } : {}),
             message: commentPost.message,
           }),
         },
