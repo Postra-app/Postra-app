@@ -173,6 +173,10 @@ test('tiles carry no hover hints; Instagram explains its requirements on click',
   await expect(page.getByText('Before you connect Instagram')).toBeVisible();
   // The Page route sends anyone without a Page to the other tile.
   await expect(page.getByText('Pick "Instagram (no Facebook Page)" instead')).toBeVisible();
+  // And it is one tap away, not a hunt for the right tile.
+  await page.getByRole('button', { name: 'Instagram (no Facebook Page)', exact: true }).last().click();
+  await expect(page.getByText('so no Facebook Page is needed')).toBeVisible();
+  await expect(page.getByText('Pick "Instagram (no Facebook Page)" instead')).toBeHidden();
 });
 
 test('Instagram without a Facebook Page has its own checklist', async ({ page }) => {

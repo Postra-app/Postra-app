@@ -127,7 +127,9 @@ export const MetaConnectChecklist: FC<{
    * go back to, so the checklist stays on screen instead of offering an exit.
    */
   onCancel?: () => void;
-}> = ({ provider, onConfirm, confirmHref, onCancel }) => {
+  /** The other way to connect the same platform, one tap away. */
+  switchTo?: { name: string; onClick: () => void };
+}> = ({ provider, onConfirm, confirmHref, onCancel, switchTo }) => {
   const t = useT();
   const checklist = metaChecklists[provider];
   return (
@@ -135,6 +137,15 @@ export const MetaConnectChecklist: FC<{
       <p className="text-[14px] text-textColor/80">
         {t(checklist.intro.key, checklist.intro.text)}
       </p>
+      {!!switchTo && (
+        <button
+          type="button"
+          className="self-start text-start text-[14px] underline text-textColor"
+          onClick={switchTo.onClick}
+        >
+          {switchTo.name.replace(/\s+/g, ' ')}
+        </button>
+      )}
       <ol className="flex flex-col gap-[10px] list-decimal ps-[20px] text-[14px] text-textColor/80">
         {checklist.steps.map((step) => (
           <li key={step.key}>{t(step.key, step.text)}</li>
