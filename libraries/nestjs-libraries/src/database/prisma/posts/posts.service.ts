@@ -621,59 +621,12 @@ export class PostsService {
             };
           })
           .map(async (m) => {
-            const wrongFormat = needsConversion(m.path, acceptedImages);
-            if (
+            const adapted =
               acceptedImages &&
-              (wrongFormat || (maxImageSize && isPostImage(m.path)))
-            ) {
-              // With local storage the file is on this disk, and its web address
-              // may be one fetchMediaBuffer refuses (http, a private host).
-              // isAllowedMediaPath kept the path inside UPLOAD_DIRECTORY.
-              const imageBuffer = /^https?:\/\//.test(m.path)
-                ? await fetchMediaBuffer(m.url)
-                : await readFile(m.path);
-
-              const size = maxImageSize
-                ? await smallerSize(imageBuffer, maxImageSize)
-                : undefined;
-              if (!wrongFormat && !size) return m;
+              (await this.adaptImage(m, acceptedImages, maxImageSize));
+            if (adapted) {
               imageUpdateNeeded = true;
-
-              const { buffer, mime } = await toAcceptedImage(
-                imageBuffer,
-                acceptedImages,
-                size
-              );
-
-              const { path, originalname } = await this.storage.uploadFile({
-                buffer,
-                mimetype: mime,
-                size: buffer.length,
-                path: '',
-                fieldname: '',
-                destination: '',
-                stream: new Readable(),
-                filename: '',
-                originalname: '',
-                encoding: '',
-              });
-
-              return {
-                ...m,
-                name: originalname,
-                url:
-                  path.indexOf('http') === -1
-                    ? process.env.FRONTEND_URL +
-                      '/' +
-                      process.env.NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY +
-                      path
-                    : path,
-                type: 'image',
-                path:
-                  path.indexOf('http') === -1
-                    ? process.env.UPLOAD_DIRECTORY + path
-                    : path,
-              };
+              return adapted;
             }
 
             return m;
@@ -683,7 +636,9 @@ export class PostsService {
       if (imageUpdateNeeded) {
         await this._postRepository.updateImages(
           id,
-          JSON.stringify(getImageList)
+          JSON.stringify(
+            getImageList.map((m) => ({ ...m, path: this.storedPath(m.path) }))
+          )
         );
       }
 
@@ -692,6 +647,89 @@ export class PostsService {
       return (imagesList || []).filter((m: any) =>
         this.isAllowedMediaPath(m?.path)
       );
+    }
+  }
+
+  // With local storage updateMedia puts UPLOAD_DIRECTORY in front of a path
+  // each time it reads one, so the post keeps the path without it.
+  private storedPath(path: string) {
+    const directory = process.env.UPLOAD_DIRECTORY;
+    return directory && path.startsWith(directory)
+      ? path.slice(directory.length)
+      : path;
+  }
+
+  /**
+   * The image in a format and size the platform takes, stored as a new file.
+   * Undefined when it goes out as it is. The publish activity has one attempt,
+   * so a dropped download is tried again here, and an image that cannot be
+   * prepared does not stop the others in the post.
+   */
+  private async adaptImage<T extends { path: string; url: string }>(
+    m: T,
+    acceptedImages: PostImageFormat[],
+    maxImageSize?: PostImageLimit
+  ): Promise<T | undefined> {
+    const wrongFormat = needsConversion(m.path, acceptedImages);
+    if (!wrongFormat && !(maxImageSize && isPostImage(m.path))) {
+      return undefined;
+    }
+
+    for (let attempt = 1; ; attempt++) {
+      try {
+        // With local storage the file is on this disk, and its web address
+        // may be one fetchMediaBuffer refuses (http, a private host).
+        // isAllowedMediaPath kept the path inside UPLOAD_DIRECTORY.
+        const imageBuffer = /^https?:\/\//.test(m.path)
+          ? await fetchMediaBuffer(m.url)
+          : await readFile(m.path);
+
+        const size = maxImageSize
+          ? await smallerSize(imageBuffer, maxImageSize)
+          : undefined;
+        if (!wrongFormat && !size) return undefined;
+
+        const { buffer, mime } = await toAcceptedImage(
+          imageBuffer,
+          acceptedImages,
+          size
+        );
+
+        const { path, originalname } = await this.storage.uploadFile({
+          buffer,
+          mimetype: mime,
+          size: buffer.length,
+          path: '',
+          fieldname: '',
+          destination: '',
+          stream: new Readable(),
+          filename: '',
+          originalname: '',
+          encoding: '',
+        });
+
+        const remote = path.indexOf('http') !== -1;
+        return {
+          ...m,
+          name: originalname,
+          url: remote
+            ? path
+            : process.env.FRONTEND_URL +
+              '/' +
+              process.env.NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY +
+              path,
+          type: 'image',
+          path: remote ? path : process.env.UPLOAD_DIRECTORY + path,
+        };
+      } catch (err: any) {
+        if (attempt >= 3) {
+          this._logger.warn(
+            `Image not prepared for the platform: ${err?.message || err}`
+          );
+          return undefined;
+        }
+        await timer(attempt * 500);
+      }
     }
   }
 

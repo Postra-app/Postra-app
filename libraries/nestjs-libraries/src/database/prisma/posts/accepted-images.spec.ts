@@ -156,6 +156,54 @@ describe('an image larger than the platform takes', () => {
     expect(repository.updateImages).not.toHaveBeenCalled();
   });
 
+  it('a dropped download is tried again', async () => {
+    const file = await sized(943, 2048).jpeg().toBuffer();
+    const service = new PostsService(
+      { updateImages: jest.fn() } as any,
+      ...(Array(11).fill({}) as [any, any, any, any, any, any, any, any, any, any, any])
+    );
+    (service as any).storage = {
+      uploadFile: jest.fn(async () => ({ path: `${CDN}b.jpg`, originalname: 'b.jpg' })),
+    };
+    (fetchMediaBuffer as jest.Mock)
+      .mockReset()
+      .mockRejectedValueOnce(new Error('socket hang up'))
+      .mockResolvedValue(file);
+    const { acceptedImages, maxImageSize } = new TiktokProvider();
+    const [media] = await service.updateMedia(
+      'org-1',
+      'post-1',
+      [{ id: 'm1', path: `${CDN}a.jpg`, aiGenerated: false }],
+      acceptedImages,
+      maxImageSize
+    );
+    expect(media.path).toBe(`${CDN}b.jpg`);
+  });
+
+  it('a picture that cannot be read does not stop the others', async () => {
+    const file = await sized(943, 2048).jpeg().toBuffer();
+    const service = new PostsService(
+      { updateImages: jest.fn() } as any,
+      ...(Array(11).fill({}) as [any, any, any, any, any, any, any, any, any, any, any])
+    );
+    (service as any).storage = {
+      uploadFile: jest.fn(async () => ({ path: `${CDN}b.jpg`, originalname: 'b.jpg' })),
+    };
+    (fetchMediaBuffer as jest.Mock).mockReset().mockImplementation(async (url: string) => {
+      if (url.endsWith('gone.jpg')) throw new Error('upstream returned 404');
+      return file;
+    });
+    const { acceptedImages, maxImageSize } = new TiktokProvider();
+    const media = await service.updateMedia(
+      'org-1',
+      'post-1',
+      ['gone.jpg', 'a.jpg'].map((name) => ({ id: name, path: CDN + name, aiGenerated: false })),
+      acceptedImages,
+      maxImageSize
+    );
+    expect(media.map((m: any) => m.path)).toEqual([`${CDN}gone.jpg`, `${CDN}b.jpg`]);
+  });
+
   it('a video is not opened as a picture', async () => {
     (fetchMediaBuffer as jest.Mock).mockClear();
     const { media } = await publish(of(TiktokProvider), 'clip.mp4', Buffer.alloc(0));
@@ -185,8 +233,9 @@ describe('with local storage', () => {
       path: '/b.jpg',
       originalname: 'b.jpg',
     }));
+    const updateImages = jest.fn();
     const service = new PostsService(
-      { updateImages: jest.fn() } as any,
+      { updateImages } as any,
       ...(Array(11).fill({}) as [any, any, any, any, any, any, any, any, any, any, any])
     );
     (service as any).storage = { uploadFile };
@@ -198,6 +247,8 @@ describe('with local storage', () => {
     );
     expect(uploadFile.mock.calls[0]?.[0].mimetype).toBe('image/jpeg');
     expect(media.path).toBe(dir + '/b.jpg');
+    // Stored without the directory: it is added again on every read.
+    expect(JSON.parse(updateImages.mock.calls[0][1])[0].path).toBe('/b.jpg');
   });
 });
 
