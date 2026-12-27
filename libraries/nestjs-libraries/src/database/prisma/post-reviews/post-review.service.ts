@@ -224,7 +224,6 @@ export class PostReviewService {
       if (!first || seen.has(review.postId)) {
         continue;
       }
-      seen.add(review.postId);
       const thread = [first];
       for (let next = byParent.get(first.id); next; next = byParent.get(next.id)) {
         thread.push(next);
@@ -235,6 +234,8 @@ export class PostReviewService {
       if (waiting && (review.revokedAt || review.expiresAt.getTime() <= Date.now())) {
         continue;
       }
+      // Only now: a dead link must not hide a live one behind it.
+      seen.add(review.postId);
       badges.push({
         postId: review.postId,
         status: waiting ? 'PENDING' : review.status,
