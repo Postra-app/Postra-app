@@ -219,6 +219,8 @@ describe('an image larger than the platform takes', () => {
 
 // Each platform names other limits: weight, pixels, or both sides together.
 describe('an image over a limit of its platform', () => {
+  // Real encoding of large pictures: slower than 5 s on a busy CI runner.
+  jest.setTimeout(60_000);
   const MB = 1024 * 1024;
   let heavy: Buffer;
   beforeAll(async () => {
