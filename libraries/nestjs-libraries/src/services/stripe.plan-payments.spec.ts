@@ -36,6 +36,23 @@ describe('payments for a plan', () => {
     ]);
   });
 
+  // 119 zł is 22,25 zł of VAT and, after Stripe's exchange, about £22.44.
+  it('counts a payment in zloty in pounds and without its VAT, the refund too', async () => {
+    const paid = { ...invoice('pi_1', '2026-12-09', '2027-01-09'), total: 11900, total_taxes: [{ amount: 2225 }] };
+    const stripe = stripeWith(
+      [paid],
+      [
+        charge('pi_1', {
+          amount: 11900,
+          balance_transaction: { amount: 2244, currency: 'gbp', fee: 120 },
+          refunds: { data: [{ status: 'succeeded', created: t('2026-12-10'), amount: 11900 }] },
+        }),
+      ]
+    );
+    const [payment] = await planPayments(stripe, 'cus_1');
+    expect([payment.amount, payment.fee, payment.back[0].amount]).toEqual([1824, 120, 1824]);
+  });
+
   it('reads a payment of two years ago: its refund can come this month', async () => {
     // Filters by date the way Stripe does.
     const list = (items: { created: number }[]) => ({
