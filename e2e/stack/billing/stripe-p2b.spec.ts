@@ -218,7 +218,7 @@ test('#6 #10 cancel → two emails → reactivate → cancel → period ends →
   await expect.poll(async () => !!(await prisma.subscription.findFirst({ where: { organizationId: org.orgId, deletedAt: null } }))?.cancelAt, { timeout: 30_000 }).toBe(true);
 
   const owner = await prisma.user.findFirst({ where: { organizations: { some: { organizationId: org.orgId, role: 'SUPERADMIN' } } } });
-  const subjects = await emailsSince(since);
+  const subjects = await emailsSince(since, org.orgId);
   expect(subjects).toContainEqual({ to: owner!.email, subject: 'Your Postra subscription is cancelled' });
   expect(subjects.some((s) => s.subject === 'Subscription Cancelled')).toBe(true);
 
@@ -245,12 +245,17 @@ test('#6 #10 cancel → two emails → reactivate → cancel → period ends →
   expect(session.mode).toBe('subscription');
 });
 
-// Emails go out through the long-running `send_email` workflow; every
+// A customer's emails go out through their organisation's `send_email_<id>`
+// workflow, the ones to Postra's own inbox through `send_email_system`; every
 // sendEmail is a signal carrying { to, subject }.
-const emailsSince = async (since: Date) => {
-  const history = await temporal.getHandle('send_email').fetchHistory();
+const emailsSince = async (since: Date, orgId: string) => {
   const out: { to: string; subject: string }[] = [];
-  for (const e of history.events ?? []) {
+  const events: any[] = [];
+  for (const queue of [orgId, 'system']) {
+    const history = await temporal.getHandle(`send_email_${queue}`).fetchHistory();
+    events.push(...(history.events ?? []));
+  }
+  for (const e of events) {
     const sig = e.workflowExecutionSignaledEventAttributes;
     const at = e.eventTime?.seconds ? Number(e.eventTime.seconds) * 1000 : 0;
     if (!sig || sig.signalName !== 'sendEmail' || at < since.getTime() - 5_000) continue;
