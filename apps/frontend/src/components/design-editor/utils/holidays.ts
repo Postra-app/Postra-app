@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
+import type { MarketCode } from '@gitroom/helpers/market/market';
+import { PL_OCCASIONS_YEAR } from '@gitroom/helpers/occasions/pl.occasions';
 import { UK_OCCASIONS_YEAR } from '@gitroom/helpers/occasions/uk.occasions';
 import { getPolishOccasions } from './polish-occasions';
 import { getUkOccasions } from './uk-occasions';
@@ -26,10 +29,14 @@ interface CacheEntry {
   holidays: Holiday[];
 }
 
-// UI language → occasion calendar. Polish users keep the PL calendar wherever
-// they live; every other language gets the UK one (UK-first launch).
-const countryForLanguage = (language: string | undefined): Country =>
-  language?.toLowerCase().startsWith('pl') ? 'PL' : 'GB';
+// Which calendar to show. Postra Poland shows the Polish one in every
+// language: a customer there may read the app in English. In the UK somebody
+// who reads it in Polish keeps the Polish calendar, as before.
+export const occasionCountry = (
+  market: MarketCode,
+  language: string | undefined
+): Country =>
+  market === 'pl' || language?.toLowerCase().startsWith('pl') ? 'PL' : 'GB';
 
 const occasionsForCountry = (country: Country): Holiday[] =>
   country === 'PL' ? getPolishOccasions() : getUkOccasions();
@@ -102,13 +109,16 @@ export const mergeHolidays = (
   return [...occasions.filter((o) => !taken.has(o.date)), ...extra];
 };
 
-// Marketing occasions + public holidays for the user's UI language (PL → Polish
-// calendar, anything else → UK). Occasions are computed locally so the list
+// Marketing occasions + public holidays of one country (occasionCountry). Occasions are computed locally so the list
 // shows instantly and survives a Nager outage; public holidays merge in once
 // fetched (cached 7 days per country).
 export const useHolidays = (): Holiday[] => {
   const { i18n } = useTranslation();
-  const country = countryForLanguage(i18n.resolvedLanguage ?? i18n.language);
+  const { market } = useVariables();
+  const country = occasionCountry(
+    market,
+    i18n.resolvedLanguage ?? i18n.language
+  );
 
   const [publicHolidays, setPublicHolidays] = useState<Holiday[] | null>(() =>
     loadFromCache(country)
@@ -148,7 +158,7 @@ export const useHolidays = (): Holiday[] => {
       mergeHolidays(
         occasionsForCountry(country),
         publicHolidays ?? [],
-        country === 'GB' ? UK_OCCASIONS_YEAR : undefined
+        country === 'GB' ? UK_OCCASIONS_YEAR : PL_OCCASIONS_YEAR
       ),
     [country, publicHolidays]
   );

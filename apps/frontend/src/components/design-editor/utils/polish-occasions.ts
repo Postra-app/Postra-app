@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  PL_OCCASIONS,
+  PL_OCCASIONS_YEAR,
+} from '@gitroom/helpers/occasions/pl.occasions';
 import type { Holiday } from './holidays';
 import {
   addDays,
@@ -12,7 +16,8 @@ import {
 } from './occasion-rules';
 
 // Polish marketing / cultural occasions that are NOT statutory public holidays,
-// so the Nager.Date public-holiday API never returns them.
+// so the Nager.Date public-holiday API never returns them. For the year the
+// dated list covers, that list is used instead: it has all of these and more.
 
 const OCCASIONS: OccasionDef[] = [
   { localName: 'Dzień Babci', name: "Grandmother's Day", date: fixed(1, 21) },
@@ -61,4 +66,12 @@ const OCCASIONS: OccasionDef[] = [
   { localName: 'Sylwester', name: "New Year's Eve", date: fixed(12, 31) },
 ];
 
-export const getPolishOccasions = (): Holiday[] => buildOccasions(OCCASIONS);
+export const getPolishOccasions = (): Holiday[] => {
+  const listed = (date: string) => date.startsWith(String(PL_OCCASIONS_YEAR));
+  const byRule = buildOccasions(OCCASIONS);
+  if (!byRule.some((o) => listed(o.date))) return byRule;
+  return [
+    ...byRule.filter((o) => !listed(o.date)),
+    ...PL_OCCASIONS.map(({ date, name }) => ({ date, localName: name, name })),
+  ];
+};
