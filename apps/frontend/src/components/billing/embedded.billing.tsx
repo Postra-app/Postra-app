@@ -683,7 +683,7 @@ const ConsentCheckbox: FC<{
         </a>
         {t(
           'billing_consent_ack',
-          ', and I ask for my subscription to start immediately. I understand I lose my 14-day right to cancel once the service has started.'
+          '. Please start my plan now, before the 14-day cancellation period ends. If I cancel within that time, I will pay for the days the service was provided. I lose the right to cancel once the service has been fully provided.'
         )}
       </span>
     </label>
