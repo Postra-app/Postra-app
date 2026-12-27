@@ -95,6 +95,19 @@ describe('Dependabot groups', () => {
     expect(groups.map((g) => g.name)).not.toContain('held');
   });
 
+  // The backend passes our agents to CopilotKit's runtime, so both have to use
+  // the same @ag-ui classes. Dependabot raised ours alone in #704 and the
+  // backend stopped compiling.
+  it.each(['@ag-ui/client', '@ag-ui/core'])(
+    'keeps %s on the version CopilotKit asks for',
+    (name) => {
+      const runtime = JSON.parse(
+        readFileSync(join(root, 'node_modules/@copilotkit/runtime/package.json'), 'utf8')
+      );
+      expect(pkg.dependencies[name]).toBe(runtime.dependencies[name]);
+    }
+  );
+
   // Dependabot cannot bump a dependency written as an npm: alias (the name in
   // package.json is not the package), and pnpm outdated reports it under its
   // real name. Held back under both, the freshness issue lists it whenever a
