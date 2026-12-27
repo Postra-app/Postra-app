@@ -50,7 +50,13 @@ test('the public API is limited per key: the 31st missing-content call is 429, a
   for (let i = 0; i < 30; i++) {
     expect((await missing(a)).status()).not.toBe(429);
   }
-  expect((await missing(a)).status()).toBe(429);
+  const limited = await missing(a);
+  expect(limited.status()).toBe(429);
+  // The docs promise the wait in seconds: a script that plans a year of posts
+  // reads it instead of guessing.
+  const wait = Number(limited.headers()['retry-after']);
+  expect(wait).toBeGreaterThan(0);
+  expect(wait).toBeLessThanOrEqual(300);
   expect((await missing(b)).status()).not.toBe(429);
   await a.dispose();
   await b.dispose();
