@@ -994,7 +994,11 @@ export class AuthService {
   // callback and send the link on — the victim's browser finished it and was
   // signed in to the attacker's account, or registered an account the
   // attacker can sign in to.
-  async oauthLink(provider: string, query?: any) {
+  //
+  // A browser that already has a nonce keeps it: a second tab used to replace
+  // the cookie, and the sign-in started in the first one was refused when it
+  // came back. Each link still has a state of its own, spent once.
+  async oauthLink(provider: string, query?: any, browserNonce?: string) {
     // Build the link before persisting the state. The old order wrote the Redis
     // key first, so every request that then failed — unknown provider, provider
     // not configured — still left a key behind for its full 10-minute TTL, one
@@ -1002,7 +1006,9 @@ export class AuthService {
     const providerInstance = this._providerManager.getProvider(provider);
     const state = `auth-${randomBytes(16).toString('hex')}`;
     const link = await providerInstance.generateLink(query, state);
-    const nonce = randomBytes(16).toString('hex');
+    const nonce = /^[0-9a-f]{32}$/.test(browserNonce || '')
+      ? browserNonce!
+      : randomBytes(16).toString('hex');
     await ioRedis.set(`auth-state:${state}`, nonce, 'EX', 600);
     // The campaign the visitor came from waits beside the state while they
     // are at the provider, so nothing has to be stored in their browser.

@@ -480,6 +480,7 @@ export class PublicIntegrationsController {
       markFeatureFlow(req, state);
       await ioRedis.set(`organization:${state}`, org.id, 'EX', 3600);
       await ioRedis.set(`login:${state}`, codeVerifier, 'EX', 3600);
+      await ioRedis.set(`platform:${state}`, integration, 'EX', 3600);
 
       return { url };
     } catch (err) {

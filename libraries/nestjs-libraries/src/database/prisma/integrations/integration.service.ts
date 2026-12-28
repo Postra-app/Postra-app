@@ -203,7 +203,7 @@ export class IntegrationService {
       metadata: { provider, internalId, name },
     });
 
-    return this._integrationRepository.createOrUpdateIntegration(
+    const saved = await this._integrationRepository.createOrUpdateIntegration(
       additionalSettings,
       oneTimeToken,
       org,
@@ -223,6 +223,24 @@ export class IntegrationService {
       grantedScopes,
       rootInternalId
     );
+    await this.clearAnalyticsCache(org, saved?.id);
+    return saved;
+  }
+
+  // Analytics are kept for an hour or more, empty results included, so the
+  // page that asks to reconnect a channel stayed empty after the reconnect.
+  // The periods are those the Analytics page offers.
+  private async clearAnalyticsCache(org: string, integration?: string) {
+    if (!integration) {
+      return;
+    }
+    try {
+      await ioRedis.del(
+        ...[7, 30, 90].map((days) => `integration:${org}:${integration}:${days}`)
+      );
+    } catch {
+      // The channel is connected; its old numbers expire by themselves.
+    }
   }
 
   // A token refresh writes new tokens back onto a channel that is already

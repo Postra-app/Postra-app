@@ -98,8 +98,11 @@ describe('X errors', () => {
 describe('Instagram errors', () => {
   const ig = new InstagramProvider();
 
-  it('a Meta checkpoint marks the channel for reconnecting', () => {
-    const body = graph({ message: 'You cannot access the app till you log in to www.instagram.com' });
+  it.each([
+    'You cannot access the app till you log in to www.instagram.com',
+    'The user needs to complete a checkpoint before using the app',
+  ])('a Meta checkpoint marks the channel for reconnecting: %s', (message) => {
+    const body = graph({ message });
     const handled = ig.handleErrors(body, 400);
     expect(handled?.type).toBe('refresh-token');
     expect(handled?.value).toContain('log in at instagram.com');

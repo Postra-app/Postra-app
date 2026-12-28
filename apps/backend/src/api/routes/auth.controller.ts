@@ -547,11 +547,16 @@ export class AuthController {
 
   @Get('/oauth/:provider')
   async oauthLink(
+    @Req() req: Request,
     @Param('provider') provider: string,
     @Query() query: any,
     @Res({ passthrough: true }) response: Response
   ) {
-    const { link, nonce } = await this._authService.oauthLink(provider, query);
+    const { link, nonce } = await this._authService.oauthLink(
+      provider,
+      query,
+      req.cookies?.[OAUTH_STATE_COOKIE]
+    );
     response.cookie(OAUTH_STATE_COOKIE, nonce, oauthStateCookieOptions());
     return link;
   }
@@ -762,8 +767,8 @@ export class AuthController {
       email?: string;
       passwordAccount?: true;
     };
-    const { maxAge: _maxAge, ...cookieScope } = oauthStateCookieOptions();
-    response.clearCookie(OAUTH_STATE_COOKIE, cookieScope);
+    // The cookie stays: a sign-in started in another tab needs it too. The
+    // state is what is spent here, and the cookie runs out in ten minutes.
     try {
       result = await this._authService.checkExists(
         provider,

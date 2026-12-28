@@ -264,7 +264,7 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
     ],
     composer: [
       '"Post as images carousel": turns 2+ attached images into a carousel document (you name the slide deck).',
-      'First comments: click "Add comment" - text only on LinkedIn. You can add several, each with its own Delay (1 min - 2 h or a custom gap).',
+      'First comments: click "Add comment" - text, with one photo if you like. You can add several, each with its own Delay (1 min - 2 h or a custom gap).',
       'Character limit: 3,000.',
     ],
   },
@@ -281,7 +281,7 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
       "You need to be an administrator of the company page - if the list is empty, ask the page owner to make you an admin on LinkedIn.",
     ],
     composer: [
-      'Same options as LinkedIn: images carousel, first comments (text only, several allowed, each with its own Delay), 3,000-character limit.',
+      'Same options as LinkedIn: images carousel, first comments (text, with one photo if you like, several allowed, each with its own Delay), 3,000-character limit.',
     ],
   },
   {
@@ -822,7 +822,7 @@ const FAQ_SOURCE: FaqItem[] = [
   {
     question: 'How do first comments and threads work?',
     answer:
-      'Depending on the channel, the composer shows an extra button below your post. "Add comment" publishes a first comment right under the post on the platform - supported on LinkedIn, LinkedIn Page and Instagram (text only), Telegram, Discord, Facebook Pages (text and a photo, no video), Slack (as replies in the message thread), YouTube (text only) and TikTok (text only, after you turn it on in the channel menu with "Enable first comment"). "Add post in a thread" chains additional posts into a thread - that\'s how X, Threads, Bluesky and Mastodon work. In both cases you can add several entries, reorder them, and give each one a Delay (1 min - 2 h presets or a custom number of minutes) so it publishes that long after the previous one. Pinterest, WordPress, Dev.to and Google Business Profile don\'t support first comments. Where a channel supports them but the button is missing, reconnect that channel - the feature follows the permissions the platform granted at connect time. Separately, the comments you see when opening a post on the Calendar are internal team notes - they are never published anywhere.',
+      'Depending on the channel, the composer shows an extra button below your post. "Add comment" publishes a first comment right under the post on the platform - supported on LinkedIn and LinkedIn Page (text, with one photo if you like), Instagram (text only), Telegram, Discord, Facebook Pages (text and a photo, no video), Slack (as replies in the message thread), YouTube (text only) and TikTok (text only, after you turn it on in the channel menu with "Enable first comment"). "Add post in a thread" chains additional posts into a thread - that\'s how X, Threads, Bluesky and Mastodon work. In both cases you can add several entries, reorder them, and give each one a Delay (1 min - 2 h presets or a custom number of minutes) so it publishes that long after the previous one. Pinterest, WordPress, Dev.to and Google Business Profile don\'t support first comments. Where a channel supports them but the button is missing, reconnect that channel - the feature follows the permissions the platform granted at connect time. Separately, the comments you see when opening a post on the Calendar are internal team notes - they are never published anywhere.',
   },
   {
     question: 'Can I speak to the AI assistant instead of typing?',

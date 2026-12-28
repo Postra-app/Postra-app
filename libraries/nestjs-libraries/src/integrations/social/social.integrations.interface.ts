@@ -228,6 +228,9 @@ export interface SocialProvider
   maxLength: (additionalSettings?: any) => number;
   // A comment's limit when it is smaller than the post's.
   commentMaxLength?: () => number;
+  // Why a comment that has files and no text cannot go out here, or true when
+  // it can. Unset: the platform takes a comment without text.
+  commentWithoutText?: (media: { path: string }[]) => string | true;
   checkValidity(
     posts: Array<{ path: string; thumbnail?: string; alt?: string }[]>,
     settings: any,

@@ -1512,6 +1512,21 @@ export class PostsService {
           }
         }
 
+        // A comment made of a file alone, on a platform whose comments need
+        // text: said here, not after the post is already out.
+        if (errors === true && provider.commentWithoutText) {
+          for (const comment of (post.value || []).slice(1)) {
+            const files = comment.image || [];
+            if (
+              files.length &&
+              !stripHtmlValidation('normal', comment.content || '', true).trim()
+            ) {
+              errors = provider.commentWithoutText(files);
+              if (errors !== true) break;
+            }
+          }
+        }
+
         const maximumCharacters = provider.maxLength(additionalSettings);
         // Items after the first are comments, which can have a smaller limit.
         const commentMaximumCharacters =

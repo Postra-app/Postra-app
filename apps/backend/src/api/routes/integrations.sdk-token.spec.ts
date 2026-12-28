@@ -154,6 +154,36 @@ describe('POST /integrations/social-connect/:provider with sdkToken', () => {
     expect(facebook.authenticateSdkToken).not.toHaveBeenCalled();
   });
 
+  it('⛔ refuses a state that was started for another platform', async () => {
+    const facebook = {
+      authenticate: jest.fn(),
+      authenticateSdkToken: jest.fn(async () => details),
+    };
+    const { controller, integrations } = setup(facebook);
+    store.set('platform:st-1', 'threads');
+
+    expect(await run(controller, 'facebook', { sdkToken: 'EAAB-token' })).toMatch(
+      /^400 This connection attempt has expired/
+    );
+    expect(facebook.authenticateSdkToken).not.toHaveBeenCalled();
+    expect(integrations.createOrUpdateIntegration).not.toHaveBeenCalled();
+  });
+
+  it('takes a state that was started for this platform', async () => {
+    const facebook = {
+      isBetweenSteps: true,
+      authenticate: jest.fn(),
+      authenticateSdkToken: jest.fn(async () => details),
+      pages: jest.fn(async () => [{ id: 'page-1' }]),
+    };
+    const { controller } = setup(facebook);
+    store.set('platform:st-1', 'facebook');
+
+    expect(await run(controller, 'facebook', { sdkToken: 'EAAB-token' })).toBe(
+      'created'
+    );
+  });
+
   it('⛔ still needs a signed-in member', async () => {
     const facebook = {
       authenticate: jest.fn(),

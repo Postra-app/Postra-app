@@ -100,6 +100,10 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     return TIKTOK_COMMENT_MAX_LENGTH;
   }
 
+  commentWithoutText() {
+    return 'A TikTok comment needs text.';
+  }
+
   override async checkValidity(
     items: Array<ValidityMedia[]>
   ): Promise<string | true> {
@@ -794,7 +798,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
         'tiktok-comment',
         'empty comment',
         Buffer.from(''),
-        'A TikTok comment needs text.'
+        this.commentWithoutText()
       );
     }
     if (text.length > TIKTOK_COMMENT_MAX_LENGTH) {

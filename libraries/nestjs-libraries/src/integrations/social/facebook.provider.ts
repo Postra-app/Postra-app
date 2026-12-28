@@ -80,6 +80,12 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   }
   dto = FacebookDto;
 
+  commentWithoutText(media: { path: string }[]): string | true {
+    return media.some((item) => !hasExtension(item.path, 'mp4'))
+      ? true
+      : 'Facebook comments can have a photo, but not a video';
+  }
+
   override async checkValidity(
     [firstPost]: Array<ValidityMedia[]>,
     settings: any
