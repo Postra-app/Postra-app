@@ -10,6 +10,11 @@ const retrieveCustomer = jest.fn();
 const listTaxIds = jest.fn();
 const deleteTaxId = jest.fn();
 const releaseSchedule = jest.fn();
+const retrieveSchedule = jest.fn();
+const createSchedule = jest.fn();
+const updateSchedule = jest.fn();
+const listProducts = jest.fn();
+const updateProduct = jest.fn();
 
 jest.mock('stripe', () => {
   const actual = jest.requireActual('stripe');
@@ -29,7 +34,8 @@ jest.mock('stripe', () => {
       retrieve: retrieveSubscription,
       list: listSubscriptions,
     },
-    subscriptionSchedules: { release: releaseSchedule },
+    subscriptionSchedules: { release: releaseSchedule, retrieve: retrieveSchedule, create: createSchedule, update: updateSchedule },
+    products: { list: listProducts, update: updateProduct },
   }));
   mock.errors = actual.errors ?? actual.default?.errors;
   return mock;
@@ -42,6 +48,8 @@ jest.mock('@gitroom/nestjs-libraries/database/prisma/users/users.service', () =>
 jest.mock('@gitroom/nestjs-libraries/database/prisma/notifications/notification.service', () => ({ NotificationService: class {} }));
 
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
+import { planAmount } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
+import { marketOf } from '@gitroom/helpers/market/market';
 
 // One code, two markets: the UK sells in pounds without VAT, Poland in zloty
 // with 23% VAT inside, and without it to a business with an EU VAT number.
@@ -233,5 +241,84 @@ describe('the answer from VIES', () => {
     await service.taxIdChecked(event);
     expect(deleteTaxId).not.toHaveBeenCalled();
     expect(updateSubscription).not.toHaveBeenCalled();
+  });
+
+  it('a removed number: back to the price with VAT, unless another one stands', async () => {
+    holds(subscription(9675, 'exclusive'));
+    listTaxIds.mockResolvedValue({ data: [{ id: 'txi_2', type: 'eu_vat', verification: { status: 'verified' } }] });
+    await build().service.taxIdRemoved(event);
+    expect(updateSubscription).not.toHaveBeenCalled();
+
+    listTaxIds.mockResolvedValue({ data: [] });
+    await build().service.taxIdRemoved(event);
+    expect(createPrice.mock.calls[0][0]).toEqual(expect.objectContaining({ unit_amount: 11900, tax_behavior: 'inclusive' }));
+    expect(updateSubscription).toHaveBeenCalledTimes(1);
+  });
+
+  // The schedule was released first and the lower plan lived only in memory:
+  // Stripe failing right after it left the customer on the higher plan.
+  it('a lower plan waiting for the renewal survives Stripe failing half way', async () => {
+    const day = 86_400;
+    const now = Math.floor(Date.now() / 1000);
+    const pro: any = subscription(18900, 'exclusive');
+    pro.metadata = { service: 'gitroom', billing: 'PRO', period: 'MONTHLY' };
+    pro.items.data[0].price.product = { id: 'prod_2', name: 'PRO', metadata: { tier: 'PRO' } };
+    pro.items.data[0].price.unit_amount = planAmount('PRO', 'MONTHLY', marketOf('pl'), 'business');
+    pro.items.data[0].current_period_end = now + 10 * day;
+    pro.schedule = 'sched_1';
+    holds(pro, 'unverified');
+    retrieveSchedule.mockResolvedValue({
+      current_phase: { start_date: now - 20 * day, end_date: now + 10 * day },
+      phases: [{ start_date: now + 10 * day, metadata: { billing: 'STANDARD', period: 'MONTHLY' } }],
+    });
+    // Stripe as it would behave: metadata sticks, a released schedule is gone.
+    releaseSchedule.mockImplementation(async () => {
+      pro.schedule = null;
+    });
+    createSchedule.mockResolvedValue({ id: 'sched_2' });
+    let down = true;
+    updateSubscription.mockImplementation(async (_id: string, change: any) => {
+      if (change.items && down) {
+        throw new Error('Stripe is down');
+      }
+      Object.assign(pro.metadata, change.metadata);
+      return { ...pro };
+    });
+
+    await expect(build().service.taxIdChecked(event)).rejects.toThrow('Stripe is down');
+    expect(pro.schedule).toBeNull();
+    expect(updateSchedule).not.toHaveBeenCalled();
+
+    down = false;
+    await build().service.taxIdChecked(event);
+    expect(updateSchedule).toHaveBeenCalledTimes(1);
+    const [, change] = updateSchedule.mock.calls[0];
+    expect(change.phases[1].metadata).toEqual({ service: 'gitroom', billing: 'STANDARD', period: 'MONTHLY' });
+    expect(pro.metadata.waitingPlan).toBe('');
+  });
+});
+
+describe('the tax code of a plan', () => {
+  const product = (tax_code: string | null) => ({ id: 'prod_1', name: 'STANDARD', metadata: { tier: 'STANDARD' }, tax_code });
+  const find = async (tax_code: string | null) => {
+    listProducts.mockResolvedValue({ data: [product(tax_code)] });
+    updateProduct.mockImplementation(async (_id: string, change: any) => ({ ...product(null), ...change }));
+    const { service } = build();
+    (service as any).findOrCreateProduct.mockRestore();
+    return (service as any).findOrCreateProduct('STANDARD');
+  };
+
+  it('goes onto a product made before tax was collected, once', async () => {
+    expect((await find(null)).tax_code).toBe('txcd_10103001');
+    expect(updateProduct).toHaveBeenCalledWith('prod_1', { tax_code: 'txcd_10103001' });
+    updateProduct.mockClear();
+    await find('txcd_10103001');
+    expect(updateProduct).not.toHaveBeenCalled();
+  });
+
+  it('is left alone where no tax is collected', async () => {
+    process.env.MARKET = 'uk';
+    await find(null);
+    expect(updateProduct).not.toHaveBeenCalled();
   });
 });

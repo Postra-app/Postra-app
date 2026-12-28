@@ -1465,11 +1465,23 @@ export class StripeService {
       limit: 100,
     });
 
-    return (
+    const existing =
       allProducts.data.find((p) => p.metadata?.tier === billing) ||
       allProducts.data.find(
         (p) => p.name.toUpperCase() === billing.toUpperCase()
-      ) ||
+      );
+    // A product from before tax was collected has no code, and Stripe would
+    // tax it as whatever the account's default is.
+    if (
+      existing &&
+      collectsTax(currentMarket()) &&
+      idOf(existing.tax_code) !== PLAN_TAX_CODE
+    ) {
+      return stripe.products.update(existing.id, { tax_code: PLAN_TAX_CODE });
+    }
+
+    return (
+      existing ||
       (await stripe.products.create({
         active: true,
         name: billing,
@@ -2491,8 +2503,37 @@ export class StripeService {
     return { ok: true };
   }
 
+  // A business that takes its VAT number off the account pays the price with
+  // VAT again, unless another number still stands.
+  async taxIdRemoved(event: Stripe.CustomerTaxIdDeletedEvent) {
+    const customer = idOf(event.data.object.customer);
+    if (
+      !sellsNet(currentMarket()) ||
+      event.data.object.type !== 'eu_vat' ||
+      !customer
+    ) {
+      return { ok: true, skipped: 'no price for businesses' };
+    }
+    const org = await this._organizationService.getOrgByCustomerId(customer);
+    if (!org) {
+      return { ok: true, skipped: 'no organisation' };
+    }
+    const left = (
+      await stripe.customers.listTaxIds(customer, { limit: 100 })
+    ).data.some(
+      (t) => t.type === 'eu_vat' && t.verification?.status !== 'unverified'
+    );
+    if (left) {
+      return { ok: true, skipped: 'another VAT number' };
+    }
+    await this.moveToBuyerPrice(org.id, customer, 'consumer');
+    return { ok: true };
+  }
+
   // Moves a subscription between the price with VAT and the one without, from
-  // the next invoice. A lower plan waiting for the renewal moves too.
+  // the next invoice. A lower plan waiting for the renewal moves too: it is
+  // written on the subscription before its schedule is released, so that a
+  // retry after a failure in between still finds it.
   private async moveToBuyerPrice(
     organizationId: string,
     customer: string,
@@ -2501,7 +2542,10 @@ export class StripeService {
     const listed = (
       await this.listSubscriptions(customer, organizationId)
     ).find(isLiveSubscription);
-    if (!listed || buyerOf(listed) === buyer) {
+    if (
+      !listed ||
+      (buyerOf(listed) === buyer && !listed.metadata?.waitingPlan)
+    ) {
       return;
     }
     const live = await stripe.subscriptions.retrieve(listed.id, {
@@ -2522,23 +2566,43 @@ export class StripeService {
       return;
     }
     const price = await this.planPrice({ billing, period }, buyer);
-    const waiting = await this.pendingChange(organizationId);
+    const { waitingPlan, ...metadata } = live.metadata ?? {};
+    const scheduled = await this.pendingChange(organizationId);
+    // "PRO MONTHLY > STANDARD MONTHLY". It counts only while the plan it was
+    // written for is still the one that runs.
+    const [from, to] = (waitingPlan || '').split(' > ');
+    const [billingLeft, periodLeft] =
+      from === `${billing} ${period}` && to ? to.split(' ') : [];
+    const next = {
+      billing: scheduled.billing ?? billingLeft,
+      period: scheduled.period ?? periodLeft,
+    } as BillingSubscribeDto;
+    const waits = !!next.billing && !!next.period;
+    if (waits) {
+      await stripe.subscriptions.update(live.id, {
+        metadata: {
+          waitingPlan: `${billing} ${period} > ${next.billing} ${next.period}`,
+        },
+      });
+    }
     await this.releaseSchedule(live);
     const updated = await stripe.subscriptions.update(live.id, {
       proration_behavior: 'none',
       items: [{ id: live.items.data[0].id, price: price.id, quantity: 1 }],
     });
-    if (waiting.billing && waiting.period) {
-      const next = {
-        billing: waiting.billing,
-        period: waiting.period,
-      } as BillingSubscribeDto;
+    if (waits) {
       await this.scheduleDowngrade(
-        updated,
+        { ...updated, metadata },
         await this.planPrice(next, buyer),
-        { ...live.metadata, ...next },
+        { ...metadata, ...next },
         next
       );
+    }
+    if (waits || waitingPlan) {
+      // An empty value removes the key.
+      await stripe.subscriptions.update(live.id, {
+        metadata: { waitingPlan: '' },
+      });
     }
   }
 

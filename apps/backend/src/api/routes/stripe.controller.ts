@@ -51,7 +51,8 @@ export class StripeController {
       event.type !== 'invoice.payment_action_required' &&
       event.type !== 'charge.dispute.created' &&
       event.type !== 'charge.refunded' &&
-      event.type !== 'customer.tax_id.updated'
+      event.type !== 'customer.tax_id.updated' &&
+      event.type !== 'customer.tax_id.deleted'
     ) {
       return { ok: true };
     }
@@ -77,6 +78,8 @@ export class StripeController {
           return this._stripeService.paymentReversed(event);
         case 'customer.tax_id.updated':
           return this._stripeService.taxIdChecked(event);
+        case 'customer.tax_id.deleted':
+          return this._stripeService.taxIdRemoved(event);
         default:
           return undefined;
       }
