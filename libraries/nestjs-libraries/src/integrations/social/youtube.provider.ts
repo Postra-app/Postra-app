@@ -106,6 +106,10 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     return YOUTUBE_COMMENT_MAX_LENGTH;
   }
 
+  commentWithoutText() {
+    return 'A YouTube comment needs text.';
+  }
+
   override async checkValidity(
     items: Array<ValidityMedia[]>
   ): Promise<string | true> {
@@ -405,7 +409,7 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     const [commentPost] = postDetails;
     const text = String(commentPost?.message || '').trim();
     if (!text) {
-      throw new BadBody('youtube-comment', 'empty comment', Buffer.from(''), 'A YouTube comment needs text.');
+      throw new BadBody('youtube-comment', 'empty comment', Buffer.from(''), this.commentWithoutText());
     }
     if (text.length > YOUTUBE_COMMENT_MAX_LENGTH) {
       throw new BadBody(

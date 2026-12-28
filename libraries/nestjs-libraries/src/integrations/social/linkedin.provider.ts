@@ -37,6 +37,9 @@ import { markPublishing } from '@gitroom/nestjs-libraries/temporal/temporal.hear
 // comments need the Community Management API's feed scopes.
 export const LINKEDIN_API_VERSION = '202611';
 
+const isCommentPhoto = (path?: string) =>
+  !hasExtension(path || '', 'mp4') && !hasExtension(path || '', 'pdf');
+
 // Video parts, the same 2 MB the upload used before.
 const LINKEDIN_PART = 1024 * 1024 * 2;
 
@@ -101,10 +104,18 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
     ) {
       return 'Can have maximum 1 media when selecting a video.';
     }
-    if (restPosts?.some((p) => (p?.length ?? 0) > 0)) {
-      return 'Comments can only contain text.';
+    if (restPosts?.some((p) => p?.some((m) => !isCommentPhoto(m?.path)))) {
+      return 'A LinkedIn comment can have a photo, but not a video or a document.';
+    }
+    if (restPosts?.some((p) => (p?.length ?? 0) > 1)) {
+      return 'A LinkedIn comment can have one photo.';
     }
     return true;
+  }
+
+  // The Comments API requires the text, with a photo too.
+  commentWithoutText() {
+    return 'A LinkedIn comment needs text.';
   }
 
   override handleErrors(
@@ -817,7 +828,8 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
     accessToken: string,
     post: PostDetails,
     parentPostId: string,
-    type: 'company' | 'personal'
+    type: 'company' | 'personal',
+    image?: string
   ): Promise<string> {
     const actor =
       type === 'personal' ? `urn:li:person:${id}` : `urn:li:organization:${id}`;
@@ -829,7 +841,7 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
       {
         method: 'POST',
         headers: {
-        'LinkedIn-Version': '202306',
+        'LinkedIn-Version': LINKEDIN_API_VERSION,
         'X-Restli-Protocol-Version': '2.0.0',
         'Content-Type': 'application/json',
           Authorization: `Bearer ${accessToken}`,
@@ -843,6 +855,7 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
           message: {
             text: post.message,
           },
+          ...(image ? { content: [{ entity: { image } }] } : {}),
         }),
       }
     );
@@ -925,13 +938,30 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
     type = 'personal' as 'company' | 'personal'
   ): Promise<PostResponse[]> {
     const [commentPost] = postDetails;
+    if (!commentPost.message?.trim()) {
+      throw new BadBody(this.identifier, '{}', '{}', this.commentWithoutText());
+    }
+
+    // The same photo upload as for a post (upload, wait until it is ready);
+    // a post scheduled before this check can still hold a video, and then the
+    // text goes out alone.
+    const photo = commentPost.media?.find((media) => isCommentPhoto(media.path));
+    const uploaded = photo
+      ? await this.processMediaForPosts(
+          [{ ...commentPost, media: [photo] }],
+          accessToken,
+          id,
+          type
+        )
+      : {};
 
     const commentPostId = await this.createCommentPost(
       id,
       accessToken,
       commentPost,
       postId,
-      type
+      type,
+      uploaded[commentPost.id]?.[0]
     );
 
     return [this.createPostResponse(commentPostId, commentPost.id, false)];
