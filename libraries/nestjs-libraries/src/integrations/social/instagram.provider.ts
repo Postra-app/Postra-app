@@ -144,8 +144,8 @@ export class InstagramProvider
     return true;
   }
 
-  // For the composer, which hides the option from an account too small for it.
-  // An unknown count hides nothing: scheduling asks Instagram itself.
+  // For the composer, which greys the option out on an account too small for it.
+  // An unknown count blocks nothing: scheduling asks Instagram itself.
   async trialReels(
     token: string,
     _data: unknown,

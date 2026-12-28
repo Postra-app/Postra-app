@@ -43,8 +43,9 @@ const InstagramCollaborators: FC<{
   const postCurrentType = watch('post_type');
   const isTrialReel = watch('is_trial_reel');
   const { integration } = useIntegration();
-  // Instagram keeps Trial Reels for accounts with enough followers. A post that
-  // already has the option still shows it, with the reason, to be unticked.
+  // Instagram keeps Trial Reels for accounts with enough followers. A smaller
+  // one sees the option greyed out, with the condition under it (a tooltip
+  // would not show on a phone). Already ticked, it stays live to be unticked.
   const { get } = useCustomProviderFunction();
   const [trialOffered, setTrialOffered] = useState<boolean>();
   useEffect(() => {
@@ -84,14 +85,24 @@ const InstagramCollaborators: FC<{
         />
       )}
 
-      {postCurrentType === 'post' && (trialOffered || isTrialReel) && (
+      {postCurrentType === 'post' && (
         <div className="mt-[18px] flex flex-col gap-[18px]">
           <Checkbox
             {...register('is_trial_reel', {
               value: false,
             })}
             label={t('trial_reel', 'Trial Reel (share only to non-followers first)')}
+            disabled={trialOffered === false && !isTrialReel}
           />
+
+          {trialOffered === false && !isTrialReel && (
+            <div className="-mt-[10px] ps-[34px] text-[14px] opacity-70">
+              {t(
+                'trial_reel_condition',
+                'Available on public Instagram accounts with at least 200 followers.'
+              )}
+            </div>
+          )}
 
           {isTrialReel && trialOffered === false && (
             <div role="alert" className="text-[14px] text-red-400">
