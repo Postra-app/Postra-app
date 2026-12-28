@@ -5,6 +5,7 @@ import {
 import {
   AnalyticsData,
   AuthTokenDetails,
+  ClientInformation,
   PostDetails,
   PostResponse,
   SocialProvider,
@@ -15,6 +16,13 @@ import {
   SocialAbstract,
   ValidityMedia,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
+import { instanceFetch } from '@gitroom/nestjs-libraries/integrations/instance.fetch';
+import {
+  defaultMastodonUrl,
+  isDefaultMastodon,
+  mastodonServer,
+  mastodonUrlOf,
+} from '@gitroom/nestjs-libraries/integrations/social/mastodon.server';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import dayjs from 'dayjs';
 import { Integration } from '@prisma/client';
@@ -28,6 +36,9 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 5; // Mastodon instances typically have generous limits
   identifier = 'mastodon';
   name = 'Mastodon';
+  get defaultServer() {
+    return new URL(defaultMastodonUrl()).host;
+  }
   isBetweenSteps = false;
   scopes = ['write:statuses', 'profile', 'write:media'];
   editor = 'normal' as const;
@@ -41,7 +52,15 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
   // Read by GET /integration-settings and the MCP integrationSchema; without
   // it both said Mastodon has no settings (visibility has).
   dto = MastodonDto;
-  // Neither Mastodon provider had a media check, so a post the platform refuses
+  // A server the customer named is reached through the guarded fetch, which
+  // checks the address of every connection. The Request makes the runtime write
+  // the form out: the undici package does not recognise the runtime's FormData.
+  protected override httpFetch = ((url: string, init?: RequestInit) =>
+    url.startsWith(`${defaultMastodonUrl()}/`)
+      ? fetch(url, init)
+      : instanceFetch(new Request(url, init))) as typeof globalThis.fetch;
+
+  // Mastodon had no media check, so a post the platform refuses
   // was scheduled without a word and failed at publish time.
   override async checkValidity(
     posts: Array<ValidityMedia[]>
@@ -97,17 +116,61 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
     clientId: string,
     url: string
   ) {
-    return `${customUrl}/oauth/authorize?client_id=${clientId}&response_type=code&redirect_uri=${encodeURIComponent(
+    return `${customUrl}/oauth/authorize?client_id=${encodeURIComponent(clientId)}&response_type=code&redirect_uri=${encodeURIComponent(
       `${url}/integrations/social/mastodon`
     )}&scope=${this.scopes.join('+')}&state=${state}`;
   }
 
-  async generateAuthUrl() {
+  // Registers Postra on the server the customer named and returns the keys it
+  // gave us; undefined for the server we already have keys for.
+  async registerOnServer(
+    typed: string
+  ): Promise<ClientInformation | undefined> {
+    if (typed.trim() === this.defaultServer) {
+      return undefined;
+    }
+    const server = mastodonServer(typed);
+    if (!server) {
+      throw new Error('Not the address of a Mastodon server');
+    }
+    if (isDefaultMastodon(server)) {
+      return undefined;
+    }
+    const instanceUrl = `https://${server}`;
+    const form = new FormData();
+    form.append('client_name', 'Postra');
+    form.append(
+      'redirect_uris',
+      `${process.env.FRONTEND_URL}/integrations/social/mastodon`
+    );
+    form.append('scopes', this.scopes.join(' '));
+    form.append('website', process.env.FRONTEND_URL!);
+    const answer = await this.httpFetch(`${instanceUrl}/api/v1/apps`, {
+      method: 'POST',
+      body: form,
+      signal: AbortSignal.timeout(10_000),
+    });
+    const { client_id, client_secret } = answer.ok
+      ? await answer.json()
+      : ({} as any);
+    if (!client_id || !client_secret) {
+      throw new Error(`${server} did not register the app: ${answer.status}`);
+    }
+    return { client_id, client_secret, instanceUrl };
+  }
+
+  // The server of a channel being reconnected; undefined for our own.
+  serverOfAccount(accountId: string) {
+    const url = mastodonUrlOf(accountId);
+    return url === defaultMastodonUrl() ? undefined : url;
+  }
+
+  async generateAuthUrl(client?: ClientInformation) {
     const state = makeSecureId(6);
     const url = this.generateUrlDynamic(
-      process.env.MASTODON_URL || 'https://mastodon.social',
+      client?.instanceUrl || defaultMastodonUrl(),
       state,
-      process.env.MASTODON_CLIENT_ID!,
+      client?.client_id || process.env.MASTODON_CLIENT_ID!,
       process.env.FRONTEND_URL!
     );
     return {
@@ -149,26 +212,41 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
       })
     ).json();
 
+    // Any server may answer here, with anything.
+    if (!/^[\w-]{1,64}$/.test(String(personalInformation?.id ?? ''))) {
+      throw new Error('The server did not say whose account this is');
+    }
+
+    const server = new URL(url).hostname;
+    const elsewhere = !isDefaultMastodon(server);
+
     return {
-      id: personalInformation.id,
+      id: elsewhere
+        ? `${personalInformation.id}@${server}`
+        : personalInformation.id,
       name: personalInformation.display_name || personalInformation.acct,
       accessToken: tokenInformation.access_token,
       refreshToken: 'null',
       expiresIn: dayjs().add(100, 'years').unix() - dayjs().unix(),
       picture: personalInformation?.avatar || '',
-      username: personalInformation.username,
+      username: elsewhere
+        ? `${personalInformation.username}@${server}`
+        : personalInformation.username,
     };
   }
 
-  async authenticate(params: {
-    code: string;
-    codeVerifier: string;
-    refresh?: string;
-  }) {
+  async authenticate(
+    params: {
+      code: string;
+      codeVerifier: string;
+      refresh?: string;
+    },
+    client?: ClientInformation
+  ) {
     return this.dynamicAuthenticate(
-      process.env.MASTODON_CLIENT_ID!,
-      process.env.MASTODON_CLIENT_SECRET!,
-      process.env.MASTODON_URL || 'https://mastodon.social',
+      client?.client_id || process.env.MASTODON_CLIENT_ID!,
+      client?.client_secret || process.env.MASTODON_CLIENT_SECRET!,
+      client?.instanceUrl || defaultMastodonUrl(),
       params.code
     );
   }
@@ -300,10 +378,8 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
   ): Promise<AnalyticsData[]> {
     const today = dayjs().format('YYYY-MM-DD');
     try {
-      const res = await fetch(
-        `${
-          process.env.MASTODON_URL || 'https://mastodon.social'
-        }/api/v1/statuses/${encodeURIComponent(postId)}`,
+      const res = await this.httpFetch(
+        `${mastodonUrlOf(integrationId)}/api/v1/statuses/${encodeURIComponent(postId)}`,
         { signal: AbortSignal.timeout(10_000) }
       );
       if (!res.ok) {
@@ -336,7 +412,7 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
     return this.dynamicPost(
       id,
       accessToken,
-      process.env.MASTODON_URL || 'https://mastodon.social',
+      mastodonUrlOf(id),
       postDetails
     );
   }
@@ -354,7 +430,7 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
       postId,
       lastCommentId,
       accessToken,
-      process.env.MASTODON_URL || 'https://mastodon.social',
+      mastodonUrlOf(id),
       postDetails
     );
   }

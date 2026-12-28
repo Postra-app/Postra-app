@@ -2081,9 +2081,10 @@
   "help_ch_bluesky_composer_0": "Limit znaków: 300. Dłuższą treść podziel na wątek przyciskiem \"Dodaj post w wątku\" - każdy kolejny post może mieć własne Opóźnienie (od 1 min do 2 h albo własny odstęp od poprzedniego).",
   "help_ch_bluesky_composer_1": "Media: do 4 obrazów albo 1 film na post.",
   "help_ch_mastodon_step_0": "Kliknij \"Dodaj kanał\" i wybierz Mastodon.",
-  "help_ch_mastodon_step_1": "Zaloguj się do Mastodona i zatwierdź wymagane uprawnienia.",
+  "help_ch_mastodon_step_1": "Wpisz serwer, na którym masz konto. To ostatnia część Twojej nazwy w Mastodonie: dla @anna@fosstodon.org wpisz fosstodon.org. Adres mastodon.social jest już wpisany.",
+  "help_ch_mastodon_step_2": "Zaloguj się do Mastodona i zatwierdź wymagane uprawnienia.",
   "help_ch_mastodon_gotcha_0": "Posty mają limit 500 znaków (standardowy limit Mastodona).",
-  "help_ch_mastodon_gotcha_1": "Konto na innej instancji i nie da się go podłączyć? Napisz do nas, pomożemy.",
+  "help_ch_mastodon_gotcha_1": "Działa większość serwerów Mastodona. Jeśli Twój się nie podłącza, napisz do nas, pomożemy.",
   "help_ch_mastodon_composer_0": "Ustawienia: kto zobaczy post - Publiczny (domyślnie), Niepubliczny albo Tylko obserwujący. Odpowiedzi mają to samo ustawienie.",
   "help_ch_mastodon_composer_1": "Limit znaków: 500. Dłuższą treść podziel na wątek przyciskiem \"Dodaj post w wątku\" - każdy kolejny post może mieć własne Opóźnienie (od 1 min do 2 h albo własny odstęp).",
   "help_ch_discord_step_0": "Postra publikuje na serwerze Discord, którym zarządzasz, nie na prywatnym koncie. Jeśli nie masz serwera, najpierw utwórz go w aplikacji Discord - musisz być jego administratorem.",
@@ -2789,5 +2790,8 @@
   "billing_buyer_eu_vat": "Firma z numerem VAT-UE",
   "billing_buyer_eu_vat_note": "Płacisz cenę netto i sam rozliczasz VAT (odwrotne obciążenie). Numer musi być aktywny w unijnym rejestrze VIES.",
   "billing_vat_note": "Ceny zawierają {{vat}}% VAT. Cena netto: {{net}}. Firma z numerem VAT-UE płaci cenę netto.",
-  "billing_order_vat": "VAT"
+  "billing_order_vat": "VAT",
+  "mastodon_server_title": "Podłącz Mastodon",
+  "mastodon_server_label": "Twój serwer Mastodon",
+  "mastodon_server_hint": "To ostatnia część Twojej nazwy w Mastodonie: dla @anna@fosstodon.org wpisz fosstodon.org."
 }

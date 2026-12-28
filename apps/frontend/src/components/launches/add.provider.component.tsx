@@ -2,7 +2,15 @@
 
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { stashConnectCode } from '@gitroom/frontend/components/launches/helpers/connect.code';
-import React, { FC, useCallback, useEffect, useMemo, useRef } from 'react';
+import React, {
+  FC,
+  FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { reportFeature } from '@gitroom/react/helpers/report.feature';
 import { ConnectPhoneHelp } from '@gitroom/frontend/components/launches/connect.phone.help.component';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -248,6 +256,56 @@ export const UrlModal: FC<{
     </div>
   );
 };
+
+// Mastodon is many servers: the account may be on any of them. The server most
+// people use is already filled in, so for them this is one more click.
+export const ServerModal: FC<{
+  defaultServer: string;
+  gotoUrl(server: string): Promise<void>;
+}> = ({ defaultServer, gotoUrl }) => {
+  const t = useT();
+  const [server, setServer] = useState(defaultServer);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy || !server.trim()) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await gotoUrl(server.trim());
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="flex flex-col gap-[16px]" onSubmit={submit}>
+      <label className="flex flex-col gap-[8px] text-[14px]">
+        {t('mastodon_server_label', 'Your Mastodon server')}
+        <input
+          name="server"
+          autoFocus
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className="h-[44px] rounded-[8px] border border-newTableBorder bg-newBgColorInner px-[16px] text-[16px] text-textColor outline-none"
+          value={server}
+          onChange={(e) => setServer(e.target.value)}
+        />
+        <span className="text-newTextColor/80">
+          {t(
+            'mastodon_server_hint',
+            'It is the last part of your Mastodon name: for @anna@fosstodon.org, type fosstodon.org.'
+          )}
+        </span>
+      </label>
+      <Button type="submit" loading={busy}>
+        {t('connect', 'Connect')}
+      </Button>
+    </form>
+  );
+};
+
 export const CustomVariables: FC<{
   variables: Array<{
     key: string;
@@ -472,6 +530,7 @@ export const AddProviderComponent: FC<{
     // A hidden platform listed only for the preview (user.previewChannels).
     adminOnly?: boolean;
     isExternal: boolean;
+    defaultServer?: string;
     isWeb3: boolean;
     isChromeExtension?: boolean;
     extensionCookies?: Array<{
@@ -537,7 +596,8 @@ export const AddProviderComponent: FC<{
           validation: string;
           defaultValue?: string;
           type: 'text' | 'password';
-        }>
+        }>,
+        defaultServer?: string
       ) =>
       async () => {
         const onboardingParam = onboarding ? 'onboarding=true' : '';
@@ -769,6 +829,23 @@ export const AddProviderComponent: FC<{
           });
           return;
         }
+        if (defaultServer) {
+          modal.openModal({
+            title: t('mastodon_server_title', 'Connect Mastodon'),
+            withCloseButton: true,
+            maxSize: 480,
+            classNames: {
+              modal: 'launches-modal-surface text-textColor',
+            },
+            children: (
+              <ServerModal
+                defaultServer={defaultServer}
+                gotoUrl={gotoIntegration}
+              />
+            ),
+          });
+          return;
+        }
         if (customFields) {
           modal.openModal({
             title: t('add_provider_title', 'Add channel'),
@@ -973,7 +1050,8 @@ export const AddProviderComponent: FC<{
                           item.isExternal,
                           item.isWeb3,
                           item.isChromeExtension,
-                          item.customFields
+                          item.customFields,
+                          item.defaultServer
                         ),
                       }
                     : {})}

@@ -270,6 +270,12 @@ export interface SocialProvider
   externalUrl?: (
     url: string
   ) => Promise<{ client_id: string; client_secret: string }>;
+  // A platform of many servers (Mastodon). `externalUrl` on the way in may name
+  // one; without it, or for the server we have keys for, everything stays as on
+  // any other platform. A reconnect goes to the server the channel is on.
+  readonly defaultServer?: string;
+  registerOnServer?: (typed: string) => Promise<ClientInformation | undefined>;
+  serverOfAccount?: (accountId: string) => string | undefined;
   mention?: (
     token: string,
     data: { query: string },

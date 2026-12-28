@@ -164,7 +164,7 @@ describe('Help names only what the app has', () => {
   });
 
   it('does not name a platform customers cannot connect', () => {
-    const offered = new Set([...enabled, 'linkedin-page', 'mastodon-custom']);
+    const offered = new Set([...enabled, 'linkedin-page']);
     const names = providers
       .filter((p) => !offered.has(p.identifier) && p.name)
       .flatMap((p) => [p.name, p.name.replace(/ My /, ' ')]);

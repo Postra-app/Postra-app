@@ -186,6 +186,9 @@ for (const [lang, notice] of [
     });
     await button.click();
     await page.getByRole('dialog').getByText('Mastodon', { exact: true }).click();
+    // The client's account may be on any server; the usual one is filled in.
+    await expect(page.locator('input[name=server]')).toHaveValue('localhost:58080');
+    await page.locator('input[name=server]').press('Enter');
     await expect(page.getByText(notice)).toBeVisible();
 
     const link: string = await page.evaluate(() => (window as any).__copied);

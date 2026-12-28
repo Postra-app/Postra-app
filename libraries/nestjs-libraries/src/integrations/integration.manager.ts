@@ -65,7 +65,6 @@ export const socialIntegrationList: Array<SocialAbstract & SocialProvider> = [
   new WhopProvider(),
   new SkoolProvider(),
   new MeweProvider(),
-  // new MastodonCustomProvider(),
 ];
 
 const enabledProviders = new Set([
@@ -154,6 +153,8 @@ export class IntegrationManager {
             // Listed only for a super admin's preview: no tile for customers.
             ...(hiddenProviders.has(p.identifier) ? { adminOnly: true } : {}),
             isExternal: !!p.externalUrl,
+            // The customer may name another server than this one.
+            ...(p.registerOnServer ? { defaultServer: p.defaultServer } : {}),
             isWeb3: !!p.isWeb3,
             isChromeExtension: !!p.isChromeExtension,
             ...(p.extensionCookies ? { extensionCookies: p.extensionCookies } : {}),

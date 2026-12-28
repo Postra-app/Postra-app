@@ -98,11 +98,12 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
     connectType: 'oauth',
     steps: [
       'Click "Add Channel" and pick Mastodon.',
+      'Type the server your account is on. It is the last part of your Mastodon name: for @anna@fosstodon.org, type fosstodon.org. mastodon.social is already filled in.',
       'Sign in to Mastodon and approve the requested permissions.',
     ],
     gotchas: [
       'Posts are limited to 500 characters (the standard Mastodon limit).',
-      "Account on a different instance and can't connect? Email us and we'll help.",
+      'Most Mastodon servers work. If yours does not connect, email us and we will help.',
     ],
     composer: [
       'Settings: who can see the post - Public (default), Unlisted or Followers only. Replies follow the same choice.',

@@ -126,3 +126,34 @@ test('a consent tab left open after the app connected the channel hears it is co
     await prisma.$disconnect();
   }
 });
+
+test('a Mastodon server the customer names: ours by default, never an address inside our network', async () => {
+  const prisma = database();
+  const org = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 5, channels: 0 });
+  const start = async (server: string) =>
+    (await org.api.get(`/integrations/social/mastodon?externalUrl=${encodeURIComponent(server)}`)).json();
+  try {
+    // What the dialog of any other platform sends, and what the phone app omits.
+    expect((await start('undefined')).url).toContain('/oauth/authorize?');
+    expect((await start('localhost:58080')).url).toContain('/oauth/authorize?');
+    for (const inside of ['localhost', '127.0.0.1', 'http://169.254.169.254/latest', 'localhost:56379', '127.0.0.1.nip.io']) {
+      expect(await start(inside), inside).toEqual({ err: true });
+    }
+    // A reconnect goes to the server the channel is on, whatever was typed.
+    const channel = (internalId: string) => ({
+      organizationId: org.orgId, internalId, name: internalId, providerIdentifier: 'mastodon', type: 'social', token: 't', postingTimes: '[]',
+    });
+    await prisma.integration.createMany({ data: [channel('41'), channel('42@127.0.0.1.nip.io')] });
+    const again = async (id: string) =>
+      (await org.api.get(`/integrations/social/mastodon?refresh=${encodeURIComponent(id)}`)).json();
+    expect((await again('41')).url).toContain('localhost:58080/oauth/authorize?');
+    expect(await again('42@127.0.0.1.nip.io')).toEqual({ err: true });
+
+    const { social } = await (await org.api.get('/integrations')).json();
+    expect(social.find((p: { identifier: string }) => p.identifier === 'mastodon').defaultServer).toBe('localhost:58080');
+  } finally {
+    await prisma.integration.deleteMany({ where: { organizationId: org.orgId } });
+    await org.remove();
+    await prisma.$disconnect();
+  }
+});
