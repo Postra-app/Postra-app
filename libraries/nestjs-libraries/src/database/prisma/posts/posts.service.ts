@@ -1561,14 +1561,16 @@ export class PostsService {
         // Counted the way the platform counts (links as 23 on X/Mastodon,
         // graphemes on Bluesky). This used to take max(weighted, raw length),
         // which threw the link weighting away.
-        const tooLong = (post.value || []).some((a, index) => {
+        const limitOf = (index: number) =>
+          (index > 0 ? commentMaximumCharacters : maximumCharacters) || 1000000;
+        const tooLongAt = (post.value || []).findIndex((a, index) => {
           const strip = stripHtmlValidation('normal', a.content || '', true);
           return (
             providerTextLength(integration.providerIdentifier, strip) >
-            ((index > 0 ? commentMaximumCharacters : maximumCharacters) ||
-              1000000)
+            limitOf(index)
           );
         });
+        const tooLong = tooLongAt > -1;
 
         return {
           id: integration.id,
@@ -1583,6 +1585,12 @@ export class PostsService {
           // draft too, where the channel's own checks wait until scheduling.
           tooManyMedia: !!overLimit,
           maximumCharacters,
+          // Which part is over its limit: a comment can have a smaller one.
+          tooLongReason: tooLong
+            ? `the ${tooLongAt ? 'comment' : 'text'} is longer than ${limitOf(
+                tooLongAt
+              )} characters`
+            : '',
           code: refusalCode({
             identifier: integration.providerIdentifier,
             emptyContent,
@@ -1678,7 +1686,7 @@ export class PostsService {
       ? check.settingsError || 'a setting is missing'
       : check.errors !== true
       ? check.errors
-      : `the text is longer than ${check.maximumCharacters} characters`;
+      : check.tooLongReason;
     return { channel: check.name, reason: reason.trim().replace(/\.+$/, '') };
   }
 

@@ -798,7 +798,7 @@ const FAQ_SOURCE: FaqItem[] = [
   {
     question: 'A post failed to publish - what should I do?',
     answer:
-      "Hover the red ! on the post in the Calendar to see the error returned by the platform. The usual causes: the channel needs reconnecting (red badge on its avatar), the media doesn't meet the platform's requirements, or the platform flagged a duplicate. Fix the cause and reschedule - still stuck? Email us.",
+      "Hover the red ! on the post in the Calendar to see the error returned by the platform. The usual causes: the channel needs reconnecting (red badge on its avatar), the media doesn't meet the platform's requirements, or the platform flagged a duplicate. Fix the cause and reschedule - still stuck? Email us. The day before a post is due, Postra checks it once more and tells you if something needs a change, so you can fix it in time.",
   },
   {
     question: 'How does the trial work?',

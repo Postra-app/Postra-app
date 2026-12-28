@@ -330,7 +330,9 @@ export class PostActivity {
       if (Date.now() - now >= deadlineMs) break;
       const key = `post-check:${post.id}:${post.updatedAt.getTime()}`;
       try {
-        if (!(await ioRedis.set(key, '1', 'EX', 2 * 86_400, 'NX'))) continue;
+        // Short until there is an answer: a check cut off by the activity's
+        // timeout must not silence the post for good.
+        if (!(await ioRedis.set(key, '1', 'EX', 600, 'NX'))) continue;
         const problem = await this._postService.problemOfScheduledPost(
           post.organizationId,
           post.id
@@ -339,6 +341,7 @@ export class PostActivity {
           await ioRedis.del(key);
           continue;
         }
+        await ioRedis.set(key, '1', 'EX', 2 * 86_400);
         if (!problem) continue;
         // Without a plan nothing goes out, and that has its own notice.
         if (

@@ -1,9 +1,15 @@
 jest.mock('isomorphic-dompurify', () => ({ __esModule: true, default: { sanitize: (v: string) => v } }));
 jest.mock('nostr-tools', () => ({ getPublicKey: jest.fn(), Relay: class {}, finalizeEvent: jest.fn(), SimplePool: class {} }));
 const claims = new Set<string>();
+const kept: number[] = [];
 jest.mock('@gitroom/nestjs-libraries/redis/redis.service', () => ({
   ioRedis: {
-    set: async (key: string) => (claims.has(key) ? null : (claims.add(key), 'OK')),
+    set: async (key: string, _v: string, _ex: string, seconds: number, nx?: string) => {
+      if (nx && claims.has(key)) return null;
+      claims.add(key);
+      kept.push(seconds);
+      return 'OK';
+    },
     del: async (key: string) => (claims.delete(key) ? 1 : 0),
     get: async (): Promise<string | null> => null,
   },
@@ -54,7 +60,10 @@ const build = (rows: object[], { plan = true, updatedAt = new Date(1) } = {}) =>
   return { activity, notify, service, between };
 };
 
-beforeEach(() => claims.clear());
+beforeEach(() => {
+  claims.clear();
+  kept.length = 0;
+});
 afterEach(() => {
   delete process.env.STRIPE_SECRET_KEY;
   jest.restoreAllMocks();
@@ -108,6 +117,26 @@ it('leaves an account without a plan to its own notice', async () => {
   const { activity, notify } = build([row(), badComment], { plan: false });
   await activity.checkPostsBeforePosting();
   expect(notify).not.toHaveBeenCalled();
+});
+
+it('claims a post for long only once it has an answer', async () => {
+  const { activity } = build([row()]);
+  await activity.checkPostsBeforePosting();
+  expect(kept).toEqual([600, 2 * 86_400]);
+});
+
+it('names the limit of the part that is too long', async () => {
+  const { service } = build([row(), row({ id: 'c1', content: 'x'.repeat(20) })]);
+  jest.spyOn(FacebookProvider.prototype, 'maxLength').mockReturnValue(50);
+  (FacebookProvider.prototype as any).commentMaxLength = () => 10;
+  try {
+    expect(await service.problemOfScheduledPost('o1', 'p1')).toEqual({
+      channel: 'Bakery',
+      reason: 'the comment is longer than 10 characters',
+    });
+  } finally {
+    delete (FacebookProvider.prototype as any).commentMaxLength;
+  }
 });
 
 it('reaches the worker as an activity', () => {
