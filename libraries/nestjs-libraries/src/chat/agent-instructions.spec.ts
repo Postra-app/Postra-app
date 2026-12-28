@@ -3,6 +3,7 @@ import { join } from 'path';
 import {
   AI_ALLOWANCE_RULE,
   OCCASIONS_RULE,
+  occasionsRule,
   brandedDraftRule,
   confirmationCardRule,
   schedulingRule,
@@ -261,6 +262,10 @@ describe('what is left of the AI in the plan', () => {
 
 describe('days worth a post', () => {
   it('come from the list, and the assistant says when it has none', () => {
+    expect(OCCASIONS_RULE).toBe(occasionsRule('uk'));
+    expect(OCCASIONS_RULE).toContain('UK holidays');
+    expect(occasionsRule('pl')).toContain('in Poland');
+    expect(occasionsRule('pl')).not.toContain('UK');
     expect(OCCASIONS_RULE).toContain('listOccasions');
     expect(OCCASIONS_RULE).toContain('for another country or year');
     const service = readFileSync(

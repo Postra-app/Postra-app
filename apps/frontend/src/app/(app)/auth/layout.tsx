@@ -1,4 +1,5 @@
 export const dynamic = 'force-dynamic';
+import { currentMarket } from '@gitroom/helpers/market/market';
 import { StandaloneFeedback } from '@gitroom/frontend/components/layout/standalone.feedback';
 import { ReactNode } from 'react';
 import type { Metadata } from 'next';
@@ -34,7 +35,7 @@ export default async function AuthLayout({
           </div>
           <div className="mt-[16px] flex flex-wrap items-center justify-center gap-x-[16px] gap-y-[6px] text-[12px] text-slate-400/70">
             <a
-              href="https://postra.co.uk/privacy"
+              href={`${currentMarket().site}/privacy`}
               target="_blank"
               rel="noopener noreferrer"
               className="transition-colors hover:text-white/80"
@@ -43,7 +44,7 @@ export default async function AuthLayout({
             </a>
             <span className="text-slate-600">|</span>
             <a
-              href="https://postra.co.uk/terms"
+              href={`${currentMarket().site}/terms`}
               target="_blank"
               rel="noopener noreferrer"
               className="transition-colors hover:text-white/80"

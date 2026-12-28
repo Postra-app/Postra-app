@@ -96,6 +96,46 @@ test('MCP keeps answering a client whose session another process started', async
   }
 });
 
+// Assistants speak two generations of the protocol: the earlier one opens with
+// `initialize`, 2026-07-28 has no handshake. A client of the new one used to
+// be refused with 400 "Unsupported protocol version" and start over.
+for (const protocolVersion of ['2026-07-28', 'legacy'] as const) {
+  test(`a client that speaks only ${protocolVersion} lists the tools and calls one`, async () => {
+    const prisma = database();
+    const org = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 1 });
+    const { apiKey } = (await prisma.organization.findUniqueOrThrow({ where: { id: org.orgId } }))!;
+    const { MCPClient } = await import('@mastra/mcp');
+    const statuses: number[] = [];
+    const client = new MCPClient({
+      id: `stack-${protocolVersion}`,
+      servers: {
+        postra: {
+          url: new URL('/mcp', BACKEND_URL),
+          protocolVersion,
+          requestInit: { headers: { Authorization: `Bearer ${apiKey}` } },
+          fetch: async (url, init) => {
+            const answer = await fetch(url, init);
+            // The earlier clients ask for a stream with GET; 405 says there is none.
+            if ((init?.method || 'GET') === 'POST') statuses.push(answer.status);
+            return answer;
+          },
+        },
+      },
+    });
+    try {
+      const tools = await client.listTools();
+      expect(Object.keys(tools)).toEqual(expect.arrayContaining(['postra_integrationList', 'postra_ask_postra']));
+      const answer: any = await tools['postra_integrationList'].execute!({}, {} as never);
+      expect(JSON.stringify(answer)).toContain('"count":1');
+      expect(statuses.filter((status) => status >= 400)).toEqual([]);
+    } finally {
+      await client.disconnect();
+      await org.remove();
+      await prisma.$disconnect();
+    }
+  });
+}
+
 // Directories of MCP connectors do not list a server that generates media
 // with AI, has a tool that both reads and writes on request, or tells the
 // model how to behave in a tool description. /mcp-directory is the same

@@ -22,12 +22,12 @@ afterEach(cleanup);
 // its smaller limits are said plainly before it starts.
 describe('the plan screen of a new account', () => {
   it('the price line: free for 5 days without a card, then the plan price', () => {
-    render(<TrialPriceLine price={19} period="MONTHLY" plan="Starter" />);
+    render(<TrialPriceLine price="£19" period="MONTHLY" plan="Starter" />);
     expect(screen.getByTestId('trial-price-line').textContent).toBe(
       '5 days free, no card needed. After the trial, Starter is £19 / month.'
     );
     cleanup();
-    render(<TrialPriceLine price={290} period="YEARLY" plan="Pro" />);
+    render(<TrialPriceLine price="£290" period="YEARLY" plan="Pro" />);
     expect(screen.getByTestId('trial-price-line').textContent).toBe(
       '5 days free, no card needed. After the trial, Pro is £290 / year.'
     );

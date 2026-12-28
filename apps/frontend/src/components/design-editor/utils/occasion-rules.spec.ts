@@ -2,7 +2,8 @@ import { addDays, easterSunday, nthWeekday, toIso } from './occasion-rules';
 import { getUkOccasions } from './uk-occasions';
 import { getPolishOccasions } from './polish-occasions';
 import { UK_OCCASIONS, ukOccasionsBetween } from '@gitroom/helpers/occasions/uk.occasions';
-import { getUpcomingHolidays, mergeHolidays } from './holidays';
+import { PL_OCCASIONS } from '@gitroom/helpers/occasions/pl.occasions';
+import { getUpcomingHolidays, mergeHolidays, occasionCountry } from './holidays';
 
 // The occasions in Studio's AI Generate panel ("In 6 days: Black Friday")
 // are computed from rules, not typed in per year. A wrong rule shows a
@@ -97,6 +98,18 @@ describe('Studio occasions on 21 November 2026', () => {
     expect(dateOf(pl, 'Fat Thursday', 2026)).toBe('2026-02-12');
     expect(dateOf(pl, "Mother's Day", 2026)).toBe('2026-05-26');
     expect(dateOf(pl, 'Black Friday', 2026)).toBe('2026-11-27');
+    // 2027 comes from the dated list, each day once.
+    for (const o of PL_OCCASIONS) {
+      expect(pl.filter((h) => h.date === o.date && h.name === o.name)).toHaveLength(1);
+    }
+    expect(pl.filter((h) => h.date.startsWith('2027'))).toHaveLength(PL_OCCASIONS.length);
+  });
+
+  it('the market decides the calendar; in the UK a Polish reader keeps the Polish one', () => {
+    expect(occasionCountry('pl', 'en')).toBe('PL');
+    expect(occasionCountry('pl', undefined)).toBe('PL');
+    expect(occasionCountry('uk', 'en')).toBe('GB');
+    expect(occasionCountry('uk', 'pl')).toBe('PL');
   });
 
   it('the panel shows the next three occasions with the days to go', () => {

@@ -37,6 +37,13 @@ export class IntegrationListTool implements AgentToolInterface {
             // only when the app sent channels with the run: the ones the
             // message is about
             selected: z.boolean().optional(),
+            // present and true only when posts to it would fail
+            refreshNeeded: z
+              .boolean()
+              .optional()
+              .describe(
+                'The channel lost its connection: posts to it fail until the person reconnects it in Postra'
+              ),
           })
         ),
         // how many channels the list holds: counted here, a model counting
@@ -75,6 +82,7 @@ export class IntegrationListTool implements AgentToolInterface {
             display: p.profile,
             type: p.type,
             ...(chosen.size ? { selected: chosen.has(p.id) } : {}),
+            ...(p.refreshNeeded ? { refreshNeeded: true } : {}),
           }));
 
         return { output, count: output.length };

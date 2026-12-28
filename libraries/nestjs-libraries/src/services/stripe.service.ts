@@ -25,6 +25,17 @@ import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/n
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 import { isMissingCustomerError } from '@gitroom/nestjs-libraries/services/stripe.errors';
 import { trialEmailKey } from '@gitroom/nestjs-libraries/services/trial-identity';
+import {
+  collectsTax,
+  currentMarket,
+  formatMoney,
+  formatWholeMoney,
+} from '@gitroom/helpers/market/market';
+import {
+  Buyer,
+  planAmount,
+  sellsNet,
+} from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
 
 // One Stripe account serves every B K Company business, so each Postra
 // invoice names the trading name itself.
@@ -37,11 +48,40 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_nothing');
 // Shown at the top of Stripe's customer portal (60 characters at most).
 export const PORTAL_HEADLINE = 'Postra is a trading name of B K Company';
 
-// Pence → "£29.00" for messages to the customer.
-const formatAmount = (pence: number) => `£${(pence / 100).toFixed(2)}`;
-// "£19" for a whole amount, "£19.50" otherwise: how prices read on the site.
-const formatWholeAmount = (pence: number) =>
-  formatAmount(pence).replace(/\.00$/, '');
+// Stripe's code for "Software as a service - business use". The EU taxes it
+// like the personal-use one.
+const PLAN_TAX_CODE = 'txcd_10103001';
+
+// Who the subscription was sold to. The price without VAT is the only one
+// that adds tax on top.
+const buyerOf = (sub?: Stripe.Subscription | null): Buyer =>
+  sub?.items?.data?.[0]?.price?.tax_behavior === 'exclusive'
+    ? 'business'
+    : 'consumer';
+
+// What a checkout needs for Stripe to work out the VAT: the address typed in
+// the payment form goes onto the customer, and a business gives its number.
+const checkoutTax = (buyer: Buyer) =>
+  collectsTax(currentMarket())
+    ? {
+        automatic_tax: { enabled: true },
+        billing_address_collection: 'auto' as const,
+        customer_update: {
+          address: 'auto' as const,
+          // Stripe asks for it together with tax_id_collection: the company's
+          // name goes on the invoice.
+          ...(buyer === 'business' ? { name: 'auto' as const } : {}),
+        },
+        ...(buyer === 'business'
+          ? {
+              // Stripe refuses `required` in the embedded form, so the form
+              // itself insists on the number (TaxIdElement). Without one the
+              // VAT is added to the net price: 119 zł again, nothing lost.
+              tax_id_collection: { enabled: true },
+            }
+          : {}),
+      }
+    : {};
 
 // A subscription that can be charged or cancelled. `incomplete` (first
 // payment never went through) and `incomplete_expired` are not: listed first,
@@ -207,8 +247,8 @@ export class StripeService {
 
     try {
       const paymentIntent = await stripe.paymentIntents.create({
-        amount: 100,
-        currency: 'gbp',
+        amount: currentMarket().cardCheckAmount,
+        currency: currentMarket().currency,
         payment_method: latestMethod.id,
         customer: event.data.object.customer as string,
         off_session: true,
@@ -217,7 +257,7 @@ export class StripeService {
       });
 
       // requires_action is not a bad card — the issuer wants 3-D Secure, which
-      // an off-session £1 probe can never complete. The card already passed
+      // an off-session probe can never complete. The card already passed
       // on-session SCA at Checkout; if the bank asks again at invoice time,
       // the invoice.payment_action_required handler sends the customer a link.
       if (paymentIntent.status === 'requires_action') {
@@ -684,8 +724,9 @@ export class StripeService {
             refund === null
               ? `A second subscription was started while you already had one, so we cancelled it. If you were charged twice, contact us and we will refund it.`
               : refund > 0
-              ? `A second subscription was started while you already had one, so we cancelled it and refunded its payment of ${formatAmount(
-                  refund
+              ? `A second subscription was started while you already had one, so we cancelled it and refunded its payment of ${formatMoney(
+                  refund,
+                  currentMarket().currency
                 )}. The refund reaches your card in 5-10 days.`
               : `A second subscription was started while you already had one, so we cancelled it. Nothing was charged for it.`,
             true,
@@ -881,7 +922,7 @@ export class StripeService {
     const ends = new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',
       month: 'long',
-      timeZone: 'Europe/London',
+      timeZone: currentMarket().timeZone,
     }).format(new Date(current.trial_end * 1000));
     let last4 = this.cardOfSubscription(current);
     // A card added on the portal that did not become the default
@@ -954,7 +995,10 @@ export class StripeService {
         subscription: current.id,
       });
       if (typeof preview.amount_due === 'number') {
-        return formatWholeAmount(preview.amount_due);
+        return formatWholeMoney(
+          preview.amount_due,
+          preview.currency ?? currentMarket().currency
+        );
       }
     } catch (err) {
       this._logger.warn(
@@ -966,7 +1010,10 @@ export class StripeService {
     const item = current.items?.data?.[0];
     const unit = item?.price?.unit_amount;
     return typeof unit === 'number'
-      ? formatWholeAmount(unit * (item?.quantity || 1))
+      ? formatWholeMoney(
+          unit * (item?.quantity || 1),
+          item?.price?.currency ?? currentMarket().currency
+        )
       : null;
   }
 
@@ -1415,18 +1462,31 @@ export class StripeService {
   private async findOrCreateProduct(billing: string) {
     const allProducts = await stripe.products.list({
       active: true,
-      expand: ['data.prices'],
+      limit: 100,
     });
 
-    return (
+    const existing =
       allProducts.data.find((p) => p.metadata?.tier === billing) ||
       allProducts.data.find(
         (p) => p.name.toUpperCase() === billing.toUpperCase()
-      ) ||
+      );
+    // A product from before tax was collected has no code, and Stripe would
+    // tax it as whatever the account's default is.
+    if (
+      existing &&
+      collectsTax(currentMarket()) &&
+      idOf(existing.tax_code) !== PLAN_TAX_CODE
+    ) {
+      return stripe.products.update(existing.id, { tax_code: PLAN_TAX_CODE });
+    }
+
+    return (
+      existing ||
       (await stripe.products.create({
         active: true,
         name: billing,
         metadata: { tier: billing },
+        ...(collectsTax(currentMarket()) ? { tax_code: PLAN_TAX_CODE } : {}),
       }))
     );
   }
@@ -1434,42 +1494,6 @@ export class StripeService {
   async prorate(organizationId: string, body: BillingSubscribeDto) {
     const org = await this._organizationService.getOrgById(organizationId);
     const customer = await this.createOrGetCustomer(org!);
-    const priceData = pricing[body.billing];
-
-    const findProduct = await this.findOrCreateProduct(body.billing);
-
-    const pricesList = await stripe.prices.list({
-      active: true,
-      product: findProduct!.id,
-    });
-
-    const findPrice =
-      pricesList.data.find(
-        (p) =>
-          p?.currency === 'gbp' &&
-          p?.recurring?.interval?.toLowerCase() ===
-            (body.period === 'MONTHLY' ? 'month' : 'year') &&
-          p?.nickname === body.billing + ' ' + body.period &&
-          p?.unit_amount ===
-            (body.period === 'MONTHLY'
-              ? priceData.month_price
-              : priceData.year_price) *
-              100
-      ) ||
-      (await stripe.prices.create({
-        active: true,
-        product: findProduct!.id,
-        currency: 'gbp',
-        nickname: body.billing + ' ' + body.period,
-        unit_amount:
-          (body.period === 'MONTHLY'
-            ? priceData.month_price
-            : priceData.year_price) * 100,
-        recurring: {
-          interval: body.period === 'MONTHLY' ? 'month' : 'year',
-        },
-      }));
-
     const currentUserSubscription = {
       data: (
         await stripe.subscriptions.list({
@@ -1479,6 +1503,11 @@ export class StripeService {
         })
       ).data.filter((f) => f.status === 'active' || f.status === 'trialing'),
     };
+
+    const findPrice = await this.planPrice(
+      body,
+      buyerOf(currentUserSubscription.data[0])
+    );
 
     // A trial without a card has no invoice to preview: Stripe refuses one
     // ("will cancel at the end of the trial instead of generating an
@@ -1882,7 +1911,14 @@ export class StripeService {
             features: {
               customer_update: {
                 enabled: true,
-                allowed_updates: ['name', 'email', 'address', 'phone'],
+                allowed_updates: [
+                  'name',
+                  'email',
+                  'address',
+                  'phone',
+                  // A business adds its VAT number here (taxIdChecked).
+                  ...(sellsNet(currentMarket()) ? ['tax_id' as const] : []),
+                ],
               },
               invoice_history: { enabled: true },
               payment_method_update: { enabled: true },
@@ -2003,7 +2039,8 @@ export class StripeService {
     customer: string,
     body: TrackedSubscribe,
     price: string,
-    userId: string
+    userId: string,
+    buyer: Buyer
   ) {
     const user = await this._userService.getUserById(userId);
 
@@ -2055,6 +2092,7 @@ export class StripeService {
           }
         : {}),
       allow_promotion_codes: body.period === 'MONTHLY',
+      ...checkoutTax(buyer),
       line_items: [
         {
           price,
@@ -2077,7 +2115,8 @@ export class StripeService {
     customer: string,
     body: TrackedSubscribe,
     price: string,
-    userId: string
+    userId: string,
+    buyer: Buyer
   ) {
     const isUtm = body.utm ? `&utm_source=${encodeURIComponent(body.utm)}` : '';
 
@@ -2106,6 +2145,7 @@ export class StripeService {
         },
       },
       allow_promotion_codes: body.period === 'MONTHLY',
+      ...checkoutTax(buyer),
       line_items: [
         {
           price,
@@ -2132,7 +2172,7 @@ export class StripeService {
       const price = trialing.items?.data?.[0]?.price;
       return {
         amount: price?.unit_amount ?? null,
-        currency: price?.currency ?? 'gbp',
+        currency: price?.currency ?? currentMarket().currency,
         tier: trialing.metadata?.billing || null,
         period: trialing.metadata?.period || null,
         hasCard: false,
@@ -2397,14 +2437,16 @@ export class StripeService {
         409
       );
     }
-    const findPrice = await this.planPrice(body);
+    const buyer = this.buyerAsked(body);
+    const findPrice = await this.planPrice(body, buyer);
 
     const checkout = await this.createEmbeddedCheckout(
       id,
       customer,
       body,
       findPrice!.id,
-      userId
+      userId,
+      buyer
     );
     // The plan screen opens with "Your free trial has ended" for a trial
     // without a card that ran to its end (not one cancelled earlier).
@@ -2412,35 +2454,209 @@ export class StripeService {
     return { ...checkout, trialEnded };
   }
 
-  // The GBP price of a plan and period: the live one, else a new one. Stale
-  // USD prices exist in the account: a $29 price must not match PRO £29 and
-  // check out in the wrong currency.
-  private async planPrice(body: BillingSubscribeDto) {
-    const priceData = pricing[body.billing];
+  // The price follows the VAT number. Stripe checks an EU number against VIES
+  // after the checkout, or after it was added on the portal, and leaves the
+  // answer to us: its tax calculation looks at the format only
+  // (docs.stripe.com/tax/checkout/tax-ids, "Validation").
+  async taxIdChecked(event: Stripe.CustomerTaxIdUpdatedEvent) {
+    const customer = idOf(event.data.object.customer);
+    if (
+      !sellsNet(currentMarket()) ||
+      event.data.object.type !== 'eu_vat' ||
+      !customer
+    ) {
+      return { ok: true, skipped: 'no price for businesses' };
+    }
+    const org = await this._organizationService.getOrgByCustomerId(customer);
+    if (!org) {
+      return { ok: true, skipped: 'no organisation' };
+    }
+    // As Stripe holds it now: events come late and out of order.
+    const taxId = (
+      await stripe.customers.listTaxIds(customer, { limit: 100 })
+    ).data.find((t) => t.id === event.data.object.id);
+    const status = taxId?.verification?.status;
+    if (status === 'verified') {
+      await this.moveToBuyerPrice(org.id, customer, 'business');
+      return { ok: true };
+    }
+    if (status !== 'unverified') {
+      if (status === 'unavailable') {
+        this._logger.warn(
+          `Customer ${customer}: VIES could not check the VAT number, check it by hand`
+        );
+      }
+      return { ok: true, skipped: `VAT number ${status ?? 'removed'}` };
+    }
+    // The price first: a retry after a failure in between still finds the
+    // number and finishes.
+    await this.moveToBuyerPrice(org.id, customer, 'consumer');
+    await stripe.customers.deleteTaxId(customer, taxId!.id);
+    await this._notificationService.inAppNotification(
+      org.id,
+      'Your EU VAT number was not confirmed',
+      `The EU register (VIES) did not confirm the VAT number you gave us, so we removed it and your next invoice will include VAT. If the number is right, check that it is active in VIES and add it again in Billing: ${process.env.FRONTEND_URL}/billing`,
+      true,
+      false,
+      'info'
+    );
+    return { ok: true };
+  }
+
+  // A business that takes its VAT number off the account pays the price with
+  // VAT again, unless another number still stands.
+  async taxIdRemoved(event: Stripe.CustomerTaxIdDeletedEvent) {
+    const customer = idOf(event.data.object.customer);
+    if (
+      !sellsNet(currentMarket()) ||
+      event.data.object.type !== 'eu_vat' ||
+      !customer
+    ) {
+      return { ok: true, skipped: 'no price for businesses' };
+    }
+    const org = await this._organizationService.getOrgByCustomerId(customer);
+    if (!org) {
+      return { ok: true, skipped: 'no organisation' };
+    }
+    const left = (
+      await stripe.customers.listTaxIds(customer, { limit: 100 })
+    ).data.some(
+      (t) => t.type === 'eu_vat' && t.verification?.status !== 'unverified'
+    );
+    if (left) {
+      return { ok: true, skipped: 'another VAT number' };
+    }
+    await this.moveToBuyerPrice(org.id, customer, 'consumer');
+    return { ok: true };
+  }
+
+  // Moves a subscription between the price with VAT and the one without, from
+  // the next invoice. A lower plan waiting for the renewal moves too: it is
+  // written on the subscription before its schedule is released, so that a
+  // retry after a failure in between still finds it.
+  private async moveToBuyerPrice(
+    organizationId: string,
+    customer: string,
+    buyer: Buyer
+  ) {
+    const listed = (
+      await this.listSubscriptions(customer, organizationId)
+    ).find(isLiveSubscription);
+    if (
+      !listed ||
+      (buyerOf(listed) === buyer && !listed.metadata?.waitingPlan)
+    ) {
+      return;
+    }
+    const live = await stripe.subscriptions.retrieve(listed.id, {
+      expand: ['items.data.price.product'],
+    });
+    const { billing, period } = this.planOfSubscription(live);
+    if (!billing || billing === 'TEAM' || !period) {
+      return;
+    }
+    // A price from before a price change is not replaced with today's.
+    if (
+      live.items.data[0].price.unit_amount !==
+      planAmount(billing, period, currentMarket(), buyerOf(live))
+    ) {
+      this._logger.error(
+        `Subscription ${live.id} is not on a current price: move it to the ${buyer} price by hand`
+      );
+      return;
+    }
+    const price = await this.planPrice({ billing, period }, buyer);
+    const { waitingPlan, ...metadata } = live.metadata ?? {};
+    const scheduled = await this.pendingChange(organizationId);
+    // "PRO MONTHLY > STANDARD MONTHLY". It counts only while the plan it was
+    // written for is still the one that runs.
+    const [from, to] = (waitingPlan || '').split(' > ');
+    const [billingLeft, periodLeft] =
+      from === `${billing} ${period}` && to ? to.split(' ') : [];
+    const next = {
+      billing: scheduled.billing ?? billingLeft,
+      period: scheduled.period ?? periodLeft,
+    } as BillingSubscribeDto;
+    const waits = !!next.billing && !!next.period;
+    if (waits) {
+      await stripe.subscriptions.update(live.id, {
+        metadata: {
+          waitingPlan: `${billing} ${period} > ${next.billing} ${next.period}`,
+        },
+      });
+    }
+    await this.releaseSchedule(live);
+    const updated = await stripe.subscriptions.update(live.id, {
+      proration_behavior: 'none',
+      items: [{ id: live.items.data[0].id, price: price.id, quantity: 1 }],
+    });
+    if (waits) {
+      await this.scheduleDowngrade(
+        { ...updated, metadata },
+        await this.planPrice(next, buyer),
+        { ...metadata, ...next },
+        next
+      );
+    }
+    if (waits || waitingPlan) {
+      // An empty value removes the key.
+      await stripe.subscriptions.update(live.id, {
+        metadata: { waitingPlan: '' },
+      });
+    }
+  }
+
+  // Who the checkout is for. Only a market with a price of its own for
+  // businesses knows the difference.
+  private buyerAsked(body: BillingSubscribeDto): Buyer {
+    return sellsNet(currentMarket()) && body.buyer === 'business'
+      ? 'business'
+      : 'consumer';
+  }
+
+  // The price of a plan and period in this market's currency: the live one,
+  // else a new one. Stale USD prices exist in the account: a $29 price must
+  // not match PRO £29 and check out in the wrong currency.
+  private async planPrice(
+    body: Pick<BillingSubscribeDto, 'billing' | 'period'>,
+    buyer: Buyer = 'consumer'
+  ): Promise<Stripe.Price> {
+    const market = currentMarket();
     const findProduct = await this.findOrCreateProduct(body.billing);
-    const amount =
-      (body.period === 'MONTHLY'
-        ? priceData.month_price
-        : priceData.year_price) * 100;
+    const amount = planAmount(body.billing, body.period, market, buyer);
     const interval = body.period === 'MONTHLY' ? 'month' : 'year';
+    // Said on the price itself where a business has its own: the two differ
+    // in what the tax does to them. Stripe never changes it on a price.
+    const taxBehavior = !sellsNet(market)
+      ? undefined
+      : buyer === 'business'
+      ? ('exclusive' as const)
+      : ('inclusive' as const);
     const pricesList = await stripe.prices.list({
       active: true,
       product: findProduct!.id,
+      limit: 100,
     });
     return (
       pricesList.data.find(
         (p) =>
-          p?.currency === 'gbp' &&
+          p?.currency === market.currency &&
           p?.recurring?.interval?.toLowerCase() === interval &&
-          p?.unit_amount === amount
+          p?.unit_amount === amount &&
+          (!taxBehavior || p?.tax_behavior === taxBehavior)
       ) ||
       (await stripe.prices.create({
         active: true,
         product: findProduct!.id,
-        currency: 'gbp',
-        nickname: body.billing + ' ' + body.period,
+        currency: market.currency,
+        nickname:
+          body.billing +
+          ' ' +
+          body.period +
+          (buyer === 'business' ? ' NET' : ''),
         unit_amount: amount,
         recurring: { interval },
+        ...(taxBehavior ? { tax_behavior: taxBehavior } : {}),
       }))
     );
   }
@@ -2544,7 +2760,8 @@ export class StripeService {
     organizationId: string,
     userId: string,
     request: BillingSubscribeDto,
-    allowTrial: boolean
+    allowTrial: boolean,
+    ip?: string
   ): Promise<{ id: string }> {
     const org = await this._organizationService.getOrgById(organizationId);
     const body = withSignupSource(request, org);
@@ -2572,7 +2789,8 @@ export class StripeService {
         organizationId,
         userId,
         body,
-        org!
+        org!,
+        ip
       );
     } finally {
       await ioRedis.del(lock);
@@ -2583,7 +2801,8 @@ export class StripeService {
     organizationId: string,
     userId: string,
     body: TrackedSubscribe,
-    org: Organization
+    org: Organization,
+    ip?: string
   ): Promise<{ id: string }> {
     const customer = await this.createOrGetCustomer(org);
     const live = (await this.listSubscriptions(customer, organizationId)).some(
@@ -2616,12 +2835,17 @@ export class StripeService {
 
     const id = makeId(10);
     const price = await this.planPrice(body);
+    const taxed = collectsTax(currentMarket());
     let created: Stripe.Subscription;
     try {
+      if (taxed) {
+        await this.locateForTax(customer, ip);
+      }
       created = await stripe.subscriptions.create({
         customer,
         items: [{ price: price.id, quantity: 1 }],
         trial_period_days: TRIAL_DAYS,
+        ...(taxed ? { automatic_tax: { enabled: true } } : {}),
         trial_settings: {
           end_behavior: { missing_payment_method: 'cancel' },
         },
@@ -2658,6 +2882,36 @@ export class StripeService {
     return { id };
   }
 
+  // Stripe refuses a subscription with automatic tax for a customer it cannot
+  // place in a country, and a trial starts with neither an address nor a
+  // card. The address the request came from is enough for it
+  // (docs.stripe.com/tax/customer-locations); the billing details of the card
+  // added later count before it. An address Stripe cannot place (a private
+  // network, some VPNs) falls back to the market's own country.
+  private async locateForTax(customer: string, ip?: string) {
+    const known = await stripe.customers.retrieve(customer);
+    if (!known.deleted && (known as Stripe.Customer).address?.country) {
+      return;
+    }
+    if (ip) {
+      try {
+        await stripe.customers.update(customer, {
+          tax: { ip_address: ip, validate_location: 'immediately' },
+        });
+        return;
+      } catch (err) {
+        this._logger.warn(
+          `Customer ${customer}: Stripe could not place the address of the request (${
+            (err as Error)?.message
+          }), using ${currentMarket().country}`
+        );
+      }
+    }
+    await stripe.customers.update(customer, {
+      address: { country: currentMarket().country },
+    });
+  }
+
   // The trial's welcome: when it ends, what it includes, how to keep the
   // plan. A failed notice does not undo a trial that has started.
   private async trialStarted(
@@ -2670,7 +2924,7 @@ export class StripeService {
         ? new Intl.DateTimeFormat('en-GB', {
             day: 'numeric',
             month: 'long',
-            timeZone: 'Europe/London',
+            timeZone: currentMarket().timeZone,
           }).format(new Date(trialEnd * 1000))
         : null;
       // The mail of this notice carries the welcome ("six things worth
@@ -2746,18 +3000,19 @@ export class StripeService {
     const org = await this._organizationService.getOrgById(organizationId);
     const body = withSignupSource(request, org);
     const customer = await this.createOrGetCustomer(org!);
-    const findPrice = await this.planPrice(body);
 
     const getCurrentSubscriptions =
       await this._subscriptionService.getSubscription(organizationId);
 
     if (!getCurrentSubscriptions) {
+      const buyer = this.buyerAsked(body);
       return this.createCheckoutSession(
         id,
         customer,
         body,
-        findPrice!.id,
-        userId
+        (await this.planPrice(body, buyer)).id,
+        userId,
+        buyer
       );
     }
 
@@ -2772,6 +3027,8 @@ export class StripeService {
     };
 
     const live = currentUserSubscription.data[0];
+    // A business stays on the price without VAT when it changes plan.
+    const findPrice = await this.planPrice(body, buyerOf(live));
     const metadata = {
       service: 'gitroom',
       ...body,

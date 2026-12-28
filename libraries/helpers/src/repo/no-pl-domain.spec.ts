@@ -16,6 +16,8 @@ const allowed: { file: string; why: string }[] = [
   { file: 'libraries/nestjs-libraries/src/integrations/social/tiktok.provider.ts', why: 'TikTok redirect' },
   // The Polish text of a template, shown only with the Polish interface.
   { file: 'apps/frontend/src/components/design-editor/templates/built-in-templates.ts', why: 'Polish locale' },
+  // The Polish market sells on its own site; the UK market names postra.co.uk.
+  { file: 'libraries/helpers/src/market/market.ts', why: 'Polish market' },
   // The repository README lists the Polish site beside the UK one.
   { file: 'README.md', why: 'Polish site' },
 ];

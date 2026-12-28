@@ -14,11 +14,11 @@ const channel = (id: string, more: Record<string, unknown> = {}) => ({
   ...more,
 });
 
-const run = async (integrations: unknown) => {
+const run = async (integrations: unknown, lost = false) => {
   const tool = new IntegrationListTool({
     getIntegrationsList: async () => [
       channel('c1'),
-      channel('c2'),
+      channel('c2', { refreshNeeded: lost }),
       channel('c3', { disabled: true }),
     ],
     needsPageSelection: () => false,
@@ -30,7 +30,7 @@ const run = async (integrations: unknown) => {
     ['integrations', runChannels(integrations)],
   ]);
   return (await tool.execute!({}, { requestContext: context } as never)) as {
-    output: { id: string; selected?: boolean }[];
+    output: { id: string; selected?: boolean; refreshNeeded?: boolean }[];
     count: number;
   };
 };
@@ -48,6 +48,12 @@ describe('the channel list the assistant reads', () => {
       ['c1', false],
       ['c2', true],
     ]);
+  });
+
+  it('marks a channel that has to be reconnected, and only that one', async () => {
+    const marked = (await run([], true)).output.filter((c) => 'refreshNeeded' in c);
+    expect(marked.map((c) => [c.id, c.refreshNeeded])).toEqual([['c2', true]]);
+    expect((await run([])).output.some((c) => 'refreshNeeded' in c)).toBe(false);
   });
 
   it('marks nothing when the app sent none', async () => {

@@ -1,4 +1,5 @@
 export const dynamic = 'force-dynamic';
+import { currentMarket } from '@gitroom/helpers/market/market';
 import '../global.css';
 import 'react-tooltip/dist/react-tooltip.css';
 import '@copilotkit/react-ui/styles.css';
@@ -26,6 +27,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             process.env.STORAGE_PROVIDER! as 'local' | 'cloudflare' | 's3'
           }
           stripeClient=""
+          market={currentMarket().code}
           environment={process.env.NODE_ENV!}
           backendUrl={process.env.NEXT_PUBLIC_BACKEND_URL!}
           billingEnabled={!!process.env.STRIPE_PUBLISHABLE_KEY}

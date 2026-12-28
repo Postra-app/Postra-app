@@ -46,7 +46,11 @@ import {
   AuthorizationActions,
   Sections,
 } from '@gitroom/nestjs-libraries/services/auth/permission.exception.class';
-import { bustAuthContextCache } from '@gitroom/backend/services/auth/auth.middleware';
+import {
+  bustAuthContextCache,
+  requestFingerprint,
+} from '@gitroom/backend/services/auth/auth.middleware';
+import type { Request } from 'express';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import { escapeHtml } from '@gitroom/helpers/utils/escape.html';
@@ -279,14 +283,16 @@ export class BillingController {
   startTrial(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
-    @Body() body: BillingSubscribeDto
+    @Body() body: BillingSubscribeDto,
+    @Req() req: Request
   ) {
     refuseAppleBilled(org);
     return this._stripeService.startTrial(
       org.id,
       user.id,
       body,
-      org.allowTrial
+      org.allowTrial,
+      requestFingerprint(req).ip
     );
   }
 

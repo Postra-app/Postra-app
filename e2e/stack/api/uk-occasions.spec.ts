@@ -10,7 +10,7 @@ test.afterAll(() => prisma.$disconnect());
 
 const parse = (text: string) => JSON.parse(text.match(/^data: (.*)$/m)?.[1] ?? text);
 
-test('a connected assistant reads the UK occasions between two dates', async () => {
+test('a connected assistant reads the occasions of its market between two dates', async () => {
   const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 5, channels: 0 });
   const { apiKey } = await prisma.organization.findUniqueOrThrow({ where: { id: org.orgId } });
   const api = await request.newContext({ baseURL: BACKEND_URL });
@@ -40,6 +40,15 @@ test('a connected assistant reads the UK occasions between two dates', async () 
       const { result } = parse(await call.text());
       return { isError: !!result.isError, answer: result.structuredContent ?? result.content?.[0]?.text };
     };
+
+    // The same server selling in Poland answers from the Polish list.
+    if (process.env.MARKET === 'pl') {
+      const may = await ask({ from: '2027-05-26', to: '2027-05-27' });
+      expect(may.isError, JSON.stringify(may)).toBe(false);
+      expect(may.answer.country).toBe('PL');
+      expect(may.answer.occasions.map((o: { name: string }) => o.name)).toEqual(['Dzień Matki', 'Boże Ciało']);
+      return;
+    }
 
     const june = await ask({ from: '2027-06-28', to: '2027-06-28' });
     expect(june.isError, JSON.stringify(june)).toBe(false);

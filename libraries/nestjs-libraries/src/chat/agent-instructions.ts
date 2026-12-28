@@ -1,3 +1,7 @@
+import {
+  currentMarket,
+  type MarketCode,
+} from '@gitroom/helpers/market/market';
 /**
  * When the assistant may schedule. In the app chat a person reads the details
  * and replies. Through MCP (`ask_postra`) the call comes from the customer's
@@ -97,8 +101,11 @@ export const AI_ALLOWANCE_RULE =
 
 // Dates of holidays and events come from the list Studio shows, not from what
 // the model remembers of another year.
-export const OCCASIONS_RULE =
-  '- When the user plans posts around UK holidays, events or seasons, or asks what is coming up, call listOccasions for those dates and use its dates and names; its ideas are a starting point, not text to copy. The list covers the UK in the year it names: for another country or year say that you have no list for it and ask the user to check the date. A date marked expected can move by a day, so say so. For Armistice Day and Remembrance Sunday never suggest an offer.';
+export const occasionsRule = (market: MarketCode): string =>
+  market === 'pl'
+    ? '- When the user plans posts around holidays, events or seasons in Poland, or asks what is coming up, call listOccasions for those dates and use its dates and names; its ideas are a starting point, not text to copy. The list covers Poland in the year it names: for another country or year say that you have no list for it and ask the user to check the date. For 1 March, 1 August, 1 November and 13 December never suggest an offer.'
+    : '- When the user plans posts around UK holidays, events or seasons, or asks what is coming up, call listOccasions for those dates and use its dates and names; its ideas are a starting point, not text to copy. The list covers the UK in the year it names: for another country or year say that you have no list for it and ask the user to check the date. A date marked expected can move by a day, so say so. For Armistice Day and Remembrance Sunday never suggest an offer.';
+export const OCCASIONS_RULE = occasionsRule(currentMarket().code);
 
 export const videoEditorRule = (frontendUrl?: string): string =>
   [

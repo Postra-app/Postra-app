@@ -34,6 +34,17 @@ import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/po
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { publicBackendUrl } from './public-backend-url';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
+
+// Both generations of the protocol on one address: 2026-07-28, which has no
+// handshake, and the earlier revisions that open with `initialize`. Without
+// this a client of the earlier ones is refused.
+//
+// Neither keeps a session. Sessions lived in one process's memory: any other
+// backend process, and every process after a restart, answered them with 404
+// "Session not found". Nothing here needs one: auth is bound per request
+// (runWithContext) and no tool talks back to the client mid-call.
+const MCP_LEGACY = 'stateless' as const;
+
 const fixAcceptHeader = (req: Request) => {
   const value = 'application/json, text/event-stream';
   req.headers.accept = value;
@@ -224,6 +235,7 @@ export const startMcp = async (app: INestApplication) => {
   const serverConfig = {
     name: 'Postra MCP',
     version: '1.0.0',
+    legacy: MCP_LEGACY,
     tools: {
       ...tools,
       ask_postra: recordToolUses(
@@ -273,6 +285,7 @@ export const startMcp = async (app: INestApplication) => {
   const directoryServer = new MCPServer({
     name: 'Postra',
     version: '1.0.0',
+    legacy: MCP_LEGACY,
     tools: directoryToolSet,
     instructions: directoryInstructions(),
   });
@@ -416,16 +429,6 @@ export const startMcp = async (app: INestApplication) => {
       await server.startHTTP({
         url: url,
         httpPath: url.pathname,
-        options: {
-          // No sessions (upstream e11477ee0): Mastra kept each session in
-          // this process's memory, for good. Any other backend process, and
-          // every process after a restart, answered a client's session with
-          // 404 "Session not found", and each session held ~76 KB until the
-          // process died. Nothing here needs one: auth is bound per request
-          // (runWithContext) and no tool talks back to the client mid-call.
-          serverless: true,
-          enableJsonResponse: true,
-        },
         req,
         res,
       });
@@ -508,16 +511,6 @@ export const startMcp = async (app: INestApplication) => {
       await mcp.startHTTP({
         url,
         httpPath: url.pathname,
-        options: {
-          // No sessions (upstream e11477ee0): Mastra kept each session in
-          // this process's memory, for good. Any other backend process, and
-          // every process after a restart, answered a client's session with
-          // 404 "Session not found", and each session held ~76 KB until the
-          // process died. Nothing here needs one: auth is bound per request
-          // (runWithContext) and no tool talks back to the client mid-call.
-          serverless: true,
-          enableJsonResponse: true,
-        },
         req,
         res,
       });

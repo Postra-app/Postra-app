@@ -45,6 +45,12 @@ import {
   TrialLimitsBox,
   TrialPriceLine,
 } from '@gitroom/frontend/components/billing/first.billing.trial';
+import {
+  BuyerSwitch,
+  VatNote,
+} from '@gitroom/frontend/components/billing/business.buyer';
+import { usePlanPrice } from '@gitroom/frontend/components/billing/plan.price';
+import type { Buyer } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { WelcomeVideo } from '@gitroom/frontend/components/billing/welcome.video';
 import {
@@ -102,6 +108,9 @@ export const FirstBillingComponent = () => {
   const [payNow, setPayNow] = useState(false);
   const showCheckout = !trialOffered || payNow;
   const [starting, setStarting] = useState(false);
+  const money = usePlanPrice();
+  // Only a market with a price of its own for businesses asks.
+  const [buyer, setBuyer] = useState<Buyer>('consumer');
 
   useEffect(() => {
     // An ad blocker or privacy extension stops Stripe.js from loading; that
@@ -117,12 +126,13 @@ export const FirstBillingComponent = () => {
       JSON.stringify({
         billing: tier,
         period: period,
+        ...(money.net ? { buyer } : {}),
         ...(datafast_visitor_id && datafast_session_id
           ? { datafast_visitor_id, datafast_session_id }
           : {}),
         ...(dub ? { dub } : {}),
       }),
-    [tier, period, datafast_visitor_id, datafast_session_id, dub]
+    [tier, period, buyer, money, datafast_visitor_id, datafast_session_id, dub]
   );
 
   const loadCheckout = useCallback(async () => {
@@ -174,7 +184,7 @@ export const FirstBillingComponent = () => {
   }, [modals, t]);
 
   const { data, isLoading, error } = useSWR(
-    showCheckout ? `/billing-${tier}-${period}` : null,
+    showCheckout ? `/billing-${tier}-${period}-${buyer}` : null,
     loadCheckout,
     {
       revalidateOnFocus: false,
@@ -292,6 +302,9 @@ export const FirstBillingComponent = () => {
           <div className="block tablet:hidden">
             <JoinOver />
           </div>
+          {showCheckout && money.net && (
+            <BuyerSwitch buyer={buyer} onChange={setBuyer} />
+          )}
           {!showCheckout ? (
             <div className="mt-[24px] p-[24px] rounded-[20px] border-[1.5px] border-newColColor text-[16px]">
               {/* The plans are beside this box on a wide screen and above it
@@ -345,6 +358,7 @@ export const FirstBillingComponent = () => {
             <EmbeddedBilling
               stripe={stripe}
               secret={data.client_secret}
+              business={buyer === 'business'}
               showCoupon={period === 'MONTHLY'}
               autoApplyCoupon={data.auto_apply_coupon}
             />
@@ -414,7 +428,7 @@ export const FirstBillingComponent = () => {
             </div>
             <div className="grid grid-cols-2 gap-[8px] mobile:grid-cols-2! tablet:grid-cols-4 phone:grid-cols-1!">
               {price.map(
-                ([key, value]) => (
+                ([key]) => (
                   <button
                     type="button"
                     aria-pressed={key === tier}
@@ -432,12 +446,10 @@ export const FirstBillingComponent = () => {
                     </div>
                     <div className="text-[24px] mobile:text-[18px] font-normal">
                       <span className="text-[44px] mobile:text-[30px] font-semibold">
-                        £
-                        {
-                          value[
-                            period === 'MONTHLY' ? 'month_price' : 'year_price'
-                          ]
-                        }
+                        {money.plan(
+                          key,
+                          period === 'YEARLY' ? 'YEARLY' : 'MONTHLY'
+                        )}
                       </span>{' '}
                       {period === 'MONTHLY'
                         ? t('billing_per_month', '/ month')
@@ -448,13 +460,18 @@ export const FirstBillingComponent = () => {
                 []
               )}
             </div>
+            {money.net && (
+              <VatNote
+                tier={tier}
+                period={period === 'YEARLY' ? 'YEARLY' : 'MONTHLY'}
+              />
+            )}
             {trialOffered && (
               <TrialPriceLine
-                price={
-                  Object.fromEntries(price)[tier]?.[
-                    period === 'MONTHLY' ? 'month_price' : 'year_price'
-                  ] ?? 0
-                }
+                price={money.plan(
+                  tier,
+                  period === 'YEARLY' ? 'YEARLY' : 'MONTHLY'
+                )}
                 period={period === 'YEARLY' ? 'YEARLY' : 'MONTHLY'}
                 plan={planLabel(tier)}
               />

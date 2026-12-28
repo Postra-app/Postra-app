@@ -1,5 +1,6 @@
 'use client';
 
+import { usePlanPrice } from '@gitroom/frontend/components/billing/plan.price';
 import { Slider } from '@gitroom/react/form/slider';
 import React, {
   FC,
@@ -65,6 +66,7 @@ export const Prorate: FC<{
   // Only the answer for the last choice is shown: a monthly quote landing
   // after the yearly one used to replace it next to the yearly offer.
   const latest = useRef(0);
+  const money = usePlanPrice();
   const calculatePrice = useDebouncedCallback(async () => {
     const request = ++latest.current;
     setLoading(true);
@@ -110,7 +112,7 @@ export const Prorate: FC<{
   }
   return (
     <div className="text-[12px] flex pt-[12px]">
-      ({t('pay_today', 'Pay Today')} £{(price < 0 ? 0 : price)?.toFixed(2)})
+      ({t('pay_today', 'Pay Today')} {money.exact(price < 0 ? 0 : price)})
     </div>
   );
 };
@@ -292,6 +294,7 @@ export const MainBillingComponent: FC<{
     !!pending?.on &&
     pending?.billing === name.toUpperCase() &&
     pending?.period === (monthlyOrYearly === 'on' ? 'YEARLY' : 'MONTHLY');
+  const money = usePlanPrice();
   const confirmPlanChange = useCallback(
     async (billing: string, current: string) => {
       const period = monthlyOrYearly === 'on' ? 'YEARLY' : 'MONTHLY';
@@ -320,7 +323,7 @@ export const MainBillingComponent: FC<{
         );
         return false;
       }
-      const today = `£${Math.max(quote.price || 0, 0).toFixed(2)}`;
+      const today = money.exact(Math.max(quote.price || 0, 0));
       const plan = planLabel(billing);
       // A trial without a card renews only once a card is added.
       const renewal =
@@ -330,11 +333,11 @@ export const MainBillingComponent: FC<{
                 ? 'plan_change_renewal_trial_year'
                 : 'plan_change_renewal_trial_month',
               period === 'YEARLY'
-                ? 'From {{date}}: £{{price}} a year if you add a card before then; without one the trial ends with no charge.'
-                : 'From {{date}}: £{{price}} a month if you add a card before then; without one the trial ends with no charge.',
+                ? 'From {{date}}: {{price}} a year if you add a card before then; without one the trial ends with no charge.'
+                : 'From {{date}}: {{price}} a month if you add a card before then; without one the trial ends with no charge.',
               {
                 date: newDayjs(quote.renewsOn).format('D MMMM'),
-                price: quote.renewalPrice,
+                price: money.whole(quote.renewalPrice),
               }
             )
           : quote.renewsOn && quote.renewalPrice
@@ -343,11 +346,11 @@ export const MainBillingComponent: FC<{
                 ? 'plan_change_renewal_year'
                 : 'plan_change_renewal_month',
               period === 'YEARLY'
-                ? 'From {{date}}: £{{price}} a year.'
-                : 'From {{date}}: £{{price}} a month.',
+                ? 'From {{date}}: {{price}} a year.'
+                : 'From {{date}}: {{price}} a month.',
               {
                 date: newDayjs(quote.renewsOn).format('D MMMM'),
-                price: quote.renewalPrice,
+                price: money.whole(quote.renewalPrice),
               }
             )
           : '';
@@ -394,7 +397,7 @@ export const MainBillingComponent: FC<{
         cancelLabel: t('cancel', 'Cancel'),
       });
     },
-    [monthlyOrYearly, t, toast]
+    [monthlyOrYearly, t, toast, money]
   );
   const [initialChannels, setInitialChannels] = useState(
     sub?.totalChannels || 1
@@ -553,11 +556,18 @@ export const MainBillingComponent: FC<{
                 'No, keep it'
               ))
             ) {
-              const discountResponse = await fetch('/billing/check-discount');
-              // the retention offer is optional — a failure must not block cancelling
-              const checkDiscount = discountResponse.ok
-                ? await discountResponse.json()
-                : {};
+              // the retention offer is optional: neither a failure, nor a lost
+              // connection, nor a slow answer may block cancelling
+              setLoading(true);
+              const checkDiscount = await Promise.race<{ offerCoupon?: boolean }>([
+                fetch('/billing/check-discount')
+                  .then((answer) => (answer.ok ? answer.json() : {}))
+                  .catch(() => ({})),
+                new Promise((resolve) =>
+                  setTimeout(() => resolve({}), 5000)
+                ),
+              ]);
+              setLoading(false);
               // Closing a window of this flow (cross, Escape, the backdrop)
               // left it waiting for good and said nothing: the customer
               // believed the plan was cancelled and was charged again. A
@@ -845,7 +855,7 @@ export const MainBillingComponent: FC<{
       <div className="flex gap-[16px] [@media(max-width:1024px)]:flex-col [@media(max-width:1024px)]:text-center">
         {Object.entries(pricing)
           .filter((f) => f[0] !== 'TEAM' && (!isGeneral || f[0] !== 'FREE'))
-          .map(([name, values]) => (
+          .map(([name]) => (
             <Card
               key={name}
               className="flex-1 p-[24px] gap-[16px] flex flex-col [@media(max-width:1024px)]:items-center"
@@ -853,10 +863,10 @@ export const MainBillingComponent: FC<{
               <div className="text-[18px]">{planLabel(name)}</div>
               <div className="text-[38px] flex gap-[2px] items-center">
                 <div>
-                  £
-                  {monthlyOrYearly === 'on'
-                    ? values.year_price
-                    : values.month_price}
+                  {money.plan(
+                    name,
+                    monthlyOrYearly === 'on' ? 'YEARLY' : 'MONTHLY'
+                  )}
                 </div>
                 <div className={`text-[14px] text-newTextColor/55`}>
                   {monthlyOrYearly === 'on'

@@ -39,8 +39,8 @@ export class StripeController {
       throw new BadRequestException('Invalid Stripe signature');
     }
 
-    // Maybe it comes from another stripe webhook. Invoices, charges and
-    // disputes carry no service tag: their handlers find the organisation by
+    // Maybe it comes from another stripe webhook. Invoices, charges, disputes
+    // and tax numbers carry no service tag: their handlers find the organisation by
     // the Stripe customer and leave everything else alone.
     if (
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -50,7 +50,9 @@ export class StripeController {
       event.type !== 'invoice.payment_failed' &&
       event.type !== 'invoice.payment_action_required' &&
       event.type !== 'charge.dispute.created' &&
-      event.type !== 'charge.refunded'
+      event.type !== 'charge.refunded' &&
+      event.type !== 'customer.tax_id.updated' &&
+      event.type !== 'customer.tax_id.deleted'
     ) {
       return { ok: true };
     }
@@ -74,6 +76,10 @@ export class StripeController {
         case 'charge.dispute.created':
         case 'charge.refunded':
           return this._stripeService.paymentReversed(event);
+        case 'customer.tax_id.updated':
+          return this._stripeService.taxIdChecked(event);
+        case 'customer.tax_id.deleted':
+          return this._stripeService.taxIdRemoved(event);
         default:
           return undefined;
       }

@@ -28,6 +28,22 @@ describe('listOccasions', () => {
     expect(answer.yearCovered).toBe(2027);
   });
 
+  it('gives the Polish days in the Polish market', async () => {
+    const before = process.env.MARKET;
+    process.env.MARKET = 'pl';
+    try {
+      const tool = new ListOccasionsTool().run() as any;
+      expect(tool.description).toContain('Poland');
+      expect(tool.description).not.toContain('UK');
+      const { country, occasions } = await tool.execute({ from: '2027-05-26', to: '2027-05-27' }, {});
+      expect(country).toBe('PL');
+      expect(occasions.map((o: any) => o.name)).toEqual(['Dzień Matki', 'Boże Ciało']);
+    } finally {
+      if (before === undefined) delete process.env.MARKET;
+      else process.env.MARKET = before;
+    }
+  });
+
   it('is offered to the assistant and the full connector, not in the directory listing', () => {
     expect(toolList).toContain(ListOccasionsTool);
     expect(DIRECTORY_TOOLS).not.toHaveProperty('listOccasions');

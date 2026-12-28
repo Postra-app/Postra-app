@@ -9,9 +9,12 @@ import {
   useState,
 } from 'react';
 import i18next from '@gitroom/react/translation/i18next';
+import type { MarketCode } from '@gitroom/helpers/market/market';
 import { LanguageContext } from '@gitroom/react/translation/language.context';
 interface VariableContextInterface {
   stripeClient: string;
+  // The country this deployment sells in (MARKET).
+  market: MarketCode;
   billingEnabled: boolean;
   isGeneral: boolean;
   genericOauth: boolean;
@@ -44,6 +47,7 @@ interface VariableContextInterface {
 }
 const VariableContext = createContext({
   stripeClient: '',
+  market: 'uk',
   billingEnabled: false,
   isGeneral: true,
   genericOauth: false,

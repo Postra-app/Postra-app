@@ -1,5 +1,6 @@
 'use client';
 
+import { marketOf } from '@gitroom/helpers/market/market';
 import { readChosenPlan } from '@gitroom/frontend/components/billing/chosen.plan';
 import {
   FormProvider,
@@ -230,7 +231,7 @@ export function RegisterAfter({
   email?: string;
 }) {
   const t = useT();
-  const { isGeneral, genericOauth, billingEnabled } = useVariables();
+  const { isGeneral, genericOauth, billingEnabled, market } = useVariables();
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const fireEvents = useFireEvents();
@@ -584,7 +585,7 @@ export function RegisterAfter({
                     {t('i_accept_the', 'I accept the')}
                     &nbsp;
                     <a
-                      href={`https://postra.co.uk/terms`}
+                      href={`${marketOf(market).site}/terms`}
                       className="underline underline-offset-4 hover:text-[#38bdf8]"
                       target="_blank"
                       rel="nofollow noopener noreferrer"
@@ -594,7 +595,7 @@ export function RegisterAfter({
                     &nbsp;
                     {t('and', 'and')}&nbsp;
                     <a
-                      href={`https://postra.co.uk/privacy`}
+                      href={`${marketOf(market).site}/privacy`}
                       target="_blank"
                       rel="nofollow noopener noreferrer"
                       className="underline underline-offset-4 hover:text-[#38bdf8]"

@@ -158,6 +158,15 @@ test.describe('cancelling the subscription', () => {
     expect(cancels).toEqual([{ feedback: '', cancel: true }]);
   });
 
+  test('goes on when the check for an offer cannot reach the server', async ({ page }) => {
+    const cancels = await routes(page);
+    await page.route('**/api/billing/check-discount', (route) => route.abort());
+    await open(page);
+    await page.getByRole('button', { name: 'Cancel Subscription', exact: true }).click();
+    await expect(page.getByText('Subscription set to canceled successfully')).toBeVisible();
+    expect(cancels).toEqual([{ feedback: '', cancel: true }]);
+  });
+
   for (const how of ['the cross', 'Escape']) {
     test(`closing the feedback window with ${how} says nothing was cancelled`, async ({ page }) => {
       const cancels = await routes(page);

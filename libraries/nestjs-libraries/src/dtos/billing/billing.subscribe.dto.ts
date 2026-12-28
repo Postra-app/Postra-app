@@ -14,6 +14,12 @@ export class BillingSubscribeDto {
   @IsIn(['STANDARD', 'PRO', 'ULTIMATE'])
   billing: 'STANDARD' | 'PRO' | 'ULTIMATE';
 
+  // A business with an EU VAT number buys without VAT, in a market that has
+  // such a price. Ignored elsewhere.
+  @IsOptional()
+  @IsIn(['consumer', 'business'])
+  buyer?: 'consumer' | 'business';
+
   @IsOptional()
   @IsString()
   @MaxLength(TRACKING_MAX)

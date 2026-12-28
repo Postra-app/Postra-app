@@ -1866,8 +1866,8 @@
   "plan_change_title": "Cambiar tu plan",
   "plan_change_upgrade": "¿Mejorar a {{plan}} ahora? Hoy: {{amount}} por lo que queda de este mes de facturación (se descuenta lo que queda de {{current}}).",
   "plan_change_down": "¿Cambiar a {{plan}} ahora? Hoy no hay nada que pagar.",
-  "plan_change_renewal_month": "Desde el {{date}}: £{{price}} al mes.",
-  "plan_change_renewal_year": "Desde el {{date}}: £{{price}} al año.",
+  "plan_change_renewal_month": "Desde el {{date}}: {{price}} al mes.",
+  "plan_change_renewal_year": "Desde el {{date}}: {{price}} al año.",
   "plan_change_pay": "Mejorar y pagar {{amount}}",
   "plan_change_confirm": "Cambiar plan",
   "plan_change_scheduled": "¿Cambiar a {{plan}} el {{date}}? Mantienes {{current}} hasta entonces.",
@@ -2015,5 +2015,10 @@
   "assistant_input_label": "Mensaje para el asistente",
   "assistant_placeholder": "Escribe una publicación sobre…",
   "assistant_send": "Enviar",
-  "composer_tab_all_channels": "Texto para todos los canales"
+  "composer_tab_all_channels": "Texto para todos los canales",
+  "billing_buyer_price_with_vat": "Precio con IVA",
+  "billing_buyer_eu_vat": "Empresa con NIF-IVA",
+  "billing_buyer_eu_vat_note": "Pagas el precio neto y declaras el IVA por tu cuenta (inversión del sujeto pasivo). El número debe estar activo en el registro europeo VIES.",
+  "billing_vat_note": "Los precios incluyen un {{vat}} % de IVA. Precio neto: {{net}}. Una empresa con NIF-IVA paga el precio neto.",
+  "billing_order_vat": "IVA"
 }
