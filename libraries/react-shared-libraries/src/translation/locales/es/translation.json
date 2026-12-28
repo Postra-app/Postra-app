@@ -617,7 +617,7 @@
   "billing_consent_required": "Confirma que aceptas las Condiciones de suscripción para continuar.",
   "billing_consent_agree": "Acepto las",
   "billing_consent_terms_link": "Condiciones de suscripción y política de reembolso",
-  "billing_consent_ack": " y pido que mi suscripción empiece de inmediato. Entiendo que pierdo mi derecho de desistimiento de 14 días una vez iniciado el servicio.",
+  "billing_consent_ack": ". Pido que el servicio empiece ahora, antes de que termine el plazo de desistimiento de 14 días. Si desisto en ese plazo, pagaré los días en que se haya prestado el servicio. Pierdo el derecho de desistimiento cuando el servicio se haya prestado por completo.",
   "billing_per_month": "/ mes",
   "billing_per_year": "/ año",
   "billing_order_summary": "Resumen del pedido",
