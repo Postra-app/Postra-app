@@ -27,4 +27,12 @@ describe('admin subscriptions: a trial is marked', () => {
     );
     expect(component).toContain("t('admin_trial', 'Trial')");
   });
+
+  it('a cancelled plan shows "Cancelled" next to the plan, and the day it ends', () => {
+    expect(component).toMatch(
+      /sub\.cancelAt \? \(\s*<span\s+data-testid="subscription-cancelled"/
+    );
+    expect(component).toContain("t('admin_cancelled', 'Cancelled')");
+    expect(component).toContain("t('admin_ends_on', 'Ends on')");
+  });
 });

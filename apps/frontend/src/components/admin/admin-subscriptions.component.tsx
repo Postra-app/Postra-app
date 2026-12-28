@@ -193,7 +193,7 @@ export const AdminSubscriptionsComponent = () => {
                   {t('admin_lifetime', 'Lifetime')}
                 </th>
                 <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
-                  {t('admin_cancel_at', 'Cancel At')}
+                  {t('admin_ends_on', 'Ends on')}
                 </th>
                 <th className="p-[12px] text-[13px] font-medium text-newTextColor/60">
                   {t('admin_created', 'Created')}
@@ -232,6 +232,15 @@ export const AdminSubscriptionsComponent = () => {
                             className="ms-[6px] rounded-[6px] border border-amber-400/40 px-[6px] py-[2px] text-[11px] text-amber-300"
                           >
                             {t('admin_trial', 'Trial')}
+                          </span>
+                        ) : null}
+                        {/* A cancelled plan keeps its row, and works, until its last day. */}
+                        {sub.cancelAt ? (
+                          <span
+                            data-testid="subscription-cancelled"
+                            className="ms-[6px] rounded-[6px] border border-red-400/40 px-[6px] py-[2px] text-[11px] text-red-300"
+                          >
+                            {t('admin_cancelled', 'Cancelled')}
                           </span>
                         ) : null}
                       </td>
