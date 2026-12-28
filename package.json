@@ -280,7 +280,7 @@
     "vite": "^8.4.6"
   },
   "volta": {
-    "node": "26.15.0"
+    "node": "26.15.1"
   },
   "jest-junit": {
     "outputDirectory": "./reports",
