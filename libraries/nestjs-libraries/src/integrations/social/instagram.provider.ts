@@ -54,6 +54,8 @@ export const IG_COLLABORATORS_MAX = 3;
 export const instagramOverLimit = (count: number) =>
   `Instagram allows up to ${IG_CAROUSEL_MAX} photos or videos in one post. You have ${count}, so remove ${count - IG_CAROUSEL_MAX}.`;
 
+// Meta's Help Center: a professional account needs this many.
+const TRIAL_REEL_FOLLOWERS = 200;
 export const TRIAL_REEL_REFUSED =
   'Instagram offers Trial Reels only to public accounts with at least 200 followers. Untick Trial Reel and try again to publish it as a regular Reel.';
 
@@ -140,6 +142,32 @@ export class InstagramProvider
       return `Instagram alt text can be up to ${IG_ALT_TEXT_MAX} characters`;
     }
     return true;
+  }
+
+  // For the composer, which hides the option from an account too small for it.
+  // An unknown count hides nothing: scheduling asks Instagram itself.
+  async trialReels(
+    token: string,
+    _data: unknown,
+    igId: string,
+    _integration?: unknown,
+    type = 'graph.facebook.com'
+  ): Promise<{ offered: boolean }> {
+    try {
+      const [accessToken] = token.split('___');
+      const response = await this.httpFetch(
+        `https://${type}/${META_GRAPH_API_VERSION}/${igId}?fields=followers_count&access_token=${accessToken}`,
+        { signal: AbortSignal.timeout(10_000) }
+      );
+      const { followers_count: followers } = await response.json();
+      return {
+        offered: !(
+          typeof followers === 'number' && followers < TRIAL_REEL_FOLLOWERS
+        ),
+      };
+    } catch {
+      return { offered: true };
+    }
   }
 
   // Meta has no field that says whether an account can use Trial Reels: it

@@ -101,6 +101,16 @@ export class InstagramStandaloneProvider
     return instagramProvider.handleErrors(body, status);
   }
 
+  trialReels(token: string, data: unknown, igId: string) {
+    return instagramProvider.trialReels(
+      token,
+      data,
+      igId,
+      undefined,
+      'graph.instagram.com'
+    );
+  }
+
   trialReelSupport(igId: string, token: string, videoUrl: string) {
     return instagramProvider.trialReelSupport(
       igId,

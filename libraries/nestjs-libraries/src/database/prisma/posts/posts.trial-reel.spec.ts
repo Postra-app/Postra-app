@@ -146,3 +146,34 @@ it('gives the same message when Instagram refuses at publishing', () => {
     )
   ).toEqual({ type: 'bad-body', value: TRIAL_REEL_REFUSED });
 });
+
+it.each([
+  [6, false],
+  [199, false],
+  [200, true],
+  [undefined, true],
+])('the composer offers it by followers: %s → %s', async (followers, offered) => {
+  const http = jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(
+      async () => new Response(JSON.stringify({ followers_count: followers }))
+    );
+  http.mockClear();
+  expect(
+    await new InstagramProvider().trialReels('page___user', undefined, 'ig-1')
+  ).toEqual({ offered });
+  expect(
+    await new InstagramStandaloneProvider().trialReels('t', undefined, 'ig-1')
+  ).toEqual({ offered });
+  expect(http.mock.calls.map(([url]) => new URL(url as string).host)).toEqual([
+    'graph.facebook.com',
+    'graph.instagram.com',
+  ]);
+});
+
+it('the composer keeps offering it when Instagram does not answer', async () => {
+  jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('timeout'));
+  expect(
+    await new InstagramProvider().trialReels('t', undefined, 'ig-1')
+  ).toEqual({ offered: true });
+});

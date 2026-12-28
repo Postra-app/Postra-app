@@ -4,9 +4,10 @@ import {
   PostComment,
   withProvider,
 } from '@gitroom/frontend/components/new-launch/providers/high.order.provider';
-import { FC } from 'react';
+import { FC, useEffect, useState } from 'react';
 import { Select } from '@gitroom/react/form/select';
 import { Checkbox } from '@gitroom/react/form/checkbox';
+import { useCustomProviderFunction } from '@gitroom/frontend/components/launches/helpers/use.custom.provider.function';
 import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { useSettings } from '@gitroom/frontend/components/launches/helpers/use.values';
 import { InstagramDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/instagram.dto';
@@ -42,6 +43,20 @@ const InstagramCollaborators: FC<{
   const postCurrentType = watch('post_type');
   const isTrialReel = watch('is_trial_reel');
   const { integration } = useIntegration();
+  // Instagram keeps Trial Reels for accounts with enough followers. A post that
+  // already has the option still shows it, with the reason, to be unticked.
+  const { get } = useCustomProviderFunction();
+  const [trialOffered, setTrialOffered] = useState<boolean>();
+  useEffect(() => {
+    let current = true;
+    setTrialOffered(undefined);
+    get('trialReels')
+      .then((answer) => current && setTrialOffered(answer?.offered !== false))
+      .catch(() => current && setTrialOffered(true));
+    return () => {
+      current = false;
+    };
+  }, [integration?.id]);
   // Meta offers this label only on accounts connected through Facebook.
   const canLabelPartnership = integration?.identifier === 'instagram';
   return (
@@ -69,7 +84,7 @@ const InstagramCollaborators: FC<{
         />
       )}
 
-      {postCurrentType === 'post' && (
+      {postCurrentType === 'post' && (trialOffered || isTrialReel) && (
         <div className="mt-[18px] flex flex-col gap-[18px]">
           <Checkbox
             {...register('is_trial_reel', {
@@ -77,6 +92,15 @@ const InstagramCollaborators: FC<{
             })}
             label={t('trial_reel', 'Trial Reel (share only to non-followers first)')}
           />
+
+          {isTrialReel && trialOffered === false && (
+            <div role="alert" className="text-[14px] text-red-400">
+              {t(
+                'trial_reel_not_offered',
+                'Instagram offers Trial Reels only to public accounts with at least 200 followers. Untick Trial Reel to publish it as a regular Reel.'
+              )}
+            </div>
+          )}
 
           {isTrialReel && (
             <Select
