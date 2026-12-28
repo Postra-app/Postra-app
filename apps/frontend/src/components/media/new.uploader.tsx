@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Uppy, { BasePlugin, UploadResult, UppyFile } from '@uppy/core';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { getUppyUploadPlugin } from '@gitroom/react/helpers/uppy.upload';
-import { Dashboard, FileInput, ProgressBar } from '@uppy/react';
 
 // Uppy styles
 import { useVariables } from '@gitroom/react/helpers/variable.context';
@@ -98,7 +97,7 @@ export function useUppyUploader(props: {
     // Track file order to maintain original sequence after upload
     let fileOrderIndex = 0;
 
-    const uppy2 = new Uppy({
+    const uppy2 = new Uppy<any, any>({
       autoProceed: true,
       // No maxFileSize here: Uppy reported its own limit in MiB ("exceeds
       // maximum allowed size of 954 MB"), a number that appears nowhere else,

@@ -2081,9 +2081,10 @@
   "help_ch_bluesky_composer_0": "Limit znaków: 300. Dłuższą treść podziel na wątek przyciskiem \"Dodaj post w wątku\" - każdy kolejny post może mieć własne Opóźnienie (od 1 min do 2 h albo własny odstęp od poprzedniego).",
   "help_ch_bluesky_composer_1": "Media: do 4 obrazów albo 1 film na post.",
   "help_ch_mastodon_step_0": "Kliknij \"Dodaj kanał\" i wybierz Mastodon.",
-  "help_ch_mastodon_step_1": "Zaloguj się do Mastodona i zatwierdź wymagane uprawnienia.",
+  "help_ch_mastodon_step_1": "Wpisz serwer, na którym masz konto. To ostatnia część Twojej nazwy w Mastodonie: dla @anna@fosstodon.org wpisz fosstodon.org. Adres mastodon.social jest już wpisany.",
+  "help_ch_mastodon_step_2": "Zaloguj się do Mastodona i zatwierdź wymagane uprawnienia.",
   "help_ch_mastodon_gotcha_0": "Posty mają limit 500 znaków (standardowy limit Mastodona).",
-  "help_ch_mastodon_gotcha_1": "Konto na innej instancji i nie da się go podłączyć? Napisz do nas, pomożemy.",
+  "help_ch_mastodon_gotcha_1": "Działa większość serwerów Mastodona. Jeśli Twój się nie podłącza, napisz do nas, pomożemy.",
   "help_ch_mastodon_composer_0": "Ustawienia: kto zobaczy post - Publiczny (domyślnie), Niepubliczny albo Tylko obserwujący. Odpowiedzi mają to samo ustawienie.",
   "help_ch_mastodon_composer_1": "Limit znaków: 500. Dłuższą treść podziel na wątek przyciskiem \"Dodaj post w wątku\" - każdy kolejny post może mieć własne Opóźnienie (od 1 min do 2 h albo własny odstęp).",
   "help_ch_discord_step_0": "Postra publikuje na serwerze Discord, którym zarządzasz, nie na prywatnym koncie. Jeśli nie masz serwera, najpierw utwórz go w aplikacji Discord - musisz być jego administratorem.",
@@ -2126,7 +2127,7 @@
   "help_ch_instagram_gotcha_5": "Jeśli lista kont jest pusta, próba podłączenia zostawia niedokończony kanał oznaczony czerwoną plakietką. Usuń go w oknie (albo z menu kanału) i podłącz ponownie, gdy konto będzie Firmą albo Twórcą i będzie połączone ze Stroną.",
   "help_ch_instagram_gotcha_6": "Konta podłączonego już przez \"Instagram (no Facebook Page)\" nie da się dodać drugi raz tą drogą - Postra go nie przyjmie, żeby Twoje posty nigdy nie wyszły podwójnie. Zostaw kanał, który masz, albo najpierw go usuń, żeby zmienić drogę.",
   "help_ch_instagram_gotcha_7": "Obrazy w feedzie są automatycznie przycinane do proporcji dozwolonych przez Instagram.",
-  "help_ch_instagram_composer_0": "Typ postu: Post / Reel (film publikuje się jako Reel) albo Story.",
+  "help_ch_instagram_composer_0": "Typ postu: Post / Reel (film publikuje się jako Reel) albo Story. Story z kilkoma zdjęciami lub filmami wychodzi jako osobne Story, jedna po drugiej.",
   "help_ch_instagram_composer_1": "Współpracownicy: zaproś do 3 publicznych kont jako współautorów (niedostępne dla Story).",
   "help_ch_instagram_composer_2": "Trial Reel: najpierw pokaż Reel osobom, które Cię nie obserwują, a potem udostępnij wszystkim ręcznie albo na podstawie wyników.",
   "help_ch_instagram_composer_3": "Pierwsze komentarze: kliknij \"Dodaj komentarz\", żeby zaraz po publikacji dodać tekstowy komentarz pod postem, każdy z własnym Opóźnieniem. Decydują o tym uprawnienia, które Meta nadała przy podłączaniu kanału - jeśli przycisku nie ma, podłącz kanał ponownie.",
@@ -2789,5 +2790,8 @@
   "billing_buyer_eu_vat": "Firma z numerem VAT-UE",
   "billing_buyer_eu_vat_note": "Płacisz cenę netto i sam rozliczasz VAT (odwrotne obciążenie). Numer musi być aktywny w unijnym rejestrze VIES.",
   "billing_vat_note": "Ceny zawierają {{vat}}% VAT. Cena netto: {{net}}. Firma z numerem VAT-UE płaci cenę netto.",
-  "billing_order_vat": "VAT"
+  "billing_order_vat": "VAT",
+  "mastodon_server_title": "Podłącz Mastodon",
+  "mastodon_server_label": "Twój serwer Mastodon",
+  "mastodon_server_hint": "To ostatnia część Twojej nazwy w Mastodonie: dla @anna@fosstodon.org wpisz fosstodon.org."
 }

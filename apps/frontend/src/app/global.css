@@ -9,8 +9,8 @@
  * with @charset "UTF-8"; inlined here it is no longer first, so the build
  * drops it with a warning. Harmless: the bundle is UTF-8 as a whole.
  */
-@import '@uppy/core/dist/style.css' layer(components);
-@import '@uppy/dashboard/dist/style.css' layer(components);
+@import '@uppy/core/css/style.css' layer(components);
+@import '@uppy/dashboard/css/style.css' layer(components);
 
 @import 'tailwindcss';
 /* After Tailwind: its rules replace utilities of the same weight. */
@@ -714,39 +714,6 @@ body::before {
 
 .trz {
   transform: translateZ(0);
-}
-
-.uppy-FileInput-container {
-  @apply cursor-pointer font-medium flex justify-center items-center gap-[4px] text-[12px] rounded-[4px] w-[107px] h-[25px] text-textColor border-2;
-  @apply bg-customColor3 border-customColor21;
-}
-
-.uppy-ProgressBar {
-  width: 150px;
-  position: relative;
-}
-
-.uppy-ProgressBar-inner {
-  @apply bg-customColor51;
-  height: 25px;
-  border-radius: 4px;
-}
-
-.uppy-ProgressBar-percentage {
-  position: absolute;
-  color: red;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.uppy-ProgressBar-inner[style='width: 0%;'],
-.uppy-ProgressBar-inner[style='width: 0%;'] + div {
-  opacity: 0;
-}
-.uppy-ProgressBar-inner[style='width: 100%;'],
-.uppy-ProgressBar-inner[style='width: 100%;'] + div {
-  @apply animate-normalFadeOut;
 }
 
 .fill-text-textColor {

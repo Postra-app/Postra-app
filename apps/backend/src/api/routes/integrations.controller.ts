@@ -41,6 +41,7 @@ import { PlugDto } from '@gitroom/nestjs-libraries/dtos/plugs/plug.dto';
 import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 
 import { timer } from '@gitroom/helpers/utils/timer';
+import { SocialProvider } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { TelegramProvider } from '@gitroom/nestjs-libraries/integrations/social/telegram.provider';
 import {
   AuthorizationActions,
@@ -446,6 +447,22 @@ export class IntegrationsController {
     );
   }
 
+  // Which server of a platform of many servers (Mastodon) the connection goes
+  // to: the one the channel is on when it is reconnected, else the one the
+  // customer named. The dialog sends the word "undefined" when it asked nothing.
+  private async namedServer(
+    provider: SocialProvider,
+    typed: string | undefined,
+    refresh: string | undefined
+  ) {
+    const server = refresh
+      ? provider.serverOfAccount?.(refresh)
+      : typed === 'undefined'
+      ? undefined
+      : typed;
+    return server ? provider.registerOnServer?.(server) : undefined;
+  }
+
   @Get('/social/:integration')
   @CheckPolicies([AuthorizationActions.Create, Sections.CHANNEL])
   @Throttle({ default: { ttl: 300_000, limit: 60 } })
@@ -567,7 +584,7 @@ export class IntegrationsController {
             ...(await integrationProvider.externalUrl(externalUrl)),
             instanceUrl: externalUrl,
           }
-        : undefined;
+        : await this.namedServer(integrationProvider, externalUrl, refresh);
 
       const { codeVerifier, state, url } =
         await integrationProvider.generateAuthUrl(getExternalUrl, {

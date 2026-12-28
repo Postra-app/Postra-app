@@ -98,11 +98,12 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
     connectType: 'oauth',
     steps: [
       'Click "Add Channel" and pick Mastodon.',
+      'Type the server your account is on. It is the last part of your Mastodon name: for @anna@fosstodon.org, type fosstodon.org. mastodon.social is already filled in.',
       'Sign in to Mastodon and approve the requested permissions.',
     ],
     gotchas: [
       'Posts are limited to 500 characters (the standard Mastodon limit).',
-      "Account on a different instance and can't connect? Email us and we'll help.",
+      'Most Mastodon servers work. If yours does not connect, email us and we will help.',
     ],
     composer: [
       'Settings: who can see the post - Public (default), Unlisted or Followers only. Replies follow the same choice.',
@@ -181,7 +182,7 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
       "Feed images are automatically cropped to Instagram's allowed aspect ratios.",
     ],
     composer: [
-      'Post Type: Post / Reel (a video is published as a Reel) or Story.',
+      'Post Type: Post / Reel (a video is published as a Reel) or Story. A Story with several photos or videos goes out as separate Stories, one after another.',
       "Collaborators: invite up to 3 public accounts to co-author (not available for Stories).",
       'Trial Reel: show a Reel to non-followers first, with manual or performance-based graduation to everyone.',
       'First comments: click "Add comment" to publish a text comment under the post right after it goes live, each with its own Delay. It is decided per channel from what Meta granted when you connected - if the button is missing, reconnect the channel.',

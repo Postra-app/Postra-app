@@ -145,3 +145,29 @@ test('a double click on Add Channel opens one window', async ({ page }) => {
     await prisma.$disconnect();
   }
 });
+
+// An account on any other server than mastodon.social could not be connected.
+test('Mastodon asks which server the account is on', async ({ page }) => {
+  const prisma = database();
+  const customer = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 6, channels: 0 });
+  try {
+    await signIn(page, customer);
+    const tile = await openPicker(page);
+    await tile('Mastodon').click();
+    const server = page.getByRole('textbox', { name: /Your Mastodon server/ });
+    await expect(server).toHaveValue('localhost:58080');
+
+    // Not a public server: said in the window, which stays open to correct it.
+    await server.fill('localhost');
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await expect(page.getByText('Could not connect to the platform')).toBeVisible();
+    await expect(server).toHaveValue('localhost');
+
+    await server.fill('localhost:58080');
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await page.waitForURL(/localhost:58080\/oauth\/authorize/);
+  } finally {
+    await customer.remove();
+    await prisma.$disconnect();
+  }
+});

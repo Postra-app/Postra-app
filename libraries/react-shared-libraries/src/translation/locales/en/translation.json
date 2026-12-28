@@ -2081,9 +2081,10 @@
   "help_ch_bluesky_composer_0": "Character limit: 300. For longer content click \"Add post in a thread\" to build a thread - each follow-up post can have its own Delay (1 min - 2 h or a custom gap after the previous one).",
   "help_ch_bluesky_composer_1": "Media: up to 4 images or 1 video per post.",
   "help_ch_mastodon_step_0": "Click \"Add Channel\" and pick Mastodon.",
-  "help_ch_mastodon_step_1": "Sign in to Mastodon and approve the requested permissions.",
+  "help_ch_mastodon_step_1": "Type the server your account is on. It is the last part of your Mastodon name: for @anna@fosstodon.org, type fosstodon.org. mastodon.social is already filled in.",
+  "help_ch_mastodon_step_2": "Sign in to Mastodon and approve the requested permissions.",
   "help_ch_mastodon_gotcha_0": "Posts are limited to 500 characters (the standard Mastodon limit).",
-  "help_ch_mastodon_gotcha_1": "Account on a different instance and can't connect? Email us and we'll help.",
+  "help_ch_mastodon_gotcha_1": "Most Mastodon servers work. If yours does not connect, email us and we will help.",
   "help_ch_mastodon_composer_0": "Settings: who can see the post - Public (default), Unlisted or Followers only. Replies follow the same choice.",
   "help_ch_mastodon_composer_1": "Character limit: 500. For longer content click \"Add post in a thread\" to build a thread - each follow-up post can have its own Delay (1 min - 2 h or a custom gap).",
   "help_ch_discord_step_0": "Postra publishes to a Discord server you manage, not to a personal account. If you don't have one, create a server in the Discord app first - you need to be its admin.",
@@ -2126,7 +2127,7 @@
   "help_ch_instagram_gotcha_5": "If the account list comes up empty, the connect attempt leaves an unfinished channel marked with a red badge. Remove it from the dialog (or from the channel menu) and connect again once the account is Business/Creator and linked to the Page.",
   "help_ch_instagram_gotcha_6": "An account you already connected with \"Instagram (no Facebook Page)\" can't be added again this way - Postra refuses it, so your posts never go out twice. Keep the channel you have, or remove it first to switch.",
   "help_ch_instagram_gotcha_7": "Feed images are automatically cropped to Instagram's allowed aspect ratios.",
-  "help_ch_instagram_composer_0": "Post Type: Post / Reel (a video is published as a Reel) or Story.",
+  "help_ch_instagram_composer_0": "Post Type: Post / Reel (a video is published as a Reel) or Story. A Story with several photos or videos goes out as separate Stories, one after another.",
   "help_ch_instagram_composer_1": "Collaborators: invite up to 3 public accounts to co-author (not available for Stories).",
   "help_ch_instagram_composer_2": "Trial Reel: show a Reel to non-followers first, with manual or performance-based graduation to everyone.",
   "help_ch_instagram_composer_3": "First comments: click \"Add comment\" to publish a text comment under the post right after it goes live, each with its own Delay. It is decided per channel from what Meta granted when you connected - if the button is missing, reconnect the channel.",
@@ -2789,5 +2790,8 @@
   "billing_buyer_eu_vat": "Business with an EU VAT number",
   "billing_buyer_eu_vat_note": "You pay the net price and account for the VAT yourself (reverse charge). The number must be active in the EU register, VIES.",
   "billing_vat_note": "Prices include {{vat}}% VAT. Net price: {{net}}. A business with an EU VAT number pays the net price.",
-  "billing_order_vat": "VAT"
+  "billing_order_vat": "VAT",
+  "mastodon_server_title": "Connect Mastodon",
+  "mastodon_server_label": "Your Mastodon server",
+  "mastodon_server_hint": "It is the last part of your Mastodon name: for @anna@fosstodon.org, type fosstodon.org."
 }
