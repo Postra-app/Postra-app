@@ -1536,7 +1536,8 @@ export class PostsService {
         if (
           errors === true &&
           valid &&
-          settings.is_trial_reel === true &&
+          // Any truthy value, as publishing reads it: the API also takes "true".
+          settings.is_trial_reel &&
           settings.post_type === 'post' &&
           !(await this.takesTrialReels(
             orgId,

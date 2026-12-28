@@ -40,7 +40,7 @@ const refusal = (error_subcode: number) =>
 
 const check = async (
   answer: () => Promise<Response>,
-  { provider = new InstagramProvider() as any, trial = true } = {}
+  { provider = new InstagramProvider() as any, trial = true as boolean | string } = {}
 ) => {
   const http = jest
     .spyOn(globalThis, 'fetch')
@@ -121,6 +121,13 @@ it('lets the post through when the answer is unclear', async () => {
   };
   expect((await check(down)).errors).toBe(true);
   expect(cache.size).toBe(0);
+});
+
+it('checks the option sent as text too, which publishing takes as on', async () => {
+  const { errors } = await check(async () => refusal(2207081), {
+    trial: 'true',
+  });
+  expect(errors).toBe(TRIAL_REEL_REFUSED);
 });
 
 it('asks nothing for a regular Reel', async () => {
