@@ -139,6 +139,36 @@ describe('a file sent in parts', () => {
     expect(s.finish).not.toHaveBeenCalled();
   });
 
+  it('cancelled while a part is being signed: the part is not sent and nothing is saved', async () => {
+    const cancel = new AbortController();
+    const s = steps({
+      sign: jest.fn(async () => {
+        cancel.abort();
+        return { url: 'part-1' };
+      }),
+    });
+    await expect(
+      run(4 * MB, s, { signal: cancel.signal })
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(s.put).not.toHaveBeenCalled();
+    expect(s.finish).not.toHaveBeenCalled();
+    expect(s.abort).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancelled as the last part arrives: nothing is saved', async () => {
+    const cancel = new AbortController();
+    const s = steps({
+      put: jest.fn(async () => {
+        cancel.abort();
+        return 'etag';
+      }),
+    });
+    await expect(
+      run(4 * MB, s, { signal: cancel.signal })
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(s.finish).not.toHaveBeenCalled();
+  });
+
   it('a file of 60 GB still fits in 10,000 parts', async () => {
     const s = steps();
     await run(60 * 1024 * MB, s);

@@ -161,6 +161,10 @@ export async function uploadInParts<Result>(
             partNumber: index + 1,
             size: body.size,
           });
+          // Cancelled while the part was being signed.
+          if (stop.signal.aborted) {
+            throw aborted();
+          }
           const ETag = await steps.put(
             url,
             body,
@@ -193,6 +197,9 @@ export async function uploadInParts<Result>(
         })
       )
     );
+    if (stop.signal.aborted) {
+      throw aborted();
+    }
     // Not sent twice: when the answer is lost, the file may be saved already.
     return await steps.finish({ uploadId, key, parts });
   } catch (err) {
