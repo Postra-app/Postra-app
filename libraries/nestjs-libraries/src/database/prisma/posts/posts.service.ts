@@ -1638,6 +1638,50 @@ export class PostsService {
     }
   }
 
+  queuedPostsDueBetween(from: Date, to: Date) {
+    return this._postRepository.queuedPostsDueBetween(from, to);
+  }
+
+  /**
+   * What would stop a scheduled post, by the same checks as on scheduling:
+   * the rules, or the account, may have changed since. Null when nothing
+   * would; 'unknown' when the check itself failed, which is not the post's
+   * fault and must not alarm the customer.
+   */
+  async problemOfScheduledPost(
+    orgId: string,
+    postId: string
+  ): Promise<{ channel: string; reason: string } | 'unknown' | null> {
+    const posts = await this.getPostsRecursively(postId, false, orgId, true);
+    if (!posts.length || posts[0].state !== 'QUEUE') {
+      return null;
+    }
+    const [check] = await this.validatePosts(orgId, [
+      {
+        integration: { id: posts[0].integrationId },
+        settings: JSON.parse(posts[0].settings || '{}'),
+        value: posts.map((post) => ({
+          content: post.content,
+          image: JSON.parse(post.image || '[]'),
+        })),
+      },
+    ]);
+    if (!check?.code) {
+      return null;
+    }
+    if (check.code.endsWith('.media.check_failed')) {
+      return 'unknown';
+    }
+    const reason = check.emptyContent
+      ? 'the post has no text and no media'
+      : !check.valid
+      ? check.settingsError || 'a setting is missing'
+      : check.errors !== true
+      ? check.errors
+      : `the text is longer than ${check.maximumCharacters} characters`;
+    return { channel: check.name, reason: reason.trim().replace(/\.+$/, '') };
+  }
+
   /** Returns the first class-validator message (incl. nested children), or ''. */
   private firstValidationError(errors: any[]): string {
     for (const e of errors || []) {

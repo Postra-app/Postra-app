@@ -13,7 +13,7 @@ const { searchForMissingThreeHoursPosts } = proxyActivities<PostActivity>({
 // Its own options: one short try. A slow platform must not hold the search
 // for posts left in QUEUE (three 10-minute attempts would); the next hour
 // checks again.
-const { checkChannelsBeforePosting } = proxyActivities<PostActivity>({
+const { checkChannelsBeforePosting, checkPostsBeforePosting } = proxyActivities<PostActivity>({
   startToCloseTimeout: '5 minute',
   retry: { maximumAttempts: 1 },
 });
@@ -40,6 +40,13 @@ export async function missingPostWorkflow() {
         await checkChannelsBeforePosting();
       } catch (err) {
         // A failed check is not a reason to stop the sweep.
+      }
+    }
+    if (patched('post-check-before-posting')) {
+      try {
+        await checkPostsBeforePosting();
+      } catch (err) {
+        // The next hour looks at the same posts again.
       }
     }
     await sleep('1 hour');
