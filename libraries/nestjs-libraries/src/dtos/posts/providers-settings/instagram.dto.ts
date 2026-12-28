@@ -23,7 +23,7 @@ export class InstagramDto {
   @IsOptional()
   @JSONSchema({
     description:
-      'Shares the reel only with people who do not follow the account. Set it only when the user asks for a Trial Reel. Instagram does not offer Trial Reels to every account, gives no way to check beforehand, and refuses the whole post on an account without them, so tell the user that before scheduling',
+      'Shares the reel only with people who do not follow the account. Set it only when the user asks for a Trial Reel. Instagram does not offer Trial Reels to every account: when scheduling is refused for that reason, ask the user whether to publish it as a regular Reel, and never switch it without asking',
   })
   is_trial_reel?: boolean;
 

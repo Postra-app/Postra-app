@@ -54,6 +54,9 @@ export const IG_COLLABORATORS_MAX = 3;
 export const instagramOverLimit = (count: number) =>
   `Instagram allows up to ${IG_CAROUSEL_MAX} photos or videos in one post. You have ${count}, so remove ${count - IG_CAROUSEL_MAX}.`;
 
+export const TRIAL_REEL_REFUSED =
+  "This Instagram account can't use Trial Reels yet. Untick Trial Reel and try again to publish it as a regular Reel.";
+
 @Rules(
   "Instagram should have at least one attachment, up to 20 pictures and videos together (a carousel). For a story every picture or video is published as its own story, in order. Up to 3 collaborators, not on stories"
 )
@@ -139,6 +142,39 @@ export class InstagramProvider
     return true;
   }
 
+  // Meta has no field that says whether an account can use Trial Reels: it
+  // refuses the container, so the customer found out when the post was due.
+  // A container publishes nothing and expires after a day. Only Instagram's
+  // own "not on this account" counts as a no; anything else (an expired
+  // token, a limit, a timeout) is unknown and must not stop the scheduling.
+  async trialReelSupport(
+    igId: string,
+    token: string,
+    videoUrl: string,
+    type = 'graph.facebook.com'
+  ): Promise<'yes' | 'no' | 'unknown'> {
+    try {
+      const [accessToken] = token.split('___');
+      const params = new URLSearchParams({
+        media_type: 'REELS',
+        video_url: videoUrl,
+        trial_params: JSON.stringify({ graduation_strategy: 'MANUAL' }),
+        access_token: accessToken,
+      });
+      const response = await this.httpFetch(
+        `https://${type}/${META_GRAPH_API_VERSION}/${igId}/media?${params}`,
+        { method: 'POST', signal: AbortSignal.timeout(10_000) }
+      );
+      if (response.ok) {
+        return 'yes';
+      }
+      const { error } = await response.json();
+      return error?.error_subcode === 2207081 ? 'no' : 'unknown';
+    } catch {
+      return 'unknown';
+    }
+  }
+
   async refreshToken(refresh_token: string): Promise<AuthTokenDetails> {
     return {
       refreshToken: '',
@@ -186,7 +222,7 @@ export class InstagramProvider
     if (body.indexOf('2207081') > -1) {
       return {
         type: 'bad-body' as const,
-        value: "This account doesn't support Trial Reels",
+        value: TRIAL_REEL_REFUSED,
       };
     }
 

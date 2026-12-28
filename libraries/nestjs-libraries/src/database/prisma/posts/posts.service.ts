@@ -86,7 +86,10 @@ import {
   organizationId,
   postId as postIdSearchParam,
 } from '@gitroom/nestjs-libraries/temporal/temporal.search.attribute';
-import { AnalyticsData } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
+import {
+  AnalyticsData,
+  SocialProvider,
+} from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
@@ -98,7 +101,10 @@ import { plainToInstance } from 'class-transformer';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import { providerTextLength } from '@gitroom/helpers/utils/count.length';
 import { refusalCode } from '@gitroom/nestjs-libraries/database/prisma/posts/refusal.code';
-import { instagramOverLimit } from '@gitroom/nestjs-libraries/integrations/social/instagram.provider';
+import {
+  instagramOverLimit,
+  TRIAL_REEL_REFUSED,
+} from '@gitroom/nestjs-libraries/integrations/social/instagram.provider';
 
 type PostWithConditionals = Post & {
   integration?: Integration;
@@ -1527,6 +1533,21 @@ export class PostsService {
           }
         }
 
+        if (
+          errors === true &&
+          valid &&
+          settings.is_trial_reel === true &&
+          settings.post_type === 'post' &&
+          !(await this.takesTrialReels(
+            orgId,
+            integration.id,
+            provider,
+            media[0]?.[0]?.path
+          ))
+        ) {
+          errors = TRIAL_REEL_REFUSED;
+        }
+
         const maximumCharacters = provider.maxLength(additionalSettings);
         // Items after the first are comments, which can have a smaller limit.
         const commentMaximumCharacters =
@@ -1573,6 +1594,47 @@ export class PostsService {
         };
       })
     );
+  }
+
+  /**
+   * False only when the platform said this account has no Trial Reels. The
+   * answer is kept, because this runs on every save: a day for a yes, ten
+   * minutes for a no, so that an account which has just got them can go on.
+   */
+  private async takesTrialReels(
+    orgId: string,
+    integrationId: string,
+    provider: SocialProvider,
+    videoUrl?: string
+  ): Promise<boolean> {
+    if (!provider.trialReelSupport || !videoUrl?.startsWith('https://')) {
+      return true;
+    }
+    try {
+      const key = `trial-reel:${integrationId}`;
+      const known = await ioRedis.get(key);
+      if (known) {
+        return known === 'yes';
+      }
+      const channel = await this._integrationService.getIntegrationById(
+        orgId,
+        integrationId
+      );
+      if (!channel || channel.refreshNeeded) {
+        return true;
+      }
+      const answer = await provider.trialReelSupport(
+        channel.internalId,
+        AuthService.decryptIntegrationToken(channel.token),
+        videoUrl
+      );
+      if (answer !== 'unknown') {
+        await ioRedis.set(key, answer, 'EX', answer === 'yes' ? 86_400 : 600);
+      }
+      return answer !== 'no';
+    } catch {
+      return true;
+    }
   }
 
   /** Returns the first class-validator message (incl. nested children), or ''. */
