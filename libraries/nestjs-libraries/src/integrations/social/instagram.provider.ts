@@ -55,7 +55,7 @@ export const instagramOverLimit = (count: number) =>
   `Instagram allows up to ${IG_CAROUSEL_MAX} photos or videos in one post. You have ${count}, so remove ${count - IG_CAROUSEL_MAX}.`;
 
 export const TRIAL_REEL_REFUSED =
-  "This Instagram account can't use Trial Reels yet. Untick Trial Reel and try again to publish it as a regular Reel.";
+  'Instagram offers Trial Reels only to public accounts with at least 200 followers. Untick Trial Reel and try again to publish it as a regular Reel.';
 
 @Rules(
   "Instagram should have at least one attachment, up to 20 pictures and videos together (a carousel). For a story every picture or video is published as its own story, in order. Up to 3 collaborators, not on stories"
