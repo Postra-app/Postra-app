@@ -78,6 +78,7 @@ const PICKER_FUNCTIONS = new Set([
   'postTypes',
   'restrictions',
   'subreddits',
+  'trialReels',
 ]);
 
 // What a picker returns goes to the browser of whoever opened it, a plain

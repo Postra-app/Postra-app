@@ -231,6 +231,12 @@ export interface SocialProvider
   // Why a comment that has files and no text cannot go out here, or true when
   // it can. Unset: the platform takes a comment without text.
   commentWithoutText?: (media: { path: string }[]) => string | true;
+  // Asks the platform whether this account takes Trial Reels.
+  trialReelSupport?: (
+    internalId: string,
+    token: string,
+    videoUrl: string
+  ) => Promise<'yes' | 'no' | 'unknown'>;
   checkValidity(
     posts: Array<{ path: string; thumbnail?: string; alt?: string }[]>,
     settings: any,

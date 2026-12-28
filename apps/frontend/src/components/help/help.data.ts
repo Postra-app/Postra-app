@@ -184,7 +184,7 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
     composer: [
       'Post Type: Post / Reel (a video is published as a Reel) or Story. A Story with several photos or videos goes out as separate Stories, one after another.',
       "Collaborators: invite up to 3 public accounts to co-author (not available for Stories).",
-      'Trial Reel: show a Reel to non-followers first, with manual or performance-based graduation to everyone.',
+      'Trial Reel: show a Reel to non-followers first, with manual or performance-based graduation to everyone. Instagram offers it only to public accounts with at least 200 followers, so on smaller accounts the option is greyed out.',
       'First comments: click "Add comment" to publish a text comment under the post right after it goes live, each with its own Delay. It is decided per channel from what Meta granted when you connected - if the button is missing, reconnect the channel.',
       'Media is required; carousels take up to 20 items. Caption limit: 2,200 characters.',
       'Made with AI: adds Meta\'s "AI info" label to the post, Reel or Story. Tick it when the content was made with AI. Postra never adds it for you.',
@@ -798,7 +798,7 @@ const FAQ_SOURCE: FaqItem[] = [
   {
     question: 'A post failed to publish - what should I do?',
     answer:
-      "Hover the red ! on the post in the Calendar to see the error returned by the platform. The usual causes: the channel needs reconnecting (red badge on its avatar), the media doesn't meet the platform's requirements, or the platform flagged a duplicate. Fix the cause and reschedule - still stuck? Email us.",
+      "Hover the red ! on the post in the Calendar to see the error returned by the platform. The usual causes: the channel needs reconnecting (red badge on its avatar), the media doesn't meet the platform's requirements, or the platform flagged a duplicate. Fix the cause and reschedule - still stuck? Email us. The day before a post is due, Postra checks it once more and tells you if something needs a change, so you can fix it in time.",
   },
   {
     question: 'How does the trial work?',

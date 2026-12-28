@@ -166,6 +166,27 @@ export class PostsRepository {
     });
   }
 
+  // Posts of working channels due between two moments. A channel to reconnect
+  // has its own notice.
+  queuedPostsDueBetween(from: Date, to: Date) {
+    return this._post.model.post.findMany({
+      where: {
+        integration: {
+          refreshNeeded: false,
+          inBetweenSteps: false,
+          disabled: false,
+          deletedAt: null,
+        },
+        publishDate: { gte: from, lt: to },
+        state: 'QUEUE',
+        deletedAt: null,
+        parentPostId: null,
+      },
+      select: { id: true, organizationId: true, updatedAt: true },
+      orderBy: { publishDate: 'asc' },
+    });
+  }
+
   getOldPosts(orgId: string, date: string) {
     return this._post.model.post.findMany({
       where: {

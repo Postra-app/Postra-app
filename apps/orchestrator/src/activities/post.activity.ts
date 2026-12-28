@@ -313,6 +313,71 @@ export class PostActivity {
     }
   }
 
+  // A post can stop being publishable after it was scheduled: a rule we have
+  // learned since, or an account that lost something. The customer heard it
+  // when the post was due. Hourly, for posts due in 20 to 24 hours: late
+  // enough to matter, early enough to fix. Each version of a post is checked
+  // once, so an edit is checked again and nobody is told twice.
+  @ActivityMethod()
+  async checkPostsBeforePosting(deadlineMs = 4 * 60_000) {
+    const now = Date.now();
+    const posts = await this._postService.queuedPostsDueBetween(
+      new Date(now + 20 * 3600_000),
+      new Date(now + 24 * 3600_000)
+    );
+    let told = 0;
+    for (const post of posts) {
+      if (Date.now() - now >= deadlineMs) break;
+      const key = `post-check:${post.id}:${post.updatedAt.getTime()}`;
+      try {
+        // Short until there is an answer: a check cut off by the activity's
+        // timeout must not silence the post for good.
+        if (!(await ioRedis.set(key, '1', 'EX', 600, 'NX'))) continue;
+        const problem = await this._postService.problemOfScheduledPost(
+          post.organizationId,
+          post.id
+        );
+        if (problem === 'unknown') {
+          await ioRedis.del(key);
+          continue;
+        }
+        await ioRedis.set(key, '1', 'EX', 2 * 86_400);
+        if (!problem) continue;
+        // Without a plan nothing goes out, and that has its own notice.
+        if (
+          process.env.STRIPE_SECRET_KEY &&
+          !(await this._subscriptionService.getSubscription(
+            post.organizationId
+          ))
+        ) {
+          continue;
+        }
+        await this._notificationService.inAppNotification(
+          post.organizationId,
+          'Your post for tomorrow needs a change',
+          `Your post for tomorrow needs a change: ${problem.channel}: ${problem.reason}. Fix it now and it will go out on time.`,
+          true,
+          true,
+          'fail',
+          undefined,
+          post.id
+        );
+        told++;
+      } catch (err) {
+        // One post failing its check does not skip the rest; next hour again.
+        try {
+          await ioRedis.del(key);
+        } catch {
+          // Redis is down: the claim expires by itself.
+        }
+      }
+    }
+    if (told) {
+      Logger.log(`${told} of ${posts.length} posts need a change`, 'PostCheck');
+    }
+    return { posts: posts.length, told };
+  }
+
   @ActivityMethod()
   async updatePost(
     id: string,

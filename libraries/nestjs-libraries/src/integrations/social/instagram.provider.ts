@@ -54,6 +54,11 @@ export const IG_COLLABORATORS_MAX = 3;
 export const instagramOverLimit = (count: number) =>
   `Instagram allows up to ${IG_CAROUSEL_MAX} photos or videos in one post. You have ${count}, so remove ${count - IG_CAROUSEL_MAX}.`;
 
+// Meta's Help Center: a professional account needs this many.
+const TRIAL_REEL_FOLLOWERS = 200;
+export const TRIAL_REEL_REFUSED =
+  'Instagram offers Trial Reels only to public accounts with at least 200 followers. Untick Trial Reel and try again to publish it as a regular Reel.';
+
 @Rules(
   "Instagram should have at least one attachment, up to 20 pictures and videos together (a carousel). For a story every picture or video is published as its own story, in order. Up to 3 collaborators, not on stories"
 )
@@ -139,6 +144,65 @@ export class InstagramProvider
     return true;
   }
 
+  // For the composer, which greys the option out on an account too small for it.
+  // An unknown count blocks nothing: scheduling asks Instagram itself.
+  async trialReels(
+    token: string,
+    _data: unknown,
+    igId: string,
+    _integration?: unknown,
+    type = 'graph.facebook.com'
+  ): Promise<{ offered: boolean }> {
+    try {
+      const [accessToken] = token.split('___');
+      const response = await this.httpFetch(
+        `https://${type}/${META_GRAPH_API_VERSION}/${igId}?fields=followers_count&access_token=${accessToken}`,
+        { signal: AbortSignal.timeout(10_000) }
+      );
+      const { followers_count: followers } = await response.json();
+      return {
+        offered: !(
+          typeof followers === 'number' && followers < TRIAL_REEL_FOLLOWERS
+        ),
+      };
+    } catch {
+      return { offered: true };
+    }
+  }
+
+  // Meta has no field that says whether an account can use Trial Reels: it
+  // refuses the container, so the customer found out when the post was due.
+  // A container publishes nothing and expires after a day. Only Instagram's
+  // own "not on this account" counts as a no; anything else (an expired
+  // token, a limit, a timeout) is unknown and must not stop the scheduling.
+  async trialReelSupport(
+    igId: string,
+    token: string,
+    videoUrl: string,
+    type = 'graph.facebook.com'
+  ): Promise<'yes' | 'no' | 'unknown'> {
+    try {
+      const [accessToken] = token.split('___');
+      const params = new URLSearchParams({
+        media_type: 'REELS',
+        video_url: videoUrl,
+        trial_params: JSON.stringify({ graduation_strategy: 'MANUAL' }),
+        access_token: accessToken,
+      });
+      const response = await this.httpFetch(
+        `https://${type}/${META_GRAPH_API_VERSION}/${igId}/media?${params}`,
+        { method: 'POST', signal: AbortSignal.timeout(10_000) }
+      );
+      if (response.ok) {
+        return 'yes';
+      }
+      const { error } = await response.json();
+      return error?.error_subcode === 2207081 ? 'no' : 'unknown';
+    } catch {
+      return 'unknown';
+    }
+  }
+
   async refreshToken(refresh_token: string): Promise<AuthTokenDetails> {
     return {
       refreshToken: '',
@@ -186,7 +250,7 @@ export class InstagramProvider
     if (body.indexOf('2207081') > -1) {
       return {
         type: 'bad-body' as const,
-        value: "This account doesn't support Trial Reels",
+        value: TRIAL_REEL_REFUSED,
       };
     }
 

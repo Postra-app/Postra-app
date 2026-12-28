@@ -21,6 +21,10 @@ export class InstagramDto {
   post_type: 'post' | 'story';
 
   @IsOptional()
+  @JSONSchema({
+    description:
+      'Shares the reel only with people who do not follow the account. Set it only when the user asks for a Trial Reel. Instagram does not offer Trial Reels to every account: when scheduling is refused for that reason, ask the user whether to publish it as a regular Reel, and never switch it without asking',
+  })
   is_trial_reel?: boolean;
 
   @IsIn(['MANUAL', 'SS_PERFORMANCE'])

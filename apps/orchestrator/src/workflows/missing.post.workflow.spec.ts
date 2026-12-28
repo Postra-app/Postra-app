@@ -6,12 +6,14 @@
 const search = jest.fn();
 const mockProxyOptions: unknown[] = [];
 const check = jest.fn().mockResolvedValue(undefined);
+const checkPosts = jest.fn().mockResolvedValue(undefined);
 const continueAsNew = jest.fn().mockResolvedValue(undefined);
 const sleep = jest.fn().mockResolvedValue(undefined);
 jest.mock('@temporalio/workflow', () => ({
   proxyActivities: (opts: unknown) => (mockProxyOptions.push(opts), {
     searchForMissingThreeHoursPosts: search,
     checkChannelsBeforePosting: check,
+    checkPostsBeforePosting: checkPosts,
   }),
   patched: () => true,
   sleep: (...a: any[]) => sleep(...a),
@@ -64,3 +66,12 @@ describe('missingPostWorkflow channel check', () => {
   });
 });
 
+describe('missingPostWorkflow post check', () => {
+  it('runs every hour, and one failure stops nothing', async () => {
+    search.mockResolvedValue([]);
+    checkPosts.mockRejectedValueOnce(new Error('db down'));
+    await missingPostWorkflow();
+    expect(checkPosts).toHaveBeenCalledTimes(24);
+    expect(continueAsNew).toHaveBeenCalledTimes(1);
+  });
+});
