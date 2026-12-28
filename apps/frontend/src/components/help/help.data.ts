@@ -182,7 +182,7 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
       "Feed images are automatically cropped to Instagram's allowed aspect ratios.",
     ],
     composer: [
-      'Post Type: Post / Reel (a video is published as a Reel) or Story.',
+      'Post Type: Post / Reel (a video is published as a Reel) or Story. A Story with several photos or videos goes out as separate Stories, one after another.',
       "Collaborators: invite up to 3 public accounts to co-author (not available for Stories).",
       'Trial Reel: show a Reel to non-followers first, with manual or performance-based graduation to everyone.',
       'First comments: click "Add comment" to publish a text comment under the post right after it goes live, each with its own Delay. It is decided per channel from what Meta granted when you connected - if the button is missing, reconnect the channel.',

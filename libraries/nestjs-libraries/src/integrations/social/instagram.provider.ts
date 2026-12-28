@@ -48,12 +48,14 @@ export const IG_ALT_TEXT_MAX = 1000;
 // Meta: "Carousels are limited to 20 images, videos, or a mix of the two"
 // (instagram-platform/content-publishing).
 export const IG_CAROUSEL_MAX = 20;
+// Meta's reference for POST /media: "A list of up to 3 instagram usernames".
+export const IG_COLLABORATORS_MAX = 3;
 /** What the customer reads when a post has too many pictures and videos. */
 export const instagramOverLimit = (count: number) =>
   `Instagram allows up to ${IG_CAROUSEL_MAX} photos or videos in one post. You have ${count}, so remove ${count - IG_CAROUSEL_MAX}.`;
 
 @Rules(
-  "Instagram should have at least one attachment, up to 20 pictures and videos together (a carousel), if it's a story, it can have only one picture"
+  "Instagram should have at least one attachment, up to 20 pictures and videos together (a carousel). For a story every picture or video is published as its own story, in order. Up to 3 collaborators, not on stories"
 )
 export class InstagramProvider
   extends SocialAbstract
@@ -113,6 +115,12 @@ export class InstagramProvider
     }
     if (firstPost.length > IG_CAROUSEL_MAX) {
       return instagramOverLimit(firstPost.length);
+    }
+    if (
+      settings?.post_type !== 'story' &&
+      (settings?.collaborators?.length ?? 0) > IG_COLLABORATORS_MAX
+    ) {
+      return `Instagram allows up to ${IG_COLLABORATORS_MAX} collaborators on one post`;
     }
     if (settings?.is_trial_reel) {
       if ((firstPost?.length ?? 0) > 1) {
@@ -1133,14 +1141,31 @@ export class InstagramProvider
       // Stories don't support carousels - publish each media as a separate story
       let lastMediaId = '';
       let lastPermalink = '';
-      for (const mediaCreationId of medias) {
-        const mediaId = await this.publishStory(
-          type,
-          id,
-          mediaCreationId,
-          accessToken,
-          userToken || accessToken
-        );
+      for (const [published, mediaCreationId] of medias.entries()) {
+        let mediaId: string;
+        try {
+          mediaId = await this.publishStory(
+            type,
+            id,
+            mediaCreationId,
+            accessToken,
+            userToken || accessToken
+          );
+        } catch (err) {
+          if (!published) {
+            throw err;
+          }
+          // The stories before this one are live. Any error that lets the
+          // post run again (an expired token) would publish them twice.
+          throw new BadBody(
+            'instagram',
+            '{}',
+            '{}',
+            `${published} of ${medias.length} Stories were published, the next one was refused: ${
+              (err as Error)?.message || 'Unknown Error'
+            }. Post only the remaining ones again`
+          );
+        }
         lastMediaId = mediaId;
 
         const permalink = await this.permalinkOf(
