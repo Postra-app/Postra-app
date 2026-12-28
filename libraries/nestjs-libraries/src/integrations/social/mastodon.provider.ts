@@ -55,10 +55,13 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
   // A server the customer named is reached through the guarded fetch, which
   // checks the address of every connection. The Request makes the runtime write
   // the form out: the undici package does not recognise the runtime's FormData.
-  protected override httpFetch = ((url: string, init?: RequestInit) =>
-    url.startsWith(`${defaultMastodonUrl()}/`)
-      ? fetch(url, init)
-      : instanceFetch(new Request(url, init))) as typeof globalThis.fetch;
+  protected override httpFetch = ((url: string, init?: RequestInit) => {
+    const own = new URL(defaultMastodonUrl()).origin;
+    const { origin, pathname, search } = new URL(url);
+    return origin === own
+      ? fetch(`${own}${pathname}${search}`, init)
+      : instanceFetch(new Request(url, init));
+  }) as typeof globalThis.fetch;
 
   // Mastodon had no media check, so a post the platform refuses
   // was scheduled without a word and failed at publish time.
@@ -126,7 +129,7 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
   async registerOnServer(
     typed: string
   ): Promise<ClientInformation | undefined> {
-    if (typed.trim() === this.defaultServer) {
+    if (String(typed).trim() === this.defaultServer) {
       return undefined;
     }
     const server = mastodonServer(typed);

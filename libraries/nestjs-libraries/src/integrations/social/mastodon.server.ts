@@ -11,9 +11,13 @@ const HOST =
 
 // The server in what a person types: `fosstodon.org`,
 // `https://fosstodon.org/@name` or `@name@fosstodon.org`. Null when it is not
-// the public name of a server: an IP address, a port, a name without a dot.
-export function mastodonServer(typed: string): string | null {
-  const text = (typed || '').trim();
+// the public name of a server: an IP address, a port, a name without a dot, or
+// not one piece of text (`?externalUrl=a&externalUrl=b` arrives as a list).
+export function mastodonServer(typed: unknown): string | null {
+  if (typeof typed !== 'string') {
+    return null;
+  }
+  const text = typed.trim();
   const address = /^https?:\/\//i.test(text)
     ? text
     : `https://${text.slice(text.lastIndexOf('@') + 1)}`;

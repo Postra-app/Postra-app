@@ -31,6 +31,9 @@ describe('the server in what a person types', () => {
     'https://fosstodon.org:8443',
     'https://user:pass@fosstodon.org',
   ])('refuses "%s"', (typed) => expect(mastodonServer(typed)).toBeNull());
+
+  it('refuses a list: the same parameter sent twice', () =>
+    expect(mastodonServer(['fosstodon.org', 'a.example'])).toBeNull());
 });
 
 describe('a Mastodon account on another server', () => {
@@ -50,6 +53,13 @@ describe('a Mastodon account on another server', () => {
     plain.mockReset();
   });
   afterAll(() => plain.mockRestore());
+
+  it('refuses a list with the sentence, not with a crash', async () => {
+    await expect(
+      provider.registerOnServer(['fosstodon.org', 'a.example'] as never)
+    ).rejects.toThrow('Not the address of a Mastodon server');
+    expect(guarded).not.toHaveBeenCalled();
+  });
 
   it('registers there through the guarded fetch, with a form that server can read', async () => {
     guarded.mockResolvedValue(
