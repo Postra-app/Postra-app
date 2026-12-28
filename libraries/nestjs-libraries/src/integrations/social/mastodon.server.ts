@@ -37,7 +37,11 @@ export const isDefaultMastodon = (server: string) =>
   new URL(defaultMastodonUrl()).hostname === server;
 
 // The address of the server a channel lives on, from its account id.
-export function mastodonUrlOf(accountId: string): string {
+// Reconnecting takes that id from the address of the page, so it may be a list.
+export function mastodonUrlOf(accountId: unknown): string {
+  if (typeof accountId !== 'string') {
+    return defaultMastodonUrl();
+  }
   const at = accountId.lastIndexOf('@');
   const server = at > 0 ? mastodonServer(accountId.slice(at + 1)) : null;
   return server ? `https://${server}` : defaultMastodonUrl();

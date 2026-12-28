@@ -36,6 +36,13 @@ describe('the server in what a person types', () => {
     expect(mastodonServer(['fosstodon.org', 'a.example'])).toBeNull());
 });
 
+it('reads no server from an id sent as a list', () => {
+  delete process.env.MASTODON_URL;
+  expect(mastodonUrlOf(['1@fosstodon.org', '2@a.example'])).toBe(
+    'https://mastodon.social'
+  );
+});
+
 describe('a Mastodon account on another server', () => {
   const provider = new MastodonProvider();
   const plain = jest.spyOn(globalThis, 'fetch');
