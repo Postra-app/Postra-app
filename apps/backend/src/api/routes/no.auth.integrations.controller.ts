@@ -381,6 +381,16 @@ export class NoAuthIntegrationsController {
         400
       );
     }
+    // An attempt finishes on the platform it was started for: the plan and the
+    // availability of that platform were checked at the start. A state from
+    // before this key existed has none.
+    const startedFor = await ioRedis.get(`platform:${body.state}`);
+    if (startedFor && startedFor !== integration) {
+      throw new HttpException(
+        'This connection attempt has expired. Please start adding the channel again.',
+        400
+      );
+    }
     // This route has no session middleware, so the recorded use had no
     // account at all: say whose attempt this is, refused or not.
     markFeatureActor(req, { organizationId: organization });

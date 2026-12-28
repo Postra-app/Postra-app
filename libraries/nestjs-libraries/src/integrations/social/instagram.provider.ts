@@ -100,6 +100,10 @@ export class InstagramProvider
     return 2200;
   }
 
+  commentWithoutText() {
+    return 'An Instagram comment needs text.';
+  }
+
   override async checkValidity(
     [firstPost]: Array<ValidityMedia[]>,
     settings: any
@@ -398,6 +402,7 @@ export class InstagramProvider
     // failing one by one and the user is told what to do (upstream 28730a0c).
     if (
       body.indexOf('You cannot access the app till you log in to') > -1 ||
+      body.indexOf('needs to complete a checkpoint') > -1 ||
       body.indexOf('Session key is malformed') > -1
     ) {
       return {
@@ -1260,6 +1265,10 @@ export class InstagramProvider
   ): Promise<PostResponse[]> {
     const [accessToken, userToken] = token.split('___');
     const [commentPost] = postDetails;
+    // Comments carry no media here, so without text there is nothing to send.
+    if (!commentPost.message?.trim()) {
+      throw new BadBody(this.identifier, '{}', '{}', this.commentWithoutText());
+    }
 
     const { id: commentId } = await (
       await this.fetch(

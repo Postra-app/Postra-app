@@ -56,6 +56,10 @@ export class InstagramStandaloneProvider
     return 2200;
   }
 
+  commentWithoutText() {
+    return 'An Instagram comment needs text.';
+  }
+
   override async checkValidity(
     [firstPost]: Array<ValidityMedia[]>,
     settings: any
