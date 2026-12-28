@@ -385,6 +385,7 @@ export class PublicIntegrationsController {
         identifier: org.providerIdentifier,
         picture: org.picture,
         disabled: org.disabled,
+        refreshNeeded: org.refreshNeeded,
         profile: org.profile,
         customer: org.customer
           ? {

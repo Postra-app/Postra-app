@@ -553,11 +553,18 @@ export const MainBillingComponent: FC<{
                 'No, keep it'
               ))
             ) {
-              const discountResponse = await fetch('/billing/check-discount');
-              // the retention offer is optional — a failure must not block cancelling
-              const checkDiscount = discountResponse.ok
-                ? await discountResponse.json()
-                : {};
+              // the retention offer is optional: neither a failure, nor a lost
+              // connection, nor a slow answer may block cancelling
+              setLoading(true);
+              const checkDiscount = await Promise.race<{ offerCoupon?: boolean }>([
+                fetch('/billing/check-discount')
+                  .then((answer) => (answer.ok ? answer.json() : {}))
+                  .catch(() => ({})),
+                new Promise((resolve) =>
+                  setTimeout(() => resolve({}), 5000)
+                ),
+              ]);
+              setLoading(false);
               // Closing a window of this flow (cross, Escape, the backdrop)
               // left it waiting for good and said nothing: the customer
               // believed the plan was cancelled and was charged again. A
