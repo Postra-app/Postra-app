@@ -1051,7 +1051,11 @@ export const AddProviderComponent: FC<{
                           item.isWeb3,
                           item.isChromeExtension,
                           item.customFields,
-                          item.defaultServer
+                          // Nothing to type first when the plan has no
+                          // room: the server answers with the plan window.
+                          lockedByTier || channelsFull
+                            ? undefined
+                            : item.defaultServer
                         ),
                       }
                     : {})}
