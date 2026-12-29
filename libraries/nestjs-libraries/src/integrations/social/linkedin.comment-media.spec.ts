@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { LINKEDIN_API_VERSION, LinkedinProvider } from './linkedin.provider';
+import { LinkedinProvider } from './linkedin.provider';
 import { LinkedinPageProvider } from './linkedin.page.provider';
 
 // The Comments API takes an image in a comment (content[].entity.image), and
@@ -31,7 +31,7 @@ describe.each([
   };
 
   it('sends the photo with the text', async () => {
-    const { body, headers, uploads } = await comment('Book now', ['https://cdn.test/a.jpg']);
+    const { body, uploads } = await comment('Book now', ['https://cdn.test/a.jpg']);
     expect(uploads).toBe(1);
     expect(body).toEqual({
       actor,
@@ -39,7 +39,15 @@ describe.each([
       message: { text: 'Book now' },
       content: [{ entity: { image: 'urn:li:image:abc' } }],
     });
-    expect(headers['LinkedIn-Version']).toBe(LINKEDIN_API_VERSION);
+  });
+
+  // On 202611 LinkedIn refuses every comment from our channels: 403 "Not
+  // enough permissions to access: partnerApiSocialActions.CREATE.20261101".
+  it('creates the comment on the version our permissions cover', async () => {
+    for (const paths of [[], ['https://cdn.test/a.jpg']]) {
+      const { headers } = await comment('Book now', paths);
+      expect(headers['LinkedIn-Version']).toBe('202306');
+    }
   });
 
   it('sends the text alone without a photo, and for a video saved earlier', async () => {
