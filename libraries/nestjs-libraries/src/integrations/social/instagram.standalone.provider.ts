@@ -154,8 +154,10 @@ export class InstagramStandaloneProvider
   async generateAuthUrl() {
     const state = makeSecureId(6);
     return {
+      // Keep the slash after "authorize": without it an iPhone opens the app
+      // instead of the consent page (auth-url.app-links.spec.ts).
       url:
-        `https://www.instagram.com/oauth/authorize?enable_fb_login=0&client_id=${
+        `https://www.instagram.com/oauth/authorize/?enable_fb_login=0&client_id=${
           process.env.INSTAGRAM_APP_ID
         }&redirect_uri=${encodeURIComponent(
           `${
