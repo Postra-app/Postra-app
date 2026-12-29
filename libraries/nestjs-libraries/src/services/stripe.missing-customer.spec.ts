@@ -194,6 +194,36 @@ describe('a Stripe customer we stored and Stripe no longer has', () => {
     });
   });
 
+  // UK invoices of a partnership must name the partners and an address. Those
+  // are personal data, so they come from the deployment, never from the code.
+  describe('with STRIPE_INVOICE_FOOTER set', () => {
+    const footer = 'Acme Trading, 1 High Street, Exampletown';
+    beforeEach(() => {
+      process.env.STRIPE_INVOICE_FOOTER = `  ${footer} `;
+    });
+    afterEach(() => {
+      delete process.env.STRIPE_INVOICE_FOOTER;
+    });
+
+    it('puts it on the invoices of a new customer', async () => {
+      createCustomer.mockResolvedValueOnce({ id: 'cus_new' });
+      const { service } = build(null);
+
+      await service.createOrGetCustomer(org(null) as any);
+      expect(createCustomer.mock.calls[0][0].invoice_settings).toEqual({ footer });
+    });
+
+    it('puts it on the invoices of a customer we already have', async () => {
+      retrieveCustomer.mockResolvedValueOnce({ id: 'cus_live', deleted: false });
+      const { service } = build('cus_live');
+
+      await service.createOrGetCustomer(org('cus_live') as any);
+      expect(updateCustomer).toHaveBeenCalledWith('cus_live', {
+        invoice_settings: { footer },
+      });
+    });
+  });
+
   it('does not create a duplicate customer when Stripe merely hiccups', async () => {
     retrieveCustomer.mockRejectedValueOnce(
       Object.assign(new Error('connection error'), { type: 'api_connection_error' })

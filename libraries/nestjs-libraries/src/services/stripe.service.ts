@@ -38,10 +38,14 @@ import {
 } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
 
 // One Stripe account serves every B K Company business, so each Postra
-// invoice names the trading name itself.
-export const POSTRA_INVOICE_SETTINGS = {
-  footer: 'B K Company trading as Postra',
-};
+// invoice names the trading name itself. STRIPE_INVOICE_FOOTER replaces the
+// line where the law asks for more than the name (in the UK, the partners and
+// an address for documents: Companies Act 2006, sections 1201 and 1202).
+export const postraInvoiceSettings = () => ({
+  footer:
+    process.env.STRIPE_INVOICE_FOOTER?.trim() ||
+    'B K Company trading as Postra',
+});
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_nothing');
 
@@ -1376,7 +1380,7 @@ export class StripeService {
     if (organization.paymentId && (await this.customerExists(organization))) {
       // Customers made before the footer existed get it on their next checkout.
       await stripe.customers.update(organization.paymentId, {
-        invoice_settings: POSTRA_INVOICE_SETTINGS,
+        invoice_settings: postraInvoiceSettings(),
       });
       return organization.paymentId;
     }
@@ -1402,7 +1406,7 @@ export class StripeService {
             ? billingUser.user.email
             : `${billingUser.user.email}@postra.co.uk`,
         name: organization.name,
-        invoice_settings: POSTRA_INVOICE_SETTINGS,
+        invoice_settings: postraInvoiceSettings(),
       },
       { idempotencyKey: `customer-${organization.id}-${seen ?? 'none'}` }
     );
