@@ -15,14 +15,15 @@ const ack = (lang: string): string =>
 
 describe('the consent given at checkout', () => {
   it.each([
-    ['en', 'fully provided', 'pay for the days'],
-    ['pl', 'po pełnym wykonaniu usługi', 'zapłacę za okres'],
-    ['de', 'vollständig erbracht', 'bezahle ich'],
-    ['fr', 'entièrement fourni', 'je paierai'],
-    ['es', 'prestado por completo', 'pagaré'],
-  ])('%s: the right ends with full performance, used days are paid', (lang, end, pay) => {
+    ['en', 'fully provided', 'pay for the days', 'that payment back in full'],
+    ['pl', 'po pełnym wykonaniu usługi', 'zapłacę za okres', 'z powrotem w całości'],
+    ['de', 'vollständig erbracht', 'bezahle ich', 'Zahlung vollständig zurück'],
+    ['fr', 'entièrement fourni', 'je paierai', 'remboursé en totalité'],
+    ['es', 'prestado por completo', 'pagaré', 'ese pago completo'],
+  ])('%s: the right ends with full performance, used days are paid, the first payment comes back', (lang, end, pay, back) => {
     expect(ack(lang)).toContain(end);
     expect(ack(lang)).toContain(pay);
+    expect(ack(lang)).toContain(back);
   });
 
   it('falls back to the same English text', () => {

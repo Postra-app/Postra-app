@@ -617,7 +617,7 @@
   "billing_consent_required": "Veuillez confirmer que vous acceptez les Conditions d'abonnement pour continuer.",
   "billing_consent_agree": "J'accepte les",
   "billing_consent_terms_link": "Conditions d'abonnement et politique de remboursement",
-  "billing_consent_ack": ". Je demande que le service commence immédiatement, avant la fin du délai de rétractation de 14 jours. Si je me rétracte pendant ce délai, je paierai les jours pendant lesquels le service a été fourni. Je perds mon droit de rétractation une fois le service entièrement fourni.",
+  "billing_consent_ack": ". Je demande que le service commence immédiatement, avant la fin du délai de rétractation de 14 jours. Si je résilie dans les 14 jours suivant mon premier paiement, ce paiement m'est remboursé en totalité. Si je me rétracte d'un forfait ultérieur pendant ses 14 jours, je paierai les jours pendant lesquels le service a été fourni. Je perds mon droit de rétractation une fois le service entièrement fourni.",
   "billing_per_month": "/ mois",
   "billing_per_year": "/ an",
   "billing_order_summary": "Récapitulatif de la commande",

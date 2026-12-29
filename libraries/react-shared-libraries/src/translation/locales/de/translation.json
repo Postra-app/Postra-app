@@ -617,7 +617,7 @@
   "billing_consent_required": "Bitte bestätigen Sie, dass Sie den Abonnementbedingungen zustimmen, um fortzufahren.",
   "billing_consent_agree": "Ich stimme den",
   "billing_consent_terms_link": "Abonnementbedingungen & Erstattungsrichtlinie",
-  "billing_consent_ack": " zu. Bitte beginnen Sie sofort mit der Leistung, vor Ablauf der 14-tägigen Widerrufsfrist. Wenn ich in dieser Zeit widerrufe, bezahle ich die Tage, an denen die Leistung erbracht wurde. Mein Widerrufsrecht erlischt, sobald die Leistung vollständig erbracht ist.",
+  "billing_consent_ack": " zu. Bitte beginnen Sie sofort mit der Leistung, vor Ablauf der 14-tägigen Widerrufsfrist. Wenn ich innerhalb von 14 Tagen nach meiner ersten Zahlung kündige, bekomme ich diese Zahlung vollständig zurück. Wenn ich einen späteren Tarif innerhalb seiner 14 Tage widerrufe, bezahle ich die Tage, an denen die Leistung erbracht wurde. Mein Widerrufsrecht erlischt, sobald die Leistung vollständig erbracht ist.",
   "billing_per_month": "/ Monat",
   "billing_per_year": "/ Jahr",
   "billing_order_summary": "Bestellübersicht",
