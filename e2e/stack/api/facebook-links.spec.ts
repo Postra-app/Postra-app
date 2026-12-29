@@ -25,12 +25,14 @@ test('counts the posts with a link of this Page, this month, before this date', 
     const edited = await add('2031-05-02T10:00:00Z', { state: 'QUEUE' });
     const plain = await add('2031-05-03T10:00:00Z', { content: '<p>No link, a comment has it</p>' });
     await add('2031-05-03T10:00:00Z', { parentPostId: plain.id });
+    // Deleted in Postra after it went out: still on the Page.
+    await add('2031-05-04T09:00:00Z', { deletedAt: new Date() });
     // None of these count.
     await add('2031-04-30T23:59:00Z');
     await add('2031-05-20T10:00:00Z');
     await add('2031-05-04T10:00:00Z', { state: 'DRAFT' });
     await add('2031-05-04T10:00:00Z', { state: 'ERROR' });
-    await add('2031-05-04T10:00:00Z', { deletedAt: new Date() });
+    await add('2031-05-04T10:00:00Z', { state: 'QUEUE', deletedAt: new Date() });
     await add('2031-05-04T10:00:00Z', { integrationId: second.id });
     await add('2031-05-04T10:00:00Z', { content: '<p>Write to us: https://wa.me/441234567890</p>' });
 
@@ -40,8 +42,8 @@ test('counts the posts with a link of this Page, this month, before this date', 
       return res.json();
     };
     const at = { integration: page.id, date: '2031-05-10T09:00:00.000Z' };
-    expect(await count(mine, at)).toEqual({ count: 3 });
-    expect(await count(mine, { ...at, group: edited.group })).toEqual({ count: 2 });
+    expect(await count(mine, at)).toEqual({ count: 4 });
+    expect(await count(mine, { ...at, group: edited.group })).toEqual({ count: 3 });
     // Someone else's Page, and a date that is none.
     expect(await count(other, at)).toEqual({ count: 0 });
     expect(await count(mine, { ...at, date: 'x' })).toEqual({ count: 0 });

@@ -121,8 +121,8 @@ export function sanitizeSecrets(text: string) {
 }
 
 // LinkedIn answers with the chain of its own Java errors, and the reason after
-// "serviceErrorMessage:" at the end of it. The whole chain went into the email
-// about a failed comment (29 December 2026).
+// "serviceErrorMessage:" at the end of it. Only that reason means anything to
+// the person who reads the failure email.
 function withoutJavaErrors(message: string): string {
   if (!/\b(?:java|com\.linkedin)\.[\w.]+Exception\b/.test(message)) {
     return message;

@@ -199,8 +199,8 @@ export class PostsRepository {
       where: {
         organizationId: orgId,
         integrationId,
-        deletedAt: null,
-        state: { in: ['QUEUE', 'PUBLISHED'] },
+        // Deleting a published post here leaves it on the platform.
+        OR: [{ state: 'PUBLISHED' }, { state: 'QUEUE', deletedAt: null }],
         publishDate: {
           gte: new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)),
           lte: date,
