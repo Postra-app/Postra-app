@@ -1,6 +1,10 @@
 'use client';
 
-import { FC, useCallback } from 'react';
+import { FC, MouseEvent, useCallback } from 'react';
+import {
+  goToPlatform,
+  waitsAfterTap,
+} from '@gitroom/frontend/components/launches/helpers/go.to.platform';
 import { buttonClass } from '@gitroom/frontend/components/ui/button';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
@@ -28,9 +32,18 @@ export const ConnectInviteClient: FC<{
   const goUrl = `${backendUrl}/integrations/invite/${encodeURIComponent(
     token
   )}/go?provider=${encodeURIComponent(provider)}`;
-  const go = useCallback(() => {
-    window.location.href = goUrl;
-  }, [goUrl]);
+  const go = useCallback(
+    (event?: MouseEvent) => {
+      // The link does the same by itself; on an iPhone the tap has to pass
+      // first, or the Instagram app opens instead of the consent page.
+      if (!waitsAfterTap(provider)) {
+        return;
+      }
+      event?.preventDefault();
+      goToPlatform(provider, goUrl);
+    },
+    [goUrl, provider]
+  );
 
   if (hasMetaChecklist(provider)) {
     return (
@@ -53,7 +66,7 @@ export const ConnectInviteClient: FC<{
       </p>
       {/* A link, not a button: a client tapping it on a slow phone before
           the page has hydrated still gets to the platform. */}
-      <a href={goUrl} className={buttonClass()}>
+      <a href={goUrl} onClick={go} className={buttonClass()}>
         {t('connect_invite_continue', 'Continue to {{provider}}', {
           provider: providerName,
         })}
