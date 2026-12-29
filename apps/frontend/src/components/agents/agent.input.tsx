@@ -37,7 +37,6 @@ export const Input = ({
   const showPoweredBy = !copilotContext.copilotApiConfig?.publicApiKey;
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [isComposing, setIsComposing] = useState(false);
 
   const handleDivClick = (event: React.MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
@@ -161,10 +160,13 @@ export const Input = ({
             dictation.cancel();
             write(event.target.value);
           }}
-          onCompositionStart={() => setIsComposing(true)}
-          onCompositionEnd={() => setIsComposing(false)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && !isComposing) {
+            // Asked of the event, not kept in state: a redraw when composing
+            // ends comes before Firefox reports the new text, and lost it.
+            // 229 is Safari's Enter that only confirms the composed letters.
+            const composing =
+              event.nativeEvent.isComposing || event.keyCode === 229;
+            if (event.key === 'Enter' && !event.shiftKey && !composing) {
               event.preventDefault();
               send();
             }
