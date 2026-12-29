@@ -2796,5 +2796,10 @@
   "billing_order_vat": "VAT",
   "mastodon_server_title": "Connect Mastodon",
   "mastodon_server_label": "Your Mastodon server",
-  "mastodon_server_hint": "It is the last part of your Mastodon name: for @anna@fosstodon.org, type fosstodon.org."
+  "mastodon_server_hint": "It is the last part of your Mastodon name: for @anna@fosstodon.org, type fosstodon.org.",
+  "facebook_links_title": "This is your {{nth}} Facebook post with a link this month.",
+  "facebook_links_explanation": "Facebook may limit Pages to {{limit}} a month, so people might not be able to click this link. This limit is set by Facebook, not by Postra. Posts without a link have no limit. If you need more links, Facebook sells a higher limit with its Meta One plans.",
+  "facebook_links_help": "How the limit works",
+  "help_ch_facebook_composer_5": "Links: Facebook may limit a Page to 8 posts, reels and comments with a link a month. The limit is set by Facebook, not by Postra, it starts again on the first of each month, and not every Page has it. Past it, people might not be able to click the link. Posts without a link have no limit.",
+  "help_ch_facebook_composer_6": "To save your links: links to Facebook, Instagram, WhatsApp and Threads don't count, and neither do more links in the comments of a post that already has one. You can also put your website in your Page's details and keep links for the posts that need them most. Only Facebook can raise the limit, with a Meta One plan you buy from Meta."
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { FacebookLinkNote } from '@gitroom/frontend/components/new-launch/facebook-link-note';
 import React, {
   FC,
   useCallback,
@@ -422,6 +423,7 @@ export const EditorWrapper: FC<{
             </div>
           ) : null;
         })}
+      {!dummy && !isCreateSet && <FacebookLinkNote />}
       {isCreateSet && current !== 'global' && (
         <>
           <div className="text-center absolute w-full h-full left-0 top-0 items-center justify-center flex z-101 flex-col gap-[16px]">

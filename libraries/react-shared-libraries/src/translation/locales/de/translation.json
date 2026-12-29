@@ -2020,5 +2020,8 @@
   "billing_buyer_eu_vat": "Unternehmen mit USt-IdNr.",
   "billing_buyer_eu_vat_note": "Sie zahlen den Nettopreis und führen die MwSt. selbst ab (Reverse Charge). Die Nummer muss im EU-Register VIES aktiv sein.",
   "billing_vat_note": "Preise inklusive {{vat}} % MwSt. Nettopreis: {{net}}. Unternehmen mit USt-IdNr. zahlen den Nettopreis.",
-  "billing_order_vat": "MwSt."
+  "billing_order_vat": "MwSt.",
+  "facebook_links_title": "Das ist dein {{nth}} Facebook-Beitrag mit einem Link in diesem Monat.",
+  "facebook_links_explanation": "Facebook kann Seiten auf {{limit}} pro Monat begrenzen, dann lässt sich dieser Link möglicherweise nicht anklicken. Dieses Limit legt Facebook fest, nicht Postra. Beiträge ohne Link haben kein Limit. Wenn du mehr Links brauchst, verkauft Facebook ein höheres Limit mit den Meta-One-Tarifen.",
+  "facebook_links_help": "So funktioniert das Limit"
 }

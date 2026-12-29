@@ -2796,5 +2796,10 @@
   "billing_order_vat": "VAT",
   "mastodon_server_title": "Podłącz Mastodon",
   "mastodon_server_label": "Twój serwer Mastodon",
-  "mastodon_server_hint": "To ostatnia część Twojej nazwy w Mastodonie: dla @anna@fosstodon.org wpisz fosstodon.org."
+  "mastodon_server_hint": "To ostatnia część Twojej nazwy w Mastodonie: dla @anna@fosstodon.org wpisz fosstodon.org.",
+  "facebook_links_title": "To Twój {{nth}} post z linkiem na Facebooku w tym miesiącu.",
+  "facebook_links_explanation": "Facebook może ograniczać Strony do {{limit}} miesięcznie, więc tego linku może nie dać się kliknąć. Ten limit ustala Facebook, nie Postra. Posty bez linku nie mają limitu. Jeśli potrzebujesz więcej linków, Facebook sprzedaje wyższy limit w planach Meta One.",
+  "facebook_links_help": "Jak działa ten limit",
+  "help_ch_facebook_composer_5": "Linki: Facebook może ograniczać Stronę do 8 postów, rolek i komentarzy z linkiem miesięcznie. Ten limit ustala Facebook, nie Postra, liczy się od nowa pierwszego dnia miesiąca i nie dotyczy każdej Strony. Po jego przekroczeniu linku może nie dać się kliknąć. Posty bez linku nie mają limitu.",
+  "help_ch_facebook_composer_6": "Jak oszczędzać linki: linki do Facebooka, Instagrama, WhatsAppa i Threads się nie liczą, tak samo kolejne linki w komentarzach pod postem, który już ma link. Możesz też wpisać adres swojej strony w informacjach o Stronie na Facebooku, a linki zostawić na najważniejsze posty. Wyższy limit daje tylko Facebook, w planie Meta One kupowanym u Mety."
 }

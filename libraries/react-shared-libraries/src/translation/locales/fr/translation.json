@@ -2020,5 +2020,8 @@
   "billing_buyer_eu_vat": "Entreprise avec numéro de TVA intracommunautaire",
   "billing_buyer_eu_vat_note": "Vous payez le prix hors taxes et déclarez vous-même la TVA (autoliquidation). Le numéro doit être actif dans le registre européen VIES.",
   "billing_vat_note": "Les prix incluent {{vat}} % de TVA. Prix hors taxes : {{net}}. Une entreprise avec un numéro de TVA intracommunautaire paie le prix hors taxes.",
-  "billing_order_vat": "TVA"
+  "billing_order_vat": "TVA",
+  "facebook_links_title": "C'est votre {{nth}} publication Facebook avec un lien ce mois-ci.",
+  "facebook_links_explanation": "Facebook peut limiter les Pages à {{limit}} par mois : il se peut donc que ce lien ne soit pas cliquable. Cette limite est fixée par Facebook, pas par Postra. Les publications sans lien n'ont pas de limite. Si vous avez besoin de plus de liens, Facebook vend une limite plus élevée avec ses offres Meta One.",
+  "facebook_links_help": "Comment fonctionne la limite"
 }
