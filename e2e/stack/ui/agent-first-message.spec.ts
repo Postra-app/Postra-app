@@ -76,7 +76,10 @@ test('a message sent before the chat is ready goes out once it is', async ({
 
 // Enter while the chat connects, then an edit: the edited text was sent by
 // itself once the chat was ready, a command the person never confirmed.
-test('an edit after Enter cancels the waiting send', async ({ page, context }) => {
+test('an edit after Enter cancels the waiting send', async ({
+  page,
+  context,
+}) => {
   test.setTimeout(60_000);
   const prisma = database();
   const org = await throwawayOrg(prisma, {
@@ -252,4 +255,50 @@ test('a message sent during a reply goes out after it', async ({
     await org.remove();
     await prisma.$disconnect();
   }
+});
+
+// Accents and Japanese or Chinese are typed by composing: the browser puts the
+// letters together first. Firefox reports the end of that before the new text.
+// The box redrew itself in between, with the old text, and the letters were
+// gone. The events below come in Firefox's order in every browser.
+test('letters put together by the keyboard stay in the box', async ({
+  page,
+}) => {
+  await page.goto('/agents');
+  const input = page.getByPlaceholder(/Write your (post|message)/);
+  await expect(page.locator('[data-copilotkit-ready="true"]')).toBeVisible({
+    timeout: 20_000,
+  });
+  await input.press('a');
+  await expect(input).toHaveValue('a');
+  await input.evaluate(async (element) => {
+    const box = element as HTMLTextAreaElement;
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value'
+    )!.set!;
+    box.dispatchEvent(
+      new CompositionEvent('compositionstart', { bubbles: true })
+    );
+    setValue.call(box, 'aé');
+    box.dispatchEvent(
+      new CompositionEvent('compositionend', { bubbles: true, data: 'é' })
+    );
+    // React redraws here, before the browser gets to its next event.
+    await Promise.resolve();
+    box.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'é' }));
+  });
+  await expect(input).toHaveValue('aé');
+  // Enter that only confirms the letters does not send them.
+  await input.evaluate((element) =>
+    element.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+        isComposing: true,
+      })
+    )
+  );
+  await expect(input).toHaveValue('aé');
 });
