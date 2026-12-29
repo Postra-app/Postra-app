@@ -33,9 +33,13 @@ import { markPublishing } from '@gitroom/nestjs-libraries/temporal/temporal.hear
 // The Marketing API version of the /rest endpoints. LinkedIn serves a version
 // for a year (https://learn.microsoft.com/en-us/linkedin/marketing/versioning);
 // 202601 is sunset on 15 January 2027, 202611 is served until November 2027.
-// The comment call below stays on 202306: later versions of socialActions
-// comments need the Community Management API's feed scopes.
 export const LINKEDIN_API_VERSION = '202611';
+
+// Creating a comment is the one call that stays on 202306: from later versions
+// LinkedIn answers 403 "Not enough permissions to access:
+// partnerApiSocialActions.CREATE" to the scopes our profile and Page channels
+// have (w_member_social, w_organization_social).
+export const LINKEDIN_COMMENT_VERSION = '202306';
 
 const isCommentPhoto = (path?: string) =>
   !hasExtension(path || '', 'mp4') && !hasExtension(path || '', 'pdf');
@@ -841,9 +845,9 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
       {
         method: 'POST',
         headers: {
-        'LinkedIn-Version': LINKEDIN_API_VERSION,
-        'X-Restli-Protocol-Version': '2.0.0',
-        'Content-Type': 'application/json',
+          'LinkedIn-Version': LINKEDIN_COMMENT_VERSION,
+          'X-Restli-Protocol-Version': '2.0.0',
+          'Content-Type': 'application/json',
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
