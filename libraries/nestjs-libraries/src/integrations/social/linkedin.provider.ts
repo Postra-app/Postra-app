@@ -859,7 +859,23 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
           message: {
             text: post.message,
           },
-          ...(image ? { content: [{ entity: { image } }] } : {}),
+          // Version 202306 takes the photo as a digital media asset. The same id
+          // as entity.image, the field of later versions, was a 400 "Comment
+          // media object must have either urn or image url, had neither".
+          ...(image
+            ? {
+                content: [
+                  {
+                    entity: {
+                      digitalmediaAsset: image.replace(
+                        'urn:li:image:',
+                        'urn:li:digitalmediaAsset:'
+                      ),
+                    },
+                  },
+                ],
+              }
+            : {}),
         }),
       }
     );
