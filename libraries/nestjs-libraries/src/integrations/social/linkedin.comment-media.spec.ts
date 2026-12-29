@@ -2,8 +2,10 @@ import 'reflect-metadata';
 import { LinkedinProvider } from './linkedin.provider';
 import { LinkedinPageProvider } from './linkedin.page.provider';
 
-// The Comments API takes an image in a comment (content[].entity.image), and
-// it requires the text. Video is not in its documentation.
+// The Comments API takes an image in a comment, and it requires the text. Video
+// is not in its documentation. On version 202306, the one our permissions cover,
+// the image goes in entity.digitalmediaAsset: LinkedIn answered 201 to it and
+// 400 to entity.image, the field documented for later versions.
 // https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/comments-api
 describe.each([
   ['profile', () => new LinkedinProvider(), 'urn:li:person:7'],
@@ -37,7 +39,9 @@ describe.each([
       actor,
       object: 'urn:li:share:1',
       message: { text: 'Book now' },
-      content: [{ entity: { image: 'urn:li:image:abc' } }],
+      content: [
+        { entity: { digitalmediaAsset: 'urn:li:digitalmediaAsset:abc' } },
+      ],
     });
   });
 
