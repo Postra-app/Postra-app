@@ -79,6 +79,14 @@ export class PlatformBusy extends ApplicationFailure {
   }
 }
 
+// The HTTP status in an error of a platform's own library: googleapis (status,
+// code), node-telegram-bot-api (errorCode), @atproto (status), twitter-api-v2
+// (code). Some keep it as text, next to codes such as ECONNRESET.
+const libraryStatus = (err: any): number | undefined =>
+  [err?.status, err?.errorCode, err?.code, err?.response?.status]
+    .map(Number)
+    .find((status) => status >= 100 && status < 600);
+
 // Thrown when the platform accepted our upload but its media processing did
 // not finish inside the activity budget. nonRetryable: the post may already
 // be live on the platform, and an automatic retry of the whole publish is
@@ -244,6 +252,27 @@ export abstract class SocialAbstract {
     return { none: true };
   }
 
+  // For channels that publish through the platform's own library instead of
+  // this.fetch: its 429 or 503 becomes the same retryable PlatformBusy, unless
+  // the platform has already taken something from this attempt. Any other error
+  // is returned as it was.
+  protected whenBusy(err: unknown): unknown {
+    if (err instanceof ApplicationFailure) return err;
+    const status = libraryStatus(err);
+    if ((status !== 429 && status !== 503) || !mayRunAgain()) return err;
+    const body = safeStringify(err);
+    const handled = this.handleErrors(body, status);
+    if (handled?.type === 'bad-body') return err;
+    return Object.assign(
+      new PlatformBusy(
+        this.identifier,
+        body,
+        handled?.value || (err as Error)?.message || 'Unknown Error'
+      ),
+      { status }
+    );
+  }
+
   async runInConcurrent<T>(
     func: (...args: any[]) => Promise<T>,
     ignoreConcurrency?: boolean
@@ -263,6 +292,10 @@ export abstract class SocialAbstract {
         err instanceof ProcessingTimeout
       ) {
         throw err;
+      }
+      const busy = this.whenBusy(err);
+      if (busy instanceof PlatformBusy) {
+        throw busy;
       }
       const handle = this.handleErrors(safeStringify(err), 200);
       console.error(

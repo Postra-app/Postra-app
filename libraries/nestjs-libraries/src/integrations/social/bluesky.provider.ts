@@ -487,6 +487,18 @@ export class BlueskyProvider extends SocialAbstract implements SocialProvider {
     postDetails: PostDetails[],
     integration: Integration
   ): Promise<PostResponse[]> {
+    try {
+      return await this.sendPost(id, postDetails, integration);
+    } catch (err) {
+      throw this.whenBusy(err);
+    }
+  }
+
+  private async sendPost(
+    id: string,
+    postDetails: PostDetails[],
+    integration: Integration
+  ): Promise<PostResponse[]> {
     const agent = await this.getAgent(integration);
     const [firstPost] = postDetails;
 
@@ -522,6 +534,26 @@ export class BlueskyProvider extends SocialAbstract implements SocialProvider {
     postId: string,
     lastCommentId: string | undefined,
     accessToken: string,
+    postDetails: PostDetails[],
+    integration: Integration
+  ): Promise<PostResponse[]> {
+    try {
+      return await this.sendComment(
+        id,
+        postId,
+        lastCommentId,
+        postDetails,
+        integration
+      );
+    } catch (err) {
+      throw this.whenBusy(err);
+    }
+  }
+
+  private async sendComment(
+    id: string,
+    postId: string,
+    lastCommentId: string | undefined,
     postDetails: PostDetails[],
     integration: Integration
   ): Promise<PostResponse[]> {

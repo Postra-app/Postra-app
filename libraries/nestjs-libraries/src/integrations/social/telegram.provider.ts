@@ -18,6 +18,7 @@ import {
 //@ts-ignore
 import mime from 'mime';
 import { Api, InputFile, TelegramApiError } from 'node-telegram-bot-api';
+import { noteAccepted } from '@gitroom/nestjs-libraries/temporal/temporal.heartbeat';
 import { readFile } from 'fs/promises';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { Integration } from '@prisma/client';
@@ -413,7 +414,7 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
           err.description || err.message
         );
       }
-      throw err;
+      throw this.whenBusy(err);
     }
   }
 
@@ -452,6 +453,7 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
         parse_mode: 'HTML',
         ...replyTo(replyToMessageId),
       });
+      noteAccepted();
       messageId = response.message_id;
     }
     // if there's only one media, bot sends the media with the text message as caption
@@ -470,6 +472,7 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
           : media.type === 'photo'
           ? await telegram().sendPhoto({ ...options, photo: file })
           : await telegram().sendDocument({ ...options, document: file });
+      noteAccepted();
       messageId = response.message_id;
     }
     // if there are multiple media, bot sends them as a media group - max 10 media per group - with the text as a caption (if there are more than 1 group, the caption will only be sent with the first group)
@@ -490,6 +493,7 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
           media: mediaGroup as any[],
           ...(i === 0 ? replyTo(replyToMessageId) : {}),
         });
+        noteAccepted();
         if (i === 0) {
           messageId = response[0].message_id;
         }
