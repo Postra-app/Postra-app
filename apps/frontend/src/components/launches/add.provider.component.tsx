@@ -1,5 +1,6 @@
 'use client';
 
+import { goToPlatform } from '@gitroom/frontend/components/launches/helpers/go.to.platform';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { stashConnectCode } from '@gitroom/frontend/components/launches/helpers/connect.code';
 import React, {
@@ -711,7 +712,7 @@ export const AddProviderComponent: FC<{
             return;
           }
 
-          window.location.href = url;
+          goToPlatform(identifier, url);
         };
         if (isWeb3) {
           openWeb3();

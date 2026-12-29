@@ -1,5 +1,6 @@
 'use client';
 
+import { goToPlatform } from '@gitroom/frontend/components/launches/helpers/go.to.platform';
 import React, { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -122,7 +123,7 @@ export const useReconnectChannel = () => {
           failed();
           return;
         }
-        window.location.href = url;
+        goToPlatform(identifier, url);
       } catch (e) {
         // 403, 429 and 5xx have shown their own toast.
         if (!isFetchHandledError(e)) {

@@ -6,6 +6,8 @@ import { ThreadsProvider } from './threads.provider';
 // consent page is excluded as "/oauth/authorize/*", and without the last slash
 // it does not match: the app opened and said "The profile you're looking for
 // doesn't exist", so the channel could not be connected.
+// The slash alone is not enough for someone already signed in there: see
+// go.to.platform.ts in the frontend.
 const EXCLUDED = '/oauth/authorize/';
 
 describe('the consent page stays in the browser on an iPhone', () => {

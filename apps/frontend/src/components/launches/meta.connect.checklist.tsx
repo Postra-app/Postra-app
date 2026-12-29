@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { FC } from 'react';
+import { FC, MouseEvent } from 'react';
 import { Button, buttonClass } from '@gitroom/frontend/components/ui/button';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
@@ -126,7 +126,7 @@ export const hasMetaChecklist = (
 
 export const MetaConnectChecklist: FC<{
   provider: MetaChecklistProvider;
-  onConfirm: () => void;
+  onConfirm: (event?: MouseEvent) => void;
   /**
    * Where "Done - continue" leads, when that is a plain address (the invite
    * page). It is then a link, which works before the page has hydrated; a
@@ -183,7 +183,11 @@ export const MetaConnectChecklist: FC<{
         )}
         <div className="flex gap-[10px]">
           {confirmHref ? (
-            <a href={confirmHref} className={`${buttonClass()} flex-1`}>
+            <a
+              href={confirmHref}
+              onClick={onConfirm}
+              className={`${buttonClass()} flex-1`}
+            >
               {t('meta_precheck_continue', 'Done - continue')}
             </a>
           ) : (
