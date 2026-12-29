@@ -13,6 +13,7 @@ import axios from 'axios';
 import { YoutubeSettingsDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/youtube.settings.dto';
 import {
   BadBody,
+  PlatformBusy,
   RefreshToken,
   SocialAbstract,
   ValidityMedia,
@@ -435,6 +436,10 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       });
       threadId = data.id!;
     } catch (err) {
+      const busy = this.whenBusy(err);
+      if (busy instanceof PlatformBusy) {
+        throw busy;
+      }
       throw new BadBody(
         'youtube-comment',
         (err as Error)?.message || 'comment refused',

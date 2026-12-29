@@ -242,6 +242,23 @@ export class PostsController {
     return this._postsService.searchPosts(org.id, query);
   }
 
+  // How many posts with a link a Facebook Page already has in the month of
+  // `date`, for the composer's note about Facebook's limit. A number only.
+  @Get('/facebook-links')
+  facebookLinks(
+    @GetOrgFromRequest() org: Organization,
+    @Query('integration') integration: string,
+    @Query('date') date: string,
+    @Query('group') group?: string
+  ) {
+    return this._postsService.countFacebookLinks(
+      org.id,
+      String(integration || ''),
+      String(date || ''),
+      group ? String(group) : undefined
+    );
+  }
+
   @Get('/old')
   oldPosts(
     @GetOrgFromRequest() org: Organization,

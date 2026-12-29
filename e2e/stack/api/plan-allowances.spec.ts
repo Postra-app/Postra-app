@@ -146,12 +146,12 @@ test.describe('Auto Post feeds', () => {
   // Two feeds created at once both passed the count of the guard.
   test('one feed left on Pro, two created at once: only one is', async () => {
     const pro = await org({ tier: 'PRO', totalChannels: 6, channels: 0 });
-    await seedFeeds(pro.orgId, 2);
+    await seedFeeds(pro.orgId, 9);
     const statuses = (
       await Promise.all([feed(21), feed(22)].map((data) => pro.api.post('/autopost', { data })))
     ).map((r) => r.status());
     expect(statuses.filter((s) => s === 201)).toHaveLength(1);
-    expect(await prisma.autoPost.count({ where: { organizationId: pro.orgId, deletedAt: null } })).toBe(3);
+    expect(await prisma.autoPost.count({ where: { organizationId: pro.orgId, deletedAt: null } })).toBe(10);
   });
 });
 

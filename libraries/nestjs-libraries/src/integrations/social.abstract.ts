@@ -79,6 +79,14 @@ export class PlatformBusy extends ApplicationFailure {
   }
 }
 
+// The HTTP status in an error of a platform's own library: googleapis (status,
+// code), node-telegram-bot-api (errorCode), @atproto (status), twitter-api-v2
+// (code). Some keep it as text, next to codes such as ECONNRESET.
+const libraryStatus = (err: any): number | undefined =>
+  [err?.status, err?.errorCode, err?.code, err?.response?.status]
+    .map(Number)
+    .find((status) => status >= 100 && status < 600);
+
 // Thrown when the platform accepted our upload but its media processing did
 // not finish inside the activity budget. nonRetryable: the post may already
 // be live on the platform, and an automatic retry of the whole publish is
@@ -112,6 +120,16 @@ export function sanitizeSecrets(text: string) {
   );
 }
 
+// LinkedIn answers with the chain of its own Java errors, and the reason after
+// "serviceErrorMessage:" at the end of it. Only that reason means anything to
+// the person who reads the failure email.
+function withoutJavaErrors(message: string): string {
+  if (!/\b(?:java|com\.linkedin)\.[\w.]+Exception\b/.test(message)) {
+    return message;
+  }
+  return message.split('serviceErrorMessage:')[1] || '';
+}
+
 // Pulls the human sentence out of a platform's error body, so a provider
 // without its own handleErrors still tells the user why (Mastodon's "Cannot
 // attach more than four files" used to reach the email as "Unknown Error").
@@ -133,9 +151,9 @@ export function providerErrorMessage(json: string): string | undefined {
     body?.errors?.[0]?.detail,
     body?.detail,
   ];
-  const found = candidates.find(
-    (c) => typeof c === 'string' && c.trim().length > 0
-  );
+  const found = candidates
+    .map((c) => (typeof c === 'string' ? withoutJavaErrors(c) : ''))
+    .find((c) => c.trim().length > 0);
 
   return found ? sanitizeSecrets(found.trim()).slice(0, 300) : undefined;
 }
@@ -244,6 +262,27 @@ export abstract class SocialAbstract {
     return { none: true };
   }
 
+  // For channels that publish through the platform's own library instead of
+  // this.fetch: its 429 or 503 becomes the same retryable PlatformBusy, unless
+  // the platform has already taken something from this attempt. Any other error
+  // is returned as it was.
+  protected whenBusy(err: unknown): unknown {
+    if (err instanceof ApplicationFailure) return err;
+    const status = libraryStatus(err);
+    if ((status !== 429 && status !== 503) || !mayRunAgain()) return err;
+    const body = safeStringify(err);
+    const handled = this.handleErrors(body, status);
+    if (handled?.type === 'bad-body') return err;
+    return Object.assign(
+      new PlatformBusy(
+        this.identifier,
+        body,
+        handled?.value || (err as Error)?.message || 'Unknown Error'
+      ),
+      { status }
+    );
+  }
+
   async runInConcurrent<T>(
     func: (...args: any[]) => Promise<T>,
     ignoreConcurrency?: boolean
@@ -263,6 +302,10 @@ export abstract class SocialAbstract {
         err instanceof ProcessingTimeout
       ) {
         throw err;
+      }
+      const busy = this.whenBusy(err);
+      if (busy instanceof PlatformBusy) {
+        throw busy;
       }
       const handle = this.handleErrors(safeStringify(err), 200);
       console.error(

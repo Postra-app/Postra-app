@@ -1,3 +1,4 @@
+import { countFacebookLinks } from '@gitroom/helpers/utils/facebook.links';
 import { postsCycleWindow } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { resolve, sep } from 'node:path';
 import {
@@ -929,6 +930,28 @@ export class PostsService {
     }
 
     return this.groupForEditor(orgId, posts);
+  }
+
+  async countFacebookLinks(
+    orgId: string,
+    integrationId: string,
+    date: string,
+    exceptGroup?: string
+  ) {
+    const at = new Date(date);
+    if (!integrationId || Number.isNaN(at.getTime())) {
+      return { count: 0 };
+    }
+    return {
+      count: countFacebookLinks(
+        await this._postRepository.getChannelPostsOfMonth(
+          orgId,
+          integrationId,
+          at,
+          exceptGroup
+        )
+      ),
+    };
   }
 
   async getOldPosts(orgId: string, date: string) {

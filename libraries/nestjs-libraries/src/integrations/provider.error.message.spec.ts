@@ -34,6 +34,25 @@ describe('providerErrorMessage', () => {
     expect(providerErrorMessage('{"detail":"Forbidden"}')).toBe('Forbidden');
   });
 
+  it('leaves out the inner errors LinkedIn puts around the reason', () => {
+    const inner =
+      'java.util.concurrent.ExecutionException: com.linkedin.restli.server.RestLiServiceException [HTTP Status:400]: com.linkedin.restli.client.RestLiResponseException: Response status 400';
+    expect(
+      providerErrorMessage(
+        JSON.stringify({
+          message: `${inner}, serviceErrorMessage: Comment media object must have either urn or image url, had neither`,
+          status: 400,
+        })
+      )
+    ).toBe(
+      'Comment media object must have either urn or image url, had neither'
+    );
+    // No reason inside: nothing a customer can read.
+    expect(providerErrorMessage(JSON.stringify({ message: inner }))).toBe(
+      undefined
+    );
+  });
+
   it('masks secrets and caps the length', () => {
     const out = providerErrorMessage(
       JSON.stringify({ message: 'bad access_token=abc123 ' + 'x'.repeat(500) })

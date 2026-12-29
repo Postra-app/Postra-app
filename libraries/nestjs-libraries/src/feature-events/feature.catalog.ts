@@ -226,6 +226,7 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'POST /posts/separate-posts': f('composer.ai.thread_split'),
   'POST /posts/generator': f('composer.ai.generate'),
   'POST /posts/generator/draft': f('composer.ai.generate_draft'),
+  'GET /posts/facebook-links': f('composer.facebook_links.count'),
   'GET /posts/tags': f('composer.tags.load'),
   'POST /posts/tags': f('composer.tag.create'),
   'PUT /posts/tags/:id': f('composer.tag.edit'),

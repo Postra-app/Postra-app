@@ -651,7 +651,7 @@
   "billing_consent_required": "Potwierdź akceptację Regulaminu subskrypcji, aby kontynuować.",
   "billing_consent_agree": "Akceptuję",
   "billing_consent_terms_link": "Regulamin subskrypcji i zwrotów",
-  "billing_consent_ack": ". Żądam rozpoczęcia usługi od razu, przed upływem 14 dni na odstąpienie od umowy. Wiem, że jeśli odstąpię w tym czasie, zapłacę za okres, w którym usługa działała, a prawo odstąpienia stracę po pełnym wykonaniu usługi.",
+  "billing_consent_ack": ". Żądam rozpoczęcia usługi od razu, przed upływem 14 dni na odstąpienie od umowy. Jeśli zrezygnuję w ciągu 14 dni od pierwszej płatności, dostanę ją z powrotem w całości. Jeśli odstąpię od kolejnego planu w ciągu jego 14 dni, zapłacę za okres, w którym usługa działała. Prawo odstąpienia stracę po pełnym wykonaniu usługi.",
   "billing_per_month": "/ miesiąc",
   "billing_per_year": "/ rok",
   "billing_order_summary": "Podsumowanie zamówienia",
@@ -2146,6 +2146,7 @@
   "help_ch_instagram_standalone_gotcha_3": "Konta podłączonego już przez \"Instagram (with Facebook Page)\" nie da się dodać drugi raz tą drogą - Postra go nie przyjmie, żeby Twoje posty nigdy nie wyszły podwójnie. Zostaw kanał, który masz, albo najpierw go usuń, żeby zmienić drogę.",
   "help_ch_instagram_standalone_gotcha_4": "Instagram prosi Postrę o odnowienie dostępu co 60 dni; Postra robi to sama. Jeśli Instagram kiedyś odmówi (po zmianie hasła albo usunięciu Postry w ustawieniach Instagrama), kanał poprosi o ponowne podłączenie.",
   "help_ch_instagram_standalone_gotcha_5": "Obrazy w feedzie są automatycznie przycinane do proporcji dozwolonych przez Instagram.",
+  "help_ch_instagram_standalone_gotcha_6": "Instagram może poprosić o potwierdzenie, że to Ty. Jeśli potem nie wrócisz do Postry, otwórz ją i kliknij Instagram jeszcze raz.",
   "help_ch_instagram_standalone_composer_0": "Te same opcje co Instagram ze Stroną na Facebooku: Post / Reel (film publikuje się jako Reel) albo Story, Współpracownicy, Trial Reel, „Utworzone przez AI”.",
   "help_ch_instagram_standalone_composer_1": "Pierwsze komentarze: kliknij \"Dodaj komentarz\", żeby zaraz po publikacji dodać tekstowy komentarz pod postem, każdy z własnym Opóźnieniem.",
   "help_ch_instagram_standalone_composer_2": "Media są wymagane; karuzela mieści do 20 elementów. Limit podpisu: 2200 znaków.",
@@ -2797,5 +2798,10 @@
   "billing_order_vat": "VAT",
   "mastodon_server_title": "Podłącz Mastodon",
   "mastodon_server_label": "Twój serwer Mastodon",
-  "mastodon_server_hint": "To ostatnia część Twojej nazwy w Mastodonie: dla @anna@fosstodon.org wpisz fosstodon.org."
+  "mastodon_server_hint": "To ostatnia część Twojej nazwy w Mastodonie: dla @anna@fosstodon.org wpisz fosstodon.org.",
+  "facebook_links_title": "To Twój {{nth}} post z linkiem na Facebooku w tym miesiącu.",
+  "facebook_links_explanation": "Facebook może ograniczać Strony do {{limit}} miesięcznie, więc tego linku może nie dać się kliknąć. Ten limit ustala Facebook, nie Postra. Posty bez linku nie mają limitu. Jeśli potrzebujesz więcej linków, Facebook sprzedaje wyższy limit w planach Meta One.",
+  "facebook_links_help": "Jak działa ten limit",
+  "help_ch_facebook_composer_5": "Linki: Facebook może ograniczać Stronę do 8 postów, rolek i komentarzy z linkiem miesięcznie. Ten limit ustala Facebook, nie Postra, liczy się od nowa pierwszego dnia miesiąca i nie dotyczy każdej Strony. Po jego przekroczeniu linku może nie dać się kliknąć. Posty bez linku nie mają limitu.",
+  "help_ch_facebook_composer_6": "Jak oszczędzać linki: linki do Facebooka, Instagrama, WhatsAppa i Threads się nie liczą, tak samo kolejne linki w komentarzach pod postem, który już ma link. Możesz też wpisać adres swojej strony w informacjach o Stronie na Facebooku, a linki zostawić na najważniejsze posty. Wyższy limit daje tylko Facebook, w planie Meta One kupowanym u Mety."
 }

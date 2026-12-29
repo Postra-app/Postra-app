@@ -619,7 +619,7 @@
   "billing_consent_required": "Confirma que aceptas las Condiciones de suscripción para continuar.",
   "billing_consent_agree": "Acepto las",
   "billing_consent_terms_link": "Condiciones de suscripción y política de reembolso",
-  "billing_consent_ack": ". Pido que el servicio empiece ahora, antes de que termine el plazo de desistimiento de 14 días. Si desisto en ese plazo, pagaré los días en que se haya prestado el servicio. Pierdo el derecho de desistimiento cuando el servicio se haya prestado por completo.",
+  "billing_consent_ack": ". Pido que el servicio empiece ahora, antes de que termine el plazo de desistimiento de 14 días. Si cancelo en los 14 días siguientes a mi primer pago, me devuelven ese pago completo. Si desisto de un plan posterior en sus 14 días, pagaré los días en que se haya prestado el servicio. Pierdo el derecho de desistimiento cuando el servicio se haya prestado por completo.",
   "billing_per_month": "/ mes",
   "billing_per_year": "/ año",
   "billing_order_summary": "Resumen del pedido",
@@ -2022,5 +2022,8 @@
   "billing_buyer_eu_vat": "Empresa con NIF-IVA",
   "billing_buyer_eu_vat_note": "Pagas el precio neto y declaras el IVA por tu cuenta (inversión del sujeto pasivo). El número debe estar activo en el registro europeo VIES.",
   "billing_vat_note": "Los precios incluyen un {{vat}} % de IVA. Precio neto: {{net}}. Una empresa con NIF-IVA paga el precio neto.",
-  "billing_order_vat": "IVA"
+  "billing_order_vat": "IVA",
+  "facebook_links_title": "Esta es tu {{nth}} publicación de Facebook con un enlace este mes.",
+  "facebook_links_explanation": "Facebook puede limitar las páginas a {{limit}} al mes, así que quizá no se pueda hacer clic en este enlace. Este límite lo pone Facebook, no Postra. Las publicaciones sin enlace no tienen límite. Si necesitas más enlaces, Facebook vende un límite más alto con sus planes Meta One.",
+  "facebook_links_help": "Cómo funciona el límite"
 }

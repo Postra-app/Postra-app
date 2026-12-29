@@ -619,7 +619,7 @@
   "billing_consent_required": "Veuillez confirmer que vous acceptez les Conditions d'abonnement pour continuer.",
   "billing_consent_agree": "J'accepte les",
   "billing_consent_terms_link": "Conditions d'abonnement et politique de remboursement",
-  "billing_consent_ack": ". Je demande que le service commence immédiatement, avant la fin du délai de rétractation de 14 jours. Si je me rétracte pendant ce délai, je paierai les jours pendant lesquels le service a été fourni. Je perds mon droit de rétractation une fois le service entièrement fourni.",
+  "billing_consent_ack": ". Je demande que le service commence immédiatement, avant la fin du délai de rétractation de 14 jours. Si je résilie dans les 14 jours suivant mon premier paiement, ce paiement m'est remboursé en totalité. Si je me rétracte d'un forfait ultérieur pendant ses 14 jours, je paierai les jours pendant lesquels le service a été fourni. Je perds mon droit de rétractation une fois le service entièrement fourni.",
   "billing_per_month": "/ mois",
   "billing_per_year": "/ an",
   "billing_order_summary": "Récapitulatif de la commande",
@@ -2022,5 +2022,8 @@
   "billing_buyer_eu_vat": "Entreprise avec numéro de TVA intracommunautaire",
   "billing_buyer_eu_vat_note": "Vous payez le prix hors taxes et déclarez vous-même la TVA (autoliquidation). Le numéro doit être actif dans le registre européen VIES.",
   "billing_vat_note": "Les prix incluent {{vat}} % de TVA. Prix hors taxes : {{net}}. Une entreprise avec un numéro de TVA intracommunautaire paie le prix hors taxes.",
-  "billing_order_vat": "TVA"
+  "billing_order_vat": "TVA",
+  "facebook_links_title": "C'est votre {{nth}} publication Facebook avec un lien ce mois-ci.",
+  "facebook_links_explanation": "Facebook peut limiter les Pages à {{limit}} par mois : il se peut donc que ce lien ne soit pas cliquable. Cette limite est fixée par Facebook, pas par Postra. Les publications sans lien n'ont pas de limite. Si vous avez besoin de plus de liens, Facebook vend une limite plus élevée avec ses offres Meta One.",
+  "facebook_links_help": "Comment fonctionne la limite"
 }

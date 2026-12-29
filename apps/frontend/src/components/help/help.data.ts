@@ -157,6 +157,8 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
       'First comments: supported. Meta approved the permission in September 2026, so any Page you connect from now on gets the "Add comment" button. A Page connected before that keeps the permissions it was granted at the time - reconnect it once and the button appears.',
       "Character limit: 63,206 - effectively you won't hit it.",
       'Made with AI: adds Meta\'s "AI info" label to the post or Story. Tick it when the content was made with AI. Postra never adds it for you. On a normal post the label appears shortly after the post goes live.',
+      "Links: Facebook may limit a Page to 8 posts, reels and comments with a link a month. The limit is set by Facebook, not by Postra, it starts again on the first of each month, and not every Page has it. Past it, people might not be able to click the link. Posts without a link have no limit.",
+      "To save your links: links to Facebook, Instagram, WhatsApp and Threads don't count, and neither do more links in the comments of a post that already has one. You can also put your website in your Page's details and keep links for the posts that need them most. Only Facebook can raise the limit, with a Meta One plan you buy from Meta.",
     ],
   },
   {
@@ -208,6 +210,7 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
       'An account you already connected with "Instagram (with Facebook Page)" can\'t be added again this way - Postra refuses it, so your posts never go out twice. Keep the channel you have, or remove it first to switch.',
       'Instagram asks Postra to renew access every 60 days; Postra does that by itself. If Instagram ever refuses (you changed the password or removed Postra in Instagram\'s settings), the channel asks you to reconnect.',
       "Feed images are automatically cropped to Instagram's allowed aspect ratios.",
+      "Instagram may ask you to confirm it's you. If you don't come back to Postra after that, open Postra and tap Instagram again.",
     ],
     composer: [
       'The same options as Instagram with a Facebook Page: Post / Reel (a video is published as a Reel) or Story, Collaborators, Trial Reel, Made with AI.',

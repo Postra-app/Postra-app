@@ -651,7 +651,7 @@
   "billing_consent_required": "Please confirm you agree to the Subscription Terms to continue.",
   "billing_consent_agree": "I agree to the",
   "billing_consent_terms_link": "Subscription Terms & Refund Policy",
-  "billing_consent_ack": ". Please start my plan now, before the 14-day cancellation period ends. If I cancel within that time, I will pay for the days the service was provided. I lose the right to cancel once the service has been fully provided.",
+  "billing_consent_ack": ". Please start my plan now, before the 14-day cancellation period ends. If I cancel within 14 days of my first payment, I get that payment back in full. If I cancel a later plan within its 14 days, I pay for the days the service was provided. I lose the right to cancel once the service has been fully provided.",
   "billing_per_month": "/ month",
   "billing_per_year": "/ year",
   "billing_order_summary": "Order Summary",
@@ -2146,6 +2146,7 @@
   "help_ch_instagram_standalone_gotcha_3": "An account you already connected with \"Instagram (with Facebook Page)\" can't be added again this way - Postra refuses it, so your posts never go out twice. Keep the channel you have, or remove it first to switch.",
   "help_ch_instagram_standalone_gotcha_4": "Instagram asks Postra to renew access every 60 days; Postra does that by itself. If Instagram ever refuses (you changed the password or removed Postra in Instagram's settings), the channel asks you to reconnect.",
   "help_ch_instagram_standalone_gotcha_5": "Feed images are automatically cropped to Instagram's allowed aspect ratios.",
+  "help_ch_instagram_standalone_gotcha_6": "Instagram may ask you to confirm it's you. If you don't come back to Postra after that, open Postra and tap Instagram again.",
   "help_ch_instagram_standalone_composer_0": "The same options as Instagram with a Facebook Page: Post / Reel (a video is published as a Reel) or Story, Collaborators, Trial Reel, Made with AI.",
   "help_ch_instagram_standalone_composer_1": "First comments: click \"Add comment\" to publish a text comment under the post right after it goes live, each with its own Delay.",
   "help_ch_instagram_standalone_composer_2": "Media is required; carousels take up to 20 items. Caption limit: 2,200 characters.",
@@ -2797,5 +2798,10 @@
   "billing_order_vat": "VAT",
   "mastodon_server_title": "Connect Mastodon",
   "mastodon_server_label": "Your Mastodon server",
-  "mastodon_server_hint": "It is the last part of your Mastodon name: for @anna@fosstodon.org, type fosstodon.org."
+  "mastodon_server_hint": "It is the last part of your Mastodon name: for @anna@fosstodon.org, type fosstodon.org.",
+  "facebook_links_title": "This is your {{nth}} Facebook post with a link this month.",
+  "facebook_links_explanation": "Facebook may limit Pages to {{limit}} a month, so people might not be able to click this link. This limit is set by Facebook, not by Postra. Posts without a link have no limit. If you need more links, Facebook sells a higher limit with its Meta One plans.",
+  "facebook_links_help": "How the limit works",
+  "help_ch_facebook_composer_5": "Links: Facebook may limit a Page to 8 posts, reels and comments with a link a month. The limit is set by Facebook, not by Postra, it starts again on the first of each month, and not every Page has it. Past it, people might not be able to click the link. Posts without a link have no limit.",
+  "help_ch_facebook_composer_6": "To save your links: links to Facebook, Instagram, WhatsApp and Threads don't count, and neither do more links in the comments of a post that already has one. You can also put your website in your Page's details and keep links for the posts that need them most. Only Facebook can raise the limit, with a Meta One plan you buy from Meta."
 }

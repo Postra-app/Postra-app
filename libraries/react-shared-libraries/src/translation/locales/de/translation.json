@@ -619,7 +619,7 @@
   "billing_consent_required": "Bitte bestätigen Sie, dass Sie den Abonnementbedingungen zustimmen, um fortzufahren.",
   "billing_consent_agree": "Ich stimme den",
   "billing_consent_terms_link": "Abonnementbedingungen & Erstattungsrichtlinie",
-  "billing_consent_ack": " zu. Bitte beginnen Sie sofort mit der Leistung, vor Ablauf der 14-tägigen Widerrufsfrist. Wenn ich in dieser Zeit widerrufe, bezahle ich die Tage, an denen die Leistung erbracht wurde. Mein Widerrufsrecht erlischt, sobald die Leistung vollständig erbracht ist.",
+  "billing_consent_ack": " zu. Bitte beginnen Sie sofort mit der Leistung, vor Ablauf der 14-tägigen Widerrufsfrist. Wenn ich innerhalb von 14 Tagen nach meiner ersten Zahlung kündige, bekomme ich diese Zahlung vollständig zurück. Wenn ich einen späteren Tarif innerhalb seiner 14 Tage widerrufe, bezahle ich die Tage, an denen die Leistung erbracht wurde. Mein Widerrufsrecht erlischt, sobald die Leistung vollständig erbracht ist.",
   "billing_per_month": "/ Monat",
   "billing_per_year": "/ Jahr",
   "billing_order_summary": "Bestellübersicht",
@@ -2022,5 +2022,8 @@
   "billing_buyer_eu_vat": "Unternehmen mit USt-IdNr.",
   "billing_buyer_eu_vat_note": "Sie zahlen den Nettopreis und führen die MwSt. selbst ab (Reverse Charge). Die Nummer muss im EU-Register VIES aktiv sein.",
   "billing_vat_note": "Preise inklusive {{vat}} % MwSt. Nettopreis: {{net}}. Unternehmen mit USt-IdNr. zahlen den Nettopreis.",
-  "billing_order_vat": "MwSt."
+  "billing_order_vat": "MwSt.",
+  "facebook_links_title": "Das ist dein {{nth}} Facebook-Beitrag mit einem Link in diesem Monat.",
+  "facebook_links_explanation": "Facebook kann Seiten auf {{limit}} pro Monat begrenzen, dann lässt sich dieser Link möglicherweise nicht anklicken. Dieses Limit legt Facebook fest, nicht Postra. Beiträge ohne Link haben kein Limit. Wenn du mehr Links brauchst, verkauft Facebook ein höheres Limit mit den Meta-One-Tarifen.",
+  "facebook_links_help": "So funktioniert das Limit"
 }

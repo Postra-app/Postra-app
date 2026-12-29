@@ -187,6 +187,31 @@ export class PostsRepository {
     });
   }
 
+  // One channel's posts of the calendar month of `date`, up to that date,
+  // without the post being edited. Facebook counts links per month.
+  getChannelPostsOfMonth(
+    orgId: string,
+    integrationId: string,
+    date: Date,
+    exceptGroup?: string
+  ) {
+    return this._post.model.post.findMany({
+      where: {
+        organizationId: orgId,
+        integrationId,
+        // Deleting a published post here leaves it on the platform.
+        OR: [{ state: 'PUBLISHED' }, { state: 'QUEUE', deletedAt: null }],
+        publishDate: {
+          gte: new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)),
+          lte: date,
+        },
+        ...(exceptGroup ? { group: { not: exceptGroup } } : {}),
+      },
+      select: { id: true, parentPostId: true, content: true, settings: true },
+      take: 2000,
+    });
+  }
+
   getOldPosts(orgId: string, date: string) {
     return this._post.model.post.findMany({
       where: {
