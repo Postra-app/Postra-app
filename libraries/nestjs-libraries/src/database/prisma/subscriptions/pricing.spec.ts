@@ -34,12 +34,12 @@ describe('pricing matrix', () => {
     }
   });
 
-  // Starter 4 (a small business wants Facebook, Instagram, TikTok and
-  // LinkedIn), Pro 20 (three clients on six platforms), Business 100 (an agency
+  // Starter 8 (one business on the platforms it uses, with a second page or
+  // profile where it has one), Pro 20 (three clients on six platforms), Business 100 (an agency
   // with 20 clients needs 60 to 100).
-  it('keeps channel slots at FREE=3, Starter=4, Pro=20, Business=100', () => {
+  it('keeps channel slots at FREE=3, Starter=8, Pro=20, Business=100', () => {
     expect(pricing.FREE.channel).toBe(3);
-    expect(pricing.STANDARD.channel).toBe(4);
+    expect(pricing.STANDARD.channel).toBe(8);
     expect(pricing.PRO.channel).toBe(20);
     expect(pricing.ULTIMATE.channel).toBe(100);
   });

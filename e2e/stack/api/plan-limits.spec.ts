@@ -139,7 +139,7 @@ test.describe('channel count', () => {
 // plan's channel slots, any number of posts a day, repeating posts included.
 test('LinkedIn Pages: from Starter, more than five per workspace, through the dashboard and the public API', async () => {
   const prisma = database();
-  const starter = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 4, channels: 0 });
+  const starter = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 8, channels: 0 });
   const org = await throwawayOrg(prisma, { tier: 'ULTIMATE', totalChannels: 15, channels: 0 });
   const { apiKey } = await prisma.organization.findUniqueOrThrow({ where: { id: org.orgId } });
   const publicApi = await request.newContext({
@@ -187,7 +187,7 @@ test('LinkedIn Pages: from Starter, more than five per workspace, through the da
 
 test('LinkedIn Pages: several posts a day on one Page, moved onto a busy day, and repeating', async () => {
   const prisma = database();
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 4, channels: 0 });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 8, channels: 0 });
   const day = new Date(Date.now() + 3 * 86_400_000);
   day.setUTCHours(9, 0, 0, 0);
   const at = (hours: number) => new Date(day.getTime() + hours * 3_600_000).toISOString().slice(0, 19);
@@ -362,7 +362,7 @@ test('a preview organisation is marked, and with no preview platform it follows 
 // stack has not got: every page fails, is reported, and nothing is saved.
 test('several pages of one login: one request, failures reported, nothing half-saved', async () => {
   const prisma = database();
-  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 4, channels: 0 });
+  const org = await throwawayOrg(prisma, { tier: 'STANDARD', totalChannels: 8, channels: 0 });
   const login = `stack-li-login-${org.orgId}`;
   try {
     await prisma.integration.create({

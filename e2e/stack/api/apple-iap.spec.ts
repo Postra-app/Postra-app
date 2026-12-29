@@ -85,7 +85,7 @@ test('the plans the app may sell are listed, signed in only', async () => {
     const listed = await res.json();
     expect(listed.trial).toBe(true);
     expect(listed.plans).toEqual([
-      { productId: 'uk.co.postra.app.starter.monthly', tier: 'STANDARD', channels: 4 },
+      { productId: 'uk.co.postra.app.starter.monthly', tier: 'STANDARD', channels: 8 },
       { productId: 'uk.co.postra.app.pro.monthly', tier: 'PRO', channels: 20 },
       { productId: 'uk.co.postra.app.business.monthly', tier: 'ULTIMATE', channels: 100 },
     ]);
