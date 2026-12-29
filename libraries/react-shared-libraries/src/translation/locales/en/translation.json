@@ -2144,6 +2144,7 @@
   "help_ch_instagram_standalone_gotcha_3": "An account you already connected with \"Instagram (with Facebook Page)\" can't be added again this way - Postra refuses it, so your posts never go out twice. Keep the channel you have, or remove it first to switch.",
   "help_ch_instagram_standalone_gotcha_4": "Instagram asks Postra to renew access every 60 days; Postra does that by itself. If Instagram ever refuses (you changed the password or removed Postra in Instagram's settings), the channel asks you to reconnect.",
   "help_ch_instagram_standalone_gotcha_5": "Feed images are automatically cropped to Instagram's allowed aspect ratios.",
+  "help_ch_instagram_standalone_gotcha_6": "Instagram may ask you to confirm it's you. If you don't come back to Postra after that, open Postra and tap Instagram again.",
   "help_ch_instagram_standalone_composer_0": "The same options as Instagram with a Facebook Page: Post / Reel (a video is published as a Reel) or Story, Collaborators, Trial Reel, Made with AI.",
   "help_ch_instagram_standalone_composer_1": "First comments: click \"Add comment\" to publish a text comment under the post right after it goes live, each with its own Delay.",
   "help_ch_instagram_standalone_composer_2": "Media is required; carousels take up to 20 items. Caption limit: 2,200 characters.",

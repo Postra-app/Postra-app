@@ -208,6 +208,7 @@ const CHANNEL_SOURCE: ChannelGuide[] = [
       'An account you already connected with "Instagram (with Facebook Page)" can\'t be added again this way - Postra refuses it, so your posts never go out twice. Keep the channel you have, or remove it first to switch.',
       'Instagram asks Postra to renew access every 60 days; Postra does that by itself. If Instagram ever refuses (you changed the password or removed Postra in Instagram\'s settings), the channel asks you to reconnect.',
       "Feed images are automatically cropped to Instagram's allowed aspect ratios.",
+      "Instagram may ask you to confirm it's you. If you don't come back to Postra after that, open Postra and tap Instagram again.",
     ],
     composer: [
       'The same options as Instagram with a Facebook Page: Post / Reel (a video is published as a Reel) or Story, Collaborators, Trial Reel, Made with AI.',
