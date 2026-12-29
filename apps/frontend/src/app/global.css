@@ -340,6 +340,13 @@ body.light .postra-modal-default {
   box-shadow: 0 24px 60px rgba(148, 163, 184, 0.2);
 }
 
+/* Buttons held at the bottom of the screen in a window on a phone. */
+@media (max-width: 767px) {
+  body.light .postra-window-actions {
+    background: rgb(255, 255, 255);
+  }
+}
+
 /* A post in the calendar, the list and the search: it kept its navy in the
    light theme, with the theme's dark text on it. */
 body.light .launches-post-tile {

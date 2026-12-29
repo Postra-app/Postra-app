@@ -266,7 +266,9 @@ export const Component: FC<{
                     // for the small dialogues that grow to their content.
                     modal.size && modal.height
                     ? 'min-h-full py-[24px]'
-                    : 'min-h-full pt-[100px] pb-[100px]'
+                    : // On a phone the band pushed the buttons of a longer
+                      // window under the browser's bar.
+                      'min-h-full pt-[100px] pb-[100px] phone:pt-[24px] phone:pb-[24px]'
                 : 'h-screen',
               modal.size && modal.height
                 ? 'flex justify-center items-center'
@@ -290,7 +292,8 @@ export const Component: FC<{
                 // The plain windows (language, sign out, confirmations,
                 // "Payment required") take the light theme's panel; windows
                 // that style their own panel keep it.
-                !modal.classNames?.modal && 'postra-modal-default',
+                !modal.classNames?.modal &&
+                  'postra-modal-default phone:gap-[16px] phone:p-[20px]',
                 modal.classNames?.modal,
                 modal.size ? '' : 'min-w-[600px]',
                 modal.fullScreen && 'h-full'

@@ -189,6 +189,27 @@ test('Instagram without a Facebook Page has its own checklist', async ({ page })
   await expect(page.getByText('one Instagram account can be connected only once')).toBeVisible();
 });
 
+test.describe('connecting Instagram on a phone', () => {
+  // What Safari leaves of an iPhone's screen between its two bars.
+  test.use({ viewport: { width: 402, height: 660 }, hasTouch: true });
+
+  test('the simpler way comes first, and each window says what opens next @safari', async ({ page }) => {
+    const tiles = page.locator('.launches-provider-card').filter({ hasText: 'Instagram' });
+    for (const [name, sentence] of [
+      ['no Facebook Page', "If you don't come back to Postra after that, open Postra and tap Instagram again."],
+      ['with Facebook Page', 'Facebook will open, because your Instagram is linked to a Facebook Page.'],
+    ]) {
+      await page.goto('/launches');
+      await page.getByRole('button', { name: 'Add Channel' }).click();
+      await expect(tiles).toHaveText([/no Facebook Page/, /with Facebook Page/]);
+      await tiles.filter({ hasText: name }).click();
+      await expect(page.getByText(sentence)).toBeInViewport({ ratio: 1 });
+      // Reachable without scrolling: it was half hidden under Safari's bar.
+      await expect(page.getByRole('button', { name: 'Done - continue' })).toBeInViewport({ ratio: 1 });
+    }
+  });
+});
+
 test('removing a time slot removes that slot, not its neighbour', async ({ page }) => {
   // The list is sorted on screen, the stored array is not (a new slot is
   // appended): the bin next to a slot added later removed another one.
