@@ -139,8 +139,10 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
   async generateAuthUrl() {
     const state = makeSecureId(6);
     return {
+      // Keep the slash after "authorize": without it an iPhone opens the app
+      // instead of the consent page (auth-url.app-links.spec.ts).
       url:
-        'https://www.threads.net/oauth/authorize' +
+        'https://www.threads.net/oauth/authorize/' +
         `?client_id=${process.env.THREADS_APP_ID}` +
         `&redirect_uri=${encodeURIComponent(
           `${
