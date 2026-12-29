@@ -39,8 +39,10 @@ export const socialIntegrationList: Array<SocialAbstract & SocialProvider> = [
   new LinkedinProvider(),
   new LinkedinPageProvider(),
   new RedditProvider(),
-  new InstagramProvider(),
+  // The way without a Facebook Page first: it needs one account and opens
+  // Instagram itself, and people pick the first tile that says Instagram.
   new InstagramStandaloneProvider(),
+  new InstagramProvider(),
   new FacebookProvider(),
   new ThreadsProvider(),
   new YoutubeProvider(),

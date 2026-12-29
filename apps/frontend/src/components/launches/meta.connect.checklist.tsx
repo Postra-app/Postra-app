@@ -1,5 +1,6 @@
 'use client';
 
+import clsx from 'clsx';
 import { FC } from 'react';
 import { Button, buttonClass } from '@gitroom/frontend/components/ui/button';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -45,6 +46,10 @@ export const metaChecklists = {
       key: 'instagram_precheck_note',
       text: 'A personal Instagram account is invisible to every scheduling tool, not just Postra. The linking happens inside Instagram and Facebook - Postra never connects, moves or removes your accounts.',
     },
+    expect: {
+      key: 'instagram_precheck_expect',
+      text: 'Facebook will open, because your Instagram is linked to a Facebook Page.',
+    },
   },
   // Instagram login: no Page in the chain, but the account still has to be
   // professional, and an account already connected through a Page is refused
@@ -75,6 +80,12 @@ export const metaChecklists = {
     note: {
       key: 'instagram_standalone_precheck_note',
       text: 'A personal Instagram account is invisible to every scheduling tool, not just Postra. Postra never changes anything on your Instagram account.',
+    },
+    // Seen on an iPhone: after a login confirmed by code Instagram stays on its
+    // own home page, and nothing there says the channel is not connected yet.
+    expect: {
+      key: 'instagram_standalone_precheck_expect',
+      text: "Instagram may ask you to confirm it's you. If you don't come back to Postra after that, open Postra and tap Instagram again.",
     },
   },
   facebook: {
@@ -154,25 +165,42 @@ export const MetaConnectChecklist: FC<{
       <p className="text-[12px] leading-[18px] text-customColor18">
         {t(checklist.note.key, checklist.note.text)}
       </p>
-      <div className="flex gap-[10px] mt-[8px]">
-        {confirmHref ? (
-          <a href={confirmHref} className={`${buttonClass()} flex-1`}>
-            {t('meta_precheck_continue', 'Done - continue')}
-          </a>
-        ) : (
-          <Button type="button" className="flex-1" onClick={onConfirm}>
-            {t('meta_precheck_continue', 'Done - continue')}
-          </Button>
+      {/* In the window on a phone what opens next and the buttons stay at the
+          bottom of the screen: the text above can be longer than the screen.
+          The negative offset is the window's own bottom padding. */}
+      <div
+        className={clsx(
+          'flex flex-col gap-[12px] mt-[8px]',
+          !!onCancel &&
+            'postra-window-actions phone:sticky phone:-bottom-[50px] phone:mt-0 phone:py-[12px] phone:bg-[rgb(15,23,42)]'
         )}
-        {!!onCancel && (
-          <Button
-            type="button"
-            className="flex-1 bg-transparent! border border-tableBorder text-textColor"
-            onClick={onCancel}
-          >
-            {t('meta_precheck_open_help', 'Not yet - show me how')}
-          </Button>
+      >
+        {/* Not on the invite page: its reader has no Postra to open and tap. */}
+        {'expect' in checklist && (provider === 'instagram' || !!onCancel) && (
+          <p className="text-[14px] font-medium text-textColor">
+            {t(checklist.expect.key, checklist.expect.text)}
+          </p>
         )}
+        <div className="flex gap-[10px]">
+          {confirmHref ? (
+            <a href={confirmHref} className={`${buttonClass()} flex-1`}>
+              {t('meta_precheck_continue', 'Done - continue')}
+            </a>
+          ) : (
+            <Button type="button" className="flex-1" onClick={onConfirm}>
+              {t('meta_precheck_continue', 'Done - continue')}
+            </Button>
+          )}
+          {!!onCancel && (
+            <Button
+              type="button"
+              className="flex-1 bg-transparent! border border-tableBorder text-textColor"
+              onClick={onCancel}
+            >
+              {t('meta_precheck_open_help', 'Not yet - show me how')}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
