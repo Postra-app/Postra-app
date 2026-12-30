@@ -881,7 +881,7 @@ const FAQ_SOURCE: FaqItem[] = [
   {
     question: 'How do I get a client to approve a post?',
     answer:
-      'Save the post as a draft, open its preview from the Calendar (the eye icon) and click "Ask for approval". Send the link to your client: they read the post and click Approve or Ask for changes, without a Postra account. The answer shows on the post in the Calendar and in the editor, with your client\'s note, and you get a notification and an email. Turn on "Schedule it when approved" and the post goes out at its time as soon as your client says yes. In the phone app, tap the post and then "Ask for approval".',
+      'Save the post as a draft, open its preview from the Calendar (the eye icon) and click "Ask for approval". Send the link to your client: they read the post and click Approve or Ask for changes, without a Postra account. The answer shows on the post in the Calendar and in the editor, with your client\'s note, and you get a notification. You also get an email when they ask for changes; for approvals, turn on Success emails in Settings. Turn on "Schedule it when approved" and the post goes out at its time as soon as your client says yes. In the phone app, tap the post and then "Ask for approval".',
   },
   {
     question: 'How do I group channels by client, brand or country?',
