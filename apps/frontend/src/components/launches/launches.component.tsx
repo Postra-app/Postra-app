@@ -273,17 +273,21 @@ export const MenuComponent: FC<
           }
         : {})}
       className={clsx(
-        'launches-channel-row flex gap-[12px] items-center border border-transparent bg-white/3 hover:bg-white/5 hover:border-sky-300/15 group/profile transition-all rounded-[14px] px-[10px] py-[8px]',
+        'launches-channel-row flex items-center border border-transparent bg-white/3 hover:bg-white/5 hover:border-sky-300/15 group/profile transition-all rounded-[14px] py-[8px]',
+        // The narrow column has room for the avatar alone: beside the hover
+        // line and the menu it hung out of the row, so the menu goes under it.
+        collapsed ? 'flex-col gap-[4px]' : 'gap-[12px] px-[10px]',
         integration.refreshNeeded && 'cursor-pointer'
       )}
     >
       <div
+        data-testid="channel-avatar"
         className={clsx(
           'relative gap-[6px] flex justify-center items-center',
           integration.disabled && 'opacity-50'
         )}
       >
-        <div className="h-full w-[4px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
+        <div className="group-[.sidebar]:hidden h-full w-[4px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
           <SVGLine />
         </div>
         {(integration.inBetweenSteps || integration.refreshNeeded) && (
@@ -378,7 +382,13 @@ export const LaunchesComponent = () => {
   const fireEvents = useFireEvents();
   const t = useT();
   const [reload, setReload] = useState(false);
-  const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
+  // The calendar's own choice, open until somebody closes it here. It shared
+  // one cookie with the agent, analytics, plugs and integrations, so closing
+  // the list there closed it in the calendar too.
+  const [collapseMenu, setCollapseMenu] = useCookie(
+    'calendarChannelsCollapsed',
+    '0'
+  );
   // On a tablet or a small laptop the full channel column does not fit
   // beside the calendar: it was squeezed to a 40px sliver that cut the
   // channel names and the Create Post button. Below 1100px the column is

@@ -11,7 +11,7 @@ const texts = (tier: string) => planFeatures(tier).map(planFeatureText);
 describe('planFeatures', () => {
   it('lists Starter as the customer sees it', () => {
     expect(texts('STANDARD')).toEqual([
-      '4 channels',
+      '8 channels',
       'On Facebook, Instagram, TikTok, LinkedIn, LinkedIn Pages, Pinterest, Threads, Bluesky, Mastodon, Telegram',
       'Unlimited posts',
       '1 person',
@@ -32,7 +32,7 @@ describe('planFeatures', () => {
       // "6 channels on 10 platforms" (no "(soon)").
       'On Facebook, Instagram, TikTok, LinkedIn, LinkedIn Pages, Pinterest, Threads, Bluesky, Mastodon, Telegram, YouTube, Google Business Profile, Dev.to'
     );
-    // Starter 4, Pro 20, Business 100: an agency with 20 clients needs 60 to 100
+    // Starter 8, Pro 20, Business 100: an agency with 20 clients needs 60 to 100
     // channels. The quota belongs to the workspace, so a plan with a team
     // says it is shared, not per person.
     expect(pro).toContain('20 channels for the whole team');

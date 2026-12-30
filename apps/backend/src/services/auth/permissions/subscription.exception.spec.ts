@@ -103,7 +103,7 @@ describe('a limit reached during the free trial', () => {
   };
 
   it.each([
-    [Sections.CHANNEL, 'Your free trial includes 2 channels. Your Starter plan includes 4 channels. End the trial to start your plan now.'],
+    [Sections.CHANNEL, 'Your free trial includes 2 channels. Your Starter plan includes 8 channels. End the trial to start your plan now.'],
     [Sections.POSTS_PER_MONTH, 'Your free trial includes 15 posts. Your Starter plan includes unlimited posts. End the trial to start your plan now.'],
     [Sections.WEBHOOKS, 'Your free trial includes 1 webhook. Your Starter plan includes 2 webhooks. End the trial to start your plan now.'],
     [Sections.AUTOPOST, 'Your free trial includes 1 Auto Post feed. Your Starter plan includes 5 Auto Post feeds. End the trial to start your plan now.'],

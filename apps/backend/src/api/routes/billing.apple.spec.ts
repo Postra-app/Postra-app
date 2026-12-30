@@ -67,7 +67,7 @@ describe('billing: plans bought in the iOS app', () => {
     await expect(controller.applePlans(webOrg, person)).resolves.toEqual({
       trial: true,
       plans: [
-        { productId: 'uk.co.postra.app.starter.monthly', tier: 'STANDARD', channels: 4 },
+        { productId: 'uk.co.postra.app.starter.monthly', tier: 'STANDARD', channels: 8 },
         { productId: 'uk.co.postra.app.pro.monthly', tier: 'PRO', channels: 20 },
         { productId: 'uk.co.postra.app.business.monthly', tier: 'ULTIMATE', channels: 100 },
       ],
