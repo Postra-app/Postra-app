@@ -40,7 +40,11 @@ const CopyButton = ({
       type="button"
       onClick={() => {
         copy(text);
-        toaster.show(`${label} copied to clipboard`, 'success');
+        toaster.show(
+        `${label} copied to clipboard`,
+        'success',
+        'developer.copied'
+      );
       }}
       className="cursor-pointer px-[16px] h-[36px] bg-btnSimple hover:bg-boxHover transition-colors rounded-[8px] text-[13px] font-semibold flex items-center gap-[6px]"
     >

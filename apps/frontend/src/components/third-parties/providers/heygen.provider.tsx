@@ -222,7 +222,7 @@ const HeygenProviderComponent = () => {
                   );
                 }}
               />
-              <div className="text-red-400 text-[12px] mb-3">
+              <div role="alert" className="text-red-400 text-[12px] mb-3">
                 {form?.formState?.errors?.avatar?.message || ''}
               </div>
             </>
@@ -235,7 +235,7 @@ const HeygenProviderComponent = () => {
                 voiceList={voices}
                 onChange={(id: string) => form.setValue('selectedVoice', id)}
               />
-              <div className="text-red-400 text-[12px] mb-3">
+              <div role="alert" className="text-red-400 text-[12px] mb-3">
                 {form?.formState?.errors?.selectedVoice?.message || ''}
               </div>
             </>

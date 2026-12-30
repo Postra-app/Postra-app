@@ -19,6 +19,8 @@ export interface Params {
    * request, never awaited; the request still rejects or resolves as before.
    */
   onUnanswered?: (request: UnansweredRequest) => void;
+  /** The API answered with an error status. Told before the caller sees it. */
+  onRefused?: (request: { status: number; method: string }) => void;
 }
 
 export interface UnansweredRequest {
@@ -125,6 +127,19 @@ export const customFetch = (
     } finally {
       if (timeout) {
         clearTimeout(timeout);
+      }
+    }
+
+    if (fetchRequest?.status >= 400) {
+      try {
+        params?.onRefused?.({
+          status: fetchRequest.status,
+          method: String(
+            (newRequestObject || options).method || 'GET'
+          ).toUpperCase(),
+        });
+      } catch {
+        /* reporting never changes what the request does */
       }
     }
 

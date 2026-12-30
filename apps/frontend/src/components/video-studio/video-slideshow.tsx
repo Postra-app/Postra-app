@@ -4,6 +4,7 @@ import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { StudioIcon } from '@gitroom/frontend/components/studio/studio-icons';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import * as Sentry from '@sentry/nextjs';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { Button } from '@gitroom/frontend/components/ui/button';
 import { VIDEO_FORMATS, VideoFormat } from './video-formats';
@@ -242,6 +243,8 @@ export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady, onEdit }) => 
       if (!result) return;
       setResultBlob(result.blob);
     } catch (err) {
+      // A photo this browser cannot read is not a defect; anything else is.
+      if (!(err instanceof UndecodableImageError)) Sentry.captureException(err);
       toaster.show(
         err instanceof UndecodableImageError
           ? t(

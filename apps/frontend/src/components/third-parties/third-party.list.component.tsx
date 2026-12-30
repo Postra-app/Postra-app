@@ -49,7 +49,7 @@ export const ApiModal: FC<{
       });
 
       if (add.ok) {
-        toaster.show('Integracja dodana', 'success');
+        toaster.show('Integration added', 'success', 'third_party.added');
         if (closePopup) {
           closePopup();
         } else {

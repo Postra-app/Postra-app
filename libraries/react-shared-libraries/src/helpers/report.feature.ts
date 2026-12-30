@@ -236,6 +236,16 @@ export const reportErrorShown = (pathname: string, reason?: string) =>
     code: pageOf(pathname) + (reason ? `.${reason}` : ''),
   });
 
+/**
+ * A message that something worked was shown. With it a session's timeline
+ * tells whether what somebody tried after an error went through.
+ */
+export const reportMessageShown = (pathname: string, reason: string) =>
+  reportFeature('ui.message.shown', 'ok', {
+    code: `${pageOf(pathname)}.${reason}`,
+    quiet: true,
+  });
+
 /** The app rendered "Page not found" for this address. */
 export const reportPageNotFound = (pathname: string) =>
   reportFeature('page.not_found', 'rejected', { code: pageOf(pathname) });
