@@ -11,6 +11,9 @@ import i18next from 'i18next';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { SearchPostsModal } from '@gitroom/frontend/components/launches/search.posts.modal';
+import { NewGroupModal } from '@gitroom/frontend/components/launches/new.group.modal';
+import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
+import { useUser } from '@gitroom/frontend/components/layout/user.context';
 
 // Helper function to get start and end dates based on display type
 function getDateRange(
@@ -47,6 +50,25 @@ export const Filters = () => {
   const calendar = useCalendar();
   const t = useT();
   const modal = useModals();
+
+  const canManage = useUser()?.role !== 'USER';
+  const { mutate: reloadChannels } = useIntegrationList();
+
+  const openNewGroup = useCallback(() => {
+    modal.openModal({
+      title: t('new_group', 'New group'),
+      withCloseButton: true,
+      size: '480px',
+      maxSize: '95vw',
+      children: (close: () => void) => (
+        <NewGroupModal
+          integrations={calendar.integrations}
+          close={close}
+          onSaved={() => reloadChannels()}
+        />
+      ),
+    });
+  }, [modal, calendar.integrations, reloadChannels, t]);
 
   const openSearch = useCallback(() => {
     modal.openModal({
@@ -467,6 +489,7 @@ export const Filters = () => {
         customer={calendar.customer as string}
         onChange={(customer: string) => setCustomer(customer)}
         integrations={calendar.integrations}
+        onNewGroup={canManage ? openNewGroup : undefined}
       />
       <div className="flex items-center gap-[10px]">
         <SelectChannels />

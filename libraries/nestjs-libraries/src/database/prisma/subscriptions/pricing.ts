@@ -114,7 +114,7 @@ export const pricing: PricingInterface = {
     current: 'STANDARD',
     month_price: 19,
     year_price: 190,
-    channel: 4,
+    channel: 8,
     allowedProviders: STARTER_PROVIDERS,
     posts_per_month: 1000000,
     image_generation_count: 75,

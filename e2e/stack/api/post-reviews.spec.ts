@@ -1,5 +1,5 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
-import { anonymous, createDraft, database, signedIn } from '../helpers';
+import { anonymous, createDraft, database, signedIn, throwawayOrg } from '../helpers';
 
 // "Ask for approval": the author makes a link, the client opens it without an
 // account and approves the post or asks for changes.
@@ -189,6 +189,42 @@ test('a time already past is not published at once', async () => {
   expect(res.status()).toBe(200);
   expect(await res.json()).toMatchObject({ status: 'APPROVED', queued: false });
   expect(await stateOf(post.id)).toBe('DRAFT');
+});
+
+test('on a trial with its 15 posts used, an approved post stays a draft', async () => {
+  const org = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 2, channels: 1, isTrailing: true });
+  try {
+    const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
+    const save = (content: string, state: 'DRAFT' | 'QUEUE') =>
+      prisma.post.create({
+        data: {
+          organizationId: org.orgId,
+          integrationId: org.channelIds[0],
+          publishDate: inDays(1),
+          group: `${org.orgId}-${content}`,
+          settings: '{}',
+          image: '[]',
+          content,
+          state,
+        },
+      });
+    const approve = async (content: string) => {
+      const draft = await save(content, 'DRAFT');
+      const asked = await org.api.post(`/posts/${draft.id}/reviews`, { data: { scheduleOnApproval: true } });
+      expect(asked.status(), await asked.text()).toBe(201);
+      const { token } = await asked.json();
+      const view = await (await open(token)).json();
+      const res = await answer(token, { version: view.version, decision: 'approve' });
+      expect(res.status()).toBe(200);
+      return { ...(await res.json()), state: await stateOf(draft.id) };
+    };
+    for (let i = 0; i < 14; i++) await save(`scheduled ${i}`, 'QUEUE');
+    // The fifteenth still goes to the queue, the next one does not.
+    expect(await approve('fifteenth')).toMatchObject({ status: 'APPROVED', queued: true, state: 'QUEUE' });
+    expect(await approve('sixteenth')).toMatchObject({ status: 'APPROVED', queued: false, state: 'DRAFT' });
+  } finally {
+    await org.remove();
+  }
 });
 
 test('a published post can no longer be answered', async () => {

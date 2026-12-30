@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { database, throwawayOrg } from '../helpers';
 
-// The two controls built on Mantine: the composer's publish date (a calendar
-// and a time field) and the customer field of a channel (an autocomplete).
-// Kept working across the move from Mantine 5 to 9, which replaced both
-// (Calendar → DatePicker, TimeInput → TimePicker) and needs its provider and
-// CSS. The browser runs en-GB, so dates read DD/MM/YYYY and time is 24 h.
+// The composer's publish date (a calendar and a time field, built on Mantine)
+// and the group of a channel, a list since the groups replaced the Mantine
+// autocomplete. The date field was kept working across the move from Mantine
+// 5 to 9 (Calendar → DatePicker, TimeInput → TimePicker), which needs its
+// provider and CSS. The browser runs en-GB, so dates read DD/MM/YYYY and time is 24 h.
 
 // Tagged for Safari: WebKit moved the caret to the click point after Mantine
 // had selected the hour, so typed digits went into the middle of "06".
@@ -39,11 +39,11 @@ test('the publish date takes a day from the calendar and a time from the field @
 test.describe('in its own organisation', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('a channel is moved to a customer picked from the suggestions', async ({ page }) => {
+  test('a channel joins a group picked from the list', async ({ page }) => {
     const prisma = database();
     const org = await throwawayOrg(prisma, { tier: 'ULTIMATE', totalChannels: 5, channels: 2 });
     try {
-      // Suggestions are customers that still have a channel: the second one.
+      // The list has the groups that still have a channel: the second one's.
       await prisma.customer.create({
         data: {
           orgId: org.orgId,
@@ -60,13 +60,11 @@ test.describe('in its own organisation', () => {
         .locator('xpath=ancestor::*[.//*[@aria-label="Channel options"]][1]')
         .getByRole('button', { name: 'Channel options' })
         .click();
-      await page.getByText('Move / add to customer', { exact: true }).click();
-
-      const field = page.getByRole('combobox', { name: 'Select Customer' });
-      await field.fill('Blue');
-      await page.getByRole('option', { name: 'Bluebird Café' }).click();
-      await expect(field).toHaveValue('Bluebird Café');
-      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.getByText('Add to group', { exact: true }).click();
+      await page
+        .getByRole('dialog', { name: 'Add to group' })
+        .getByRole('button', { name: 'Bluebird Café' })
+        .click();
 
       await expect
         .poll(async () =>

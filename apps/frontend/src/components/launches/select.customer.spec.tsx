@@ -35,13 +35,13 @@ describe('the calendar customer filter', () => {
     expect(getByTestId('selected-customer').textContent).toBe('Acme');
   });
 
-  it('can be taken off with All customers', () => {
+  it('can be taken off with All groups', () => {
     const onChange = jest.fn();
     const { container, getByText } = render(
       <SelectCustomer allowAll customer="c-acme" integrations={integrations} onChange={onChange} />
     );
     fireEvent.click(container.querySelector('[data-tooltip-content]')!);
-    fireEvent.click(getByText('All customers'));
+    fireEvent.click(getByText('All groups'));
     expect(onChange).toHaveBeenCalledWith('');
   });
 
@@ -50,6 +50,29 @@ describe('the calendar customer filter', () => {
       <SelectCustomer integrations={integrations} onChange={jest.fn()} />
     );
     fireEvent.click(container.querySelector('[data-tooltip-content]')!);
-    expect(queryByText('All customers')).toBeNull();
+    expect(queryByText('All groups')).toBeNull();
+  });
+
+  // The button appeared only after the first group existed, so somebody
+  // looking for groups had nothing to find.
+  it('is there before the first group, and starts a new one', () => {
+    const onNewGroup = jest.fn();
+    const none = integrations.map((i) => ({ ...i, customer: null }));
+    const { container, getByText } = render(
+      <SelectCustomer allowAll integrations={none} onChange={jest.fn()} onNewGroup={onNewGroup} />
+    );
+    fireEvent.click(container.querySelector('[data-tooltip-content]')!);
+    fireEvent.click(getByText('+ New group'));
+    expect(onNewGroup).toHaveBeenCalled();
+  });
+
+  it('stays away with one channel, and from people who cannot change channels', () => {
+    const none = integrations.map((i) => ({ ...i, customer: null }));
+    const one = render(
+      <SelectCustomer allowAll integrations={none.slice(0, 1)} onChange={jest.fn()} onNewGroup={jest.fn()} />
+    );
+    expect(one.container.innerHTML).toBe('');
+    const member = render(<SelectCustomer allowAll integrations={none} onChange={jest.fn()} />);
+    expect(member.container.innerHTML).toBe('');
   });
 });

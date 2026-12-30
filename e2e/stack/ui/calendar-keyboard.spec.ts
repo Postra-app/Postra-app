@@ -151,3 +151,43 @@ test('"Show more" and "Add post" work from the keyboard', async ({ page }) => {
     await api.dispose();
   }
 });
+
+// The list of channels is open in the calendar until somebody closes it there.
+// The agent, analytics and other screens kept the choice in one cookie with
+// the calendar, so closing the list in the agent closed it here as well.
+test('closing the channel list in the agent leaves it open in the calendar', async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    { name: 'collapseMenu', value: '1', url: 'http://localhost:54000' },
+  ]);
+  await page.goto('/launches');
+  await expect(
+    page.getByRole('button', { name: 'Collapse channels' })
+  ).toHaveAttribute('aria-expanded', 'true');
+});
+
+// In the narrow list the avatars hung out of their rows on the right.
+test('the closed channel list keeps every avatar in the middle of its row', async ({
+  page,
+}) => {
+  await page.goto('/launches');
+  await page.getByRole('button', { name: 'Collapse channels' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Expand channels' })
+  ).toBeVisible();
+  const rows = page.locator('.launches-channel-row');
+  await expect(rows.first()).toBeVisible();
+  for (const row of await rows.all()) {
+    const outer = (await row.boundingBox())!;
+    const avatar = (await row.getByTestId('channel-avatar').locator('img').first().boundingBox())!;
+    const menu = (await row.getByRole('button', { name: 'Channel options' }).boundingBox())!;
+    const middle = (box: { x: number; width: number }) => box.x + box.width / 2;
+    expect(Math.abs(middle(avatar) - middle(outer))).toBeLessThanOrEqual(1);
+    for (const box of [avatar, menu]) {
+      expect(box.x).toBeGreaterThanOrEqual(outer.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width);
+    }
+  }
+});

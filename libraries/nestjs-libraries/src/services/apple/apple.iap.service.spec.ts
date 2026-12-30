@@ -409,7 +409,7 @@ describe('AppleIapService', () => {
           transaction: tx({ offerDiscountType: 'FREE_TRIAL', productId: 'uk.co.postra.app.starter.monthly' }),
         })
       );
-      expect(written(subscriptions)).toMatchObject({ tier: 'STANDARD', isTrailing: true, channels: 4, org: ORG });
+      expect(written(subscriptions)).toMatchObject({ tier: 'STANDARD', isTrailing: true, channels: 8, org: ORG });
       expect(store.markDone).toHaveBeenCalledWith('uuid-1', 'SUBSCRIBED:INITIAL_BUY');
     });
 
