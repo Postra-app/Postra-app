@@ -1,6 +1,10 @@
 'use client';
 
-import { reportErrorShown } from '@gitroom/react/helpers/report.feature';
+import {
+  reportErrorShown,
+  reportMessageShown,
+} from '@gitroom/react/helpers/report.feature';
+import { messageReason } from '@gitroom/react/helpers/message.reason';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import EventEmitter from 'events';
 import clsx from 'clsx';
@@ -185,7 +189,16 @@ export const useToaster = () => {
         });
         // The same moment in our own feature events, where it has the
         // organisation and sits next to what the server recorded.
-        reportErrorShown(window.location.pathname, reason);
+        // Without a reason from the caller, the text's own key says it.
+        reportErrorShown(
+          window.location.pathname,
+          reason || messageReason(text)
+        );
+      } else {
+        reportMessageShown(
+          window.location.pathname,
+          reason || messageReason(text, false)
+        );
       }
       toaster.emit('show', {
         text,

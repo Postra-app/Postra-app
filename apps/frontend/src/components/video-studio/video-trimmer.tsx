@@ -16,6 +16,7 @@ import RegionsPlugin, {
 } from 'wavesurfer.js/dist/plugins/regions.js';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { Button } from '@gitroom/frontend/components/ui/button';
+import * as Sentry from '@sentry/nextjs';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { safeMediaUrl } from '@gitroom/helpers/utils/safe.media.url';
 import { assertVideoSurvives } from './mp4-source';
@@ -271,6 +272,8 @@ export const VideoTrimmer: FC<VideoTrimmerProps> = ({ file, onTrimmed }) => {
       if (!blob) return;
       onTrimmed(blob);
     } catch (err) {
+      // A clip this browser cannot read is not a defect; anything else is.
+      if (!(err instanceof UnsupportedCodecError)) Sentry.captureException(err);
       toaster.show(
         err instanceof UnsupportedCodecError
           ? t(

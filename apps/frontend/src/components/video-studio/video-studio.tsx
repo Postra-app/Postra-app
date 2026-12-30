@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useMediaDirectory } from '@gitroom/react/helpers/use.media.directory';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import * as Sentry from '@sentry/nextjs';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { Button } from '@gitroom/frontend/components/ui/button';
 import {
@@ -480,6 +481,10 @@ export const VideoStudio: FC<VideoStudioProps> = ({
         try {
           blob = await ensureMp4(source);
         } catch (err) {
+          // A clip this browser cannot read is not a defect; anything else is.
+          if (!(err instanceof UnsupportedCodecError)) {
+            Sentry.captureException(err);
+          }
           toaster.show(
             err instanceof UnsupportedCodecError
               ? t(

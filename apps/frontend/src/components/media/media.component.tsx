@@ -1387,7 +1387,9 @@ export const MultiMediaComponent: FC<{
           )}
         </div>
       </div>
-      <div className="text-[12px] text-red-400">{error}</div>
+      <div role="alert" className="text-[12px] text-red-400">
+        {error}
+      </div>
     </>
   );
 };

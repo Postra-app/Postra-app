@@ -60,7 +60,7 @@ export const TextArea: FC<{
           });
         }}
       />
-      <div className="text-red-400 text-[12px]">
+      <div role="alert" className="text-red-400 text-[12px]">
         {form?.formState?.errors?.[props.name]?.message as string}
       </div>
     </>

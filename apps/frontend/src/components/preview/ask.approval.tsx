@@ -99,7 +99,7 @@ const ApprovalLink: FC<{ postId: string; close: () => void }> = ({
         )}
       </p>
       {failed ? (
-        <p className="text-[14px] text-red-400">
+        <p role="alert" className="text-[14px] text-red-400">
           {t('billing_action_failed', 'Something went wrong, please try again.')}
         </p>
       ) : (

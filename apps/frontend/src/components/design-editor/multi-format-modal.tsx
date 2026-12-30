@@ -220,7 +220,7 @@ export const MultiFormatModal: FC<MultiFormatModalProps> = ({
 
           {renderError && (
             <div className="flex flex-col items-center justify-center py-20 gap-2">
-              <div className="text-red-400">
+              <div role="alert" className="text-red-400">
                 {t('multi_format_error', 'Rendering failed. Please try again.')}
               </div>
             </div>

@@ -7,11 +7,13 @@ import { usePathname } from 'next/navigation';
 import {
   flushFeatureEvents,
   isSignedOutPage,
+  reportErrorShown,
   reportPageHidden,
   reportPageShown,
   setFeatureReporter,
   setPageLeaving,
 } from '@gitroom/react/helpers/report.feature';
+import { messageReason } from '@gitroom/react/helpers/message.reason';
 
 /**
  * Sends the browser's feature events (reportFeature) to the API, with the
@@ -29,7 +31,63 @@ export const FeatureReporter = (): null => {
   const { backendUrl, isSecured } = useVariables();
   useFeatureReporter(backendUrl, isSecured);
   usePageViews();
+  useAlertsShown();
   return null;
+};
+
+const ALERT = '[role="alert"]';
+// The same alert drawn again (a list refreshed, a panel reopened) is one.
+const SAME_ALERT_MS = 60_000;
+
+/**
+ * Errors shown inside the page and not as a toast: a panel that did not
+ * load, a refused form. They are marked `role="alert"` for screen readers,
+ * and that is also how they are found here, so a new one is reported without
+ * anybody remembering to. `data-not-an-error` leaves out a standing notice.
+ */
+export const useAlertsShown = () => {
+  useEffect(() => {
+    const seen = new Map<string, number>();
+    const report = (alert: Element) => {
+      const text = alert.textContent?.trim();
+      if (!text || alert.closest('[data-not-an-error]')) return;
+      if (isSignedOutPage(window.location.pathname)) return;
+      const reason = `alert.${messageReason(text)}`;
+      const id = `${window.location.pathname} ${reason}`;
+      const now = Date.now();
+      if (now - (seen.get(id) ?? -SAME_ALERT_MS) < SAME_ALERT_MS) return;
+      seen.set(id, now);
+      reportErrorShown(window.location.pathname, reason);
+    };
+    const observer = new MutationObserver((changes) => {
+      for (const change of changes) {
+        // The text of an alert that was already there changed.
+        if (change.type === 'characterData') {
+          const alert = change.target.parentElement?.closest(ALERT);
+          if (alert) report(alert);
+          continue;
+        }
+        change.addedNodes.forEach((node) => {
+          if (!(node instanceof Element)) {
+            // An alert that is always there and empty until it has a text.
+            const alert = (change.target as Element).closest?.(ALERT);
+            if (alert) report(alert);
+            return;
+          }
+          if (node.matches(ALERT)) report(node);
+          node.querySelectorAll(ALERT).forEach(report);
+        });
+      }
+    });
+    observer.observe(document.body, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    // What came with the page, before anybody was watching.
+    document.querySelectorAll(ALERT).forEach(report);
+    return () => observer.disconnect();
+  }, []);
 };
 
 /**

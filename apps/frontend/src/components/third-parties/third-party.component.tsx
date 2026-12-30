@@ -39,7 +39,7 @@ export const ThirdPartyMenuComponent: FC<{
     });
 
     if (res.ok) {
-      toaster.show('Integration removed', 'success');
+      toaster.show('Integration removed', 'success', 'third_party.removed');
       reload();
     } else {
       const error = await res.json();

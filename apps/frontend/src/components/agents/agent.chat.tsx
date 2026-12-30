@@ -433,7 +433,7 @@ const ConfirmActionCard: FC<{
         </div>
       )}
       {state === 'error' && (
-        <div className="text-[12.5px] text-red-400">
+        <div role="alert" className="text-[12.5px] text-red-400">
           {refusal ||
             t(
               'agent_confirm_expired',

@@ -3,11 +3,21 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import resourcesToBackend from 'i18next-resources-to-backend';
 import { initReactI18next } from 'react-i18next/initReactI18next';
 import { fallbackLng, languages, defaultNS } from './i18n.config';
+import { rememberText } from '../helpers/message.reason';
 const runsOnServerSide = typeof window === 'undefined';
 
 i18next
   .use(initReactI18next)
   .use(LanguageDetector)
+  // Lets an error report say which of our texts was on the screen.
+  .use({
+    type: 'postProcessor',
+    name: 'remember',
+    process: (value: string, key: string | string[]) => {
+      rememberText(key, value);
+      return value;
+    },
+  })
   .use(
     resourcesToBackend((language: any, namespace: any) => {
       return import(`./locales/${language}/${namespace}.json`);
@@ -32,6 +42,8 @@ i18next
       // with a cookie that ended with the browser session.
       caches: [],
     },
+    // Only the browser shows messages; the server renders for everybody.
+    postProcess: runsOnServerSide ? [] : ['remember'],
     preload: runsOnServerSide ? languages : [],
     // React escapes what it renders. Escaped here as well, a value came out
     // twice escaped and people read the entities: a date as

@@ -65,10 +65,11 @@ test('an answer from in front of the API is reported, and so is the error the cu
     code: 'http_502:GET:_integrations_list',
   });
   const second = await shown;
+  // Which message it was and the answer behind it, not only the page.
   expect(eventsIn(second.request().postData())).toContainEqual({
     feature: 'ui.error.shown',
     outcome: 'rejected',
-    code: '_launches',
+    code: '_launches.server_unavailable_try_again.after_http_502_GET',
   });
 });
 

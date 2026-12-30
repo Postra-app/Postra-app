@@ -125,7 +125,11 @@ export const LinkedinCompany: FC<{
       onSelect(options.value);
       onClose();
     } catch (e) {
-      toast.show('Could not load the profile', 'warning');
+      toast.show(
+        'Could not load the profile',
+        'warning',
+        'linkedin.profile_not_loaded'
+      );
     }
   };
   return (

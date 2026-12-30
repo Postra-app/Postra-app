@@ -370,7 +370,11 @@ export function useUppyUploader(props: {
       }
       console.error('[Postra:upload] upload failed', result);
       if (!refused) {
-        toast.show('Upload failed - please try again.', 'warning');
+        toast.show(
+          'Upload failed - please try again.',
+          'warning',
+          'upload.failed'
+        );
       }
       // clear() throws while an upload is registered and leaves the uploader
       // plugin running; cancelAll() removes the files and aborts them
@@ -427,7 +431,8 @@ export function useUppyUploader(props: {
           `Some files failed to upload${
             names.length ? ` (${names.slice(0, 3).join(', ')}${names.length > 3 ? '…' : ''})` : ''
           } - please try again.`,
-          'warning'
+          'warning',
+          'upload.some_failed'
         );
       }
 
@@ -504,7 +509,8 @@ export function useUppyUploader(props: {
         console.error('[Postra:upload] post-upload processing failed', e);
         toast.show(
           'Upload failed while saving the file - please try again.',
-          'warning'
+          'warning',
+          'upload.not_saved'
         );
       } finally {
         finishing--;

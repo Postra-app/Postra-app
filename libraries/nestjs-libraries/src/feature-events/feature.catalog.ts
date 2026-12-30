@@ -453,10 +453,14 @@ export const BROWSER_FEATURES = [
   // The server never saw it, so only the browser can say. The code is
   // `<reason>:<METHOD>:<route>`.
   'client.request.unanswered',
-  // An error message was put in front of the customer (the warning toast).
-  // The code is the page it was shown on and, where known, our own code of
-  // the reason (`_launches.instagram.empty`); never the text.
+  // An error message was put in front of the customer (the warning toast, or
+  // an alert inside the page). The code is the page it was shown on and our
+  // own name of the message: a reason (`_launches.instagram.empty`) or the
+  // key of its text and the request refused just before
+  // (`_studio.ai_generate_failed.after_http_500_POST`); never the text.
   'ui.error.shown',
+  // A message that something worked, named the same way.
+  'ui.message.shown',
   // The app's "Page not found" was rendered; the code is the address asked
   // for, with ids replaced.
   'page.not_found',

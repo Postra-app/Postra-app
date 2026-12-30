@@ -13,6 +13,7 @@ import {
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { StudioIcon } from '@gitroom/frontend/components/studio/studio-icons';
 import { Button } from '@gitroom/frontend/components/ui/button';
+import * as Sentry from '@sentry/nextjs';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { VIDEO_FORMATS, VideoFormat } from './video-formats';
 import { assertVideoSurvives } from './mp4-source';
@@ -101,6 +102,8 @@ export const VideoMultiFormat: FC<VideoMultiFormatProps> = ({ source, onReady })
       if (!results) return;
       setExported(results);
     } catch (err) {
+      // A clip this browser cannot read is not a defect; anything else is.
+      if (!(err instanceof UnsupportedCodecError)) Sentry.captureException(err);
       toaster.show(
         err instanceof UnsupportedCodecError
           ? t(

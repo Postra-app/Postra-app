@@ -162,7 +162,8 @@ export const Plugs = () => {
                 if (integration.refreshNeeded) {
                   toaster.show(
                     'Please refresh the integration from the calendar',
-                    'warning'
+                    'warning',
+                    'plugs.channel_needs_refresh'
                   );
                   return;
                 }
