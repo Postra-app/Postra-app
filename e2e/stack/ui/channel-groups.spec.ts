@@ -70,6 +70,40 @@ test('a group is made from the calendar, then a channel joins and leaves it from
   }
 });
 
+// The channels are saved one by one: when a later one fails, the ones before
+// it are in the group, so "not saved" would be untrue.
+test('when a channel fails, the dialog says some were not added and Save finishes the rest', async ({ page, context }) => {
+  const prisma = database();
+  const org = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 20, channels: 2 });
+  const [first, second] = org.channelIds;
+  try {
+    await signedInto(context, org);
+    let fail = true;
+    await page.route(`**/integrations/${second}/customer-name`, (route) =>
+      fail ? route.fulfill({ status: 500, json: {} }) : route.continue()
+    );
+    await page.goto('/launches');
+    await page.getByTestId('channel-groups').click();
+    await page.getByRole('button', { name: 'New group' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New group' });
+    await dialog.getByLabel('Group name').fill('Cafe Luna');
+    await dialog.getByLabel('Throwaway bluesky 0').check();
+    await dialog.getByLabel('Throwaway bluesky 1').check();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Some channels were not added to the group.')).toBeVisible();
+    await expect(dialog.getByLabel('Throwaway bluesky 0')).not.toBeChecked();
+    await expect(dialog.getByLabel('Throwaway bluesky 1')).toBeChecked();
+    fail = false;
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+    expect(await groupsOf(org)).toEqual({ [first]: 'Cafe Luna', [second]: 'Cafe Luna' });
+    expect((await (await org.api.get('/integrations/customers')).json()).length).toBe(1);
+  } finally {
+    await org.remove();
+    await prisma.$disconnect();
+  }
+});
+
 test('the dialog fits a phone', async ({ page, context }, info) => {
   const prisma = database();
   const org = await throwawayOrg(prisma, { tier: 'PRO', totalChannels: 20, channels: 8 });

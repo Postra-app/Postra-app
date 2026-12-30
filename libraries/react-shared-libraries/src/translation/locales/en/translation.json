@@ -2812,5 +2812,6 @@
   "group_name": "Group name",
   "group_name_placeholder": "For example a client, a brand or a country",
   "group_channels": "Channels in this group",
-  "group_not_saved": "The group was not saved. Please try again."
+  "group_not_saved": "The group was not saved. Please try again.",
+  "group_partly_saved": "Some channels were not added to the group. Press Save to try again."
 }

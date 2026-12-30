@@ -691,5 +691,6 @@
   "group_name": "그룹 이름",
   "group_name_placeholder": "예: 고객, 브랜드 또는 국가",
   "group_channels": "이 그룹의 채널",
-  "group_not_saved": "그룹이 저장되지 않았습니다. 다시 시도해 주세요."
+  "group_not_saved": "그룹이 저장되지 않았습니다. 다시 시도해 주세요.",
+  "group_partly_saved": "일부 채널이 그룹에 추가되지 않았습니다. 저장을 눌러 다시 시도하세요."
 }

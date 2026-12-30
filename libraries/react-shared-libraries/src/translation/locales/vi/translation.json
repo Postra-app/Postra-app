@@ -691,5 +691,6 @@
   "group_name": "Tên nhóm",
   "group_name_placeholder": "Ví dụ: khách hàng, thương hiệu hoặc quốc gia",
   "group_channels": "Các kênh trong nhóm này",
-  "group_not_saved": "Chưa lưu được nhóm. Vui lòng thử lại."
+  "group_not_saved": "Chưa lưu được nhóm. Vui lòng thử lại.",
+  "group_partly_saved": "Một số kênh chưa được thêm vào nhóm. Nhấn Lưu để thử lại."
 }

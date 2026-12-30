@@ -31,6 +31,7 @@ export const NewGroupModal: FC<{
       return;
     }
     setSaving(true);
+    const waiting = [...chosen];
     try {
       // One after another: the first request creates the group and the rest
       // find it by name. Sent together they would each create their own.
@@ -42,12 +43,21 @@ export const NewGroupModal: FC<{
         if (!res.ok) {
           throw new Error();
         }
+        waiting.shift();
       }
     } catch {
       setSaving(false);
       onSaved();
+      // Channels saved before the failure are in the group already: say so,
+      // and leave ticked only the ones Save still has to add.
+      setChosen(waiting);
       toast.show(
-        t('group_not_saved', 'The group was not saved. Please try again.'),
+        waiting.length < chosen.length
+          ? t(
+              'group_partly_saved',
+              'Some channels were not added to the group. Press Save to try again.'
+            )
+          : t('group_not_saved', 'The group was not saved. Please try again.'),
         'warning'
       );
       return;

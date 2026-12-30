@@ -691,5 +691,6 @@
   "group_name": "Nome do grupo",
   "group_name_placeholder": "Por exemplo, um cliente, uma marca ou um país",
   "group_channels": "Canais deste grupo",
-  "group_not_saved": "O grupo não foi salvo. Tente novamente."
+  "group_not_saved": "O grupo não foi salvo. Tente novamente.",
+  "group_partly_saved": "Alguns canais não foram adicionados ao grupo. Clique em Salvar para tentar novamente."
 }

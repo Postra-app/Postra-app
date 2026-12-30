@@ -691,5 +691,6 @@
   "group_name": "Grup adı",
   "group_name_placeholder": "Örneğin bir müşteri, marka veya ülke",
   "group_channels": "Bu gruptaki kanallar",
-  "group_not_saved": "Grup kaydedilmedi. Lütfen tekrar deneyin."
+  "group_not_saved": "Grup kaydedilmedi. Lütfen tekrar deneyin.",
+  "group_partly_saved": "Bazı kanallar gruba eklenmedi. Tekrar denemek için Kaydet düğmesine basın."
 }

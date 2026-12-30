@@ -691,5 +691,6 @@
   "group_name": "分组名称",
   "group_name_placeholder": "例如客户、品牌或国家",
   "group_channels": "此分组中的频道",
-  "group_not_saved": "分组未保存，请重试。"
+  "group_not_saved": "分组未保存，请重试。",
+  "group_partly_saved": "部分频道未添加到分组。请点击保存重试。"
 }

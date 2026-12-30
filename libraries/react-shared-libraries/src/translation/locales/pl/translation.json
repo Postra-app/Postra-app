@@ -2812,5 +2812,6 @@
   "group_name": "Nazwa grupy",
   "group_name_placeholder": "Na przykład klient, marka albo kraj",
   "group_channels": "Kanały w tej grupie",
-  "group_not_saved": "Nie udało się zapisać grupy. Spróbuj ponownie."
+  "group_not_saved": "Nie udało się zapisać grupy. Spróbuj ponownie.",
+  "group_partly_saved": "Nie udało się dodać części kanałów do grupy. Kliknij „Zapisz”, żeby spróbować ponownie."
 }

@@ -2033,5 +2033,6 @@
   "group_name": "Nom du groupe",
   "group_name_placeholder": "Par exemple un client, une marque ou un pays",
   "group_channels": "Canaux de ce groupe",
-  "group_not_saved": "Le groupe n'a pas été enregistré. Veuillez réessayer."
+  "group_not_saved": "Le groupe n'a pas été enregistré. Veuillez réessayer.",
+  "group_partly_saved": "Certains canaux n'ont pas été ajoutés au groupe. Cliquez sur Enregistrer pour réessayer."
 }
