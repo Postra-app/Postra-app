@@ -101,6 +101,28 @@ describe('an error inside the page is reported like a toast', () => {
     expect(reportFeature.mock.calls).toEqual([reported]);
   });
 
+  it('when it came with the page', async () => {
+    render(<Page>{alert}</Page>);
+    await settle();
+    expect(reportFeature.mock.calls).toEqual([reported]);
+  });
+
+  it('when the text of the same alert changes', async () => {
+    rememberText('upload_failed', 'Image upload failed');
+    const { rerender } = render(<Page>{alert}</Page>);
+    await settle();
+    rerender(
+      <Page>
+        <p role="alert">Image upload failed</p>
+      </Page>
+    );
+    await settle();
+    expect(reportFeature.mock.calls.map((call) => call[2])).toEqual([
+      'alert.ai_generate_failed',
+      'alert.upload_failed',
+    ]);
+  });
+
   it('not for a standing notice, and not on a page without an account', async () => {
     const { rerender } = render(<Page />);
     rerender(

@@ -61,6 +61,12 @@ export const useAlertsShown = () => {
     };
     const observer = new MutationObserver((changes) => {
       for (const change of changes) {
+        // The text of an alert that was already there changed.
+        if (change.type === 'characterData') {
+          const alert = change.target.parentElement?.closest(ALERT);
+          if (alert) report(alert);
+          continue;
+        }
         change.addedNodes.forEach((node) => {
           if (!(node instanceof Element)) {
             // An alert that is always there and empty until it has a text.
@@ -73,7 +79,13 @@ export const useAlertsShown = () => {
         });
       }
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    // What came with the page, before anybody was watching.
+    document.querySelectorAll(ALERT).forEach(report);
     return () => observer.disconnect();
   }, []);
 };

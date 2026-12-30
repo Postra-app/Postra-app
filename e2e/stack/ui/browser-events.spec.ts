@@ -69,7 +69,7 @@ test('an answer from in front of the API is reported, and so is the error the cu
   expect(eventsIn(second.request().postData())).toContainEqual({
     feature: 'ui.error.shown',
     outcome: 'rejected',
-    code: '_launches.server_unavailable_try_again.http_502_GET',
+    code: '_launches.server_unavailable_try_again.after_http_502_GET',
   });
 });
 

@@ -55,8 +55,14 @@ describe('naming a message by the text it was made of', () => {
   it('adds the request the API refused just before, and only then', () => {
     const text = i18next.t('media_delete_failed', { lng: 'en' });
     noteRefusedRequest({ status: 500, method: 'DELETE' });
-    expect(messageReason(text)).toBe('media_delete_failed.http_500_DELETE');
+    expect(messageReason(text)).toBe('media_delete_failed.after_http_500_DELETE');
     expect(messageReason(text, false)).toBe('media_delete_failed');
+    // Two different refusals: nobody can say which one it was about.
+    noteRefusedRequest({ status: 429, method: 'GET' });
+    expect(messageReason(text)).toBe('media_delete_failed');
+    jest.setSystemTime(Date.now() + 6000);
+    noteRefusedRequest({ status: 429, method: 'GET' });
+    expect(messageReason(text)).toBe('media_delete_failed.after_http_429_GET');
     jest.setSystemTime(Date.now() + 6000);
     expect(messageReason(text)).toBe('media_delete_failed');
   });

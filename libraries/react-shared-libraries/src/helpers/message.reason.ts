@@ -63,28 +63,38 @@ export const messageKey = (message: unknown): string | undefined => {
   return best;
 };
 
-// The last request the API refused. A message shown right after it is most
-// likely about it, and then the reason is in the server's own record.
+// Requests the API refused a moment ago. A message shown right after one is
+// most likely about it, and then the reason is in the server's own record.
+// It is a hint and named as one (`after_http_500_DELETE`); with several
+// different refusals nobody can say which it was, so none is named.
 const REFUSED_FOR_MS = 5000;
-let refused: { status: number; method: string; at: number } | undefined;
+let refused: { answer: string; at: number }[] = [];
+
+const recentRefusals = () => {
+  const now = Date.now();
+  refused = refused.filter(({ at }) => now - at <= REFUSED_FOR_MS);
+  return refused;
+};
 
 export const noteRefusedRequest = (request: {
   status: number;
   method: string;
 }) => {
-  refused = { ...request, at: Date.now() };
+  recentRefusals().push({
+    answer: `${request.status}_${request.method}`,
+    at: Date.now(),
+  });
 };
 
 /**
  * What a message was, in our words only: `media_delete_failed`,
- * `media_delete_failed.http_500_DELETE`, or `no_key` for a text that did not
+ * `media_delete_failed.after_http_500_DELETE`, or `no_key` for a text that did not
  * come from us (an answer of the server shown as it is).
  */
 export const messageReason = (message: unknown, withRequest = true) => {
-  const last = refused;
-  const recent =
-    withRequest && last && Date.now() - last.at <= REFUSED_FOR_MS
-      ? `.http_${last.status}_${last.method}`
-      : '';
-  return `${messageKey(message) ?? 'no_key'}${recent}`;
+  const answers = withRequest
+    ? new Set(recentRefusals().map(({ answer }) => answer))
+    : new Set<string>();
+  const after = answers.size === 1 ? `.after_http_${[...answers][0]}` : '';
+  return `${messageKey(message) ?? 'no_key'}${after}`;
 };

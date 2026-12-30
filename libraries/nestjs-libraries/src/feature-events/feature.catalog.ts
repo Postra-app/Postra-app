@@ -457,7 +457,7 @@ export const BROWSER_FEATURES = [
   // an alert inside the page). The code is the page it was shown on and our
   // own name of the message: a reason (`_launches.instagram.empty`) or the
   // key of its text and the request refused just before
-  // (`_studio.ai_generate_failed.http_500_POST`); never the text.
+  // (`_studio.ai_generate_failed.after_http_500_POST`); never the text.
   'ui.error.shown',
   // A message that something worked, named the same way.
   'ui.message.shown',
