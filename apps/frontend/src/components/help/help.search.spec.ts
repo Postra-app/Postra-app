@@ -52,6 +52,22 @@ describe('Help search reads every card', () => {
     expect(find(polish, 'wtyczke')).toContain('plugs-setup');
   });
 
+  // Channel groups were in the Docs only: in the app nobody could learn of them.
+  it('finds how to group channels, by the words people use', () => {
+    const at = (t: HelpTranslate, title: string) =>
+      page(t).find((entry) => entry.title === title)?.anchor;
+    const en = at(english, 'How do I group channels by client, brand or country?');
+    const pl = at(polish, 'Jak pogrupować kanały według klienta, marki albo kraju?');
+    expect(en).toBeTruthy();
+    expect(pl).toBeTruthy();
+    for (const word of ['group', 'client']) {
+      expect(find(english, word)).toContain(en);
+    }
+    for (const word of ['grupa', 'grupy', 'klienta']) {
+      expect(find(polish, word)).toContain(pl);
+    }
+  });
+
   it('an empty query finds nothing, so the contents list shows', () => {
     expect(find(english, '   ')).toEqual([]);
   });

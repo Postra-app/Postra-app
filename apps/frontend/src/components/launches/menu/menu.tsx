@@ -447,17 +447,18 @@ export const Menu: FC<{
       classNames: {
         modal: 'md',
       },
-      title: t('move_add_to_customer', 'Move / add to customer'),
-      withCloseButton: false,
+      title: findIntegration?.customer?.name
+        ? t('change_group', 'Change group')
+        : t('move_add_to_customer', 'Add to group'),
+      withCloseButton: true,
       closeOnEscape: true,
       closeOnClickOutside: true,
       children: (
         <CustomerModal
-          // @ts-expect-error findIntegration (Integrations) doesn't match the prop's expanded shape
-          integration={findIntegration}
+          integration={findIntegration!}
           onClose={() => {
             mutate();
-            toast.show(t('customer_updated', 'Customer Updated'), 'success');
+            toast.show(t('customer_updated', 'Group saved'), 'success');
           }}
         />
       ),
@@ -763,7 +764,9 @@ export const Menu: FC<{
                 </svg>
                 </div>
               <div className="text-[14px] font-medium">
-                {t('move_add_to_customer', 'Move / add to customer')}
+                {integrations.find((p) => p.id === id)?.customer?.name
+                  ? t('change_group', 'Change group')
+                  : t('move_add_to_customer', 'Add to group')}
               </div>
             </div>
           )}

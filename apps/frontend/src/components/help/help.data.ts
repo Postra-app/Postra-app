@@ -883,6 +883,11 @@ const FAQ_SOURCE: FaqItem[] = [
     answer:
       'Save the post as a draft, open its preview from the Calendar (the eye icon) and click "Ask for approval". Send the link to your client: they read the post and click Approve or Ask for changes, without a Postra account. The answer shows on the post in the Calendar and in the editor, with your client\'s note, and you get a notification and an email. Turn on "Schedule it when approved" and the post goes out at its time as soon as your client says yes. In the phone app, tap the post and then "Ask for approval".',
   },
+  {
+    question: 'How do I group channels by client, brand or country?',
+    answer:
+      'In the Calendar, click the three dots next to a channel and choose "Add to group". Pick a group or type the name of a new one. To put several channels in a group at once, click the groups button above the Calendar and choose "New group". The same button then shows one group\'s posts, and in the post editor it selects all of that group\'s channels.',
+  },
 ];
 
 // Help in every loaded language. The English
