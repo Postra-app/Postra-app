@@ -20,6 +20,9 @@ import {
   joinRequest,
   moveClip,
 } from '@gitroom/frontend/components/video-studio/join-request';
+import {
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 interface VideoJoinProps {
   onReady: (media: { id: string; path: string }) => void;
@@ -180,7 +183,8 @@ export const VideoJoin: FC<VideoJoinProps> = ({ onReady }) => {
           return;
         }
       }
-    } catch {
+    } catch (err) {
+      studioFailed('studio.video.join', err);
       toaster.show(
         t(
           'video_join_failed',

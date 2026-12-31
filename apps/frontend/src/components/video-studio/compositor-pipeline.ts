@@ -52,12 +52,18 @@ export interface ComposeResult {
 }
 
 /** Thrown when a clip is too long to render in the browser. */
-export class ClipTooLongError extends Error {}
+export class ClipTooLongError extends Error {
+  constructor() {
+    super('Clip is over the length limit');
+    this.name = 'ClipTooLongError';
+  }
+}
 
 /** Thrown when the browser can't decode the clip's video codec (e.g. HEVC). */
 export class UnsupportedCodecError extends Error {
   constructor(public readonly codec: string | null) {
     super(`Browser cannot decode video codec: ${codec ?? 'unknown'}`);
+    this.name = 'UnsupportedCodecError';
   }
 }
 

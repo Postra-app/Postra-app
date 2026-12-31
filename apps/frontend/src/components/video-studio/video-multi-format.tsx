@@ -13,13 +13,15 @@ import {
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { StudioIcon } from '@gitroom/frontend/components/studio/studio-icons';
 import { Button } from '@gitroom/frontend/components/ui/button';
-import * as Sentry from '@sentry/nextjs';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { VIDEO_FORMATS, VideoFormat } from './video-formats';
 import { assertVideoSurvives } from './mp4-source';
 import { useRenderJob } from './use-render-job';
 import { UnsupportedCodecError } from './compositor-pipeline';
 import { ResultPanel } from './result-panel';
+import {
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 interface VideoMultiFormatProps {
   source: Blob | null;
@@ -33,7 +35,7 @@ export const VideoMultiFormat: FC<VideoMultiFormatProps> = ({ source, onReady })
   const [selected, setSelected] = useState<Set<string>>(
     new Set(VIDEO_FORMATS.map((f) => f.key))
   );
-  const job = useRenderJob();
+  const job = useRenderJob('studio.video.formats');
   const isExporting = job.busy;
   const [progressMap, setProgressMap] = useState<Record<string, number>>({});
   const [exported, setExported] = useState<{ format: VideoFormat; blob: Blob }[]>([]);
@@ -102,8 +104,7 @@ export const VideoMultiFormat: FC<VideoMultiFormatProps> = ({ source, onReady })
       if (!results) return;
       setExported(results);
     } catch (err) {
-      // A clip this browser cannot read is not a defect; anything else is.
-      if (!(err instanceof UnsupportedCodecError)) Sentry.captureException(err);
+      studioFailed('studio.video.formats', err);
       toaster.show(
         err instanceof UnsupportedCodecError
           ? t(

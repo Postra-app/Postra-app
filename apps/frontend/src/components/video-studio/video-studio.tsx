@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useMediaDirectory } from '@gitroom/react/helpers/use.media.directory';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
-import * as Sentry from '@sentry/nextjs';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { Button } from '@gitroom/frontend/components/ui/button';
 import {
@@ -31,6 +30,11 @@ import { ensureMp4, isMp4 } from './mp4-source';
 import { UnsupportedCodecError } from './compositor-pipeline';
 import { deliveryTarget } from './delivery-target';
 import { mediaTypeFromPath } from '@gitroom/helpers/utils/media.type';
+import {
+  startStudioAction,
+  studioFailed,
+  studioToolOpened,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 
 
@@ -162,6 +166,10 @@ export const VideoStudio: FC<VideoStudioProps> = ({
   useEffect(() => {
     if (showGoalsSignal > 0) setShowGoals(true);
   }, [showGoalsSignal]);
+
+  useEffect(() => {
+    studioToolOpened(showGoals ? 'video' : `video.${tab}`);
+  }, [showGoals, tab]);
 
   fileRef.current = file;
 
@@ -302,9 +310,12 @@ export const VideoStudio: FC<VideoStudioProps> = ({
       toaster.show(t('video_bad_type', 'Choose a video file (MP4, WebM, MOV).'), 'warning');
       return;
     }
+    const action = startStudioAction('studio.video.load');
     try {
       assertVideoSize(f);
-    } catch {
+      action.ok();
+    } catch (err) {
+      action.failed(err);
       toaster.show(
         t('video_disk_too_big', 'File is too large to edit in the browser (200 MB limit).'),
         'warning'
@@ -354,9 +365,11 @@ export const VideoStudio: FC<VideoStudioProps> = ({
 
   const loadFromLibrary = useCallback(
     async (media: LibraryMedia) => {
+      const action = startStudioAction('studio.video.load');
       setIsImportingLibrary(true);
       try {
         const loaded = await fetchLibraryVideoAsFile(mediaDirectory.set(media.path));
+        action.ok();
         clipChoiceRef.current++;
         setFile(loaded);
         setTrimmedBlob(null);
@@ -369,6 +382,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
         // without this the clip loads invisibly "underneath" it.
         setShowGoals(false);
       } catch (e) {
+        action.failed(e);
         toaster.show(
           e instanceof VideoTooLargeError
             ? t(
@@ -408,6 +422,7 @@ export const VideoStudio: FC<VideoStudioProps> = ({
 
   const uploadBlob = useCallback(
     async (blob: Blob, name: string): Promise<UploadResult> => {
+      const action = startStudioAction('studio.video.save');
       const formData = new FormData();
       formData.append('file', blob, name);
       // A big clip on a home connection needs more than the 120 s every
@@ -423,16 +438,20 @@ export const VideoStudio: FC<VideoStudioProps> = ({
         // touching the body — .json() on it throws and used to surface as a
         // generic failure with no hint that the file was simply too big.
         if (!res.ok) {
+          action.refused(`HTTP_${res.status}`);
           return {
             media: null,
             reason: res.status === 413 ? 'too_large' : 'rejected',
           };
         }
         const data = await res.json();
+        if (data?.id && data?.path) action.ok();
+        else action.failed(new Error('upload returned no media'));
         return data?.id && data?.path
           ? { media: { id: data.id, path: data.path }, reason: null }
           : { media: null, reason: 'rejected' };
-      } catch {
+      } catch (err) {
+        action.failed(err);
         return { media: null, reason: 'network' };
       } finally {
         deadline.done();
@@ -477,14 +496,13 @@ export const VideoStudio: FC<VideoStudioProps> = ({
       // MOV/WebM happily — remux (a container rewrite, no re-encode) so a clip
       // straight off a phone doesn't dead-end at "Upload failed".
       if (!isMp4(source)) {
+        const action = startStudioAction('studio.video.convert');
         setIsConverting(true);
         try {
           blob = await ensureMp4(source);
+          action.ok();
         } catch (err) {
-          // A clip this browser cannot read is not a defect; anything else is.
-          if (!(err instanceof UnsupportedCodecError)) {
-            Sentry.captureException(err);
-          }
+          action.failed(err);
           toaster.show(
             err instanceof UnsupportedCodecError
               ? t(

@@ -29,6 +29,9 @@ import {
   StudioSpec,
 } from '@gitroom/nestjs-libraries/studio/studio-spec';
 import { StudioIcon } from '@gitroom/frontend/components/studio/studio-icons';
+import {
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 interface Props {
   canvas: MutableRefObject<fabric.Canvas | null>;
@@ -125,6 +128,7 @@ export const AiRefinePanel: FC<Props> = ({ canvas }) => {
         // Handled globally (5xx/429/401) — its own message is already up, and
         // "try a different instruction" would blame the wrong thing.
         if (isFetchHandledError(err)) return;
+        studioFailed('studio.ai.draw', err);
         toaster.show(
           t(
             'refine_failed',

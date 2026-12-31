@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useState } from 'react';
+import { FC, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import clsx from 'clsx';
 import {
@@ -9,6 +9,9 @@ import {
 } from '@gitroom/frontend/components/studio/studio-icons';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { Skeleton } from '@gitroom/frontend/components/ui/skeleton';
+import {
+  studioToolOpened,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 /** The editors are a heavy chunk. Until now the screen simply stayed empty
  *  while it downloaded, which on a slow connection is indistinguishable from a
@@ -100,6 +103,11 @@ export const StudioWorkspace: FC<StudioWorkspaceProps> = ({
     if (next === 'photo') setPhotoVisited(true);
     setMode(next);
   };
+
+  // The Video tab names its own tools as they come up.
+  useEffect(() => {
+    if (mode !== 'video') studioToolOpened(mode === 'photo' ? 'photos' : 'graphics');
+  }, [mode]);
 
   const tabs: { key: StudioMode; label: string; icon: StudioIconName }[] = [
     { key: 'graphic', label: t('studio_tab_graphic', 'Graphics'), icon: 'graphics' },

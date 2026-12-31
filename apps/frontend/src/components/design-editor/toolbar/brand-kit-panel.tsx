@@ -8,6 +8,11 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { Button } from '@gitroom/frontend/components/ui/button';
 import { STUDIO_FONTS } from '../fonts';
 import { readImageColors } from '../utils/brand-colors';
+import {
+  RefusedAnswer,
+  startStudioAction,
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 interface BrandKit {
   logoPath: string | null;
@@ -69,7 +74,8 @@ export const BrandKitPanel: FC = () => {
             tone: data.tone ?? DEFAULTS.tone,
           });
         }
-      } catch {
+      } catch (err) {
+        studioFailed('studio.brand_kit.load', err);
         if (!cancelled) setLoadFailed(true);
       } finally {
         if (!cancelled) setLoading(false);
@@ -100,7 +106,8 @@ export const BrandKitPanel: FC = () => {
             'warning'
           );
         }
-      } catch {
+      } catch (err) {
+        studioFailed('studio.brand_kit.save', err);
         toaster.show(t('brand_kit_save_failed', 'Failed to save brand kit'), 'warning');
       }
     },
@@ -123,6 +130,7 @@ export const BrandKitPanel: FC = () => {
 
   const uploadLogo = useCallback(
     async (file: File) => {
+      const action = startStudioAction('studio.brand_kit.logo');
       setUploading(true);
       try {
         const formData = new FormData();
@@ -132,10 +140,13 @@ export const BrandKitPanel: FC = () => {
           body: formData,
         });
         // A refused logo (too big, library full) was silence.
-        const path = res.ok ? (await res.json())?.path : undefined;
-        if (!path) throw new Error(`logo upload ${res.status}`);
+        if (!res.ok) throw new RefusedAnswer(res.status);
+        const path = (await res.json())?.path;
+        if (!path) throw new Error('logo upload returned no path');
         update('logoPath', path);
-      } catch {
+        action.ok();
+      } catch (err) {
+        action.failed(err);
         toaster.show(t('logo_upload_failed', 'Logo upload failed'), 'warning');
       } finally {
         setUploading(false);
@@ -148,10 +159,12 @@ export const BrandKitPanel: FC = () => {
    *  instead of three colour pickers and a guess. */
   const pickColorsFromLogo = useCallback(async () => {
     if (!kit.logoPath) return;
+    const action = startStudioAction('studio.brand_kit.colours');
     setPickingColors(true);
     try {
       const palette = await readImageColors(kit.logoPath);
       if (!palette) {
+        action.refused('NoColour');
         toaster.show(
           t('brand_colors_none', 'That logo has no colour to read - pick the colours by hand.'),
           'warning'
@@ -163,8 +176,10 @@ export const BrandKitPanel: FC = () => {
         persist(next);
         return next;
       });
+      action.ok();
       toaster.show(t('brand_colors_picked', 'Colours taken from your logo.'), 'success');
-    } catch {
+    } catch (err) {
+      action.failed(err);
       // A cross-origin logo taints the canvas and reading it throws; so does a
       // logo that will not load at all.
       toaster.show(

@@ -13,6 +13,9 @@ import {
   FormatRender,
 } from './utils/multi-format-renderer';
 import { uploadDesign } from './utils/upload-design';
+import {
+  startStudioAction,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 interface MultiFormatModalProps {
   canvasRef: MutableRefObject<fabric.Canvas | null>;
@@ -50,6 +53,7 @@ export const MultiFormatModal: FC<MultiFormatModalProps> = ({
         setRenderError(true);
         return;
       }
+      const action = startStudioAction('studio.formats.render');
       try {
         const json = JSON.stringify(canvasRef.current.toJSON());
         const results = await renderAllFormats(
@@ -60,8 +64,10 @@ export const MultiFormatModal: FC<MultiFormatModalProps> = ({
             if (!cancelled) setRenderProgress({ done, total });
           }
         );
+        action.ok();
         if (!cancelled) setRenders(results);
-      } catch {
+      } catch (err) {
+        action.failed(err);
         if (!cancelled) setRenderError(true);
       }
     };
@@ -93,6 +99,7 @@ export const MultiFormatModal: FC<MultiFormatModalProps> = ({
   );
 
   const handleDownloadZip = useCallback(async () => {
+    const action = startStudioAction('studio.formats.download');
     try {
       // JSZip's own browser build, loaded on the click. Its sources pull in
       // Node's `stream`, which the bundler polyfills with `util`, and that
@@ -116,7 +123,9 @@ export const MultiFormatModal: FC<MultiFormatModalProps> = ({
       document.body.removeChild(link);
       // Safari cancels a download whose blob URL is revoked in the same tick.
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch {
+      action.ok();
+    } catch (err) {
+      action.failed(err);
       toaster.show(
         t('multi_format_error', 'Rendering failed. Please try again.'),
         'warning'
@@ -125,6 +134,7 @@ export const MultiFormatModal: FC<MultiFormatModalProps> = ({
   }, [renders, t, toaster]);
 
   const handleAddAllToPost = useCallback(async () => {
+    const action = startStudioAction('studio.formats.add');
     setUploading(true);
     setUploadProgress({ done: 0, total: renders.length });
     const uploaded: { id: string; path: string }[] = [];
@@ -141,10 +151,12 @@ export const MultiFormatModal: FC<MultiFormatModalProps> = ({
         );
         setUploadProgress({ done: i + 1, total: renders.length });
       }
+      action.ok();
       setMedia(uploaded);
       onClose();
       closeParent();
-    } catch {
+    } catch (err) {
+      action.failed(err);
       toaster.show(
         t(
           'export_failed_design_kept',

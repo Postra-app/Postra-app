@@ -23,6 +23,9 @@ import { readEventStream } from '@gitroom/frontend/components/ai/read-event-stre
 import { CarouselStep, carouselPercent } from '@gitroom/frontend/components/design-editor/toolbar/carousel-progress';
 import { useAiError } from '@gitroom/frontend/components/ai/use-ai-error';
 import { AiLockNotice, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
+import {
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 interface Props {
   canvas: MutableRefObject<fabric.Canvas | null>;
@@ -234,6 +237,7 @@ export const AiGeneratePanel: FC<Props> = ({ canvas }) => {
       // Telling the user to "try a different prompt" during a backend restart
       // sends them off rewriting perfectly good input.
       if (isFetchHandledError(err)) return;
+      studioFailed('studio.ai.draw', err);
       toaster.show(
         t('ai_generate_failed', 'AI generation failed. Try a different prompt or check your connection.'),
         'warning'
