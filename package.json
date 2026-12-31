@@ -350,7 +350,7 @@
       "css-what@<8.1.0": "^8.1.0",
       "@copilotkit/runtime>@langchain/community": "-",
       "dompurify@<3.5.0": "^3.5.0",
-      "glob@<14.0.6": "^14.0.7",
+      "glob@<15.0.14": "^15.0.17",
       "@modelcontextprotocol/client@>=2.0.0 <2.2.0": "^2.2.0",
       "@modelcontextprotocol/server@>=2.0.0 <2.3.1": "^2.3.1",
       "@modelcontextprotocol/server-legacy@>=2.0.0 <2.3.1": "^2.3.1",
