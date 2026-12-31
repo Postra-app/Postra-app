@@ -5,6 +5,10 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { uploadSignal } from './upload-deadline';
+import {
+  RefusedAnswer,
+  startStudioAction,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 export interface UploadedMedia {
   id: string;
@@ -27,6 +31,7 @@ export function useUploadResult() {
   const upload = useCallback(
     async (blob: Blob, fileName: string): Promise<UploadedMedia | null> => {
       if (uploading) return null;
+      const action = startStudioAction('studio.video.save');
       setUploading(true);
       const deadline = uploadSignal(blob.size);
       try {
@@ -37,12 +42,16 @@ export function useUploadResult() {
           body: formData,
           signal: deadline.signal,
         });
-        // A 413 from nginx answers with HTML, so res.json() is where an upload
-        // over the size ceiling actually fails.
+        // A 413 from nginx answers with HTML, so the status is read first.
+        if (!res.ok) throw new RefusedAnswer(res.status);
         const data = await res.json();
-        if (data?.id && data?.path) return { id: data.id, path: data.path };
-        throw new Error('upload returned no media');
-      } catch {
+        if (!data?.id || !data?.path) {
+          throw new Error('upload returned no media');
+        }
+        action.ok();
+        return { id: data.id, path: data.path };
+      } catch (err) {
+        action.failed(err);
         toaster.show(t('clip_text_upload_failed', 'Clip upload failed.'), 'warning');
         return null;
       } finally {

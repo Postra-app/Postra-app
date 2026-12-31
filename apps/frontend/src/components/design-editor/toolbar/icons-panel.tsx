@@ -16,6 +16,9 @@ import {
 } from '../icons-manifest';
 import { EmptyState } from '@gitroom/frontend/components/ui/empty-state';
 import { StudioIcon } from '@gitroom/frontend/components/studio/studio-icons';
+import {
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 interface IconsPanelProps {
   canvas: MutableRefObject<fabric.Canvas | null>;
@@ -102,7 +105,8 @@ export const IconsPanel: FC<IconsPanelProps> = ({ canvas }) => {
         c.add(obj);
         c.setActiveObject(obj);
         c.renderAll();
-      } catch {
+      } catch (err) {
+        studioFailed('studio.icon.add', err);
         toaster.show(
           t('icon_add_failed', 'Could not add icon'),
           'warning'

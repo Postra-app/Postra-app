@@ -4,7 +4,6 @@ import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { StudioIcon } from '@gitroom/frontend/components/studio/studio-icons';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
-import * as Sentry from '@sentry/nextjs';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { Button } from '@gitroom/frontend/components/ui/button';
 import { VIDEO_FORMATS, VideoFormat } from './video-formats';
@@ -22,6 +21,10 @@ import { useBrandKit } from './use-brand-kit';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { MediaBox } from '@gitroom/frontend/components/media/media.component';
 import { useMediaDirectory } from '@gitroom/react/helpers/use.media.directory';
+import {
+  RefusedAnswer,
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 interface VideoSlideshowProps {
   onReady: (media: { id: string; path: string }) => void;
@@ -69,7 +72,7 @@ export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady, onEdit }) => 
   const [color, setColor] = useState<string | null>(null);
   const [fontLabel, setFontLabel] = useState<string | null>(null);
 
-  const job = useRenderJob();
+  const job = useRenderJob('studio.video.slideshow');
   const busy = job.busy;
   const progress = job.progress;
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
@@ -243,8 +246,7 @@ export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady, onEdit }) => 
       if (!result) return;
       setResultBlob(result.blob);
     } catch (err) {
-      // A photo this browser cannot read is not a defect; anything else is.
-      if (!(err instanceof UndecodableImageError)) Sentry.captureException(err);
+      studioFailed('studio.video.slideshow', err);
       toaster.show(
         err instanceof UndecodableImageError
           ? t(
@@ -295,11 +297,12 @@ export const VideoSlideshow: FC<VideoSlideshowProps> = ({ onReady, onEdit }) => 
             for (const m of picked || []) {
               try {
                 const res = await window.fetch(mediaDirectory.set(m.path));
-                if (!res.ok) throw new Error(String(res.status));
+                if (!res.ok) throw new RefusedAnswer(res.status);
                 const blob = await res.blob();
                 const name = m.path.split('/').pop()?.split('?')[0] || `${m.id}.jpg`;
                 files.push(new File([blob], name, { type: blob.type || 'image/jpeg' }));
-              } catch {
+              } catch (err) {
+                studioFailed('studio.photo.load', err);
                 toaster.show(
                   t('retouch_load_failed', 'Could not load that photo from your library.'),
                   'warning'

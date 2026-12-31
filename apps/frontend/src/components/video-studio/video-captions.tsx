@@ -6,7 +6,6 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { Button } from '@gitroom/frontend/components/ui/button';
-import * as Sentry from '@sentry/nextjs';
 import { composeVideo, ClipTooLongError, UnsupportedCodecError } from './compositor-pipeline';
 import { useRenderJob } from './use-render-job';
 import { ResultPanel } from './result-panel';
@@ -21,6 +20,10 @@ import {
 import { useBrandKit } from './use-brand-kit';
 import { isFetchHandledError } from '@gitroom/helpers/utils/fetch.errors';
 import { AiLockBadge, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
+import {
+  RefusedAnswer,
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 interface VideoCaptionsProps {
   mediaId: string | null;
@@ -50,7 +53,7 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
   // Caption size is the one styling choice worth exposing: 0.78 of the auto
   // size reads well on a phone held close, and badly on a laptop screencast.
   const [captionScale, setCaptionScale] = useState(0.78);
-  const job = useRenderJob();
+  const job = useRenderJob('studio.video.captions');
   const isBurning = job.busy;
   const burnProgress = job.progress;
   const { i18n } = useTranslation();
@@ -122,6 +125,7 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
       // anything else reaching here would otherwise surface as an unhandled
       // rejection.
       if (isFetchHandledError(err)) return;
+      studioFailed('studio.video.transcribe', err);
       toaster.show(t('video_captions_failed', 'Caption generation failed.'), 'warning');
     } finally {
       setIsGenerating(false);
@@ -201,7 +205,7 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('[Postra:captions] burn failed:', err);
-      Sentry.captureException(err);
+      studioFailed('studio.video.captions', err);
       toaster.show(
         err instanceof ClipTooLongError
           ? t('clip_too_long', 'Clip is too long to edit in the browser (5 min limit). Use a shorter one.')
@@ -223,13 +227,14 @@ export const VideoCaptions: FC<VideoCaptionsProps> = ({ mediaId, source, onCapti
     if (!burnSource) return;
     try {
       const res = await fetch(`/media/${burnSource}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) throw new RefusedAnswer(res.status);
       setReplacedSource(true);
       toaster.show(
         t('video_captions_source_removed', 'Removed the clip without captions.'),
         'success'
       );
-    } catch {
+    } catch (err) {
+      studioFailed('studio.video.captions', err);
       toaster.show(
         t('video_captions_source_remove_failed', 'Could not remove the earlier clip.'),
         'warning'

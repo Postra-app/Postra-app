@@ -32,6 +32,10 @@ import { loadCanvasFonts } from '../utils/font-loading';
 import { EmptyState } from '@gitroom/frontend/components/ui/empty-state';
 import { Skeleton } from '@gitroom/frontend/components/ui/skeleton';
 import { templateCorpus } from '@gitroom/nestjs-libraries/studio/template-corpus';
+import {
+  startStudioAction,
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 interface TemplatesPanelProps {
   canvas: MutableRefObject<fabric.Canvas | null>;
@@ -122,10 +126,12 @@ export const TemplatesPanel: FC<TemplatesPanelProps> = ({ canvas }) => {
   const applyMyTemplate = useCallback(
     async (id: string) => {
       if (!canvas.current || applyingId) return;
+      const action = startStudioAction('studio.template.apply');
       setApplyingId(id);
       try {
         const data = await (await fetch(`/media/${id}`)).json();
         if (!data?.canvasJson || !canvas.current) {
+          action.refused(canvas.current ? 'NoDesign' : 'Closed');
           toaster.show(
             t('template_apply_failed', 'Failed to apply template'),
             'warning'
@@ -146,7 +152,9 @@ export const TemplatesPanel: FC<TemplatesPanelProps> = ({ canvas }) => {
           await loadCanvasFonts(canvas.current!);
           canvas.current!.renderAll();
         });
-      } catch {
+        action.ok();
+      } catch (err) {
+        action.failed(err);
         toaster.show(
           t('template_apply_failed', 'Failed to apply template'),
           'warning'
@@ -166,7 +174,8 @@ export const TemplatesPanel: FC<TemplatesPanelProps> = ({ canvas }) => {
           body: JSON.stringify({ isTemplate: false }),
         });
         setMyTemplates((prev) => prev.filter((m) => m.id !== id));
-      } catch {
+      } catch (err) {
+        studioFailed('studio.template.remove', err);
         toaster.show(
           t('template_remove_failed', 'Failed to remove the template.'),
           'warning'
@@ -298,12 +307,14 @@ export const TemplatesPanel: FC<TemplatesPanelProps> = ({ canvas }) => {
       const tpl = BUILT_IN_TEMPLATES.find((t) => t.key === templateKey);
       if (!tpl) return;
 
+      const action = startStudioAction('studio.template.apply');
       try {
         // A template adds its objects one at a time; without pausing, each
         // one became its own undo step and "undo with Ctrl+Z" was a lie.
         const keptPhoto = await withHistoryPaused(canvas.current, () =>
           applyTemplate(tpl, canvas.current!, platform, brand, lang)
         );
+        action.ok();
         if (keptPhoto) {
           toaster.show(
             t(
@@ -313,7 +324,8 @@ export const TemplatesPanel: FC<TemplatesPanelProps> = ({ canvas }) => {
             'success'
           );
         }
-      } catch {
+      } catch (err) {
+        action.failed(err);
         toaster.show(
           t('template_apply_failed', 'Failed to apply template'),
           'warning'

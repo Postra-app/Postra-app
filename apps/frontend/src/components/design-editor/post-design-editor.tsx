@@ -62,6 +62,11 @@ import { loadCanvasFonts } from './utils/font-loading';
 import { stampPlatform, readStampedPlatform, sameSurface } from './utils/canvas-format';
 import { SaveIndicator, SaveState } from './save-indicator';
 import { codeOfError, reportFeature } from '@gitroom/react/helpers/report.feature';
+import {
+  RefusedAnswer,
+  startStudioAction,
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 const MultiFormatModal = lazy(() =>
   import('./multi-format-modal').then((m) => ({ default: m.MultiFormatModal }))
@@ -573,7 +578,8 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
         c.renderAll();
         useEditorStore.getState().setBgColor(c.backgroundColor as string || '#1a1a2e');
       })
-      .catch(() => {
+      .catch((err) => {
+        studioFailed('studio.design.open', err);
         // A truncated draft, a design whose image 404s, a snapshot from an
         // older format: any of these rejected here, and because the listeners
         // were still detached and isRestoringRef still true, the editor went
@@ -659,7 +665,8 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
           c.renderAll();
           saveStateRef.current?.();
         }
-      } catch {
+      } catch (err) {
+        studioFailed('studio.design.open', err);
         toaster.show(
           t('load_media_failed', 'Failed to load media for editing.'),
           'warning'
@@ -961,7 +968,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
       markAiGenerated(formData, canvasJson);
       markCredits(formData, canvasJson);
       const uploaded = await fetch('/media/upload-simple', { method: 'POST', body: formData });
-      if (!uploaded.ok) throw new Error(String(uploaded.status));
+      if (!uploaded.ok) throw new RefusedAnswer(uploaded.status);
       const data = await uploaded.json();
       // A refused design (over the size limit) used to end in "Saved" and a
       // deleted draft, leaving only a flat JPEG.
@@ -969,7 +976,7 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
         method: 'PUT',
         body: JSON.stringify({ canvasJson }),
       });
-      if (!savedCanvas.ok) throw new Error(String(savedCanvas.status));
+      if (!savedCanvas.ok) throw new RefusedAnswer(savedCanvas.status);
       if (asTemplate) {
         await fetch(`/media/${data.id}/template`, {
           method: 'PUT',
@@ -990,9 +997,11 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
 
   const handleSaveToLibrary = useCallback(async () => {
     if (!fabricRef.current || savingToLibrary) return;
+    const action = startStudioAction('studio.save');
     setSavingToLibrary(true);
     try {
       await saveDesignToLibrary(false);
+      action.ok();
       // This version is in the library now: no warning about it until the
       // design changes again. The draft itself is still written as usual.
       // A carousel saves only the slide on screen: its other slides live only
@@ -1009,7 +1018,8 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
         ),
         'success'
       );
-    } catch {
+    } catch (err) {
+      action.failed(err);
       toaster.show(
         t('save_library_failed', 'Failed to save to library.'),
         'warning'
@@ -1028,9 +1038,11 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
       );
       return;
     }
+    const action = startStudioAction('studio.save');
     setSavingTemplate(true);
     try {
       await saveDesignToLibrary(true);
+      action.ok();
       // Jump to the Templates panel so the fresh template is visible in
       // "Your templates" right away — a toast alone left users hunting for
       // where the design went. If the panel was already open it would not
@@ -1044,7 +1056,8 @@ const PostDesignEditor: FC<PostDesignEditorProps> = ({
         ),
         'success'
       );
-    } catch {
+    } catch (err) {
+      action.failed(err);
       toaster.show(
         t('template_save_failed', 'Failed to save the template.'),
         'warning'

@@ -17,6 +17,11 @@ import { Skeleton } from '@gitroom/frontend/components/ui/skeleton';
 import { StudioIcon } from '@gitroom/frontend/components/studio/studio-icons';
 import useSWR from 'swr';
 import { useSelectAllOnFocus } from '@gitroom/frontend/components/ui/use-select-all-on-focus';
+import {
+  RefusedAnswer,
+  startStudioAction,
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 type StockSource = 'pixabay' | 'pexels' | 'unsplash';
 
@@ -95,13 +100,14 @@ export const StockImagesPanel: FC<Props> = ({ canvas, defaultQuery }) => {
       const res = await fetch(
         `/media/${from}-images?q=${encodeURIComponent(q)}`
       );
-      if (!res.ok) throw new Error(`search ${res.status}`);
+      if (!res.ok) throw new RefusedAnswer(res.status);
       const data = await res.json();
       if (request !== latest.current) return;
       setHits((data?.hits ?? []).map((h: any) => toHit(from, h)));
       setSearched(true);
-    } catch {
+    } catch (err) {
       if (request !== latest.current) return;
+      studioFailed('studio.stock.search', err);
       toaster.show(
         t('image_stock_search_failed', 'Image search failed.'),
         'warning'
@@ -136,11 +142,18 @@ export const StockImagesPanel: FC<Props> = ({ canvas, defaultQuery }) => {
   }, [defaultQuery, search]);
 
   const addToCanvas = useCallback(
-    (path: string, credit?: string | null) => {
+    (
+      path: string,
+      credit: string | null | undefined,
+      action: ReturnType<typeof startStudioAction>
+    ) => {
       const imgEl = new Image();
       imgEl.crossOrigin = 'anonymous';
       imgEl.onload = () => {
-        if (!canvas.current) return;
+        if (!canvas.current) {
+          action.refused('Closed');
+          return;
+        }
         const img = new fabric.FabricImage(imgEl);
         const canvasW = canvas.current.getWidth() / canvas.current.getZoom();
         const canvasH = canvas.current.getHeight() / canvas.current.getZoom();
@@ -168,9 +181,12 @@ export const StockImagesPanel: FC<Props> = ({ canvas, defaultQuery }) => {
         canvas.current.add(img);
         canvas.current.setActiveObject(img);
         canvas.current.renderAll();
+        action.ok();
       };
-      imgEl.onerror = () =>
+      imgEl.onerror = () => {
+        action.failed(new Error('stock photo did not load'));
         toaster.show(t('image_load_failed', 'Failed to load image'), 'warning');
+      };
       imgEl.src = path;
     },
     [canvas, toaster, t]
@@ -179,6 +195,7 @@ export const StockImagesPanel: FC<Props> = ({ canvas, defaultQuery }) => {
   const importImage = useCallback(
     async (hit: StockImageHit) => {
       if (importingId) return;
+      const action = startStudioAction('studio.stock.add');
       setImportingId(hit.id);
       try {
         const res = await fetch(`/media/${source}-images/import`, {
@@ -189,11 +206,12 @@ export const StockImagesPanel: FC<Props> = ({ canvas, defaultQuery }) => {
             downloadLocation: hit.downloadLocation,
           }),
         });
-        if (!res.ok) throw new Error(`import ${res.status}`);
+        if (!res.ok) throw new RefusedAnswer(res.status);
         const media = await res.json();
         if (!media?.path) throw new Error('no path');
-        addToCanvas(media.path, media.credit);
-      } catch {
+        addToCanvas(media.path, media.credit, action);
+      } catch (err) {
+        action.failed(err);
         toaster.show(
           t('image_stock_import_failed', 'Image import failed.'),
           'warning'

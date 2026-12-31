@@ -441,6 +441,43 @@ export const BROWSER_FEATURES = [
   'studio.export.image',
   'studio.export.carousel',
   'studio.download',
+  // The rest of Studio's work in the browser. `studio.tool.open` says which
+  // tool came up and `studio.start` which action began (both in the code);
+  // the action's own name then says how it ended. A start without an end is
+  // a tab closed, or out of memory, in the middle of the work.
+  'studio.tool.open',
+  'studio.start',
+  'studio.save',
+  'studio.design.open',
+  'studio.icon.add',
+  'studio.ai.draw',
+  'studio.template.apply',
+  'studio.template.remove',
+  'studio.brand_kit.load',
+  'studio.brand_kit.save',
+  'studio.brand_kit.logo',
+  'studio.brand_kit.colours',
+  'studio.image.add',
+  'studio.image.replace',
+  'studio.image.crop',
+  'studio.image.cut_out',
+  'studio.stock.search',
+  'studio.stock.add',
+  'studio.formats.render',
+  'studio.formats.download',
+  'studio.formats.add',
+  'studio.photo.load',
+  'studio.photo.edit',
+  'studio.video.load',
+  'studio.video.convert',
+  'studio.video.trim',
+  'studio.video.formats',
+  'studio.video.slideshow',
+  'studio.video.text',
+  'studio.video.transcribe',
+  'studio.video.captions',
+  'studio.video.join',
+  'studio.video.save',
   // A file going straight to storage, outside our API (Uppy's S3 parts).
   'media.upload.browser',
   // Speaking to the assistant instead of typing. The browser recognises the
@@ -517,6 +554,18 @@ export const BROWSER_FAILURES_ONLY: readonly BrowserFeature[] = [
   'client.request.unanswered',
   'ui.error.shown',
   'page.not_found',
+  // The API records the use of these; the browser adds what broke on the way.
+  'studio.ai.draw',
+  'studio.design.open',
+  'studio.icon.add',
+  'studio.template.remove',
+  'studio.brand_kit.load',
+  'studio.brand_kit.save',
+  'studio.stock.search',
+  'studio.photo.load',
+  'studio.photo.edit',
+  'studio.video.transcribe',
+  'studio.video.join',
 ];
 
 export type BrowserFeature = (typeof BROWSER_FEATURES)[number];

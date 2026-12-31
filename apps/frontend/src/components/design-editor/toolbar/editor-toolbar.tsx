@@ -37,6 +37,10 @@ import {
   StudioIcon,
   StudioIconName,
 } from '@gitroom/frontend/components/studio/studio-icons';
+import {
+  startStudioAction,
+  studioToolOpened,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 interface ToolbarProps {
   canvas: MutableRefObject<fabric.Canvas | null>;
@@ -199,11 +203,14 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
       return;
     }
 
+    const action = startStudioAction('studio.image.crop');
     try {
       const targetAspect = platform.width / platform.height;
       const { dataUrl } = await smartCrop(el.src, targetAspect);
       await replaceImageOnCanvas(canvas.current, active, dataUrl, 'width');
-    } catch {
+      action.ok();
+    } catch (err) {
+      action.failed(err);
       toaster.show(
         t('crop_failed', 'Smart crop failed.'),
         'warning'
@@ -333,6 +340,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
       // Upload first, like addImage. Fabric serialises the image's `src`, and
       // this used to be a blob: URL revoked right after the swap, so the saved
       // project kept a dead link and reopened without its photo.
+      const action = startStudioAction('studio.image.replace');
       setUploading(true);
       try {
         const formData = new FormData();
@@ -342,6 +350,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
           body: formData,
         });
         if (!res.ok) {
+          action.refused(`HTTP_${res.status}`);
           toaster.show(t('upload_failed', 'Image upload failed'), 'warning');
           return;
         }
@@ -350,7 +359,9 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
         // commit here stored the same state again, so the first Ctrl+Z did
         // nothing and the swap took two to undo.
         await replaceImageOnCanvas(c, img, path, 'cover');
-      } catch {
+        action.ok();
+      } catch (err) {
+        action.failed(err);
         toaster.show(t('image_replace_failed', 'Could not load that image.'), 'warning');
       } finally {
         setUploading(false);
@@ -379,11 +390,14 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
       return;
     }
 
+    const action = startStudioAction('studio.image.cut_out');
     setRemovingBg(true);
     try {
       const newSrc = await removeBackgroundFromImage(sourceEl, fetch);
       await replaceImageOnCanvas(canvas.current, active, newSrc);
+      action.ok();
     } catch (err) {
+      action.failed(err);
       // A 5xx, 402 or 429 is already on screen from the shared fetch.
       if (isFetchHandledError(err)) return;
       console.error('[Postra:bg-remove] failed', err);
@@ -668,6 +682,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
   const addImage = useCallback(
     async (file: File) => {
       if (!canvas.current) return;
+      const action = startStudioAction('studio.image.add');
       setUploading(true);
       try {
         const formData = new FormData();
@@ -679,6 +694,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
         // A refused upload has no path: the image was then pointed at
         // "undefined" and the message blamed loading it.
         if (!res.ok) {
+          action.refused(`HTTP_${res.status}`);
           toaster.show(t('upload_failed', 'Image upload failed'), 'warning');
           return;
         }
@@ -687,7 +703,10 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
         const imgEl = new Image();
         imgEl.crossOrigin = 'anonymous';
         imgEl.onload = () => {
-          if (!canvas.current) return;
+          if (!canvas.current) {
+            action.refused('Closed');
+            return;
+          }
           const img = new fabric.FabricImage(imgEl);
           const canvasW = canvas.current.getWidth() / canvas.current.getZoom();
           const canvasH = canvas.current.getHeight() / canvas.current.getZoom();
@@ -705,11 +724,15 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
           canvas.current.add(img);
           canvas.current.setActiveObject(img);
           canvas.current.renderAll();
+          action.ok();
         };
-        imgEl.onerror = () =>
+        imgEl.onerror = () => {
+          action.failed(new Error('added photo did not load'));
           toaster.show(t('image_load_failed', 'Failed to load image'), 'warning');
+        };
         imgEl.src = path;
-      } catch {
+      } catch (err) {
+        action.failed(err);
         toaster.show(t('upload_failed', 'Image upload failed'), 'warning');
       } finally {
         setUploading(false);
@@ -812,6 +835,7 @@ export const EditorToolbar: FC<ToolbarProps> = ({ canvas }) => {
         setPanelOpen(!panelOpen);
         return;
       }
+      if (!wasActive) studioToolOpened(`graphics.${tool}`);
       setTool(tool);
       if (tool === 'text' && !wasActive) void addText();
     },

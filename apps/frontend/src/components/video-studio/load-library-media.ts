@@ -10,7 +10,12 @@
 export const MAX_LIBRARY_VIDEO_BYTES = 200 * 1024 * 1024;
 
 /** Thrown when the library clip is over MAX_LIBRARY_VIDEO_BYTES. */
-export class VideoTooLargeError extends Error {}
+export class VideoTooLargeError extends Error {
+  constructor() {
+    super('Video is over the size limit');
+    this.name = 'VideoTooLargeError';
+  }
+}
 
 /** Reject an over-large disk file before we pull it into the browser editor. */
 export function assertVideoSize(file: File): void {

@@ -17,7 +17,6 @@ import {
   VideoTooLargeError,
   assertVideoSize,
 } from './load-library-media';
-import * as Sentry from '@sentry/nextjs';
 import { composeVideo, ClipTooLongError, UnsupportedCodecError } from './compositor-pipeline';
 import { useRenderJob } from './use-render-job';
 import { ResultPanel } from './result-panel';
@@ -30,6 +29,10 @@ import {
   drawBrandText,
 } from './text-overlay';
 import { useBrandKit } from './use-brand-kit';
+import {
+  startStudioAction,
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 interface VideoTextOverlayProps {
   /** The clip already open in the Studio (loaded or trimmed), if any: the
@@ -80,7 +83,7 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({
   const [fontLabel, setFontLabel] = useState<string | null>(null);
   const [scale, setScale] = useState(1);
 
-  const job = useRenderJob();
+  const job = useRenderJob('studio.video.text');
   const busy = job.busy;
   const progress = job.progress;
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
@@ -136,7 +139,7 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('[Postra:text-overlay] failed:', err);
-      Sentry.captureException(err);
+      studioFailed('studio.video.text', err);
       toaster.show(
         err instanceof ClipTooLongError
           ? t('clip_too_long', 'Clip is too long to edit in the browser (5 min limit). Use a shorter one.')
@@ -168,13 +171,16 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({
 
   const loadFromLibrary = useCallback(
     async (media: LibraryMedia) => {
+      const action = startStudioAction('studio.video.load');
       setImporting(true);
       try {
         const loaded = await fetchLibraryVideoAsFile(mediaDirectory.set(media.path));
+        action.ok();
         setFile(loaded);
         resetResult();
         setShowLibrary(false);
       } catch (e) {
+        action.failed(e);
         toaster.show(
           e instanceof VideoTooLargeError
             ? t(
@@ -209,11 +215,14 @@ export const VideoTextOverlay: FC<VideoTextOverlayProps> = ({
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) {
+            const action = startStudioAction('studio.video.load');
             try {
               assertVideoSize(f);
+              action.ok();
               setFile(f);
               resetResult();
-            } catch {
+            } catch (err) {
+              action.failed(err);
               toaster.show(
                 t('video_disk_too_big', 'File is too large to edit in the browser (200 MB limit).'),
                 'warning'

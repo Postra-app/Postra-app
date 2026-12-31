@@ -51,6 +51,7 @@ export interface SlideshowResult {
 export class UndecodableImageError extends Error {
   constructor(public readonly fileName: string) {
     super(`Cannot decode image: ${fileName || 'unknown'}`);
+    this.name = 'UndecodableImageError';
   }
 }
 

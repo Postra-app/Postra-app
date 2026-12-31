@@ -35,6 +35,21 @@ const slideshow = async (page: Page, count: number) => {
   await page.locator('select:has(option[value="square-1-1"])').selectOption('square-1-1');
 };
 
+// What Studio told us about its own work: a render never reaches the API, so
+// its start and its end are known only from these reports.
+const studioReports = (page: Page) => {
+  const events: { feature: string; outcome: string; code?: string }[] = [];
+  page.on('request', (request) => {
+    if (!request.url().endsWith('/telemetry/events')) return;
+    events.push(...JSON.parse(request.postData() ?? '{"events":[]}').events);
+  });
+  return (...features: string[]) =>
+    events
+      .filter(({ feature, code }) => features.includes(feature) || features.includes(`${feature}:${code}`))
+      .map(({ feature, outcome, code }) => [feature, outcome, code].filter(Boolean).join(' '));
+};
+const RENDER = ['studio.start:studio.video.slideshow', 'studio.video.slideshow'];
+
 const seconds = (page: Page) => page.locator('select:has(option[value="1.5"])');
 const build = (page: Page) => page.getByRole('button', { name: 'Build video from photos' });
 
@@ -84,6 +99,7 @@ test('the goals screen opens each tool', async ({ page }) => {
 test('Photos → video: Seconds/photo sets how long the clip is', async ({ page }) => {
   test.setTimeout(180_000);
   const problems = watchForErrors(page);
+  const reports = studioReports(page);
   await slideshow(page, 2);
   for (const [value, expected] of [
     ['1.5', 3],
@@ -97,6 +113,9 @@ test('Photos → video: Seconds/photo sets how long the clip is', async ({ page 
     await link.click();
     expect(await duration(await download)).toBeCloseTo(expected, 0);
   }
+  const once = ['studio.start ok studio.video.slideshow', 'studio.video.slideshow ok'];
+  await expect.poll(() => reports(...RENDER)).toEqual([...once, ...once]);
+  expect(reports('studio.tool.open:video.slideshow')).toHaveLength(1);
   expect(problems).toEqual([]);
 });
 
@@ -107,6 +126,7 @@ test('Photos → video: Cancel stops the render and leaves no clip and no upload
   page.on('request', (r) => {
     if (r.method() === 'POST' && r.url().includes('/api/media')) uploads.push(r.url());
   });
+  const reports = studioReports(page);
   await slideshow(page, 10);
   await seconds(page).selectOption('4');
   await build(page).click();
@@ -121,6 +141,11 @@ test('Photos → video: Cancel stops the render and leaves no clip and no upload
   await expect(page.getByRole('link', { name: 'Download', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Save to library' })).toHaveCount(0);
   expect(uploads).toEqual([]);
+  // Called off by the customer: an end of its own, not a failure.
+  expect(reports(...RENDER)).toEqual([
+    'studio.start ok studio.video.slideshow',
+    'studio.video.slideshow rejected Cancelled',
+  ]);
   expect(problems).toEqual([]);
 });
 

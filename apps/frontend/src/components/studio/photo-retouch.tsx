@@ -9,6 +9,10 @@ import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { MediaBox } from '@gitroom/frontend/components/media/media.component';
 import { StudioIcon } from '@gitroom/frontend/components/studio/studio-icons';
 import { AiLockBadge, AiLockNotice, useAiGate } from '@gitroom/frontend/components/ai/use-ai-unlock';
+import {
+  RefusedAnswer,
+  studioFailed,
+} from '@gitroom/frontend/components/studio/studio-action';
 
 /**
  * Studio → Photos: the pass a photographer gives every frame before delivery,
@@ -140,10 +144,11 @@ export const PhotoRetouch: FC<Props> = ({
     (async () => {
       try {
         const res = await fetch(`/media/${loadMediaId}`);
-        if (!res.ok) throw new Error(String(res.status));
+        if (!res.ok) throw new RefusedAnswer(res.status);
         const media = await res.json();
         if (media?.id && media?.path) addSources([{ id: media.id, path: media.path }]);
-      } catch {
+      } catch (err) {
+        studioFailed('studio.photo.load', err);
         toaster.show(t('retouch_load_failed', 'Could not load that photo from your library.'), 'warning');
       }
     })();
@@ -181,11 +186,12 @@ export const PhotoRetouch: FC<Props> = ({
           } catch {
             // no body
           }
-          throw new Error(message || `HTTP ${res.status}`);
+          throw new RefusedAnswer(res.status, message);
         }
         const result = (await res.json()) as RetouchResult;
         return { ...item, level: at, status: 'done', result, error: undefined };
       } catch (err) {
+        studioFailed('studio.photo.edit', err);
         return {
           ...item,
           level: at,
