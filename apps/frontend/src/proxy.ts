@@ -24,7 +24,11 @@ export async function proxy(request: NextRequest) {
   // The upstream mobile-WebView bridge (/provider/*, a session JWT taken
   // from ?loggedAuth= in the URL) is gone: Postra's app never used it, and a
   // token in a URL ends up in history, referrers and access logs.
-  const authCookie = request.cookies.get('auth') || request.headers.get('auth');
+  // Signed in means the cookie has a value. A browser can keep `auth` with none
+  // after it was told to delete it (WebKit on Linux does): judged by its name
+  // alone, signing out went round between /auth and the calendar.
+  const authCookie =
+    request.cookies.get('auth')?.value || request.headers.get('auth');
   const lng = request.cookies.has(cookieName)
     ? acceptLanguage.get(request.cookies.get(cookieName).value)
     : acceptLanguage.get(

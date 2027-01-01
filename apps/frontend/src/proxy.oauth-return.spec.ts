@@ -22,6 +22,30 @@ describe('proxy - signed-out redirects', () => {
   });
 });
 
+// A browser can keep the session cookie with no value after it was told to
+// delete it. Taken for a session, /auth sent it to the calendar and the
+// calendar's 401 sent it back, round and round after signing out.
+describe('proxy - a session cookie with no value', () => {
+  const emptyCookie = (path: string) =>
+    proxy(
+      new NextRequest(new URL(path, 'https://app.postra.pl'), {
+        headers: { cookie: 'auth=' },
+      })
+    );
+
+  it('opens the sign-in page instead of the calendar', async () => {
+    const res = await emptyCookie('/auth/login?deleted=1');
+    expect(res.headers.get('location')).toBeNull();
+  });
+
+  it('sends the calendar to sign in', async () => {
+    const location = new URL(
+      (await emptyCookie('/launches')).headers.get('location')!
+    );
+    expect(location.pathname).toBe('/auth');
+  });
+});
+
 // Upstream b958c5d59 (adapted): the invitation link lives 1 hour
 // (organization.service.ts), but the cookie that carries it through sign-up
 // lived 15 minutes, so a slower sign-up lost the invitation.
