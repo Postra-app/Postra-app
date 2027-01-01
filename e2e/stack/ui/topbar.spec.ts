@@ -25,6 +25,21 @@ test('logging out from Settings works from the keyboard', async ({ page }) => {
   await expect(page).toHaveURL(/\/auth/);
 });
 
+// Told to delete the session cookie, WebKit on Linux can keep it with no value.
+// It was taken for a session, and the sign-in page never opened.
+test('a session cookie with no value opens the sign-in page', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  try {
+    await context.addCookies([{ name: 'auth', value: '', url: 'http://localhost:54000' }]);
+    const page = await context.newPage();
+    await page.goto('/launches');
+    await expect(page).toHaveURL(/\/auth/);
+    await expect(page.getByRole('textbox').first()).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
 // The topbar's theme, language, notifications and announcement controls were
 // divs with click handlers: Tab never reached them and a screen reader read
 // nothing. Each is used here from the keyboard only.

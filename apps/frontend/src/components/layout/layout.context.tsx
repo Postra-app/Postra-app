@@ -42,6 +42,8 @@ function LayoutContextInner(params: { children: ReactNode }) {
   const last429 = useRef(0);
   // ...and during a backend restart every request on the page 502s together
   const last5xx = useRef(0);
+  // The account was deleted from this page; the browser is on its way out.
+  const accountDeleted = useRef(false);
   const afterRequest = useCallback(
     async (url: string, options: RequestInit, response: Response) => {
       // Pages opened without an account: the shared preview, and the
@@ -78,10 +80,14 @@ function LayoutContextInner(params: { children: ReactNode }) {
       }
       // After deleting the account the sign-in page says it was deleted; it
       // used to open with no word on whether it had worked.
-      const afterLogout =
-        response.ok && logout && isAccountDeletion(url)
-          ? '/auth/login?deleted=1'
-          : '/';
+      // The other requests still on their way then come back refused, and
+      // their answers must not replace that page with the plain one.
+      if (response.ok && logout && isAccountDeletion(url)) {
+        accountDeleted.current = true;
+      }
+      const afterLogout = accountDeleted.current
+        ? '/auth/login?deleted=1'
+        : '/';
       if (logout && !isSecured) {
         forgetAgentThreads();
         setCookie('auth', '', -10);
