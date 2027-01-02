@@ -103,11 +103,27 @@ export const formatWholeMoney = (minor: number, currency: string): string =>
     ? formatMoney(minor, currency).replace(/[.,]00(?=\D*$)/, '')
     : formatMoney(minor, currency);
 
+// The first language of an Accept-Language header that Postra is offered in:
+// "fr,pl;q=0.9,en;q=0.8" reads Postra in Polish. The pages and the account
+// mails both ask here, so they never disagree.
+export const browserLanguage = (header?: string | null): Language | undefined =>
+  String(header || '')
+    .split(',')
+    .map((part) => {
+      const [tag, ...params] = part.trim().toLowerCase().split(';');
+      const quality = params.find((param) => param.trim().startsWith('q='));
+      const q = quality ? Number(quality.trim().slice(2)) : 1;
+      return { language: tag.split('-')[0], q: Number.isNaN(q) ? 0 : q };
+    })
+    .filter(({ q }) => q > 0)
+    .sort((a, b) => b.q - a.q)
+    .map(({ language }) => language)
+    .find(isLanguage);
+
 // The language of somebody who has not picked one.
 export const firstLanguage = (
   market: Market,
-  browserLanguage?: string | null
+  acceptLanguage?: string | null
 ): Language =>
-  market.followsBrowserLanguage && isLanguage(browserLanguage)
-    ? browserLanguage
-    : market.language;
+  (market.followsBrowserLanguage && browserLanguage(acceptLanguage)) ||
+  market.language;

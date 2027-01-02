@@ -20,10 +20,9 @@ export const pickEmailLang = (req?: {
   if (isLanguage(cookie)) {
     return cookie;
   }
-  const header = String(req?.headers?.['accept-language'] || '');
   return firstLanguage(
     currentMarket(),
-    header.toLowerCase().startsWith('pl') ? 'pl' : 'en'
+    String(req?.headers?.['accept-language'] || '')
   );
 };
 

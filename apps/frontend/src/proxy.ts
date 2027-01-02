@@ -32,13 +32,7 @@ export async function proxy(request: NextRequest) {
     request.cookies.get('auth')?.value || request.headers.get('auth');
   const lng = request.cookies.has(cookieName)
     ? acceptLanguage.get(request.cookies.get(cookieName).value)
-    : firstLanguage(
-        currentMarket(),
-        acceptLanguage.get(
-          request.headers.get('Accept-Language') ||
-            request.headers.get('accept-language')
-        )
-      );
+    : firstLanguage(currentMarket(), request.headers.get('accept-language'));
 
   const requestHeaders = new Headers(request.headers);
   if (lng) {

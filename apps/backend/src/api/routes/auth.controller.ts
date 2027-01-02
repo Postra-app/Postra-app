@@ -79,6 +79,22 @@ const REGISTRATION_PROOF_COOKIE = 'postra_reg';
 
 const isAppClient = (req: Request) => req.headers?.['x-client'] === 'mobile';
 
+// A browser where nobody has picked a language yet opens in the one saved on
+// the account, whichever way the person signed in.
+const openInSavedLanguage = (
+  req: Request,
+  response: Response,
+  language?: string | null
+) => {
+  if (isLanguage(language) && !req.cookies?.i18next) {
+    response.cookie('i18next', language, {
+      maxAge: 365 * 24 * 60 * 60 * 1000,
+      path: '/',
+      sameSite: 'lax',
+    });
+  }
+};
+
 @ApiTags('Auth')
 @Controller('/auth')
 export class AuthController {
@@ -178,6 +194,7 @@ export class AuthController {
         clearSessionCookies(response, ['auth', 'showorg']);
       } else {
         setSessionCookie(response, jwt);
+        openInSavedLanguage(req, response, signedUp.language);
       }
 
       if (process.env.NOT_SECURED) {
@@ -268,15 +285,7 @@ export class AuthController {
         clearSessionCookies(response, ['auth', 'showorg']);
       } else {
         setSessionCookie(response, jwt);
-        // A browser where nobody has picked a language yet opens in the one
-        // saved on the account.
-        if (isLanguage(signedIn.language) && !req.cookies?.i18next) {
-          response.cookie('i18next', signedIn.language, {
-            maxAge: 365 * 24 * 60 * 60 * 1000,
-            path: '/',
-            sameSite: 'lax',
-          });
-        }
+        openInSavedLanguage(req, response, signedIn.language);
       }
 
       if (process.env.NOT_SECURED) {
@@ -785,6 +794,7 @@ export class AuthController {
       signup?: SignupSource;
       email?: string;
       passwordAccount?: true;
+      language?: string | null;
     };
     // The cookie stays: a sign-in started in another tab needs it too. The
     // state is what is spent here, and the cookie runs out in ten minutes.
@@ -817,6 +827,7 @@ export class AuthController {
     }
 
     setSessionCookie(response, jwt);
+    openInSavedLanguage(req, response, result.language);
 
     if (process.env.NOT_SECURED) {
       response.header('auth', jwt);

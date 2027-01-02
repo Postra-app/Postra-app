@@ -1228,7 +1228,10 @@ export class AuthService {
       provider as Provider
     );
     if (checkExists) {
-      return { jwt: await this.jwt(checkExists) };
+      return {
+        jwt: await this.jwt(checkExists),
+        language: checkExists.language,
+      };
     }
 
     // An account made with a password at the same address: signed in when
@@ -1240,7 +1243,10 @@ export class AuthService {
       user as ProviderIdentity
     );
     if (existing && 'user' in existing) {
-      return { jwt: await this.jwt(existing.user) };
+      return {
+        jwt: await this.jwt(existing.user),
+        language: existing.user.language,
+      };
     }
     if (existing) {
       return { passwordAccount: true as const };

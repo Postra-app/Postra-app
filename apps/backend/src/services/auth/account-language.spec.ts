@@ -23,6 +23,19 @@ describe('the language of account mails', () => {
     expect(pickEmailLang()).toBe('en');
   });
 
+  // The sign-up page reads these in Polish, so the mail does too.
+  it.each([
+    ['fr,pl;q=0.9,en;q=0.8', 'pl'],
+    ['en;q=0.3,pl;q=0.7', 'pl'],
+    ['pl;q=0,en', 'en'],
+    ['de-DE,de;q=0.9', 'en'],
+  ])('reads %s as the page does: %s', (header, language) => {
+    delete process.env.MARKET;
+    expect(pickEmailLang({ headers: { 'accept-language': header } })).toBe(
+      language
+    );
+  });
+
   it('is Polish in Poland whatever the browser asks for', () => {
     process.env.MARKET = 'pl';
     expect(pickEmailLang(english)).toBe('pl');
