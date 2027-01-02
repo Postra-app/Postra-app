@@ -42,13 +42,13 @@ test('threads: the finisher is saved as the last post, with the AI label', async
 
     expect(post.value).toHaveLength(2);
     expect(post.value[0].content).toContain('A thread about bread');
-    expect(post.value[1].content).toContain("That's a wrap!");
+    expect(post.value[1].content).toContain("That's the end of this thread.");
     expect(post.settings).toMatchObject({ made_with_ai: true });
     expect(post.settings).not.toHaveProperty('active_thread_finisher');
 
     // And the server keeps both.
     const rows = () =>
-      prisma.post.findMany({ where: { integration: { providerIdentifier: 'threads' }, content: { contains: 'wrap!' } } });
+      prisma.post.findMany({ where: { integration: { providerIdentifier: 'threads' }, content: { contains: 'the end of this thread' } } });
     await expect.poll(async () => (await rows()).length).toBeGreaterThan(0);
     expect(JSON.parse((await rows())[0].settings || '{}')).toMatchObject({ made_with_ai: true });
   } finally {
