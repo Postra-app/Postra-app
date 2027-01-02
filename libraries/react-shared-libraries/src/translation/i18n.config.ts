@@ -1,6 +1,6 @@
-// Default/UK-first language is English. Polish (and others) are still
-// auto-detected per-user from the browser / Accept-Language and the in-app
-// switcher — language is per-USER, not per-domain.
+// The catalogue a missing text falls back to. The language a visitor starts in
+// comes from the market (firstLanguage in market.ts) and then from the in-app
+// switcher, which saves it on the account.
 export const fallbackLng = 'en';
 // Only complete languages are offered or detected.
 // The other catalogues held 686 of 1972 texts, so a visitor whose browser

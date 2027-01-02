@@ -32,6 +32,7 @@ import { bustAuthContextCache } from '@gitroom/nestjs-libraries/redis/auth-conte
 import {
   authEmailFooter,
   authEmails,
+  accountLang,
   EmailLang,
 } from '@gitroom/backend/services/auth/auth.emails';
 import {
@@ -148,6 +149,7 @@ export type NativeSignUp = {
   platform: 'ios' | 'android';
   ip: string;
   userAgent: string;
+  language?: EmailLang;
 };
 
 export type NativeSignInResult =
@@ -287,7 +289,8 @@ export class AuthService {
           const made = await this._organizationService.createOrgAndUser(
             body,
             ip,
-            userAgent
+            userAgent,
+            lang
           );
           // Without an email provider accounts are active from the start and
           // nothing will ever prove the address: the promise goes now, as it
@@ -317,6 +320,7 @@ export class AuthService {
           registrationProof: create.users[0].user.activated
             ? undefined
             : await this.rememberWhoRegistered(create.users[0].user.id),
+          language: create.users[0].user.language,
         };
         const activation = authEmails.activation[lang];
         await sendActivationMail(
@@ -365,7 +369,12 @@ export class AuthService {
       }
 
       await ioRedis.del(failuresKey);
-      return { addedOrg: false, jwt: await this.jwt(user), userId: user.id };
+      return {
+        addedOrg: false,
+        jwt: await this.jwt(user),
+        userId: user.id,
+        language: user.language,
+      };
     }
 
     const { user, organizationId } = await this.loginOrRegisterProvider(
@@ -373,7 +382,8 @@ export class AuthService {
       body as CreateOrgUserDto,
       ip,
       userAgent,
-      addToOrg
+      addToOrg,
+      lang
     );
 
     const joining = this.invitationToJoin(addToOrg, user.email);
@@ -385,7 +395,13 @@ export class AuthService {
           joining.role
         )
       : false;
-    return { addedOrg, jwt: await this.jwt(user), userId: user.id, organizationId };
+    return {
+      addedOrg,
+      jwt: await this.jwt(user),
+      userId: user.id,
+      organizationId,
+      language: user.language,
+    };
   }
 
   public getOrgFromCookie(cookie?: string) {
@@ -509,14 +525,15 @@ export class AuthService {
 
     if (wasConfirmed) {
       const label = providerLabel(provider);
-      const mail = authEmails.signInConnected.en;
+      const lang = accountLang(account);
+      const mail = authEmails.signInConnected[lang];
       await this._emailService
         .sendEmailSync(
           account.email,
           mail.subject(label),
           mail.html(label, `${process.env.FRONTEND_URL}/settings`),
           undefined,
-          authEmailFooter.en
+          authEmailFooter[lang]
         )
         .catch((err: any) => {
           // The sign-in stands; the mail is the owner's notice, logged.
@@ -533,7 +550,8 @@ export class AuthService {
     body: CreateOrgUserDto,
     ip: string,
     userAgent: string,
-    invite?: TeamInvite
+    invite?: TeamInvite,
+    lang?: EmailLang
   ): Promise<{ user: User; organizationId?: string }> {
     const providerInstance = this._providerManager.getProvider(provider);
     const providerUser = await providerInstance.getUser(body.providerToken);
@@ -590,7 +608,8 @@ export class AuthService {
           signupOffer: body.signupOffer,
         },
         ip,
-        userAgent
+        userAgent,
+        lang
       );
       await this._subscriptionService?.applyPendingGrant(made.id, ownedEmail);
       // The provider signed the person in, so the account is active now: an
@@ -644,7 +663,7 @@ export class AuthService {
   // in with Google, waited for a mail that never came. Hiding which
   // addresses have accounts protected nothing: registration already answers
   // "Email already exists", and the endpoint is rate limited (3 per 15 min).
-  async forgot(email: string, lang: EmailLang = 'en'): Promise<ForgotResult> {
+  async forgot(email: string, requested: EmailLang = 'en'): Promise<ForgotResult> {
     // The account a password signs in to: one made with a password, or one
     // made with Google or Apple whose owner set a password in Settings.
     const user = await this._userService.getUserWithPasswordAtAddress(email);
@@ -666,6 +685,7 @@ export class AuthService {
       return { forgot: false, reason: 'undeliverable' };
     }
 
+    const lang = accountLang(user, requested);
     const reset = authEmails.resetPassword[lang];
     const sent = await this._emailService
       .sendEmailSync(
@@ -953,7 +973,7 @@ export class AuthService {
     return { setPassword: this.resetToken({ id: user.id, tokenVersion }) };
   }
 
-  async resendActivationEmail(email: string, lang: EmailLang = 'en') {
+  async resendActivationEmail(email: string, requested: EmailLang = 'en') {
     const user = await this._userService.getUserByEmail(email);
 
     if (!user) {
@@ -972,6 +992,7 @@ export class AuthService {
 
     const jwt = this.activationToken(user);
 
+    const lang = accountLang(user, requested);
     const activation = authEmails.activation[lang];
     await sendActivationMail(
       this._emailService,
@@ -1056,8 +1077,8 @@ export class AuthService {
     code: string,
     state: string,
     nonce: string | undefined,
-    user: Pick<User, 'id' | 'email'>,
-    lang: EmailLang = 'en'
+    user: Pick<User, 'id' | 'email'> & { language?: string | null },
+    requested: EmailLang = 'en'
   ): Promise<'connected' | 'already' | 'taken'> {
     const raw = state?.startsWith(CONNECT_STATE_PREFIX)
       ? await ioRedis.getdel(`auth-connect:${state}`)
@@ -1112,6 +1133,7 @@ export class AuthService {
     await bustAuthContextCache(user.id);
 
     const label = providerLabel(provider);
+    const lang = accountLang(user, requested);
     const mail = authEmails.signInConnectedFromSettings[lang];
     await this._emailService
       .sendEmailSync(
@@ -1135,7 +1157,7 @@ export class AuthService {
    */
   async sendSetPasswordMail(
     userId: string,
-    lang: EmailLang = 'en'
+    requested: EmailLang = 'en'
   ): Promise<
     'sent' | 'has_password' | 'address_taken' | 'undeliverable' | 'send_failed'
   > {
@@ -1154,6 +1176,7 @@ export class AuthService {
     if (await isUndeliverable(user.email)) {
       return 'undeliverable';
     }
+    const lang = accountLang(user, requested);
     const mail = authEmails.setPassword[lang];
     const sent = await this._emailService
       .sendEmailSync(
@@ -1355,7 +1378,8 @@ export class AuthService {
             signupMedium: create.platform,
           } as any,
           create.ip,
-          create.userAgent
+          create.userAgent,
+          create.language
         );
         await this._subscriptionService?.applyPendingGrant(org.id, owned);
         return org;

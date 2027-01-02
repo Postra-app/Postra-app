@@ -4,12 +4,23 @@
 
 export type MarketCode = 'uk' | 'pl';
 
+// The languages Postra is offered in.
+export const LANGUAGES = ['en', 'pl'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const isLanguage = (value: unknown): value is Language =>
+  LANGUAGES.includes(value as Language);
+
 export interface Market {
   code: MarketCode;
   currency: 'gbp' | 'pln';
   // How amounts are written: "£19", "119 zł".
   locale: 'en-GB' | 'pl-PL';
   timeZone: string;
+  // The language Postra starts in until somebody picks another.
+  language: Language;
+  // Whether a browser asking for another language gets it on a first visit.
+  followsBrowserLanguage: boolean;
   // The public site, with the terms the checkout links to.
   site: string;
   // ISO country, where a customer is taken to be until Stripe knows better.
@@ -31,6 +42,8 @@ const MARKETS: Record<MarketCode, Market> = {
     currency: 'gbp',
     locale: 'en-GB',
     timeZone: 'Europe/London',
+    language: 'en',
+    followsBrowserLanguage: true,
     site: 'https://postra.co.uk',
     country: 'GB',
     alwaysCollectsTax: false,
@@ -42,6 +55,8 @@ const MARKETS: Record<MarketCode, Market> = {
     currency: 'pln',
     locale: 'pl-PL',
     timeZone: 'Europe/Warsaw',
+    language: 'pl',
+    followsBrowserLanguage: false,
     site: 'https://postra.pl',
     country: 'PL',
     alwaysCollectsTax: true,
@@ -87,3 +102,12 @@ export const formatWholeMoney = (minor: number, currency: string): string =>
   minor % 100 === 0
     ? formatMoney(minor, currency).replace(/[.,]00(?=\D*$)/, '')
     : formatMoney(minor, currency);
+
+// The language of somebody who has not picked one.
+export const firstLanguage = (
+  market: Market,
+  browserLanguage?: string | null
+): Language =>
+  market.followsBrowserLanguage && isLanguage(browserLanguage)
+    ? browserLanguage
+    : market.language;

@@ -7,6 +7,7 @@ import {
   fallbackLng,
   languages,
 } from '@gitroom/react/translation/i18n.config';
+import { useSaveLanguage } from '@gitroom/frontend/components/layout/use.save.language';
 import i18next from 'i18next';
 import useCookie from 'react-use-cookie';
 import ReactCountryFlag from 'react-country-flag';
@@ -27,10 +28,12 @@ export const ChangeLanguageComponent = () => {
   const [_, setCookie] = useCookie(cookieName, currentLanguage || fallbackLng);
   const modals = useModals();
   const t = useT();
+  const saveLanguage = useSaveLanguage();
 
   const handleLanguageChange = (language: string) => {
     setCookie(language, languageCookie);
     i18next.changeLanguage(language);
+    saveLanguage(language);
     modals.closeCurrent();
     const rtlLanguages = ['he', 'ar'];
     const dir = rtlLanguages.includes(language) ? 'rtl' : 'ltr';

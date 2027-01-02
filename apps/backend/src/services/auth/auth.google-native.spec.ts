@@ -11,6 +11,7 @@ const SIGN_UP = {
   platform: 'ios' as const,
   ip: '1.2.3.4',
   userAgent: 'Postra/1.0.7',
+  language: 'pl' as const,
 };
 
 function setup(opts: {
@@ -144,7 +145,8 @@ describe('Google sign-in from the mobile app', () => {
         signupMedium: 'ios',
       }),
       '1.2.3.4',
-      'Postra/1.0.7'
+      'Postra/1.0.7',
+      'pl'
     );
     expect(result).toEqual(
       expect.objectContaining({ created: true, organizationId: expect.any(String), user: expect.objectContaining({ id: 'user-new' }) })

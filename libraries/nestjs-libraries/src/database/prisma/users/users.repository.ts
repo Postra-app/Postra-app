@@ -1,3 +1,4 @@
+import type { Language } from '@gitroom/helpers/market/market';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Provider } from '@prisma/client';
@@ -394,6 +395,20 @@ export class UsersRepository {
       },
       data: {
         timezoneName: body.timezoneName || null,
+      },
+      select: {
+        id: true,
+      },
+    });
+  }
+
+  async updateLanguage(userId: string, language: Language) {
+    await this._user.model.user.update({
+      where: {
+        id: userId,
+      },
+      data: {
+        language,
       },
       select: {
         id: true,

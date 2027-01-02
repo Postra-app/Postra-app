@@ -1,3 +1,4 @@
+import type { Language } from '@gitroom/helpers/market/market';
 import { Injectable } from '@nestjs/common';
 import { UsersRepository } from '@gitroom/nestjs-libraries/database/prisma/users/users.repository';
 import { Provider } from '@prisma/client';
@@ -415,6 +416,7 @@ export class UsersService {
         bio: true,
         timezone: true,
         timezoneName: true,
+        language: true,
         providerName: true,
         createdAt: true,
         activated: true,
@@ -653,6 +655,10 @@ export class UsersService {
 
   updateTimezone(userId: string, body: TimezoneDto) {
     return this._usersRepository.updateTimezone(userId, body);
+  }
+
+  updateLanguage(userId: string, language: Language) {
+    return this._usersRepository.updateLanguage(userId, language);
   }
 }
 

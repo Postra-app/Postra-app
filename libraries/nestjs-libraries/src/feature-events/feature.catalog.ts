@@ -94,6 +94,7 @@ export const FEATURE_ROUTES: Record<string, RouteFeature> = {
   'GET /user/email-notifications': f('account.email_notifications.load'),
   'POST /user/email-notifications': f('account.email_notifications.save'),
   'POST /user/timezone': f('account.timezone.save'),
+  'POST /user/language': f('account.language.save'),
   'POST /user/api-key/rotate': f('developer.api_key.rotate'),
   'GET /user/subscription': f('billing.subscription.load'),
   'GET /user/invite-preview': f('team.invite.preview'),
