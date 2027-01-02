@@ -1,3 +1,4 @@
+import type { Language } from '@gitroom/helpers/market/market';
 import { withLiveSubscription } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/live.subscription';
 import {
   PrismaRepository,
@@ -504,7 +505,8 @@ export class OrganizationRepository {
     body: Omit<CreateOrgUserDto, 'providerToken'> & { providerId?: string },
     hasEmail: boolean,
     ip: string,
-    userAgent: string
+    userAgent: string,
+    language?: Language
   ) {
     return this._organization.model.organization.create({
       data: {
@@ -529,6 +531,8 @@ export class OrganizationRepository {
                 providerName: body.provider,
                 providerId: body.providerId || '',
                 timezone: 0,
+                // The language of the sign-up page; their mails keep it.
+                language: language || null,
                 ip,
                 agent: userAgent,
                 // /auth/register validated the ToS checkbox (CreateOrgUserDto

@@ -13,6 +13,7 @@ import { AuditService } from '@gitroom/nestjs-libraries/database/prisma/audit/au
 import { revokeAppleToken } from '@gitroom/backend/services/auth/providers/apple.provider';
 import { decryptSecret } from '@gitroom/helpers/auth/secrets-at-rest';
 import {
+  accountLang,
   authEmailFooter,
   authEmails,
   EmailLang,
@@ -58,7 +59,7 @@ export class AccountDeletionService {
   async request(
     userId: string,
     password: unknown,
-    lang: EmailLang = 'en'
+    requested: EmailLang = 'en'
   ): Promise<DeletionRequest> {
     const user = await this._userService.getUserById(userId);
     if (!user) {
@@ -98,6 +99,7 @@ export class AccountDeletionService {
       },
       { expiresIn: '1h' }
     );
+    const lang = accountLang(user, requested);
     const mail = authEmails.deleteAccount[lang];
     const sent = await this._emailService
       .sendEmailSync(

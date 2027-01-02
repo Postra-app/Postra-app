@@ -1,21 +1,37 @@
+import {
+  currentMarket,
+  firstLanguage,
+  isLanguage,
+  Language,
+} from '@gitroom/helpers/market/market';
+
 /**
- * Transactional auth emails in the user's language. UK-first launch means the
- * default is English; Polish only when the client explicitly says so (i18next
- * cookie set by the frontend, or a Polish Accept-Language).
+ * Transactional auth emails in the user's language: the one saved on the
+ * account, else the one this browser shows Postra in (the i18next cookie),
+ * else the language the market starts in.
  */
-export type EmailLang = 'en' | 'pl';
+export type EmailLang = Language;
 
 export const pickEmailLang = (req?: {
   cookies?: Record<string, string>;
   headers?: Record<string, unknown>;
 }): EmailLang => {
   const cookie = req?.cookies?.i18next;
-  if (cookie === 'pl' || cookie === 'en') {
+  if (isLanguage(cookie)) {
     return cookie;
   }
-  const header = String(req?.headers?.['accept-language'] || '');
-  return header.toLowerCase().startsWith('pl') ? 'pl' : 'en';
+  return firstLanguage(
+    currentMarket(),
+    String(req?.headers?.['accept-language'] || '')
+  );
 };
+
+// `requested` is what the request says; a mail sent without one starts from
+// the market.
+export const accountLang = (
+  user: { language?: string | null },
+  requested: EmailLang = currentMarket().language
+): EmailLang => (isLanguage(user.language) ? user.language : requested);
 
 // A button and the link written out: a mail that is only "click here" reads
 // as spam (Yahoo, 18 Oct), and some clients drop the button.

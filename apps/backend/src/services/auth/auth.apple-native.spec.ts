@@ -70,7 +70,8 @@ describe('Sign in with Apple from the iOS app', () => {
     expect(orgs.createOrgAndUser).toHaveBeenCalledWith(
       expect.objectContaining({ provider: 'APPLE', providerId: '001234.abc', email: 'x@privaterelay.appleid.com' }),
       '1.2.3.4',
-      'ua'
+      'ua',
+      undefined
     );
     expect(result).toEqual(expect.objectContaining({ created: true }));
     expect(exchangeAppleCode).toHaveBeenCalledWith('code-1');

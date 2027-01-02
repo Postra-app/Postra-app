@@ -158,6 +158,10 @@ model User {
   // the same time so every existing session ends.
   suspendedAt           DateTime?
   suspendedReason       String?
+  // The language Postra speaks to this person in (en, pl): the one they signed
+  // up in, then the one they picked. Null for accounts from before it was
+  // saved, who get the language of the request.
+  language              String?
   // Sign in with Apple: the refresh token Apple issued for this account,
   // encrypted (secrets-at-rest). Kept only to revoke the sign-in when the
   // account is deleted, as Apple asks (App Review 5.1.1(v)).

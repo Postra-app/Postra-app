@@ -16,6 +16,7 @@ import {
   headerName,
   languages,
 } from '@gitroom/react/translation/i18n.config';
+import { currentMarket, firstLanguage } from '@gitroom/helpers/market/market';
 acceptLanguage.languages(languages);
 
 // This function can be marked `async` if using `await` inside
@@ -31,10 +32,7 @@ export async function proxy(request: NextRequest) {
     request.cookies.get('auth')?.value || request.headers.get('auth');
   const lng = request.cookies.has(cookieName)
     ? acceptLanguage.get(request.cookies.get(cookieName).value)
-    : acceptLanguage.get(
-        request.headers.get('Accept-Language') ||
-          request.headers.get('accept-language')
-      );
+    : firstLanguage(currentMarket(), request.headers.get('accept-language'));
 
   const requestHeaders = new Headers(request.headers);
   if (lng) {

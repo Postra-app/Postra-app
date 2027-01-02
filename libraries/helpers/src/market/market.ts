@@ -4,12 +4,23 @@
 
 export type MarketCode = 'uk' | 'pl';
 
+// The languages Postra is offered in.
+export const LANGUAGES = ['en', 'pl'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const isLanguage = (value: unknown): value is Language =>
+  LANGUAGES.includes(value as Language);
+
 export interface Market {
   code: MarketCode;
   currency: 'gbp' | 'pln';
   // How amounts are written: "£19", "119 zł".
   locale: 'en-GB' | 'pl-PL';
   timeZone: string;
+  // The language Postra starts in until somebody picks another.
+  language: Language;
+  // Whether a browser asking for another language gets it on a first visit.
+  followsBrowserLanguage: boolean;
   // The public site, with the terms the checkout links to.
   site: string;
   // ISO country, where a customer is taken to be until Stripe knows better.
@@ -31,6 +42,8 @@ const MARKETS: Record<MarketCode, Market> = {
     currency: 'gbp',
     locale: 'en-GB',
     timeZone: 'Europe/London',
+    language: 'en',
+    followsBrowserLanguage: true,
     site: 'https://postra.co.uk',
     country: 'GB',
     alwaysCollectsTax: false,
@@ -42,6 +55,8 @@ const MARKETS: Record<MarketCode, Market> = {
     currency: 'pln',
     locale: 'pl-PL',
     timeZone: 'Europe/Warsaw',
+    language: 'pl',
+    followsBrowserLanguage: false,
     site: 'https://postra.pl',
     country: 'PL',
     alwaysCollectsTax: true,
@@ -87,3 +102,28 @@ export const formatWholeMoney = (minor: number, currency: string): string =>
   minor % 100 === 0
     ? formatMoney(minor, currency).replace(/[.,]00(?=\D*$)/, '')
     : formatMoney(minor, currency);
+
+// The first language of an Accept-Language header that Postra is offered in:
+// "fr,pl;q=0.9,en;q=0.8" reads Postra in Polish. The pages and the account
+// mails both ask here, so they never disagree.
+export const browserLanguage = (header?: string | null): Language | undefined =>
+  String(header || '')
+    .split(',')
+    .map((part) => {
+      const [tag, ...params] = part.trim().toLowerCase().split(';');
+      const quality = params.find((param) => param.trim().startsWith('q='));
+      const q = quality ? Number(quality.trim().slice(2)) : 1;
+      return { language: tag.split('-')[0], q: Number.isNaN(q) ? 0 : q };
+    })
+    .filter(({ q }) => q > 0)
+    .sort((a, b) => b.q - a.q)
+    .map(({ language }) => language)
+    .find(isLanguage);
+
+// The language of somebody who has not picked one.
+export const firstLanguage = (
+  market: Market,
+  acceptLanguage?: string | null
+): Language =>
+  (market.followsBrowserLanguage && browserLanguage(acceptLanguage)) ||
+  market.language;

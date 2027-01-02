@@ -43,6 +43,7 @@ import {
   aiUnlocksAt,
 } from '@gitroom/nestjs-libraries/services/ai.cooldown';
 import { ProblemReportDto } from '@gitroom/nestjs-libraries/dtos/users/problem.report.dto';
+import { LanguageDto } from '@gitroom/nestjs-libraries/dtos/users/language.dto';
 import { TimezoneDto } from '@gitroom/nestjs-libraries/dtos/users/timezone.dto';
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { AuthorizationActions, Sections } from '@gitroom/nestjs-libraries/services/auth/permission.exception.class';
@@ -454,6 +455,18 @@ export class UsersController {
     // page reloaded after saving still drew the calendar in the old timezone.
     await bustAuthContextCache(user.id);
     return { timezoneName: body.timezoneName || null };
+  }
+
+  // The language the person picked: their mails follow it, and so does the
+  // next browser they sign in on.
+  @Post('/language')
+  async updateLanguage(
+    @GetUserFromRequest() user: User,
+    @Body() body: LanguageDto
+  ) {
+    await this._userService.updateLanguage(user.id, body.language);
+    await bustAuthContextCache(user.id);
+    return { language: body.language };
   }
 
   @Post('/api-key/rotate')

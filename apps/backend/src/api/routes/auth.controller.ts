@@ -55,7 +55,11 @@ import { RealIP } from 'nestjs-real-ip';
 import { UserAgent } from '@gitroom/nestjs-libraries/user/user.agent';
 import { Provider } from '@prisma/client';
 import * as Sentry from '@sentry/nestjs';
-import { pickEmailLang } from '@gitroom/backend/services/auth/auth.emails';
+import {
+  EmailLang,
+  pickEmailLang,
+} from '@gitroom/backend/services/auth/auth.emails';
+import { isLanguage } from '@gitroom/helpers/market/market';
 import { AuditService } from '@gitroom/nestjs-libraries/database/prisma/audit/audit.service';
 import {
   AccountDeletionService,
@@ -74,6 +78,22 @@ const orgCookieClearOptions = () => ({ path: '/' });
 const REGISTRATION_PROOF_COOKIE = 'postra_reg';
 
 const isAppClient = (req: Request) => req.headers?.['x-client'] === 'mobile';
+
+// A browser where nobody has picked a language yet opens in the one saved on
+// the account, whichever way the person signed in.
+const openInSavedLanguage = (
+  req: Request,
+  response: Response,
+  language?: string | null
+) => {
+  if (isLanguage(language) && !req.cookies?.i18next) {
+    response.cookie('i18next', language, {
+      maxAge: 365 * 24 * 60 * 60 * 1000,
+      path: '/',
+      sameSite: 'lax',
+    });
+  }
+};
 
 @ApiTags('Auth')
 @Controller('/auth')
@@ -174,6 +194,7 @@ export class AuthController {
         clearSessionCookies(response, ['auth', 'showorg']);
       } else {
         setSessionCookie(response, jwt);
+        openInSavedLanguage(req, response, signedUp.language);
       }
 
       if (process.env.NOT_SECURED) {
@@ -234,7 +255,7 @@ export class AuthController {
         req?.cookies?.org
       );
 
-      const { jwt, addedOrg, userId } = await this._authService.routeAuth(
+      const signedIn = await this._authService.routeAuth(
         body.provider,
         body,
         ip,
@@ -242,6 +263,8 @@ export class AuthController {
         getOrgFromCookie,
         pickEmailLang(req)
       );
+
+      const { jwt, addedOrg, userId } = signedIn;
 
       // Signing in runs before there is a session: name the person here.
       this._auditService.record({
@@ -262,6 +285,7 @@ export class AuthController {
         clearSessionCookies(response, ['auth', 'showorg']);
       } else {
         setSessionCookie(response, jwt);
+        openInSavedLanguage(req, response, signedIn.language);
       }
 
       if (process.env.NOT_SECURED) {
@@ -387,6 +411,7 @@ export class AuthController {
   @Post('/google/native')
   @CountOnlyFailures()
   async googleNative(
+    @Req() req: Request,
     @Body() body: GoogleNativeLoginDto,
     @Res({ passthrough: false }) response: Response,
     @RealIP() ip: string,
@@ -397,7 +422,7 @@ export class AuthController {
       () =>
         this._authService.googleNativeLogin(
           body.idToken,
-          this.nativeSignUp(body, ip, userAgent)
+          this.nativeSignUp(body, ip, userAgent, pickEmailLang(req))
         ),
       response,
       ip,
@@ -410,6 +435,7 @@ export class AuthController {
   @Post('/apple/native')
   @CountOnlyFailures()
   async appleNative(
+    @Req() req: Request,
     @Body() body: AppleNativeLoginDto,
     @Res({ passthrough: false }) response: Response,
     @RealIP() ip: string,
@@ -424,7 +450,7 @@ export class AuthController {
             nonce: body.nonce,
             authorizationCode: body.authorizationCode,
           },
-          this.nativeSignUp(body, ip, userAgent)
+          this.nativeSignUp(body, ip, userAgent, pickEmailLang(req))
         ),
       response,
       ip,
@@ -442,7 +468,8 @@ export class AuthController {
   private nativeSignUp(
     body: NativeSignUpFields,
     ip: string,
-    userAgent: string
+    userAgent: string,
+    language?: EmailLang
   ): NativeSignUp | undefined {
     if (body.create !== true) {
       return undefined;
@@ -452,6 +479,7 @@ export class AuthController {
       platform: body.platform === 'android' ? 'android' : 'ios',
       ip,
       userAgent,
+      language,
     };
   }
 
@@ -766,6 +794,7 @@ export class AuthController {
       signup?: SignupSource;
       email?: string;
       passwordAccount?: true;
+      language?: string | null;
     };
     // The cookie stays: a sign-in started in another tab needs it too. The
     // state is what is spent here, and the cookie runs out in ten minutes.
@@ -798,6 +827,7 @@ export class AuthController {
     }
 
     setSessionCookie(response, jwt);
+    openInSavedLanguage(req, response, result.language);
 
     if (process.env.NOT_SECURED) {
       response.header('auth', jwt);

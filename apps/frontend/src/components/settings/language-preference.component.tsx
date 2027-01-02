@@ -11,6 +11,7 @@ import {
   fallbackLng,
   languages,
 } from '@gitroom/react/translation/i18n.config';
+import { useSaveLanguage } from '@gitroom/frontend/components/layout/use.save.language';
 import i18next from 'i18next';
 import useCookie from 'react-use-cookie';
 
@@ -27,6 +28,7 @@ const languageName = (code: string) => {
 const LanguagePreferenceComponent = () => {
   const t = useT();
   const toaster = useToaster();
+  const saveLanguage = useSaveLanguage();
   const current = i18next.resolvedLanguage || fallbackLng;
   const [, setCookie] = useCookie(cookieName, current);
 
@@ -35,6 +37,7 @@ const LanguagePreferenceComponent = () => {
       const lng = event.target.value;
       setCookie(lng, languageCookie);
       i18next.changeLanguage(lng);
+      saveLanguage(lng);
       document.documentElement.setAttribute(
         'dir',
         RTL.includes(lng) ? 'rtl' : 'ltr'
@@ -42,7 +45,7 @@ const LanguagePreferenceComponent = () => {
       document.documentElement.setAttribute('lang', lng);
       toaster.show(t('settings_updated', 'Settings Updated'), 'success');
     },
-    [setCookie, toaster, t]
+    [setCookie, toaster, t, saveLanguage]
   );
 
   return (

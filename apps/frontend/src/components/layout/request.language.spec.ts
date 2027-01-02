@@ -31,6 +31,16 @@ describe('requestLanguage', () => {
     expect(await requestLanguage()).toBe('en');
   });
 
+  it('Polish when nothing is known in Poland', async () => {
+    Object.assign(jar, { cookie: undefined, header: undefined });
+    process.env.MARKET = 'pl';
+    try {
+      expect(await requestLanguage()).toBe('pl');
+    } finally {
+      delete process.env.MARKET;
+    }
+  });
+
   // A language parked (German and twelve others held a third of the
   // texts) must not come back from a cookie saved before, nor from a device
   // that asks for it: English, like any language Postra does not offer.
